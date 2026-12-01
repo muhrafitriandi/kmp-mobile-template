@@ -19,7 +19,7 @@ Root package: `com.yandey.kmplate`. A module's package mirrors its path, so `:fe
 
 ```text
 :androidApp                    thin Android shell: Application (starts Koin with androidContext), MainActivity, manifest, launcher resources
-:composeApp                    shared KMP app (library, not application): @KoinApplication, root NavDisplay, App(), iOS MainViewController
+:composeApp                    shared KMP app (library, not application): @KoinApplication, App() (theme + NavigationHost with the start key), iOS MainViewController
 iosApp/                        Xcode project; calls the :composeApp framework (not a Gradle module)
 
 :core:common                   Result, Error, DataError, validation rules, AppDispatchers, Clock binding, small pure helpers
@@ -28,7 +28,7 @@ iosApp/                        Xcode project; calls the :composeApp framework (n
 :core:datastore                typed DataStore factory, JsonDataStoreSerializer, safeDataStoreCall (one file per concern)
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
 :core:observability            Kermit logger setup, CrashReporter / Analytics interfaces (no vendor SDKs yet)
-:core:navigation               Navigator, EntryInstaller, cross-feature route keys, routeSavedStateConfiguration
+:core:navigation               NavRoute, every route (one sealed group per feature), Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DataError.toMessage(), shared strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components wrapping Material 3 (incl. AppLoadingOverlay), icons
 :core:testing                  test dispatchers, fixed Clock, shared test utilities (test source sets only)
@@ -62,7 +62,7 @@ AGP 9 doesn't allow `com.android.application` inside a Kotlin Multiplatform modu
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries) | features or cores directly |
 
-Every module may use `core:common`. **Features never depend on each other.** A feature reaches another feature's screens only through route keys in `core:navigation`, and shares business logic only through a shared `domain:*` module.
+Every module may use `core:common`. **Features never depend on each other.** A feature reaches another feature's screens only through the routes in `core:navigation`, and shares business logic only through a shared `domain:*` module.
 
 These rules are enforced by a build-time dependency-rule check (roadmap Phase 7). Until then, reviews enforce them. An exception needs an ADR.
 
@@ -75,9 +75,10 @@ These rules are enforced by a build-time dependency-rule check (roadmap Phase 7)
 | Something only one feature uses | that feature's modules (the layer comes from `kmp-clean-architecture`) |
 | A domain model or rule needed by 2+ features | a new `:domain:<name>` (plus `:data:<name>` if it needs storage) |
 | A Room entity or DAO | `core:database`, in the feature's package |
-| A cross-feature route key | `core:navigation` (`route/<Name>Routes.kt`) |
-| A route key used only inside one feature | `internal` in that feature's `presentation` |
-| A reusable composable, color, icon or shared string | `core:designsystem` |
+| Any route (a screen destination) | `core:navigation` (`route/<Feature>Route.kt`, one sealed group per feature) |
+| Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route and the `<feature>Entries` calls are in `:composeApp` |
+| A reusable composable, color or icon, or a string a shared component shows | `core:designsystem` |
+| A shared message string (`error_*`, `common_*`) and its mapper (`DataError.toMessage()`) | `core:presentation` |
 | A ViewModel base or effect-collection helper | `core:presentation` |
 | A platform capability (secure storage, logging) | the matching `core:*` module: interface in `commonMain`, `actual` code in `androidMain`/`iosMain` |
 | A header every request needs, the API envelope, connectivity | `core:network` (`kmp-network`) |

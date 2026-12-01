@@ -7,10 +7,15 @@ import com.yandey.kmplate.convention.library
 import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
+import com.yandey.kmplate.convention.model.ComposeResourcesConfig
 import com.yandey.kmplate.convention.model.GradleConfigurations
+import com.yandey.kmplate.convention.pathToPackageName
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
+import org.jetbrains.compose.ComposeExtension
+import org.jetbrains.compose.resources.ResourcesExtension
 
 /**
  * `kmp.library` + the Compose compiler, the Compose runtime and `@Preview` support. Nothing else: a module adds what it uses
@@ -27,6 +32,13 @@ class CmpLibraryConventionPlugin : Plugin<Project> {
         androidLibraryTarget {
             // Compose resources (strings, drawables) need Android resources; it is a target setting, not a dependency.
             androidResources.enable = true
+        }
+
+        extensions.configure<ComposeExtension> {
+            // Default is `<rootProject.name>.<module>.generated.resources`, which breaks every import when the template is renamed.
+            extensions.configure<ResourcesExtension> {
+                packageOfResClass = pathToPackageName() + ComposeResourcesConfig.RES_CLASS_PACKAGE_SUFFIX
+            }
         }
 
         kotlinMultiplatform {

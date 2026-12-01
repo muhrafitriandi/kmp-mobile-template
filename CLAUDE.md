@@ -20,9 +20,9 @@ A Kotlin Multiplatform (Android + iOS) **template project**. The goal is a reusa
 
 ## Current state
 
-The repo is still close to the KMP wizard output (`:androidApp` + `:shared` + `iosApp`). The target module structure exists only in the docs until roadmap Phases 1–5 are done.
+The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the convention plugins from `build-logic`. The core and feature modules exist only in the docs until roadmap Phases 3–5 are done.
 
 - Android: `./gradlew :androidApp:assembleDebug`
-- Tests: `./gradlew :shared:allTests`
+- Tests: `./gradlew :composeApp:allTests`
 - Lint (ktlint + Detekt): `./gradlew check`, auto-format: `./gradlew ktlintFormat`
 - Environment: `-Pbuildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`)

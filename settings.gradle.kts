@@ -32,4 +32,7 @@ dependencyResolutionManagement {
 }
 
 include(":androidApp")
-include(":shared")
+include(":composeApp")
+include(":core:common")
+include(":core:presentation")
+include(":core:navigation")

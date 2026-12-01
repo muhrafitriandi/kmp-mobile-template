@@ -69,7 +69,7 @@ graph TD
 ```
 
 The full module list and the allowed-dependency matrix are in `kmp-module-structure`. In short:
-- **Features never depend on each other.** They talk through route keys in `core:navigation` and through shared `domain:*` modules.
+- **Features never depend on each other.** They talk through the routes in `core:navigation` and through shared `domain:*` modules.
 - **`:composeApp` is the composition root.** It is the only module that sees every feature, and it wires them together through Koin and Navigation 3.
 - **`:androidApp` is a thin shell.** AGP 9 forbids applying `com.android.application` inside a KMP module ([ADR 0001](adr/0001-feature-layered-modularization.md)).
 
@@ -92,7 +92,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Concern | Approach | Skill |
 | --- | --- | --- |
 | Dependency injection | Koin annotations + compiler plugin; graph checked at build time in `:composeApp` | `kmp-di-koin` |
-| Navigation | Navigation 3 with an app-owned back stack, `Navigator`, per-feature `EntryInstaller` | `kmp-navigation` |
+| Navigation | Navigation 3 with an app-owned back stack, `NavRoute` routes in `core:navigation`, `Navigator`, per-feature `<feature>Entries` | `kmp-navigation` |
 | Errors | `Result<D, E : Error>` (`Success`/`Failure`), `DataError` (`Network`/`Api`/`Local`), per-feature sealed errors, mapped to `UiText`; data sources are the only exception boundary | `kmp-error-handling` |
 | Backend contract | `BaseResponse<T>` envelope unwrapped once in `safeApiCall`; common headers from `HeaderProvider`s; timeouts, safe retries, log redaction; optional certificate pinning | `kmp-network` |
 | Environments | dev / qa / prod selected by one `buildkonfig.flavor` property; module-scoped, typed, validated keys from env vars or the local git-ignored `env.properties` | `kmp-build-logic` |

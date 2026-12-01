@@ -8,7 +8,7 @@ description: |
 
 The working guide for anyone, engineer or AI agent, adding or changing code in this repo. When skills disagree, **this skill wins** (see [ADR 0002](../../../docs/adr/0002-single-source-of-truth-for-stack-and-conventions.md)). If code disagrees with a rule here, the rule wins: fix the code or raise it in review.
 
-The reference implementation is the `articles` feature (roadmap Phase 8). Copy its shape, not just its ideas.
+The reference implementation is the `articles` feature (roadmap Phase 9). Copy its shape, not just its ideas.
 
 | Topic | Owner skill |
 | --- | --- |
@@ -67,12 +67,12 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
    - [ ] `repository/<Name>RepositoryImpl.kt`: `@Single internal class`.
    - [ ] `di/<Name>DataModule.kt`.
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
-   - [ ] `@Serializable` route keys in `route/<Name>Routes.kt`, **only** for destinations that other features open.
-   - [ ] Each new key registered in `routeSavedStateConfiguration`.
+   - [ ] `route/<Name>Route.kt`: `@Serializable sealed interface <Name>Route : NavRoute` holding every route of the feature (IDs and primitives only).
+   - [ ] One `subclassesOfSealed<<Name>Route>()` line in `RouteSerializers.kt`, and the routes added to `RouteSerializersTest`.
 6. **Presentation** (`feature/<name>/presentation`), following `kmp-presentation-mvi`
    - [ ] Per screen: `<Screen>Contract.kt`, `<Screen>ViewModel.kt`, `<Screen>Entry.kt`, `<Screen>Screen.kt`.
    - [ ] `model/` UI models and `mapper/` (`toUiModel()`, `toMessage(): UiText`, field `toUiText()`).
-   - [ ] `navigation/<Name>EntryInstaller.kt` and `di/<Name>PresentationModule.kt`.
+   - [ ] `navigation/<Name>Entries.kt` (`fun EntryProviderScope<NavRoute>.<name>Entries(navigator)`), called from `App()` in `:composeApp`, and `di/<Name>PresentationModule.kt`.
    - [ ] Strings in `composeResources/values/strings.xml`, named by the rule in `kmp-compose-components` §String Resources.
 7. **App wiring** (`:composeApp`)
    - [ ] Add `implementation(projects.feature.<name>.domain)`, `.data` and `.presentation`. That's all: `@KoinApplication` loads every `@Configuration` module and the compiler plugin checks the graph.
@@ -113,7 +113,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 - Write `try`/`catch` outside a data source implementation, or use `runCatching` around suspend calls.
 - Name a class after the library it uses (`Ktor…`, `Room…`, `Retrofit…`) or give an implementation any suffix other than `Impl`.
 - Call the network from a ViewModel, or put caching logic in a use case.
-- Store lists in DataStore, store secrets anywhere except `SecureStore`, or put domain models in route keys.
+- Store lists in DataStore, store secrets anywhere except `SecureStore`, or put domain models in routes.
 - Show a raw exception message to users, or a backend message without a feature mapper opting in.
 - Retry non-idempotent requests (POST/PATCH), or block a request because the connectivity observer says "offline".
 - Trust all certificates or skip hostname verification, in any build type.
@@ -137,7 +137,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 
 - Prefer fakes over mocks. Use Mokkery only for types you don't own.
 - Assert on public state and effects, not on private calls. The exception is proving something was *not* done, for example no network call while the cache is fresh.
-- Tests run on the JVM host and the iOS simulator for every PR (Phase 9).
+- Tests run on the JVM host and the iOS simulator for every PR (Phase 10).
 
 ---
 
@@ -148,7 +148,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 - [ ] All user-visible text comes from resources, and screens use design-system components.
 - [ ] The tests from §5 exist and pass on JVM and iOS simulator.
 - [ ] Database changes include a migration and a migration test.
-- [ ] New shared routes are registered in `routeSavedStateConfiguration`.
+- [ ] New route groups are registered in `RouteSerializers.kt` and covered by `RouteSerializersTest`.
 - [ ] `./gradlew check` passes locally (ktlint, Detekt, Konsist, Android Lint, tests).
 
 ---
@@ -165,7 +165,7 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Targets | Android (`:androidApp`) + iOS (`iosArm64`, `iosSimulatorArm64`; Compose UI hosted from `iosApp`) |
 | Build | Gradle 9 + `build-logic` convention plugins, version catalog, AGP KMP library plugin, type-safe project accessors, BuildKonfig for per-environment build config (dev/qa/prod) |
 | UI | Compose Multiplatform, Material 3 wrapped by an in-house design system and `AppTheme`, stateless composables with hoisted state, JetBrains Lifecycle ViewModel (KMP), Compose animation APIs, Material 3 adaptive window size classes |
-| Navigation | Navigation 3 (JetBrains KMP artifacts) with an own `Navigator` + `EntryInstaller` |
+| Navigation | Navigation 3 (JetBrains KMP artifacts) with `NavRoute`, an own `Navigator` and `NavigationHost` |
 | Images and resources | Coil 3 (Ktor network fetcher), Compose Multiplatform resources (strings, fonts, drawables, localization) |
 | DI | Koin 4.2 + Koin Compiler Plugin (annotations) |
 | Networking | Ktor Client (Android: OkHttp engine, iOS: Darwin engine), ContentNegotiation + JSON, Auth bearer + `refreshTokens`, `HttpTimeout`, `HttpRequestRetry`, Logging → Kermit, own `CommonHeaders` plugin, own `BaseResponse` envelope, own `ConnectivityObserver` |

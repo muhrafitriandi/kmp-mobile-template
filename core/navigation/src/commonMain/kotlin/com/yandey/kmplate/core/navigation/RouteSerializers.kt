@@ -1,0 +1,18 @@
+package com.yandey.kmplate.core.navigation
+
+import com.yandey.kmplate.core.navigation.route.HomeRoute
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclassesOfSealed
+
+/**
+ * Every route the back stack can hold, for Android process death and iOS state restoration (iOS has no reflection, so each
+ * route must be registered). One line per feature group; a new route inside an existing group needs nothing here.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+internal val routeSerializersModule = SerializersModule {
+    polymorphic(NavRoute::class) {
+        subclassesOfSealed<HomeRoute>()
+    }
+}

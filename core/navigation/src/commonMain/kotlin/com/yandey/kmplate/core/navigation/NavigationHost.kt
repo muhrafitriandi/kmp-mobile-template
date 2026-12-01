@@ -1,0 +1,58 @@
+package com.yandey.kmplate.core.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.runtime.serialization.NavBackStackSerializer
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.PolymorphicSerializer
+
+/**
+ * The app's navigation host. The app decides only what is app-specific: the [startRoute] and which [entries] exist
+ * (`homeEntries()`, `articlesEntries(navigator)`, …). The back stack, its restoration, ViewModel scoping and the handling of
+ * routes without an entry are the same for every app.
+ */
+@Composable
+fun NavigationHost(
+    startRoute: NavRoute,
+    modifier: Modifier = Modifier,
+    entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
+) {
+    val backStack = rememberSerializable(
+        configuration = remember { SavedStateConfiguration { serializersModule = routeSerializersModule } },
+        serializer = NavBackStackSerializer(PolymorphicSerializer(NavRoute::class)),
+    ) { NavBackStack(startRoute) }
+
+    val (navigator, provideEntry) = remember(backStack) {
+        // The entries need the navigator, and the navigator asks the entries whether a route exists: one is read lazily.
+        lateinit var provider: (NavRoute) -> NavEntry<NavRoute>
+        val navigator = BackStackNavigator(backStack) { route -> provider(route).contentKey != Unregistered }
+        provider = entryProvider(fallback = { route -> NavEntry(route, contentKey = Unregistered) {} }) { entries(navigator) }
+        navigator to provider
+    }
+    require(provideEntry(startRoute).contentKey != Unregistered) { "No entry for the start route $startRoute" }
+
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = { navigator.goBack() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            // A ViewModel per entry, cleared when the entry is popped.
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        // A route restored after an app update removed its screen renders nothing instead of crashing.
+        entryProvider = provideEntry,
+    )
+}
+
+/** Marks the fallback entry, so a route without an entry can be told apart from a registered one. */
+private data object Unregistered

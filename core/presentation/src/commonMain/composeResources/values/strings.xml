@@ -1,0 +1,12 @@
+<resources>
+    <string name="error_no_internet">No internet connection. Check your connection and try again.</string>
+    <string name="error_timeout">The request took too long. Please try again.</string>
+    <string name="error_server">Something went wrong on our side. Please try again later.</string>
+    <string name="error_unauthorized">Your session has expired. Please sign in again.</string>
+    <string name="error_forbidden">You do not have permission to do this.</string>
+    <string name="error_not_found">We could not find what you were looking for.</string>
+    <string name="error_too_many_requests">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_payload_too_large">The file or data is too large to send.</string>
+    <string name="error_disk_full">Your device is out of storage space.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+</resources>

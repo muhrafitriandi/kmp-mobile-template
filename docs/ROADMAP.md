@@ -14,16 +14,17 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | # | Phase | Status |
 | --- | --- | --- |
 | 0 | Documentation & skills preparation | ✅ approved 2026-12-01 |
-| 1 | Build logic & version catalog | 🔄 awaiting approval |
-| 2 | App modules: `:composeApp` + `:androidApp` + iOS | ⏳ |
-| 3 | Core UI foundation | ⏳ |
+| 1 | Build logic & version catalog | ✅ approved 2026-12-01 |
+| 2 | App modules: `:composeApp` + `:androidApp` + iOS | ✅ approved 2026-12-01 |
+| 3 | Core foundation: common, presentation, navigation | 🔄 awaiting approval |
 | 4 | Core data & platform foundation | ⏳ |
 | 5 | DI & app wiring | ⏳ |
 | 6 | Testing infrastructure | ⏳ |
 | 7 | Quality gates | ⏳ |
-| 8 | Reference feature: `articles` | ⏳ |
-| 9 | CI/CD | ⏳ |
-| 10 | Documentation tooling & template hand-off | ⏳ |
+| 8 | Design system | ⏳ |
+| 9 | Reference feature: `articles` | ⏳ |
+| 10 | CI/CD | ⏳ |
+| 11 | Documentation tooling & template hand-off | ⏳ |
 
 ---
 
@@ -49,7 +50,7 @@ Goal: a consistent, non-overlapping set of skills and docs that describe the tar
 
 ---
 
-## Phase 1: Build logic & version catalog 🔄
+## Phase 1: Build logic & version catalog ✅ (approved 2026-12-01)
 
 Goal: every module can be configured by applying a single convention plugin (`kmp-build-logic`).
 
@@ -71,32 +72,35 @@ Goal: every module can be configured by applying a single convention plugin (`km
 
 ---
 
-## Phase 2: App modules: `:composeApp` + `:androidApp` + iOS ⏳
+## Phase 2: App modules: `:composeApp` + `:androidApp` + iOS ✅ (approved 2026-12-01)
 
 Goal: the target app-module layout from ADR 0001, built with convention plugins.
 
-- [ ] Rename `:shared` → `:composeApp` (package `com.yandey.kmplate`, iOS framework `ComposeApp`)
-- [ ] Keep `cmp.application` (+ `android.device.test`) on the renamed module and point `:androidApp` at `projects.composeApp` (plugins already applied in Phase 1)
-- [ ] Point `iosApp` (Xcode build phase, imports) at the `ComposeApp` framework
-- [ ] Move the sample `Greeting`/`Platform` code or delete it. Keep the existing tests passing or replace them.
-- [ ] Update the run/test commands in `README.md`
+- [x] Rename `:shared` → `:composeApp` (package `com.yandey.kmplate`, iOS framework `ComposeApp`)
+- [x] Keep `cmp.application` (+ `android.device.test`) on the renamed module and point `:androidApp` at `projects.composeApp` (plugins already applied in Phase 1)
+- [x] Point `iosApp` (Xcode build phase, imports) at the `ComposeApp` framework; app name `KMPlate` and bundle id `com.yandey.kmplate` in `Config.xcconfig`
+- [x] Delete the wizard sample (`Greeting`, `Platform`, sample drawable, `1 + 2` placeholder tests); `App()` is a placeholder screen until Phase 3
+- [x] Fix the `:androidApp` lint warnings from the wizard resources (`mipmap-anydpi`, `drawable`, monochrome icon)
+- [x] Update the run/test commands in `README.md` and `CLAUDE.md`
 
 **Verify:** `./gradlew :androidApp:assembleDebug`, `./gradlew :composeApp:allTests`, and the iOS app builds and launches in Xcode.
 
 ---
 
-## Phase 3: Core UI foundation ⏳
+## Phase 3: Core foundation: common, presentation, navigation 🔄
 
-Goal: shared UI building blocks (`kmp-module-structure`).
+Goal: the non-visual building blocks every later phase uses (`kmp-module-structure`). The design system waits for its own spec (Phase 8, owner decision 2026-12-01).
 
-- [ ] `core:common`: `Result` + helpers, `Error`, `DataError` (`Remote`/`Network`/`Api`/`Local`), validation rules, `AppDispatchers`, `Clock` binding
-- [ ] `core:designsystem`: `AppTheme` (`ThemeMode`, dynamic color on Android 12+), tokens (color, type, spacing, shape), first wrapped components, `AppLoadingOverlay`, icon object
-- [ ] `core:presentation`: `MviViewModel`, `ObserveEffects`, `UiText`, `FormField`, `DataError.toMessage()`, shared strings, `DeviceConfiguration`
-- [ ] `core:navigation`: `Navigator`, `EntryInstaller`, `routeSavedStateConfiguration`
-- [ ] `:composeApp`: root `App()` with `AppTheme` + `NavDisplay` and a placeholder start screen
-- [ ] Confirm the Navigation 3 KMP API and update `kmp-navigation` if it differs
+- [x] `core:common`: `Result` + helpers, `Error`, `DataError` (`Remote`/`Network`/`Api`/`Local`), validation rules, `AppDispatchers` (`Clock` is the standard `kotlin.time.Clock`; its Koin binding comes in Phase 5)
+- [x] `core:presentation`: `MviViewModel`, `ObserveEffects`, `UiText`, `FormField`, `DataError.toMessage()`, shared strings, `DeviceConfiguration`
+- [x] `core:navigation`: `NavRoute`, every route (one sealed group per feature in `route/`), `Navigator`, `NavigationHost`
+- [x] `:composeApp`: root `App()` with `MaterialTheme` + `NavDisplay`, `BackStackNavigator`, unknown-route fallback and a placeholder start screen (`AppTheme` replaces `MaterialTheme` in Phase 8)
+- [x] Confirm the Navigation 3 KMP API and update `kmp-navigation` if it differs
+- [x] `cmp.library` derives each module's Compose resources package from its path (`com.yandey.kmplate.<module>.generated.resources`)
+- [x] Revision (owner review 2026-12-01): navigation mechanics (`NavigationHost`, `BackStackNavigator`, unknown-route screen, key registration) live in `core:navigation`; `:composeApp` only decides the start key and the installers. Each `EntryInstaller` registers its own route keys.
+- [x] Revision 2 (owner review 2026-12-01, after re-studying AdvancedMultiModularArchitecture): routes implement `NavRoute` and all live in `core:navigation`; features expose `<feature>Entries(navigator)` called from `App()` (no `EntryInstaller`); routes without an entry are refused instead of showing an unknown-route screen
 
-**Verify:** both apps show the placeholder screen through `NavDisplay`, `@Preview`s render in Android Studio, and the `core:common` unit tests pass on JVM + iOS.
+**Verify:** both apps show the placeholder screen through `NavDisplay`, `@Preview`s render in Android Studio, and the unit tests of `core:common`, `core:presentation` and `:composeApp` pass on JVM + iOS.
 
 ---
 
@@ -123,7 +127,6 @@ Goal: a build-time-checked Koin graph (`kmp-di-koin`).
 - [ ] One `@Module @ComponentScan @Configuration` class in every core module
 - [ ] `@KoinApplication` + `initKoin` in `:composeApp`
 - [ ] Start Koin in `Application.onCreate` (Android) and `iOSApp.init` (iOS)
-- [ ] Entry installers collected from Koin into `NavDisplay`
 - [ ] Confirm the Koin compiler plugin API and update `kmp-di-koin` if it differs
 
 **Verify:** removing a binding fails `./gradlew :composeApp:build`, and both apps start with Koin running.
@@ -158,13 +161,28 @@ Goal: the rules from the skills are enforced by the build, not only in review.
 
 ---
 
-## Phase 8: Reference feature `articles` ⏳
+## Phase 8: Design system ⏳
+
+Goal: `core:designsystem` built from a design system spec the owner wrote and approved first (owner decision 2026-12-01).
+
+- [ ] Owner writes the design system spec (tokens, components such as buttons, chips and text fields, their states, theming)
+- [ ] Spec reviewed and approved by the owner. Nothing below starts before this.
+- [ ] Update `kmp-compose-components` to match the spec
+- [ ] `core:designsystem`: `AppTheme` (`ThemeMode`, dynamic color on Android 12+), tokens, the components from the spec, `AppLoadingOverlay`, icon object
+- [ ] `:composeApp` switches from `MaterialTheme` to `AppTheme`
+
+**Verify:** every component has a preview per state, and both apps render with `AppTheme`.
+
+---
+
+## Phase 9: Reference feature `articles` ⏳
 
 Goal: one feature built end to end exactly as the template prescribes, to copy from later.
 
+- [ ] `ArticlesRoute.List` becomes the start route; delete the placeholders `HomeRoute` (`core:navigation`) and `:composeApp/home` (`homeEntries`, `HomeScreen`)
 - [ ] `feature:articles:{domain,data,presentation,testing}` following the `kmp-mobile-app-template` checklist
 - [ ] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)
-- [ ] List + detail screens with a cross-feature route key in `core:navigation`
+- [ ] List + detail screens with their `ArticlesRoute` group in `core:navigation`
 - [ ] Every test required by template §5, plus a DB migration test
 - [ ] Fix every skill that turns out wrong during the build
 
@@ -172,18 +190,19 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 
 ---
 
-## Phase 9: CI/CD ⏳
+## Phase 10: CI/CD ⏳
 
 - [ ] GitHub Actions: `check` + host tests on Linux, iOS simulator tests on macOS, Android device tests on an emulator
 - [ ] Gradle and Kotlin/Native caches
 - [ ] Renovate for dependency updates
 - [ ] release-please for versioning and the changelog
+- [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` §Environments). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
 
 **Verify:** a PR runs every job and passes, and a failing test or lint blocks the merge.
 
 ---
 
-## Phase 10: Documentation tooling & template hand-off ⏳
+## Phase 11: Documentation tooling & template hand-off ⏳
 
 - [ ] Dokka 2 API docs (public API only, `.internal` packages suppressed, source links)
 - [ ] Module-graph task (Mermaid), kept in sync with `docs/ARCHITECTURE.md`

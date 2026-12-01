@@ -26,6 +26,11 @@ object KotlinCompilerFlags {
     const val EXPECT_ACTUAL_CLASSES = "-Xexpect-actual-classes"
 }
 
+object ComposeResourcesConfig {
+    /** Appended to the module package: `:core:presentation` → `com.yandey.kmplate.core.presentation.generated.resources`. */
+    const val RES_CLASS_PACKAGE_SUFFIX = ".generated.resources"
+}
+
 object RoomConfig {
     const val SCHEMA_DIRECTORY = "schemas"
 }

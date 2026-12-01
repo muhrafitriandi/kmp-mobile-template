@@ -38,7 +38,7 @@ android.application    :androidApp (app id + name per environment, SDK levels, b
   └── android.application.compose  + Compose for :androidApp
 
 Opt-in capability plugins (only modules that use the capability):
-serialization          kotlinx.serialization plugin + JSON (DTOs, route keys, stores)
+serialization          kotlinx.serialization plugin + JSON (DTOs, routes, stores)
 android.device.test    androidDeviceTest compilation + runner (integration / UI tests on a device)
 room                   Room 3 + KSP2 + bundled SQLite (only core:database)
 koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions)
@@ -80,14 +80,16 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
 | `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
 | `core:datastore` | `kmp.library` + `serialization` + `koin` |
-| `core:navigation` | `cmp.library` + `serialization` (route keys) |
+| `core:navigation` | `cmp.library` + `serialization` (every route) |
 | `core:presentation`, `core:designsystem` | `cmp.library` |
 | `core:testing`, `feature:<name>:testing` | `kmp.library` |
 | `feature:<name>:domain` | `kmp.library` + `koin` (annotations only) |
 | `feature:<name>:data` | `kmp.library` + `serialization` + `koin` (+ `android.device.test` for integration tests) |
 | `feature:<name>:presentation` | `cmp.feature` (+ `android.device.test` for UI tests) |
 
-This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops.
+This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied when a module gets its `@Module` class (roadmap Phase 5), not before.
+
+`cmp.library` sets each module's Compose resources package from its path (`:core:presentation` → `com.yandey.kmplate.core.presentation.generated.resources`), so imports never depend on the root project name.
 
 ---
 

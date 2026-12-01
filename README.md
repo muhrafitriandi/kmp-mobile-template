@@ -2,7 +2,7 @@
 
 A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Multiplatform UI. It aims to be a reusable, scalable and maintainable starting point for new apps: feature-layered modules, Clean Architecture, MVI, offline-first data, Koin and Navigation 3.
 
-> **Status:** foundation in progress. The repo is still close to the KMP wizard output. See the [roadmap](docs/ROADMAP.md) for what's done and what's next.
+> **Status:** foundation in progress. The app modules and build logic are in place; the core and feature modules are not yet. See the [roadmap](docs/ROADMAP.md) for what's done and what's next.
 
 ## Documentation
 
@@ -14,22 +14,24 @@ A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Mult
 ## Current layout
 
 * [/androidApp](./androidApp): the Android application.
-* [/shared](./shared/src): shared Compose Multiplatform code (`commonMain`, `androidMain`, `iosMain`). It becomes `:composeApp` in roadmap Phase 2.
+* [/composeApp](./composeApp/src): the shared Compose Multiplatform app entry (`App()`, iOS `MainViewController`). Built with the `cmp.application` convention plugin.
 * [/iosApp](./iosApp/iosApp): the iOS application entry point (Xcode).
 
 ### Running the apps
 
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
 
-- Android app: `./gradlew :androidApp:assembleDebug`
+- Android app: `./gradlew :androidApp:assembleDebug` (environment: `-Pbuildkonfig.flavor=dev|qa|prod`)
+- Lint: `./gradlew check`, auto-format: `./gradlew ktlintFormat`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
 ### Running tests
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+- All tests: `./gradlew :composeApp:allTests`
+- Android tests: `./gradlew :composeApp:testAndroidHostTest`
+- iOS tests: `./gradlew :composeApp:iosSimulatorArm64Test`
 
 ---
 

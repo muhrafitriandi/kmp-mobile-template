@@ -25,7 +25,7 @@ Project skills for the KMP mobile template (Android + iOS). Each skill owns **on
 | `kmp-network` | `core:network`: HttpClient, `BaseResponse` envelope, `safeApiCall`, headers, timeouts/retry/logging, endpoints, connectivity, certificate pinning |
 | `kmp-error-handling` | `Result` (`Success`/`Failure`), `Error`, `DataError` (`Network`/`Api`/`Local`), feature errors, helpers, `safeDbCall`, who catches what, error → `UiText` |
 | `kmp-di-koin` | Koin annotations + compiler plugin, module classes, platform bindings, starting Koin |
-| `kmp-navigation` | Navigation 3, route keys, `Navigator`, `EntryInstaller`, saved-state config, unknown-route fallback, shared flow ViewModels |
+| `kmp-navigation` | Navigation 3, `NavRoute` and the route groups in `core:navigation`, `Navigator`, `NavigationHost`, `<feature>Entries`, shared flow ViewModels |
 | `kmp-presentation-mvi` | Contract / ViewModel / Entry / Screen, `MviViewModel`, effects, UI models, `UiText`, loading states, process death |
 | `kmp-form-validation` | validation rules and validators (domain), `FormField`, submit-then-live validation, backend field errors |
 | **Compose UI** | |

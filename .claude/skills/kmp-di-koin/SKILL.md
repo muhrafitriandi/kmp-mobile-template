@@ -45,7 +45,7 @@ class ArticlesDataModule {
 | Two bindings of the same type | `@Named("<feature>.<thing>")` on the definition and on the parameter |
 | Runtime-only type (Android `Context`) | `@Provided` on the parameter, registered via `androidContext(...)` |
 | Navigation arguments for a ViewModel | `@InjectedParam` on the parameter + `koinViewModel { parametersOf(id) }` |
-| Collecting implementations (nav entries, request headers) | `@Single(binds = [EntryInstaller::class])` + `getAll<EntryInstaller>()` in `:composeApp`; same for `HeaderProvider` + `getAll<HeaderProvider>()` in the `core:network` HttpClient provider (`kmp-network`) |
+| Collecting implementations (request headers) | `@Single(binds = [HeaderProvider::class])` + `getAll<HeaderProvider>()` in the `core:network` HttpClient provider (`kmp-network`). Navigation entries are not collected through Koin: `:composeApp` calls each feature's `<feature>Entries(navigator)` (`kmp-navigation`) |
 
 ```kotlin
 @Single // owns the pagination Mutex → one instance; binds to ArticleRepository
