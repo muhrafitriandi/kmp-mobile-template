@@ -1,8 +1,10 @@
 package com.yandey.kmplate.core.observability
 
 import co.touchlab.kermit.Logger
+import org.koin.core.annotation.Single
 
 /** Logging-only implementation until a crash reporting vendor is chosen (kmp-mobile-app-template §Approved stack). */
+@Single
 class CrashReporterImpl(logger: Logger) : CrashReporter {
     private val logger = logger.withTag(LogTags.CRASH)
 

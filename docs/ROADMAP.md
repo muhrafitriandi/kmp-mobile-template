@@ -17,8 +17,8 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | 1 | Build logic & version catalog | ✅ approved 2026-12-01 |
 | 2 | App modules: `:composeApp` + `:androidApp` + iOS | ✅ approved 2026-12-01 |
 | 3 | Core foundation: common, presentation, navigation | ✅ approved 2026-12-01 |
-| 4 | Core data & platform foundation | 🔄 awaiting approval |
-| 5 | DI & app wiring | ⏳ |
+| 4 | Core data & platform foundation | ✅ approved 2026-12-01 |
+| 5 | DI & app wiring | 🔄 awaiting approval |
 | 6 | Testing infrastructure | ⏳ |
 | 7 | Quality gates | ⏳ |
 | 8 | Design system | ⏳ |
@@ -104,7 +104,7 @@ Goal: the non-visual building blocks every later phase uses (`kmp-module-structu
 
 ---
 
-## Phase 4: Core data & platform foundation 🔄
+## Phase 4: Core data & platform foundation ✅ (approved 2026-12-01)
 
 Goal: storage, networking and platform services, each behind a `commonMain` API.
 
@@ -120,16 +120,17 @@ Goal: storage, networking and platform services, each behind a `commonMain` API.
 
 ---
 
-## Phase 5: DI & app wiring ⏳
+## Phase 5: DI & app wiring 🔄
 
 Goal: a build-time-checked Koin graph (`kmp-di-koin`).
 
-- [ ] One `@Module @ComponentScan @Configuration` class in every core module
-- [ ] `@KoinApplication` + `initKoin` in `:composeApp`
-- [ ] Start Koin in `Application.onCreate` (Android) and `iOSApp.init` (iOS)
-- [ ] Confirm the Koin compiler plugin API and update `kmp-di-koin` if it differs
+- [x] One `@Module @ComponentScan @Configuration` class in every core module that binds something (`common`, `observability`, `network`, `security`); `database`, `datastore`, `presentation` and `navigation` get theirs with their first binding (owner decision 2026-12-01)
+- [x] `@KoinApplication` + `initKoin` in `:composeApp`, `SignedOutTokenProvider` until an auth feature exists
+- [x] Start Koin in `Application.onCreate` (Android) and `iOSApp.init` (iOS)
+- [x] Confirm the Koin compiler plugin API and update `kmp-di-koin` if it differs
+- [x] Log severity per environment (`<ENV>_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`), `KoinGraphTest` on device
 
-**Verify:** removing a binding fails `./gradlew :composeApp:build`, and both apps start with Koin running.
+**Verify:** removing a binding fails the `:composeApp` build (`KOIN-D001`), `KoinGraphTest` passes on a device, and both apps start with Koin running.
 
 ---
 

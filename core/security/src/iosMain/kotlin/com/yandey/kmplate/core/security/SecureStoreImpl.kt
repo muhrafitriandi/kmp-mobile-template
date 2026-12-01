@@ -11,6 +11,7 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import org.koin.core.annotation.Single
 import platform.CoreFoundation.CFDictionaryAddValue
 import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionaryRef
@@ -49,6 +50,7 @@ import platform.Security.kSecValueData
  * (background refresh works) and never synced or restored onto another device.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@Single(binds = [SecureStore::class])
 class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
     override suspend fun get(key: String): Result<String?, DataError.Local> = memScoped {
         val result = alloc<CFTypeRefVar>()

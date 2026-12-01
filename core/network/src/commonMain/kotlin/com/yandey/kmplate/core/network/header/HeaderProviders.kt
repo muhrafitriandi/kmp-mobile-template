@@ -4,6 +4,7 @@ import io.ktor.http.HttpHeaders
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.koin.core.annotation.Single
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -21,6 +22,7 @@ data class DeviceInfo(
     @SerialName("appVersion") val appVersion: String,
 )
 
+@Single(binds = [HeaderProvider::class])
 class AcceptLanguageHeaderProvider : HeaderProvider {
     override suspend fun provide() = HttpHeaders.AcceptLanguage to currentLanguageTag()
 }
@@ -30,6 +32,7 @@ class ClientIdHeaderProvider(private val clientId: String) : HeaderProvider {
 }
 
 /** A new id per request, so client and server logs of one call can be matched. */
+@Single(binds = [HeaderProvider::class])
 class RequestIdHeaderProvider : HeaderProvider {
     @OptIn(ExperimentalUuidApi::class)
     override suspend fun provide() = HttpHeaderNames.REQUEST_ID to Uuid.random().toString()

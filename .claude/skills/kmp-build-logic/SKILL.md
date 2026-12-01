@@ -75,12 +75,13 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | Module | Plugins |
 | --- | --- |
 | `:androidApp` | `android.application.compose` |
-| `:composeApp` | `cmp.application` + `koin` (+ `android.device.test` for app UI tests) |
-| `core:common`, `core:observability` | `kmp.library` + `koin` |
+| `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) (+ `android.device.test` for app UI tests) |
+| `core:common` | `kmp.library` + `koin` |
+| `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` (Keystore tests need a device) |
 | `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
-| `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
-| `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` (real-file tests) |
+| `core:database` | `kmp.library` + `room` + `android.device.test` (+ `koin` with `AppDatabase`, Phase 9) |
+| `core:datastore` | `kmp.library` + `serialization` + `android.device.test` (real-file tests); no `koin`: features create their stores |
 | `core:navigation` | `cmp.library` + `serialization` (every route) |
 | `core:presentation`, `core:designsystem` | `cmp.library` |
 | `core:testing`, `feature:<name>:testing` | `kmp.library` |
@@ -88,7 +89,7 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | `feature:<name>:data` | `kmp.library` + `serialization` + `koin` (+ `android.device.test` for integration tests) |
 | `feature:<name>:presentation` | `cmp.feature` (+ `android.device.test` for UI tests) |
 
-This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied when a module gets its `@Module` class (roadmap Phase 5), not before.
+This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied only to a module that binds something (`kmp-di-koin`).
 
 `cmp.library` sets each module's Compose resources package from its path (`:core:presentation` → `com.yandey.kmplate.core.presentation.generated.resources`), so imports never depend on the root project name.
 

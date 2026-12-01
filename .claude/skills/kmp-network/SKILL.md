@@ -280,14 +280,14 @@ val CommonHeaders = createClientPlugin("CommonHeaders", ::CommonHeadersConfig) {
 }
 ```
 
-Built-in providers (each `@Single(binds = [HeaderProvider::class])` in `core:network`, collected with `getAll<HeaderProvider>()`, see `kmp-di-koin`):
+Built-in providers (each bound with `@Single(binds = [HeaderProvider::class])` in `core:network`, collected by the `List<HeaderProvider>` parameter of the `httpClient` provider, see `kmp-di-koin`):
 
 | Provider | Header | Value |
 | --- | --- | --- |
 | `AcceptLanguageHeaderProvider` | `Accept-Language` | current platform language tag, read **per request** (`expect fun currentLanguageTag()`) |
 | `ClientIdHeaderProvider` | `X-Client-Id` | `NetworkConfig.clientId` (per environment) |
 | `RequestIdHeaderProvider` | `X-Request-Id` | `Uuid.random()` per request, also logged, to match client and server logs |
-| `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)` from platform actuals, computed once |
+| `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, computed once. `DeviceInfo` is a platform binding: the app version comes from the package manager (Android) or `CFBundleShortVersionString` (iOS), never from config |
 
 - **`Authorization` is never a header provider.** The `Auth` plugin owns it, including refresh.
 - A header the backend requires on every call is a provider. A header for one endpoint is set in that data source's request builder.

@@ -10,14 +10,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.koin.core.annotation.Provided
+import org.koin.core.annotation.Single
 import java.security.GeneralSecurityException
 
 /**
  * Values are encrypted by [KeystoreCipher] (AES-256-GCM, key inside the Android Keystore) and stored in a private SharedPreferences
  * file. `EncryptedSharedPreferences` is deprecated, so it isn't used.
  */
+@Single(binds = [SecureStore::class])
 class SecureStoreImpl(
-    context: Context,
+    @Provided context: Context,
     private val dispatchers: AppDispatchers,
 ) : SecureStore {
     private val preferences: SharedPreferences = context.applicationContext.getSharedPreferences(KeystoreConfig.PREFERENCES_FILE, Context.MODE_PRIVATE)

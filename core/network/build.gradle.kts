@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.convention.kmp.library)
     alias(libs.plugins.convention.serialization)
+    alias(libs.plugins.convention.koin)
     alias(libs.plugins.convention.buildkonfig)
 }
 
