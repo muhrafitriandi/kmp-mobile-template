@@ -1,12 +1,14 @@
 ---
 name: kotlin-coroutines
 description: |
-  Kotlin coroutines for Android/KMP — suspend functions, cancellation safety, structured concurrency, parallel execution, synchronization, scopes, blocking code wrapping, and cooperative cancellation. Use this skill whenever writing or reviewing coroutines, suspend functions, coroutine scopes, or any asynchronous Kotlin code that is NOT primarily about Flows. Trigger on phrases like "coroutine", "suspend", "async", "launch", "withContext", "Dispatchers", "ensureActive", "NonCancellable", "Mutex", "limitedParallelism", "coroutineScope", "supervisorScope", "viewModelScope", "application scope", "parallel execution", "blocking code", "runBlocking", "cancellation", or "yield".
+  Kotlin coroutines for Kotlin Multiplatform (Android + iOS) — suspend functions, cancellation safety, structured concurrency, parallel execution, synchronization, scopes, blocking code wrapping, and cooperative cancellation. Use this skill whenever writing or reviewing coroutines, suspend functions, coroutine scopes, or any asynchronous Kotlin code that is NOT primarily about Flows. Trigger on phrases like "coroutine", "suspend", "async", "launch", "withContext", "Dispatchers", "ensureActive", "NonCancellable", "Mutex", "limitedParallelism", "coroutineScope", "supervisorScope", "viewModelScope", "application scope", "parallel execution", "blocking code", "runBlocking", "cancellation", or "yield".
 ---
 
-# Kotlin Coroutines (Android / KMP)
+# Kotlin Coroutines (KMP)
 
 > For Flow types, operators, stateIn/shareIn, backpressure, and lifecycle-aware collection, see **kotlin-flows**.
+
+> **Project rule** (`kmp-mobile-app-template` golden rule 7): production code never references `Dispatchers.IO`/`Default` directly. It uses the injected `AppDispatchers` (`io`, `default`, `main`) from `core:common`. The `Dispatchers.*` references below show *which kind* of dispatcher fits a job. In this repo, use the matching `AppDispatchers` property. In `commonMain`, `Dispatchers.IO` needs `import kotlinx.coroutines.IO`.
 
 ## Cancellation Safety: ensureActive()
 
@@ -105,19 +107,17 @@ suspend fun moveNote(noteId: String, targetFolderId: String) {
 | CPU-heavy (image compression, JSON parsing, sorting large lists) | `Dispatchers.Default` |
 
 ```kotlin
-class FileReader(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
-    suspend fun readFile(path: Path): ByteArray = withContext(ioDispatcher) {
-        path.toFile().readBytes()   // blocking call — safe inside withContext(IO)
+class FileReader(private val dispatchers: AppDispatchers, private val fileSystem: FileSystem) {
+    suspend fun readFile(path: Path): ByteArray = withContext(dispatchers.io) {
+        fileSystem.read(path) { readByteArray() }   // blocking kotlinx-io/okio call — safe inside io
     }
 }
 ```
 
 ```kotlin
-class ImageCompressor(private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default) {
-    suspend fun compress(bitmap: Bitmap, quality: Int): ByteArray = withContext(defaultDispatcher) {
-        val stream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, stream)
-        stream.toByteArray()
+class ArticleSorter(private val dispatchers: AppDispatchers) {
+    suspend fun sortByRelevance(items: List<Article>): List<Article> = withContext(dispatchers.default) {
+        items.sortedByDescending { it.score() }   // CPU-heavy on large lists
     }
 }
 ```
@@ -249,22 +249,17 @@ Custom coroutine scopes should use `SupervisorJob()` so one child failure doesn'
 val myScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ```
 
-### Application scope — Android / KMP
+### Application scope (KMP)
 
-Create in the `Application` class and inject via Koin:
-
-```kotlin
-class MyApp : Application() {
-    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-}
-```
+Provide one app-wide scope from `core:common` through Koin, the same way on both platforms:
 
 ```kotlin
-// Koin module
-val appModule = module {
-    single<CoroutineScope>(named("applicationScope")) {
-        (androidApplication() as MyApp).applicationScope
-    }
+// core:common — commonMain
+@Module @ComponentScan("com.yandey.kmplate.core.common") @Configuration
+class CoreCommonModule {
+    @Single @Named("applicationScope")
+    fun applicationScope(dispatchers: AppDispatchers): CoroutineScope =
+        CoroutineScope(SupervisorJob() + dispatchers.default)
 }
 ```
 
@@ -273,7 +268,7 @@ val appModule = module {
 class SyncRepository(
     @Named("applicationScope") private val applicationScope: CoroutineScope,
     private val api: Api,
-    private val dao: NoteDao
+    private val dao: NoteDao,
 ) {
     suspend fun syncNotes() {
         applicationScope.launch {
@@ -342,23 +337,23 @@ class AuthInterceptor(private val tokenProvider: TokenProvider) : Interceptor {
 **NEVER** use `runBlocking`:
 - On the Android main thread — it blocks the UI
 - Inside an existing coroutine — it blocks the thread and can cause deadlocks
-- In any Android production code where a coroutine scope is available
+- In any production code where a coroutine scope is available (on iOS it also blocks the calling thread)
 
 ---
 
 ## Testing
 
-See **android-testing** skill for full coroutine test patterns including `runTest`, Turbine, `UnconfinedTestDispatcher`, and `Dispatchers.setMain()`.
+See the **kmp-unit-testing** skill for full coroutine test patterns including `runTest`, Turbine, `UnconfinedTestDispatcher`, and `Dispatchers.setMain()`.
 
-**Testability rule:** Inject `CoroutineDispatcher` in any class that dispatches to a non-Main dispatcher **and** is unit-tested. This lets tests replace `Dispatchers.IO` / `Dispatchers.Default` with a test dispatcher:
+**Testability rule:** any class that switches threads takes `AppDispatchers` in its constructor, and tests pass the test `AppDispatchers` from `core:testing`:
 
 ```kotlin
 class NoteRepository(
     private val api: NoteApi,
     private val dao: NoteDao,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val dispatchers: AppDispatchers,
 ) {
-    suspend fun refreshNotes() = withContext(ioDispatcher) {
+    suspend fun refreshNotes() = withContext(dispatchers.io) {
         val notes = api.fetchNotes()
         dao.upsertAll(notes)
     }

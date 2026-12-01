@@ -6,7 +6,7 @@ description: |
 
 # KMP Compose Screen Architecture
 
-All screens are written with **Compose Multiplatform** in `commonMain` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`) — see **kmp-module-structure**.
+All screens are written with **Compose Multiplatform** in `commonMain` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`) — the allowed libraries are in **kmp-mobile-app-template** §Approved stack.
 
 ## Core Principle
 
@@ -23,13 +23,13 @@ Only annotate a state data class with `@Stable` when it contains fields the Comp
 ```kotlin
 // Needs @Stable — contains a List (unstable by default)
 @Stable
-data class NoteListState(
-    val notes: List<NoteUi> = emptyList(),
+data class NoteListUiState(
+    val notes: List<NoteUiModel> = emptyList(),
     val isLoading: Boolean = false
 )
 
 // No annotation needed — all fields are stable
-data class NoteDetailState(
+data class NoteDetailUiState(
     val title: String = "",
     val body: String = "",
     val isSaving: Boolean = false
@@ -69,7 +69,7 @@ This is lifecycle-aware on iOS as well: Compose Multiplatform maps the iOS app l
 
 ## Side Effects
 
-Side effects should be avoided when possible. If something can be handled by the ViewModel through an Action, do that instead of using a side effect in a composable.
+Side effects should be avoided when possible. If something can be handled by the ViewModel through a `UiEvent`, do that instead of using a side effect in a composable.
 
 When a side effect is truly necessary (e.g., interacting with `Lifecycle` APIs that have no ViewModel equivalent), extract it into a dedicated composable to keep the Screen composable clean:
 
@@ -110,7 +110,7 @@ LazyColumn {
         items = state.notes,
         key = { it.id }  // id is clearly unique
     ) { note ->
-        NoteItem(note = note, onClick = { onAction(OnNoteClick(note.id)) })
+        NoteItem(note = note, onClick = { onEvent(NoteListUiEvent.NoteClicked(note.id)) })
     }
 }
 ```
@@ -155,17 +155,17 @@ fun Modifier.animatedOffset(offset: IntOffset) =
 
 ## TextField
 
-Text input state lives in the ViewModel. Every keystroke dispatches an Action:
+Text input state lives in the ViewModel. Every keystroke dispatches a `UiEvent`:
 
 ```kotlin
 // In the Screen composable
 TextField(
     value = state.title,
-    onValueChange = { onAction(NoteEditorAction.OnTitleChange(it)) }
+    onValueChange = { onEvent(NoteEditorUiEvent.TitleChanged(it)) }
 )
 ```
 
-The ViewModel updates state (and optionally persists to `SavedStateHandle`) in response to the Action — see the **kmp-presentation-mvi** skill for the full pattern.
+The ViewModel updates state (and optionally persists to `SavedStateHandle`) in response to the event — see the **kmp-presentation-mvi** skill for the full pattern.
 
 ---
 
@@ -179,13 +179,13 @@ Every Screen composable should have at least one meaningful `@Preview` that show
 private fun NoteListScreenPreview() {
     AppTheme {
         NoteListScreen(
-            state = NoteListState(
+            state = NoteListUiState(
                 notes = listOf(
-                    NoteUi("1", "Meeting notes", "Mar 15"),
-                    NoteUi("2", "Shopping list", "Mar 14")
+                    NoteUiModel("1", "Meeting notes", "Mar 15"),
+                    NoteUiModel("2", "Shopping list", "Mar 14")
                 )
             ),
-            onAction = {}
+            onEvent = {}
         )
     }
 }

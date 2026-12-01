@@ -1,140 +1,142 @@
 ---
 name: kmp-navigation
 description: |
-  Type-safe Compose Navigation for Kotlin Multiplatform (Android + iOS) - route objects, feature nav graphs, cross-feature callbacks, and wiring in :composeApp. Use this skill whenever setting up navigation, defining routes, adding a new screen to a nav graph, navigating between features, or wiring nav graphs in the app module. Trigger on phrases like "set up navigation", "add a route", "navigate between screens", "nav graph", "NavController", "type-safe nav", "cross-feature navigation", or "NavGraphBuilder".
+  Navigation 3 for this Kotlin Multiplatform (Android + iOS) template - @Serializable NavKey route keys, the app-owned back stack, the Navigator abstraction, per-feature EntryInstaller bindings collected through Koin, routeSavedStateConfiguration for state restoration, ViewModel scoping per entry and shared flow ViewModels, the unknown-route fallback, back handling at the root, and deep-link entry points. Use this skill whenever adding a screen or route, navigating between screens or features, wiring a feature's entries into the app, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on phrases like "navigation", "navigate to", "add a route", "route key", "NavKey", "NavDisplay", "back stack", "Navigator", "EntryInstaller", "entryProvider", "cross-feature navigation", "routeSavedStateConfiguration", "shared ViewModel", "wizard flow", "deep link", or "back button".
 ---
 
-# KMP Navigation
+# KMP Navigation (Navigation 3)
+
+Navigation 3 using the JetBrains KMP artifacts (see `kmp-mobile-app-template` §Approved stack; `cmp.feature` adds the dependency). In Navigation 3 **the app owns the back stack**, a plain list of keys, and `NavDisplay` renders whatever is on top of it.
+
+> Exact Navigation 3 KMP API names get confirmed in roadmap Phase 3. Update this skill if they differ.
+
+---
 
 ## Principles
 
-- **Type-safe navigation** with `@Serializable` route objects (KotlinX Serialization).
-- **One nav graph per feature**, defined in the feature's `presentation` module.
-- Feature nav graphs are assembled in `:composeApp` (`commonMain`), inside the shared `App()` composable.
-- Navigation **within** a feature uses a `NavController` passed into the feature nav graph.
-- Feature-to-feature navigation uses **callbacks**, keeping features decoupled.
+- **Route keys are `@Serializable` and carry IDs and primitives only**, never domain models.
+- **Features never import each other.** A key that another feature opens lives in `core:navigation`. A key used only inside one feature is `internal` to that feature's presentation module.
+- **Screens navigate through `Navigator`**, never by touching the back stack or `NavDisplay` directly.
+- **Each feature registers its own entries** through an `EntryInstaller`. `:composeApp` collects every installer from Koin and stays unaware of individual features.
+- Every key must be registered in **`routeSavedStateConfiguration`** so the back stack survives process death on Android and state restoration on iOS.
 
 ---
 
-## Dependency
-
-Use the multiplatform navigation artifact in `commonMain` (added by the `cmp.feature` convention plugin):
-
-```
-org.jetbrains.androidx.navigation:navigation-compose
-```
-
-Do **not** use `androidx.navigation:navigation-compose` in shared code — it is Android-only. Imports are unchanged (`androidx.navigation.NavController`, `androidx.navigation.NavGraphBuilder`, `androidx.navigation.compose.NavHost`, `androidx.navigation.compose.composable`, `androidx.navigation.compose.navigation`, `androidx.navigation.toRoute`). Every module that declares routes needs the KotlinX Serialization plugin (applied by `kmp.library`).
-
----
-
-## Route Objects
-
-Define routes as `@Serializable` objects or data classes in the feature's `presentation` module:
+## Pieces in `core:navigation`
 
 ```kotlin
-// feature:notes:presentation
-@Serializable object NoteListRoute
-@Serializable data class NoteDetailRoute(val noteId: String)
-```
+// Navigator.kt: what screens use
+interface Navigator {
+    fun goTo(key: NavKey)
+    fun goBack(): Boolean       // false at the root: the platform handles it
+    fun replaceAll(key: NavKey)   // e.g. after sign-in
+}
 
-Use `data object` for screens with no parameters, `data class` for screens with arguments.
+// EntryInstaller.kt: what features implement
+fun interface EntryInstaller {
+    fun EntryProviderScope<NavKey>.install(navigator: Navigator)
+}
 
----
+// route/ArticlesRoutes.kt: only keys that OTHER features open
+@Serializable data class ArticleDetailRoute(val articleId: String) : NavKey
 
-## Feature Nav Graph
-
-Each feature exposes a `NavGraphBuilder` extension function:
-
-```kotlin
-// feature:notes:presentation
-fun NavGraphBuilder.notesGraph(
-    navController: NavController,
-    onNavigateToEditor: (String) -> Unit  // callback for cross-feature navigation
-) {
-    navigation<NoteListRoute>(startDestination = NoteListRoute) {
-        composable<NoteListRoute> {
-            NoteListRoot(
-                onNavigateToDetail = { navController.navigate(NoteDetailRoute(it)) }
-            )
-        }
-        composable<NoteDetailRoute> { backStackEntry ->
-            val route: NoteDetailRoute = backStackEntry.toRoute()
-            NoteDetailRoot(
-                noteId = route.noteId,
-                onNavigateToEditor = onNavigateToEditor
-            )
+// RouteSavedStateConfiguration.kt: every key must be registered
+val routeSavedStateConfiguration = SavedStateConfiguration {
+    serializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(ArticleDetailRoute::class, ArticleDetailRoute.serializer())
+            // feature-internal keys are registered here too, via the feature's public registration function
         }
     }
 }
 ```
 
----
+## A feature's entries
+
+```kotlin
+// feature:articles:presentation — navigation/ArticlesEntryInstaller.kt
+@Serializable internal data object ArticleListRoute : NavKey   // internal: no other feature opens it
+
+@Single(binds = [EntryInstaller::class])
+internal class ArticlesEntryInstaller : EntryInstaller {
+    override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
+        entry<ArticleListRoute> { ArticleListEntry(navigator) }
+        entry<ArticleDetailRoute> { key -> ArticleDetailEntry(key, navigator) }
+    }
+}
+```
+
+The `<Screen>Entry` composable creates the ViewModel with `koinViewModel { parametersOf(key.articleId) }`, so the ViewModel is scoped to that back-stack entry (`kmp-di-koin`). It turns `UiEffect`s into `navigator.goTo(...)` calls (`kmp-presentation-mvi`).
 
 ## Wiring in `:composeApp`
 
-All feature nav graphs are assembled in one place:
-
 ```kotlin
-// :composeApp — commonMain, inside App()
-val navController = rememberNavController()
-NavHost(navController, startDestination = NoteListRoute) {
-    notesGraph(
-        navController = navController,
-        onNavigateToEditor = { navController.navigate(EditorRoute(it)) }
+@Composable
+fun AppNavigation(startKey: NavKey) {
+    val backStack = rememberNavBackStack(routeSavedStateConfiguration, startKey)
+    val navigator = remember(backStack) { BackStackNavigator(backStack) }
+    val installers = remember { getKoin().getAll<EntryInstaller>() }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { navigator.goBack() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),   // ViewModel per entry, cleared when popped
+        ),
+        entryProvider = entryProvider(
+            fallback = { key -> NavEntry(key) { UnknownRouteEntry(key, navigator) } },   // never crash on a missing entry
+        ) { installers.forEach { with(it) { install(navigator) } } },
     )
-    editorGraph(navController)
 }
 ```
 
-Cross-feature navigation is always expressed as a lambda callback — never by importing a route from another feature module.
+`BackStackNavigator` (in `:composeApp`) is the only class that changes the back stack.
+
+### Safety nets
+
+- **Unknown key.** If a key reaches the back stack without an `entry<…>` (a feature module missing from `:composeApp`, a typo in a deep link), the `fallback` logs an error through Kermit with the key's class name and shows a small "screen not available" entry with a back button. Debug builds may `error(...)` instead, so the mistake is found early. Never let it crash in release.
+- **Back at the root.** `goBack()` with one entry left does nothing and returns `false`. `NavDisplay`'s `onBack` then lets the platform handle it (Android finishes the activity, iOS has no root back). Never pop the last key, because an empty back stack renders nothing.
+- `BackStackNavigator.goTo` ignores a key equal to the current top (double taps).
+
+### Sharing a ViewModel between screens
+
+By default each entry gets its own ViewModel, cleared when the entry is popped (`rememberViewModelStoreNavEntryDecorator`). That is the right scope for almost everything.
+
+For a **multi-step flow** whose steps edit one draft (sign-up wizard, checkout):
+1. Prefer **no shared ViewModel**: the steps write to a flow-scoped repository or store in the feature's data layer, and each step's ViewModel reads it. Process death and testing stay simple.
+2. If the steps really need one ViewModel, create it with the `ViewModelStoreOwner` captured **outside** `NavDisplay` (in `AppNavigation`, passed down through a `CompositionLocal`). It then lives as long as the app's root screen, so clear its state explicitly when the flow finishes or is abandoned.
+
+Never use a global object as navigation or flow state.
 
 ---
 
-## Passing Arguments
+## Platform behavior
 
-For simple scalar arguments, use `@Serializable data class` routes:
-
-```kotlin
-@Serializable data class NoteDetailRoute(val noteId: String)
-
-// Navigate
-navController.navigate(NoteDetailRoute(noteId = "abc123"))
-
-// Receive
-composable<NoteDetailRoute> { backStackEntry ->
-    val route: NoteDetailRoute = backStackEntry.toRoute()
-    // route.noteId available here
-}
-```
-
-Avoid passing complex objects via navigation — pass IDs and load data in the destination ViewModel.
+- **Back**: Android system back and predictive back reach `onBack`. On iOS, the swipe-back gesture is handled by Compose Multiplatform. iOS has no system back button, so every non-root screen needs a visible back button in its top bar.
+- **Intercepting back** inside a screen: use the multiplatform back handler (`org.jetbrains.compose.ui:ui-backhandler`), never `androidx.activity.compose.BackHandler`.
+- **Deep links** are out of foundation scope. When added (via ADR), the platform entry points (`Intent` in `:androidApp`, `onOpenURL` in `iosApp`) parse the URL into a `NavKey` and call `navigator.goTo(...)`.
+- `:androidApp` contains no navigation code. It only hosts `App()`.
 
 ---
 
-## Platform Behavior
+## Naming
 
-- **Back navigation**: Android system back and predictive back work as usual. On iOS the edge swipe-back gesture is handled by the navigation library — no extra code. iOS has no system back button, so every non-root screen needs a visible back button in its top bar.
-- **Intercepting back**: `androidx.activity.compose.BackHandler` is not available in `commonMain`. Use the multiplatform back handler from `org.jetbrains.compose.ui:ui-backhandler`.
-- **Deep links**: routes are shared; the incoming URL arrives per platform (`Intent` in `:androidApp`, `onOpenURL` in the iOS app) and is forwarded to the shared `NavController`.
-- **`:androidApp` contains no navigation code** — it only hosts `App()`.
-
----
-
-## Naming Conventions
-
-| Thing | Convention | Example |
-|---|---|---|
-| Nav route | `<Screen>Route` | `NoteListRoute`, `NoteDetailRoute` |
-| Feature nav graph | `<feature>Graph(...)` on `NavGraphBuilder` | `notesGraph(...)` |
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Route key | `<Destination>Route` | `ArticleDetailRoute` |
+| Shared keys file | `route/<Feature>Routes.kt` in `core:navigation` | `ArticlesRoutes.kt` |
+| Installer | `<Feature>EntryInstaller` | `ArticlesEntryInstaller` |
+| Stateful screen entry | `<Screen>Entry` | `ArticleDetailEntry` |
 
 ---
 
-## Checklist: Adding Navigation to a New Feature
+## Checklist: adding a screen
 
-- [ ] Define `@Serializable` route objects for each screen in `feature:presentation`
-- [ ] Add feature nav graph function (`NavGraphBuilder.<feature>Graph(...)`)
-- [ ] Pass `NavController` for intra-feature navigation
-- [ ] Expose cross-feature destinations as lambda callbacks (not direct route imports)
-- [ ] Wire nav graph and cross-feature callbacks in `:composeApp`'s `NavHost`
-- [ ] Every non-root screen has a visible back button (iOS has no system back)
+- [ ] Create the key: `internal` in the feature, or in `core:navigation` if another feature opens it.
+- [ ] Register the key in `routeSavedStateConfiguration`.
+- [ ] Add an `entry<Key> { … }` in the feature's `EntryInstaller` (`@Single(binds = [EntryInstaller::class])`).
+- [ ] The `Entry` creates the ViewModel with `koinViewModel` and maps effects to `Navigator` calls.
+- [ ] Non-root screens have a visible back button.
+- [ ] The key holds only IDs and primitives.
+- [ ] Multi-step flows share data through a flow-scoped store, not a global object.

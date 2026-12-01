@@ -1,7 +1,7 @@
 ---
 name: kmp-compose-components
 description: |
-  Building individual Compose Multiplatform UI components for Kotlin Multiplatform (Android + iOS) — IconButton wrapping, project icon objects, previews per state, parameter design, sizing with relative modifiers, theme colors, design system reuse, Material 3 as the base for design-system components, component decomposition, string resources, animations in graphicsLayer, slot composables, and modifier extensions. Use this skill whenever writing or modifying a composable function that is NOT a Root/Screen-level composable: buttons, cards, list items, toolbars, input fields, bottom sheets, dialogs, or any extracted sub-composable. This skill applies every time you write raw Compose UI code for a component — even small ones. For Root/Screen composables, use kmp-presentation-mvi instead. Trigger on phrases like "create a component", "composable function", "IconButton", "Icon composable", "preview", "modifier extension", "slot API", "design system component", "shared button", "custom icon button", "design-system icon button", "wrap Material 3", "FilledTonalIconButton", "top app bar component", "text field component", "tab layout component", "dropdown menu component", "confirmation dialog component", "contentDescription", "fillMaxWidth", "MaterialTheme.colorScheme", "extract composable", "reusable composable", "string resource in composable", "component", or "Compose UI".
+  Building individual Compose Multiplatform UI components for Kotlin Multiplatform (Android + iOS) — IconButton wrapping, project icon objects, previews per state, parameter design, sizing with relative modifiers, theme colors, design system reuse, Material 3 as the base for design-system components, component decomposition, string resources and their naming rule, AppTheme with theme mode and dynamic color, the AppLoadingOverlay, animations in graphicsLayer, slot composables, and modifier extensions. Use this skill whenever writing or modifying a composable function that is NOT an Entry/Screen-level composable: buttons, cards, list items, toolbars, input fields, bottom sheets, dialogs, or any extracted sub-composable. This skill applies every time you write raw Compose UI code for a component — even small ones. For Entry/Screen composables, use kmp-presentation-mvi instead. Trigger on phrases like "create a component", "composable function", "IconButton", "Icon composable", "preview", "modifier extension", "slot API", "design system component", "shared button", "custom icon button", "design-system icon button", "wrap Material 3", "FilledTonalIconButton", "top app bar component", "text field component", "tab layout component", "dropdown menu component", "confirmation dialog component", "contentDescription", "fillMaxWidth", "MaterialTheme.colorScheme", "extract composable", "reusable composable", "string resource in composable", "string naming", "AppTheme", "dark mode", "dynamic color", "loading overlay", "component", or "Compose UI".
 ---
 
 # KMP Compose Component Patterns
@@ -10,7 +10,7 @@ Components are written with **Compose Multiplatform** in `commonMain` and are sh
 
 ## Scope
 
-This skill applies to every composable that is **not** a Root or Screen composable. If you are creating or modifying `<Feature>Root` or `<Feature>Screen`, use **kmp-presentation-mvi** (structure) and **kmp-compose-architecture** (recomposition, state ownership, side effects) instead.
+This skill applies to every composable that is **not** an Entry or Screen composable. If you are creating or modifying `<Screen>Entry` or `<Screen>Screen`, use **kmp-presentation-mvi** (structure) and **kmp-compose-architecture** (recomposition, state ownership, side effects) instead.
 
 Adaptive layout (window size classes, scaffold layout) is a screen-level concern — individual components should be flexible enough to fill whatever space they're given without being aware of the device form factor. For structurally different layouts across device configurations, see **compose-adaptive-layouts**.
 
@@ -36,8 +36,8 @@ fun NoteItem(
 // Bad — takes the whole screen state, generic lambda
 @Composable
 fun NoteItem(
-    state: NoteListState,
-    onAction: (NoteListAction) -> Unit,
+    state: NoteListUiState,
+    onEvent: (NoteListUiEvent) -> Unit,
     modifier: Modifier = Modifier
 )
 ```
@@ -53,7 +53,7 @@ Never hold local state in composables unless it is purely Compose-internal — t
 ```kotlin
 // Bad — holding domain state locally
 @Composable
-fun NoteItem(note: NoteUi) {
+fun NoteItem(note: NoteUiModel) {
     var isExpanded by remember { mutableStateOf(false) } // belongs in ViewModel
     // ...
 }
@@ -61,7 +61,7 @@ fun NoteItem(note: NoteUi) {
 // Good — state comes in, action goes out
 @Composable
 fun NoteItem(
-    note: NoteUi,
+    note: NoteUiModel,
     isExpanded: Boolean,
     onExpandToggle: () -> Unit,
     modifier: Modifier = Modifier
@@ -122,7 +122,7 @@ IconButton(
 
 ## Icons — Project Icon Object First
 
-Icons should come from the project's icon object in `:core:designsystem`, not from Material `Icons`. Material Icons are only acceptable as a fallback when no project icon exists, or when the requirements explicitly say to use them. The icon object centralizes all imported vectors (typically from Figma via the **figma-to-android-vector** skill) and exposes them as `Painter` via `@Composable get()`:
+Icons should come from the project's icon object in `:core:designsystem`, not from Material `Icons`. Material Icons are only acceptable as a fallback when no project icon exists, or when the requirements explicitly say to use them. The icon object centralizes all imported vectors (typically exported from Figma as SVG and converted to Compose vector resources) and exposes them as `Painter` via `@Composable get()`:
 
 ```kotlin
 // In :core:designsystem — the icon object pattern
@@ -147,7 +147,7 @@ Icon(
 
 Icon vectors are Android vector drawable XML files in `core/designsystem/src/commonMain/composeResources/drawable/` — the same format works for iOS, no separate iOS asset is needed. `Res` here is the design system module's generated `Res` class. `Icons.Default.*` requires `org.jetbrains.compose.material:material-icons-core` (already added by the `cmp.library` convention plugin).
 
-Before using a Material Icon, check whether the project's icon object already has an equivalent. When adding a new icon, import the vector from Figma using the **figma-to-android-vector** skill and add it to the icon object.
+Before using a Material Icon, check whether the project's icon object already has an equivalent. When adding a new icon, export it from Figma as SVG, add it to `core:designsystem`'s compose resources, and expose it through the icon object.
 
 ---
 
@@ -211,6 +211,37 @@ Text(
 ```
 
 If the project has an extended theme (e.g., `AppTheme.extendedColors`), check for custom color attributes before falling back to `MaterialTheme.colorScheme`. If no extended theme exists, stick to Material defaults.
+
+### AppTheme, theme mode and dynamic color
+
+`AppTheme` (in `:core:designsystem`) is the only place that picks a color scheme:
+
+```kotlin
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+@Composable
+fun AppTheme(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    dynamicColor: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val dark = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val colorScheme = (if (dynamicColor) dynamicColorScheme(dark) else null) ?: if (dark) DarkColors else LightColors
+    MaterialTheme(colorScheme = colorScheme, typography = AppTypography, shapes = AppShapes, content = content)
+}
+
+@Composable
+internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
+// androidMain: Android 12+ → dynamicDarkColorScheme / dynamicLightColorScheme(LocalContext.current), else null
+// iosMain:     null (iOS has no wallpaper-based colors)
+```
+
+- `:composeApp` reads the user's `ThemeMode` from the settings store (`kmp-data-layer` §DataStore) and passes it in. Composables never read settings themselves.
+- Previews wrap content in `AppTheme(dynamicColor = false)`, so they look the same on every machine.
 
 ---
 
@@ -468,6 +499,36 @@ feature/notes/presentation/src/commonMain/composeResources/
 - Each module gets its own generated, `internal` `Res` class and can only read its own resources.
 - Strings and drawables used by more than one feature live in `:core:presentation` / `:core:designsystem`, which expose them through public composables or accessors (e.g. the icon object), or make `Res` public via `compose.resources { publicResClass = true }`.
 - Never put strings or drawables for shared UI into `androidMain/res`.
+
+String names follow one pattern, so a key tells you where it's used:
+
+| Kind | Pattern | Example |
+| --- | --- | --- |
+| Screen text | `<feature>_<screen>_<purpose>` | `articles_list_empty_title` |
+| Validation message | `<feature>_validation_<field>_<rule>` | `auth_validation_username_too_short` |
+| Feature error | `<feature>_error_<case>` | `articles_error_subscription` |
+| Shared (in `core:presentation`/`core:designsystem`) | `common_<purpose>`, `error_<case>` | `common_retry`, `error_no_internet` |
+| Content description | `cd_<purpose>` | `cd_navigate_back` |
+
+Messages that carry values use positional arguments (`%1$d`) and a `UiText.Resource(res, args)` (`kmp-presentation-mvi` §UiText), never string concatenation.
+
+---
+
+## Loading overlay
+
+`:core:designsystem` provides one component for "wait for this command to finish":
+
+```kotlin
+enum class LoadingMode { Blocking, Inline }
+
+@Composable
+fun AppLoadingOverlay(visible: Boolean, mode: LoadingMode = LoadingMode.Blocking, modifier: Modifier = Modifier)
+```
+
+- `Blocking` dims the screen with a scrim, shows a centered progress indicator and consumes touches. Use it while `isSubmitting` is true (`kmp-presentation-mvi` §Loading).
+- `Inline` draws only the indicator, for a region that is loading (a card, a list footer).
+- It is drawn **inside** the screen's layout (a `Box` on top of the content), not as a platform `Dialog`. A dialog window can't be tested reliably with `runComposeUiTest` and steals accessibility focus.
+- It announces "Loading" to screen readers via `semantics { contentDescription = … }`.
 
 ---
 

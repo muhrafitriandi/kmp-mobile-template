@@ -1,16 +1,21 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# KMP Mobile Template
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Multiplatform UI. It aims to be a reusable, scalable and maintainable starting point for new apps: feature-layered modules, Clean Architecture, MVI, offline-first data, Koin and Navigation 3.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+> **Status:** foundation in progress. The repo is still close to the KMP wizard output. See the [roadmap](docs/ROADMAP.md) for what's done and what's next.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): target module structure, layers, cross-cutting concerns
+- [Roadmap](docs/ROADMAP.md): phases and checklists
+- [Architecture decisions](docs/adr/README.md)
+- [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-mobile-app-template`)
+
+## Current layout
+
+* [/androidApp](./androidApp): the Android application.
+* [/shared](./shared/src): shared Compose Multiplatform code (`commonMain`, `androidMain`, `iosMain`). It becomes `:composeApp` in roadmap Phase 2.
+* [/iosApp](./iosApp/iosApp): the iOS application entry point (Xcode).
 
 ### Running the apps
 

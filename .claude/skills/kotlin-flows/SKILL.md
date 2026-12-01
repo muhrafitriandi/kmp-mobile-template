@@ -1,12 +1,14 @@
 ---
 name: kotlin-flows
 description: |
-  Kotlin Flows for Android/KMP — Flow types (StateFlow, SharedFlow, callbackFlow, Channel), stateIn/shareIn, operators, flowOn, backpressure, lifecycle-aware collection, and offline-first patterns. Use this skill whenever writing or reviewing Flows, reactive chains, flow operators, or converting callbacks to flows. Trigger on phrases like "Flow", "StateFlow", "SharedFlow", "MutableStateFlow", "MutableSharedFlow", "Channel", "callbackFlow", "stateIn", "shareIn", "flowOn", "collectLatest", "flatMapLatest", "flatMapConcat", "combine", "zip", "merge", "debounce", "distinctUntilChanged", "conflate", "buffer", "backpressure", "receiveAsFlow", "awaitClose", "reactive", "offline-first flow", "onStart", "onCompletion", "collectAsStateWithLifecycle", or "repeatOnLifecycle".
+  Kotlin Flows for Kotlin Multiplatform (Android + iOS) — Flow types (StateFlow, SharedFlow, callbackFlow, Channel), stateIn/shareIn, operators, flowOn, backpressure, lifecycle-aware collection, and offline-first patterns. Use this skill whenever writing or reviewing Flows, reactive chains, flow operators, or converting callbacks to flows. Trigger on phrases like "Flow", "StateFlow", "SharedFlow", "MutableStateFlow", "MutableSharedFlow", "Channel", "callbackFlow", "stateIn", "shareIn", "flowOn", "collectLatest", "flatMapLatest", "flatMapConcat", "combine", "zip", "merge", "debounce", "distinctUntilChanged", "conflate", "buffer", "backpressure", "receiveAsFlow", "awaitClose", "reactive", "offline-first flow", "onStart", "onCompletion", or "collectAsStateWithLifecycle".
 ---
 
-# Kotlin Flows (Android / KMP)
+# Kotlin Flows (KMP)
 
 > For cancellation safety, parallel execution, synchronization, scopes, and blocking code patterns, see **kotlin-coroutines**.
+
+> **Project rule:** `flowOn(...)` takes a dispatcher from the injected `AppDispatchers` (`dispatchers.io`), never `Dispatchers.IO` directly (`kmp-mobile-app-template` golden rule 7). Code that wraps a platform callback API with `callbackFlow` lives in `androidMain`/`iosMain` behind a `commonMain` interface.
 
 ## Flow Type Selection
 
@@ -47,6 +49,7 @@ val bluetoothMessages = _bluetoothMessages.asSharedFlow()
 ### callbackFlow for callback conversion
 
 ```kotlin
+// androidMain — wraps a platform callback API behind a commonMain interface
 fun observeLocationUpdates(
     locationClient: FusedLocationProviderClient,
     request: LocationRequest
@@ -272,28 +275,14 @@ dataStream
 
 ## Lifecycle-Aware Collection
 
-### Activity / Fragment — repeatOnLifecycle
-
-```kotlin
-lifecycleScope.launch {
-    repeatOnLifecycle(Lifecycle.State.STARTED) {
-        viewModel.state.collect { state ->
-            // Only collects when lifecycle is at least STARTED.
-            // Automatically cancels collection in onStop, restarts in onStart.
-            updateUi(state)
-        }
-    }
-}
-```
-
 ### Compose — collectAsStateWithLifecycle
 
 ```kotlin
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel = koinViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    // Automatically lifecycle-aware — stops collecting when the composable leaves composition
-    ProfileContent(state = state)
+internal fun ProfileEntry(navigator: Navigator) {
+    val viewModel = koinViewModel<ProfileViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()   // JetBrains lifecycle-runtime-compose; works on Android + iOS
+    ProfileScreen(state = state, onEvent = viewModel::onEvent)
 }
 ```
 
@@ -301,7 +290,7 @@ fun ProfileScreen(viewModel: ProfileViewModel = koinViewModel()) {
 
 ## Testing
 
-See **android-testing** skill for full Flow test patterns including Turbine (`.test { awaitItem() }`), `runTest`, and `UnconfinedTestDispatcher`.
+See the **kmp-unit-testing** skill for full Flow test patterns including Turbine (`.test { awaitItem() }`), `runTest`, and `UnconfinedTestDispatcher`.
 
 ---
 
@@ -314,7 +303,7 @@ See **android-testing** skill for full Flow test patterns including Turbine (`.t
 | `flowOn` at end of chain | Move upstream of the operators it should affect |
 | `shareIn` with single subscriber | `Channel` + `receiveAsFlow()` |
 | `stateIn(SharingStarted.Eagerly)` in ViewModel | `WhileSubscribed(5_000L)` |
-| Collecting flow on wrong lifecycle | Use `repeatOnLifecycle` or `collectAsStateWithLifecycle` |
+| Collecting flow on wrong lifecycle | Use `collectAsStateWithLifecycle` (state) or `ObserveEffects` (effects) |
 
 ---
 
@@ -328,5 +317,5 @@ See **android-testing** skill for full Flow test patterns including Turbine (`.t
 - [ ] Single-subscriber flows use `Channel` + `receiveAsFlow()`, not `shareIn`
 - [ ] No one-shot `flow { emit(singleCall()) }` — use a `suspend fun` instead
 - [ ] Backpressure strategy chosen when producer is faster than consumer
-- [ ] Lifecycle-aware collection used in UI (`repeatOnLifecycle` or `collectAsStateWithLifecycle`)
+- [ ] Lifecycle-aware collection used in UI (`collectAsStateWithLifecycle` / `ObserveEffects`)
 - [ ] SharedFlow `replay` and `extraBufferCapacity` configured intentionally

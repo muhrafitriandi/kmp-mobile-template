@@ -23,19 +23,21 @@ A UI test:
 
 ---
 
-## Stack
+## Tools
+
+Which libraries are allowed is decided in `kmp-mobile-app-template` §Approved stack. This table only shows how they are used for UI tests.
 
 | Concern | Library |
 |---|---|
 | Test framework | `kotlin.test` (`@Test`, `@BeforeTest`, `@AfterTest`) — no JUnit4 rules in shared tests |
 | Compose UI test | `org.jetbrains.compose.ui:ui-test` in `commonTest` |
 | Test entry point | `runComposeUiTest { }` (`@OptIn(ExperimentalTestApi::class)`) — replaces `createAndroidComposeRule` |
-| Assertions | AssertK |
+| Assertions | Compose semantics assertions (`assertIsDisplayed`, …); Kotest assertions for non-UI values |
 | Network boundary | Ktor `MockEngine` (only when wiring real data layer for E2E) |
 | Storage boundary | In-memory Room with `BundledSQLiteDriver` (only for E2E) |
 | Runner | iOS simulator (`iosSimulatorArm64Test`) + Android device test (`connectedAndroidDeviceTest`, `AndroidJUnitRunner`) |
 
-Android device-test setup (once per module, in the convention plugin — see **kmp-module-structure**): enable device tests with `withDeviceTestBuilder { sourceSetTreeName = "test" }` so `commonTest` is compiled into them, set `instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"`, and add `androidx.compose.ui:ui-test-junit4-android` + `androidx.compose.ui:ui-test-manifest` to the `androidDeviceTest` dependencies. iOS needs no extra setup.
+Android device-test setup (once, in the `kmp.library` convention plugin — see **kmp-build-logic**): enable device tests with `withDeviceTestBuilder { sourceSetTreeName = "test" }` so `commonTest` is compiled into them, set `instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"`, and add `androidx.compose.ui:ui-test-junit4-android` + `androidx.compose.ui:ui-test-manifest` to the `androidDeviceTest` dependencies. iOS needs no extra setup.
 
 ---
 
@@ -221,6 +223,35 @@ The same rule applies to `onNodeWithContentDescription(...)` — read the resour
 
 ---
 
+## Stateless screen (one test per meaningful state)
+
+Every `<Screen>Screen` is stateless (`kmp-presentation-mvi`). Render it with a hand-built `UiState` and capture the events it sends:
+
+```kotlin
+@OptIn(ExperimentalTestApi::class)
+class ArticleListScreenUiTest {
+    @Test
+    fun `empty cache with error shows full-screen error and retry sends Refresh`() = runComposeUiTest {
+        val events = mutableListOf<ArticleListUiEvent>()
+        setContent {
+            AppTheme {
+                ArticleListScreen(
+                    state = ArticleListUiState(fullScreenError = Res.string.error_no_internet),
+                    onEvent = { events += it },
+                )
+            }
+        }
+        onNodeWithText(string(Res.string.error_no_internet)).assertIsDisplayed()
+        onNodeWithText(string(Res.string.action_retry)).performClick()
+        events shouldContainExactly listOf(ArticleListUiEvent.Refresh)
+    }
+}
+```
+
+These replace screenshot tests: one test per state the screen can be in (loading, content, empty, error, loading more).
+
+---
+
 ## UI + real ViewModel
 
 ```kotlin
@@ -234,15 +265,16 @@ class LoginScreenUiTest {
     fun setUp() {
         fakeAuthRepository = FakeAuthRepository()
         viewModel = LoginViewModel(
-            authRepository = fakeAuthRepository,
-            savedStateHandle = SavedStateHandle()
+            signIn = SignInUseCase(fakeAuthRepository),   // real use case, fake repository
+            savedState = SavedStateHandle(),
         )
     }
 
     @Test
-    fun submittingValidCredentials_navigatesToHome() = runComposeUiTest {
+    fun submittingValidCredentials_emitsLoggedInEffect() = runComposeUiTest {
         setContent {
-            LoginScreen(viewModel = viewModel, onLoggedIn = { /* assert via flag */ })
+            val state by viewModel.state.collectAsState()
+            LoginScreen(state = state, onEvent = viewModel::onEvent)
         }
 
         // Email field uses Modifier.semantics { contentDescription = … } in production.
@@ -253,14 +285,17 @@ class LoginScreenUiTest {
         onNodeWithText(string(Res.string.login_sign_in)).performClick()
 
         mainClock.advanceTimeBy(2_000)
-        onNodeWithText(string(Res.string.home_welcome_title)).assertIsDisplayed()
+        fakeAuthRepository.signInCalls shouldBe 1    // navigation itself is an effect, covered in the ViewModel unit test
     }
 
     @Test
     fun submittingWrongPassword_showsErrorMessage() = runComposeUiTest {
-        fakeAuthRepository.shouldReturnError = true
+        fakeAuthRepository.signInResult = Result.Failure(AuthError.WrongPassword)
 
-        setContent { LoginScreen(viewModel = viewModel, onLoggedIn = {}) }
+        setContent {
+            val state by viewModel.state.collectAsState()
+            LoginScreen(state = state, onEvent = viewModel::onEvent)
+        }
 
         onNodeWithText(string(Res.string.login_sign_in)).performClick()
         mainClock.advanceTimeBy(2_000)
@@ -271,13 +306,13 @@ class LoginScreenUiTest {
 }
 ```
 
-The ViewModel is real, the repository is faked at the device boundary, and the screen is exercised through real input dispatch — the identical test runs on an Android device and on the iOS simulator.
+The ViewModel and use cases are real, the repository is a fake from `:feature:auth:testing`, and the screen is exercised through real input dispatch — the identical test runs on an Android device and on the iOS simulator.
 
 ---
 
 ## Feature E2E
 
-For a full feature flow, wire the entire feature graph and only fake at the device boundary:
+For a full feature flow, wire the feature's real classes by hand in a small test host (UI tests don't start Koin), and only fake at the device boundary:
 
 ```kotlin
 @Test
@@ -295,7 +330,7 @@ fun loginThenSeeNotes_withMockedNetwork() = runComposeUiTest {
     )
 
     setContent {
-        LoginFeatureRoot(graph = featureGraph)
+        LoginFeatureTestHost(graph = featureGraph)  // renders the feature's Entry composables with a test Navigator
     }
 
     onNodeWithContentDescription(string(Res.string.login_email_label))
@@ -322,7 +357,7 @@ When an E2E flow has 3+ test cases, or when multiple tests share the same multi-
 class LoginRobot(private val composeUiTest: ComposeUiTest) {
 
     fun setContent(graph: LoginFeatureTestGraph) = apply {
-        composeUiTest.setContent { LoginFeatureRoot(graph = graph) }
+        composeUiTest.setContent { LoginFeatureTestHost(graph = graph) }
     }
 
     fun enterCredentials(email: String, password: String) = apply {

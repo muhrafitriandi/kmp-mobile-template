@@ -18,7 +18,7 @@ This skill applies **only** when the composable tree structure is fundamentally 
 
 **If none of these are true, do NOT create an adaptive layout.** Use dynamic modifiers instead.
 
-For component-level rules (parameter design, previews, sizing), see **android-compose-components**. For screen-level architecture (state ownership, recomposition, side effects), see **android-compose-architecture**.
+For component-level rules (parameter design, previews, sizing), see **kmp-compose-components**. For screen-level architecture (state ownership, recomposition, side effects), see **kmp-compose-architecture**.
 
 ### Does This Screen Need an Adaptive Layout?
 
@@ -45,13 +45,13 @@ fun SettingsScreen(state: SettingsState) {
 // Landscape: logo left, form right in a Row
 // Tablet/Desktop: centered card with max width
 @Composable
-fun LoginScreen(state: LoginState, onAction: (LoginAction) -> Unit) {
+fun LoginScreen(state: LoginUiState, onEvent: (LoginUiEvent) -> Unit) {
     AdaptiveFormLayout(
         logo = { AppLogo() },
         formContent = {
-            EmailField(state.email, onAction)
-            PasswordField(state.password, onAction)
-            LoginButton(state.isLoading, onAction)
+            EmailField(state.email, onEvent)
+            PasswordField(state.password, onEvent)
+            LoginButton(state.isLoading, onEvent)
         }
     )
 }
@@ -75,7 +75,7 @@ If it does not exist, create it. If it exists, use the existing one.
 ### Reference Implementation
 
 ```kotlin
-package <project>.core.presentation.util
+package com.yandey.kmplate.core.presentation.util
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -126,12 +126,7 @@ enum class DeviceConfiguration {
 
 ### Required Dependencies
 
-Add these via the **android-version-catalog** skill:
-
-- `androidx.compose.material3:material3-adaptive` — provides `currentWindowAdaptiveInfo()`
-- `androidx.window:window-core` — provides `WindowSizeClass`
-
-These go in the `core:presentation` module's `commonMain` dependencies. If `core:designsystem` depends on `core:presentation`, the types are already accessible.
+`currentWindowAdaptiveInfo()` and `WindowSizeClass` come from the **JetBrains KMP** artifacts (Material 3 adaptive and window-core, both in `kmp-mobile-app-template` §Approved stack). They are added to `core:presentation` as `api` dependencies so that modules depending on it can use `DeviceConfiguration`. Never put the Android-only `androidx.compose.material3:material3-adaptive` / `androidx.window:window-core` coordinates in `commonMain`. The exact KMP coordinates are added through the `kmp-build-logic` workflow.
 
 ---
 
@@ -250,7 +245,7 @@ when (configuration) {
    - `BoxScope.() -> Unit` when content is stacked/overlaid
    - `@Composable () -> Unit` when different branches use different layout directions
 
-4. **Adaptive layouts do not own state** — they are pure structural containers. State comes from the ViewModel via the Screen composable that calls the layout. See **android-compose-architecture**.
+4. **Adaptive layouts do not own state** — they are pure structural containers. State comes from the ViewModel via the Screen composable that calls the layout. See **kmp-compose-architecture**.
 
 ### Full Example: Adaptive Form Layout
 
@@ -512,40 +507,13 @@ When reviewing Figma mockups:
 
 ---
 
-## Dependencies Setup
-
-Required in `libs.versions.toml` (use the **android-version-catalog** skill to look up latest versions and add them):
-
-```toml
-[versions]
-material3Adaptive = "<latest>"
-windowCore = "<latest>"
-
-[libraries]
-androidx-compose-material3-adaptive = { group = "androidx.compose.material3", name = "material3-adaptive", version.ref = "material3Adaptive" }
-androidx-window-core = { group = "androidx.window", name = "window-core", version.ref = "windowCore" }
-```
-
-Add to `core:presentation` module's `build.gradle.kts`:
-
-```kotlin
-commonMain.dependencies {
-    api(libs.androidx.compose.material3.adaptive)
-    api(libs.androidx.window.core)
-}
-```
-
-Use `api` so that modules depending on `core:presentation` (like `core:designsystem`) can access `DeviceConfiguration` and `currentDeviceConfiguration()` without adding the dependencies themselves.
-
----
-
 ## Checklist: Creating an Adaptive Layout
 
 - [ ] Confirm the UI structure is **truly different** across configurations — not just sizing or spacing
 - [ ] Search project for existing adaptive layouts that match the pattern
 - [ ] If Figma mockups are provided, compare **all screens** for shared structural patterns
 - [ ] Verify `DeviceConfiguration` exists in `core:presentation` — create if missing
-- [ ] Verify `material3-adaptive` and `window-core` dependencies are present
+- [ ] Verify the KMP adaptive + window-core dependencies are present in `core:presentation`
 - [ ] Detect the project's naming prefix from the designsystem module
 - [ ] Create the layout in `core/designsystem/components/layouts/`
 - [ ] `when(configuration)` handles **all 5 variants** (exhaustive)

@@ -1,7 +1,7 @@
 ---
 name: kmp-unit-testing
 description: |
-  Unit testing for Kotlin Multiplatform (Android + iOS) - an adversarial "how would I break this?" methodology first, then kotlin.test in commonTest, AssertK, Turbine, fakes instead of mocks, UnconfinedTestDispatcher, SavedStateHandle, dispatcher injection, and an optional kotlin-mutation-testing pass (run only when explicitly requested). Every suite starts by enumerating break vectors - unicode and emoji input, numeric overflow, boundary conditions, ordering and state-machine races - and keeps only distinct, non-overlapping test angles. A unit test runs entirely in-process, in memory, with NO I/O - no disk, no network, no database, no real clock, no real concurrency. It can wire many real classes together as long as none of them cross those boundaries. Use this skill whenever writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters, reducers, or any pure-logic unit. Trigger on phrases like "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "runTest", "kotlin.test", "commonTest", "test the validator", "test the mapper", or "test the use case".
+  Unit testing for Kotlin Multiplatform (Android + iOS) - an adversarial "how would I break this?" methodology first, then kotlin.test in commonTest, Kotest assertions, Turbine, hand-written fakes (from feature testing modules), StandardTestDispatcher / UnconfinedTestDispatcher, SavedStateHandle, dispatcher injection, and an optional kotlin-mutation-testing pass (run only when explicitly requested). Every suite starts by enumerating break vectors - unicode and emoji input, numeric overflow, boundary conditions, ordering and state-machine races - and keeps only distinct, non-overlapping test angles. A unit test runs entirely in-process, in memory, with NO I/O - no disk, no network, no database, no real clock, no real concurrency. It can wire many real classes together as long as none of them cross those boundaries. Use this skill whenever writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters, reducers, or any pure-logic unit. Trigger on phrases like "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "test the validator", "test the mapper", or "test the use case".
 ---
 
 # KMP Unit Testing
@@ -101,7 +101,7 @@ Walk this every time you test a unit. Not every category applies to every unit �
 **Collaborators**
 
 - **Every** error branch of every collaborator — each `DataError` variant individually, not one representative.
-- The collaborator throwing an exception instead of returning `Result.Error`.
+- The collaborator throwing an exception instead of returning `Result.Failure`.
 - Success with a degenerate payload: empty list, blank strings, all-null optional fields.
 - A `Flow` collaborator that completes without emitting, or emits the same value twice.
 
@@ -114,7 +114,7 @@ Before you commit to a test, name the specific behavior, branch, or line that th
 | Redundant | Distinct |
 |---|---|
 | `empty email is invalid` + `blank email is invalid` when the validator treats both through one branch | `empty email is invalid` + `whitespace-only email is invalid` when the validator trims first — two different branches |
-| Three tests asserting the same error state for three `DataError` variants that map to one `UiText` | One test per variant when each maps to a different message; otherwise one table-driven test |
+| Three tests asserting the same error state for three `DataError` variants that map to one message | One test per variant when each maps to a different message; otherwise one table-driven test |
 | `loads notes` + `loads notes and shows them` | `loads notes` + `keeps previous notes when the refresh fails` |
 | Two tests differing only in the value of a field the unit never reads | One test; vary the field only where the unit reads it |
 
@@ -124,8 +124,9 @@ Use a **table-driven test** when you have **one angle across many data points** 
 @Test
 fun `malformed emails are rejected`() {
     listOf("", "   ", "no-at-sign", "@no-local", "a@b", "a@@b.com").forEach { email ->
-        assertThat(validator.validateEmail(email), name = "email=\"$email\"")
-            .isEqualTo(Result.Error(EmailError.INVALID))
+        withClue("email=\"$email\"") {
+            validator.validateEmail(email) shouldBe Result.Failure(EmailError.INVALID_FORMAT)
+        }
     }
 }
 ```
@@ -164,17 +165,9 @@ Examples:
 
 ---
 
-## Stack
+## Tools
 
-| Concern | Library |
-|---|---|
-| Test framework | `kotlin.test` (`org.jetbrains.kotlin:kotlin-test`, added to `commonTest` by `kmp.library`) |
-| Assertions | AssertK (`com.willowtreeapps.assertk:assertk`) |
-| Flow / StateFlow | Turbine (`app.cash.turbine:turbine`) |
-| Coroutines | `kotlinx-coroutines-test` + `UnconfinedTestDispatcher` |
-| Time | `kotlin.time.Clock` injected, faked in tests |
-
-All four libraries are multiplatform and go into `commonTest`. JUnit5 is JVM-only and is not used anywhere: no `org.junit.*` imports, no `@BeforeEach` / `@AfterEach` / `@Nested` / `@ParameterizedTest` / `@DisplayName`.
+The libraries are listed in `kmp-mobile-app-template` §Approved stack. In practice: `kotlin.test` for structure (`@Test`, `@BeforeTest`, `@AfterTest`), **Kotest assertions** (`shouldBe`, `shouldContainExactly`, `withClue`), Turbine for flows, `kotlinx-coroutines-test`, and a fixed `Clock` + test `AppDispatchers` from `core:testing`. Everything is multiplatform and lives in `commonTest`. Nothing JVM-only: no JUnit 4/5 annotations, no `org.junit.*`, no MockK/Mockito.
 
 ## Where unit tests live and how they run
 
@@ -182,35 +175,33 @@ Unit tests live in **`commonTest`** of the module under test and run on both pla
 
 | Run on | Command |
 |---|---|
-| Android (host JVM, no device) | `./gradlew :feature:notes:presentation:testAndroidHostTest` |
-| iOS simulator | `./gradlew :feature:notes:presentation:iosSimulatorArm64Test` |
-| Every target | `./gradlew :feature:notes:presentation:allTests` |
+| Android (host JVM, no device) | `./gradlew :feature:articles:presentation:testAndroidHostTest` |
+| iOS simulator | `./gradlew :feature:articles:presentation:iosSimulatorArm64Test` |
+| Every target | `./gradlew :feature:articles:presentation:allTests` |
 
-A unit test is done when it is green on **both** Android and iOS. The Android host test compilation must be enabled for the module (`withHostTestBuilder` in the `kmp.library` convention plugin — see **kmp-module-structure**).
-
-Backticked test names with spaces are fine on the Android host JVM and on iOS.
+A unit test is done only when it passes on **both** Android and iOS. Host tests are enabled by the `kmp.library` convention plugin (`kmp-build-logic`). Backticked test names with spaces work on both the host JVM and iOS.
 
 ---
 
 ## ViewModel test setup
 
 ```kotlin
-class NoteListViewModelTest {
-    private val testDispatcher = UnconfinedTestDispatcher()
+class ArticleListViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val repository = FakeArticleRepository()          // from :feature:articles:testing
 
-    @BeforeTest
-    fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-    }
+    @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    @AfterTest
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
+    private fun viewModel() = ArticleListViewModel(
+        observeFeed = ObserveArticleFeedUseCase(repository),     // real use cases: pure logic
+        refreshArticles = RefreshArticlesUseCase(repository),
+        loadMoreArticles = LoadMoreArticlesUseCase(repository),
+    )
 }
 ```
 
-`UnconfinedTestDispatcher` runs coroutines eagerly inline — no need to call `advanceUntilIdle()` after every action. `@Test`, `@BeforeTest`, and `@AfterTest` come from `kotlin.test`; `Dispatchers.setMain` works on iOS too.
+`UnconfinedTestDispatcher` runs coroutines eagerly, so you don't need `advanceUntilIdle()` after every event. Switch to `StandardTestDispatcher` when the test must observe an intermediate state, such as "loading" before the result arrives. Classes that are not ViewModels receive test `AppDispatchers` (all pointing at the test dispatcher) from `core:testing`.
 
 ---
 
@@ -218,35 +209,27 @@ class NoteListViewModelTest {
 
 ```kotlin
 @Test
-fun `loading notes emits loading then notes`() = runTest {
-    val repo = FakeNoteRepository().apply {
-        notes = listOf(Note("1", "Hello"))
-    }
-    val viewModel = NoteListViewModel(repo)
+fun `refresh failure with empty cache shows full-screen error`() = runTest {
+    repository.refreshResult = Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+    val vm = viewModel()
 
-    viewModel.state.test {
-        assertThat(awaitItem().notes).isEmpty()
-        viewModel.onAction(NoteListAction.OnRefreshClick)
-        assertThat(awaitItem().isLoading).isTrue()
-        val loaded = awaitItem()
-        assertThat(loaded.isLoading).isFalse()
-        assertThat(loaded.notes).hasSize(1)
+    vm.state.test {
+        val state = expectMostRecentItem()
+        state.isRefreshing shouldBe false
+        state.fullScreenError shouldBe Res.string.error_no_internet
     }
 }
 ```
 
----
-
-## Testing events (one-time side effects)
+## Testing effects
 
 ```kotlin
 @Test
-fun `clicking note emits NavigateToDetail`() = runTest {
-    val viewModel = NoteListViewModel(FakeNoteRepository())
-
-    viewModel.events.test {
-        viewModel.onAction(NoteListAction.OnNoteClick("123"))
-        assertThat(awaitItem()).isEqualTo(NoteListEvent.NavigateToDetail("123"))
+fun `clicking an article opens it`() = runTest {
+    val vm = viewModel()
+    vm.effects.test {
+        vm.onEvent(ArticleListUiEvent.ArticleClicked("42"))
+        awaitItem() shouldBe ArticleListUiEffect.OpenArticle("42")
     }
 }
 ```
@@ -255,42 +238,30 @@ fun `clicking note emits NavigateToDetail`() = runTest {
 
 ## Fakes, not mocks
 
-Use **fakes** for every repository, data-source, and service collaborator. In `commonTest` fakes are the only test double: MockK and Mockito rely on JVM bytecode manipulation and do not run on Kotlin/Native, so a test that uses them cannot run on iOS.
-
-A fake is a working in-memory implementation of the real interface:
+Every repository, data source and service collaborator is replaced with a **hand-written fake**. A feature's domain fakes and builders live in `:feature:<name>:testing`, and cross-cutting ones live in `:core:testing`, so many test modules can reuse them.
 
 ```kotlin
-class FakeNoteRepository : NoteRepository {
+class FakeArticleRepository : ArticleRepository {
+    val articles = MutableStateFlow<List<Article>>(emptyList())
+    val endReached = MutableStateFlow(false)
+    var refreshResult: EmptyResult<ArticlesError> = Result.Success(Unit)
+    var refreshCalls = 0; private set
 
-    var notes = listOf<Note>()
-    var shouldReturnError = false
-
-    override suspend fun getNotes(): Result<List<Note>, DataError.Local> {
-        return if (shouldReturnError) Result.Error(DataError.Local.UNKNOWN)
-        else Result.Success(notes)
-    }
-
-    override suspend fun insertNote(note: Note): EmptyResult<DataError.Local> {
-        notes = notes + note
-        return Result.Success(Unit)
-    }
+    override fun observeArticles(): Flow<List<Article>> = articles
+    override fun observeEndReached(): Flow<Boolean> = endReached
+    override suspend fun refresh(): EmptyResult<ArticlesError> { refreshCalls++; return refreshResult }
+    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = Result.Success(Unit)
 }
+
+fun anArticle(id: String = "1", title: String = "Title", /* … */) = Article(id = id, title = title /* … */)
 ```
 
 Why fakes win:
+- Tests check **behavior** (resulting state, emitted values), not call patterns.
+- When the interface changes, the fake stops compiling, so tests can't silently drift from the real contract.
+- One fake serves dozens of tests.
 
-- Tests assert **behavior** (final state, emitted values), not call patterns.
-- Refactoring the production interface doesn't silently break tests because the fake refuses to compile.
-- One fake serves dozens of tests; mocks usually duplicate setup per test.
-
-If a collaborator cannot be faked because you don't own its type, wrap it in an interface you do own and fake that.
-
-MockK is acceptable only in **Android-only tests** (`androidHostTest`) and only when:
-
-- The collaborator is a final Android framework class you cannot subclass and don't own, used from `androidMain` code.
-- You're verifying a side effect that has no observable result (rare — push back on this).
-
-Fakes reused by several modules live in a shared KMP test-fixtures module (e.g. `:core:testing`), not in `androidHostTest`.
+**Mokkery** (KMP-compatible) is allowed only for types you don't own and can't reasonably wrap. MockK and Mockito don't run on Kotlin/Native and are not used.
 
 ---
 
@@ -321,41 +292,28 @@ This is rare. Most genuine units are `commonMain` code tested from `commonTest`.
 
 ## SavedStateHandle in tests
 
-Instantiate it directly with a map — no mocking. This works in `commonTest` (`org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate`):
+Construct it directly with a map. No mocking needed, and it works in `commonTest`:
 
 ```kotlin
-val savedStateHandle = SavedStateHandle(mapOf("noteId" to "123"))
-val viewModel = NoteEditorViewModel(savedStateHandle, FakeNoteRepository())
+val vm = EditProfileViewModel(SavedStateHandle(mapOf("name" to "Ada")), /* fakes */)
+vm.state.value.name shouldBe "Ada"
 ```
-
-To verify state restoration after process death, set values on the handle, build the ViewModel, and assert the recovered state. The test runs on iOS as well, even though only Android restores the handle automatically at runtime.
 
 ---
 
-## When to inject dispatchers
+## Dispatchers and time
 
-Only inject `CoroutineDispatcher` into a class when **both** are true:
+Production code never references `Dispatchers.*` or `Clock.System` (`kmp-mobile-app-template` golden rule 7). Tests therefore pass:
+- the test `AppDispatchers` from `core:testing` to classes that switch threads;
+- a fixed or advanceable fake `Clock` to anything that reads the time (cache TTLs, "updated 5 min ago").
 
-1. The class dispatches to a non-Main dispatcher (e.g., `withContext(Dispatchers.IO) { … }`).
-2. The class is directly unit-tested.
-
-ViewModels that only use `viewModelScope` do **not** need an injected dispatcher — `Dispatchers.setMain()` covers them.
-
-If a non-ViewModel class uses `withContext(Dispatchers.IO)` and is unit-tested, inject:
-
-```kotlin
-// import kotlinx.coroutines.IO  ← required for Dispatchers.IO in common code
-class ImageEncoder(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
-    suspend fun encode(bytes: ByteArray): String = withContext(ioDispatcher) { … }
-}
-
-// In test:
-val encoder = ImageEncoder(ioDispatcher = UnconfinedTestDispatcher())
-```
+ViewModels only need `Dispatchers.setMain(...)`.
 
 ---
 
 ## Optional verification — mutation testing
+
+> `kotlin-mutation-testing` is an external skill and is **not installed in this repo**. If it isn't available, skip this section.
 
 Once a class's `@Test` methods are written and green, a mutation-testing pass is the strongest way to prove the suite from [Core methodology](#core-methodology--test-as-someone-who-wants-to-break-the-code) is actually complete — it breaks the production code and checks the suite catches the break. It is **not run automatically**: invoke the `kotlin-mutation-testing` skill on the test class only when the user explicitly asks for a mutation test (or you want a deeper confidence check and the user is on board). Writing ordinary unit tests does not require it.
 
@@ -378,11 +336,11 @@ If a mutation survives because the production behavior it changes is not observa
 | Anti-pattern | What to do instead |
 |---|---|
 | Asserting on mock `verify { … }` call patterns | Use a fake and assert on the resulting state or emission. |
-| MockK / Mockito / JUnit5 / `java.*` in `commonTest` | They don't compile or run for iOS. Use fakes, `kotlin.test`, and Kotlin/kotlinx types. |
+| MockK / Mockito / JUnit / `java.*` in `commonTest` | They don't compile or run for iOS. Use fakes, `kotlin.test`, and Kotlin/kotlinx types. |
 | Running the suite only on Android | Run `iosSimulatorArm64Test` too — string, number-formatting, and concurrency behavior can differ on Kotlin/Native. |
 | `delay()` or `Thread.sleep()` in tests | Use `UnconfinedTestDispatcher` and Turbine. |
 | Two `@Test` methods sharing mutable state on the test class | Make state local to each test or reset in `@BeforeTest`. |
-| Real `Dispatchers.IO` / `Default` reaching production code under test | Inject a test dispatcher per [When to inject dispatchers](#when-to-inject-dispatchers). |
+| Real `Dispatchers.IO` / `Default` reaching production code under test | Pass test `AppDispatchers` (see [Dispatchers and time](#dispatchers-and-time)). |
 | Fake silently swallows exceptions and returns success | Fakes should mirror real failure modes; expose a `shouldReturnError` toggle. |
 | Testing private fields via reflection | Test through the public surface; if a behavior isn't observable, it shouldn't have a test. |
 | Stopping the test suite at the happy path | Walk the [break-vector catalogue](#step-3--the-break-vector-catalogue) before declaring done; a mutation pass is an optional deeper check when requested. |

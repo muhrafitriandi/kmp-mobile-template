@@ -1,357 +1,178 @@
 ---
 name: kmp-error-handling
 description: |
-  Generic Result wrapper, error types, and extension helpers for Kotlin Multiplatform (Android + iOS) - Result<T, E>, DataError, EmptyResult, map, onSuccess, onFailure. Use this skill whenever defining error types, creating a Result wrapper, handling success/failure flows, mapping errors, or working with typed errors anywhere in the app (not just data layer — also validation, auth, domain logic). Trigger on phrases like "Result wrapper", "error handling", "DataError", "onSuccess", "onFailure", "EmptyResult", "map result", "error type", "validation error", or "typed errors".
+  Typed error handling for this Kotlin Multiplatform (Android + iOS) template - Result<D, E> with Success/Failure and EmptyResult, the Error marker interface, DataError (Network / Local / Api), per-feature sealed <Feature>Error types, the map/mapError/flatMap/fold/onSuccess/onFailure/asEmptyResult helpers, who catches which exception (data sources via safeApiCall / safeDbCall), CancellationException rules, and mapping errors to UiText. Use this skill whenever defining an error type, returning success/failure from a data source, repository command, use case or validator, catching an exception, or showing an error to the user. Trigger on phrases like "Result", "Result.Success", "Result.Failure", "EmptyResult", "error handling", "DataError", "Error interface", "typed errors", "onSuccess", "onFailure", "mapError", "flatMap", "fold", "validation error", "catch exception", "CancellationException", "server error code", or "error message".
 ---
 
 # KMP Error Handling
 
-`Result`, `Error`, `DataError`, and the extension helpers are pure Kotlin and live in `commonMain` of `core:domain`. Only the exception-to-error mapping of the HTTP safe call is platform-specific.
+How errors move through the layers is decided in `kmp-clean-architecture` §Errors across layers. This skill defines the **types and helpers**. `Result`, `Error` and `DataError` are pure Kotlin in `commonMain` of `core:common`. The exception-to-`DataError` wrappers live next to the thing they wrap: `safeApiCall` in `core:network` (owned by `kmp-network`) and `safeDbCall` in `core:database`. Decision record: [ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md).
 
-## Result Wrapper (`core:domain`)
+---
 
-A generic, typed Result that works across all layers — data, domain, presentation, validation, anywhere a function can succeed or fail with a typed error.
+## Result (`core:common`)
 
 ```kotlin
-interface Error
+interface Error  // marker for every typed error
 
 sealed interface Result<out D, out E : Error> {
     data class Success<out D>(val data: D) : Result<D, Nothing>
-    data class Error<out E : com.example.Error>(val error: E) : Result<Nothing, E>
+    data class Failure<out E : Error>(val error: E) : Result<Nothing, E>
 }
 
 typealias EmptyResult<E> = Result<Unit, E>
 ```
 
----
+Our `Result` and `Error` shadow `kotlin.Result` and `kotlin.Error` once imported. That is intended: the template never uses `kotlin.Result` (`runCatching` swallows `CancellationException`) and never throws `kotlin.Error`. Don't mix them in one file.
 
-## Extension Helpers (`core:domain`)
-
-These live alongside the `Result` definition:
+### Helpers (same file)
 
 ```kotlin
-inline fun <T, E : Error, R> Result<T, E>.map(
-    map: (T) -> R
-): Result<R, E> {
-    return when (this) {
-        is Result.Error -> Result.Error(error)
-        is Result.Success -> Result.Success(map(this.data))
-    }
+inline fun <D, E : Error, R> Result<D, E>.map(transform: (D) -> R): Result<R, E> = when (this) {
+    is Result.Success -> Result.Success(transform(data))
+    is Result.Failure -> this
 }
 
-inline fun <T, E : Error> Result<T, E>.onSuccess(
-    action: (T) -> Unit
-): Result<T, E> {
-    return when (this) {
-        is Result.Error -> this
-        is Result.Success -> {
-            action(this.data)
-            this
-        }
-    }
+inline fun <D, E : Error, F : Error> Result<D, E>.mapError(transform: (E) -> F): Result<D, F> = when (this) {
+    is Result.Success -> this
+    is Result.Failure -> Result.Failure(transform(error))
 }
 
-inline fun <T, E : Error> Result<T, E>.onFailure(
-    action: (E) -> Unit
-): Result<T, E> {
-    return when (this) {
-        is Result.Error -> {
-            action(error)
-            this
-        }
-        is Result.Success -> this
-    }
+inline fun <D, E : Error, R> Result<D, E>.flatMap(transform: (D) -> Result<R, E>): Result<R, E> = when (this) {
+    is Result.Success -> transform(data)
+    is Result.Failure -> this
 }
 
-fun <T, E : Error> Result<T, E>.asEmptyResult(): EmptyResult<E> {
-    return map { }
+inline fun <D, E : Error, R> Result<D, E>.fold(onSuccess: (D) -> R, onFailure: (E) -> R): R = when (this) {
+    is Result.Success -> onSuccess(data)
+    is Result.Failure -> onFailure(error)
 }
+
+inline fun <D, E : Error> Result<D, E>.onSuccess(action: (D) -> Unit): Result<D, E> =
+    also { if (it is Result.Success) action(it.data) }
+
+inline fun <D, E : Error> Result<D, E>.onFailure(action: (E) -> Unit): Result<D, E> =
+    also { if (it is Result.Failure) action(it.error) }
+
+fun <D, E : Error> Result<D, E>.getOrNull(): D? = (this as? Result.Success)?.data
+
+fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
 ```
 
-All helpers return `Result` so they can be chained:
+Every helper returns a `Result` (except `fold`/`getOrNull`), so calls chain:
+
 ```kotlin
-repository.saveNote(note)
-    .onSuccess { /* update UI */ }
-    .onFailure { /* show error */ }
+remote.fetchPage(page = 1)                                   // Result<ArticlePageResponse, DataError.Remote>
+    .mapError(ArticlesError::Data)
+    .flatMap { page -> local.replaceAll(page.toEntities()).mapError(ArticlesError::Data) }
     .asEmptyResult()
 ```
 
+Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. Don't add helpers nobody uses (no `zip`, `recover`, `retry` until a real call site needs one).
+
 ---
 
-## Shared Error Types (`core:domain`)
+## Error types
 
-### DataError
+### DataError (`core:common`): technical failures
 
 ```kotlin
 sealed interface DataError : Error {
-    enum class Network : DataError {
-        BAD_REQUEST,
-        REQUEST_TIMEOUT,
-        UNAUTHORIZED,
-        FORBIDDEN,
-        NOT_FOUND,
-        CONFLICT,
-        TOO_MANY_REQUESTS,
-        NO_INTERNET,
-        PAYLOAD_TOO_LARGE,
-        SERVER_ERROR,
-        SERVICE_UNAVAILABLE,
-        SERIALIZATION,
-        UNKNOWN
+    /** Anything a remote call can produce: what the client observed, or what the server decided. */
+    sealed interface Remote : DataError
+
+    enum class Network : Remote {
+        BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, REQUEST_TIMEOUT,
+        TOO_MANY_REQUESTS, PAYLOAD_TOO_LARGE, SERVER_ERROR, SERVICE_UNAVAILABLE,
+        NO_INTERNET, SERIALIZATION, UNKNOWN,
     }
 
-    enum class Local : DataError {
-        DISK_FULL,
-        NOT_FOUND,
-        UNKNOWN
-    }
+    /** The backend answered with its error envelope (`success = false` or `errors` set). See kmp-network §Envelope. */
+    data class Api(
+        val code: String,                  // machine-readable, e.g. "VALIDATION_ERROR", "INVALID_CREDENTIALS"
+        val message: String? = null,       // backend text; shown only through a feature mapper, never by default
+        val field: String? = null,         // `details[].type` when the backend points at an input field
+        val correlationId: String? = null, // for logs and support tickets, never for the UI
+    ) : Remote
+
+    enum class Local : DataError { DISK_FULL, NOT_FOUND, UNKNOWN }
 }
 ```
 
-### Feature-Specific Errors
+- `Network` is what the **client** observed. `Api` is what the **server** decided. Keep them apart: a 4xx with a readable envelope becomes `Api`, a 4xx without one becomes `Network.<status>`.
+- `safeApiCall` returns `Result<T, DataError.Remote>`, `safeDbCall` returns `Result<T, DataError.Local>`. Both widen to `DataError` for free (`out E`).
+- Mappers `when` exhaustively over `Network`, `Api` and `Local`.
 
-Features define their own error types by implementing `Error`:
+### Feature errors (`feature:x:domain`): business failures plus wrapped technical ones
 
 ```kotlin
-enum class PasswordValidationError : Error {
-    TOO_SHORT,
-    NO_UPPERCASE,
-    NO_DIGIT
+sealed interface ArticlesError : Error {
+    data object SubscriptionRequired : ArticlesError        // business rule
+    data class Data(val error: DataError) : ArticlesError   // anything technical
 }
-
-// Used with Result — always a single error, not a list:
-fun validatePassword(pw: String): EmptyResult<PasswordValidationError>
 ```
 
-Multiple validation errors are not supported — always return a single error type per Result.
+- A repository maps with `.mapError(ArticlesError::Data)`.
+- Promote a **known** backend code to a real business error in the repository, so presentation doesn't parse strings:
+
+  ```kotlin
+  .mapError { e -> if (e is DataError.Api && e.code == "SUBSCRIPTION_REQUIRED") ArticlesError.SubscriptionRequired else ArticlesError.Data(e) }
+  ```
+- Validators use their own enum: `enum class EmailError : Error { EMPTY, INVALID_FORMAT }` (see `kmp-form-validation`).
+- Return **one** error per `Result`, never a list.
 
 ---
 
-## Exception Handling Philosophy
+## Who catches what
 
-Never throw exceptions for expected failures — always return `Result.Error`. Catch exceptions at the layer that is responsible for the exception:
+| Origin | Caught in | Becomes |
+| --- | --- | --- |
+| HTTP / network exception, error envelope | `safeApiCall` inside `<Noun>RemoteDataSourceImpl` | `DataError.Remote` (`Network.*` or `Api`) |
+| Room / SQLite exception | `safeDbCall` inside `<Noun>LocalDataSourceImpl` | `DataError.Local.*` |
+| Invalid input / business rule | use case or validator (domain) | `Result.Failure(<Feature>Error.X)` |
+| Programming bug (NPE, `IllegalStateException`) | **nobody**: let it crash and reach `CrashReporter` | n/a |
 
-| Exception origin | Catch in | Example |
-|---|---|---|
-| HTTP / network | Data layer | `UnresolvedAddressException` (Android) / `DarwinHttpRequestException` (iOS) → `DataError.Network.NO_INTERNET` |
-| Database / disk | Data layer | `androidx.sqlite.SQLiteException` → `DataError.Local.DISK_FULL` / `UNKNOWN` |
-| Business logic | Domain layer | Invalid input → `Result.Error(ValidationError.TOO_SHORT)` |
-| Presentation | Presentation layer | Catch and map to `Result.Error` at that layer |
+- **Data sources are the error boundary.** Their implementations wrap every call and return `Result<…, DataError.Remote>` or `Result<…, DataError.Local>`. Repositories, use cases and ViewModels only combine `Result`s and never write `try`/`catch`.
+- Observing a Room `Flow` is not wrapped: reads that fail are bugs and should crash.
+- **`CancellationException` is always rethrown.** A swallowed cancellation breaks structured concurrency. Never use `runCatching` around suspend calls.
+- `commonMain` can only catch exception types that exist in common Kotlin. Platform exceptions (`java.net.*` on Android, `DarwinHttpRequestException` on iOS) are mapped in `actual`s (`kmp-network`). Room's bundled driver throws the multiplatform `androidx.sqlite.SQLiteException` on both platforms.
 
-The layer that owns the exception catches it and converts it to a typed `Result.Error`. Upper layers never see raw exceptions for expected failures.
+### safeDbCall (`core:database`)
 
-Only exception types that exist in common Kotlin can be caught in `commonMain`. `java.net.*`, `java.io.*`, and `android.database.sqlite.*` exceptions (e.g. `SQLiteFullException`) do not compile for iOS — Room's bundled driver throws the multiplatform `androidx.sqlite.SQLiteException` on both platforms. Exceptions that differ per platform are caught in `androidMain` / `iosMain` (see [Safe Call Helpers](#safe-call-helpers-coredata)).
+```kotlin
+suspend inline fun <T> safeDbCall(crossinline call: suspend () -> T): Result<T, DataError.Local> =
+    try {
+        Result.Success(call())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: SQLiteException) {
+        Result.Failure(if (e.message.orEmpty().contains("full", ignoreCase = true)) DataError.Local.DISK_FULL else DataError.Local.UNKNOWN)
+    }
+```
+
+`safeApiCall` (HTTP status mapping, envelope unwrapping, Android/iOS actuals) is defined in `kmp-network`.
 
 ---
 
-## Mapping Errors to UiText
+## Showing errors (presentation)
 
-Every error type that is displayed to the user should have a `.toUiText()` extension function. Place it in:
+Every error that users can see has a `toMessage(): UiText` mapper (`UiText` is defined in `kmp-presentation-mvi`):
+- `DataError.toMessage()` lives in `core:presentation` (shared strings: no internet, timeout, server error, unknown). `DataError.Api` maps to the generic `error_unknown` by default: **a raw backend message is never shown unless a feature mapper opts in** with `UiText.Dynamic`.
+- `<Feature>Error.toMessage()` lives in the feature's `presentation/mapper/` and delegates `Data` to the shared mapper.
+- Field-level backend errors (`DataError.Api.field`) are mapped onto form fields (`kmp-form-validation`).
 
-- **Feature's `presentation` module** — if the error is feature-specific (e.g., `AuthError.toUiText()`)
-- **`core:presentation`** — if the error is shared across features (e.g., `DataError.toUiText()`)
-
-If an error is purely internal and never shown to the user (e.g., a retry signal, an internal state marker), it does not need a `.toUiText()` mapping.
-
-```kotlin
-// core:presentation
-fun DataError.toUiText(): UiText {
-    return when (this) {
-        DataError.Network.NO_INTERNET -> UiText.Resource(Res.string.error_no_internet)
-        DataError.Network.SERVER_ERROR -> UiText.Resource(Res.string.error_server)
-        DataError.Network.UNAUTHORIZED -> UiText.Resource(Res.string.error_unauthorized)
-        DataError.Local.DISK_FULL -> UiText.Resource(Res.string.error_disk_full)
-        // ... map all user-facing cases
-        else -> UiText.Resource(Res.string.error_unknown)
-    }
-}
-```
+The ViewModel decides between a full-screen error and a snackbar (`kmp-presentation-mvi`). Users never see exception messages. Errors that are internal only (a retry signal, for example) need no mapper.
 
 ---
 
-## Safe Call Helpers (`core:data`)
+## When to use what
 
-Typed extension functions on `HttpClient` that wrap Ktor calls and map HTTP responses to `Result<T, DataError.Network>`:
-
-```kotlin
-suspend inline fun <reified Response : Any> HttpClient.get(
-    route: String,
-    queryParameters: Map<String, Any?> = mapOf()
-): Result<Response, DataError.Network> {
-    return safeCall {
-        get {
-            url(constructRoute(route))
-            queryParameters.forEach { (key, value) ->
-                parameter(key, value)
-            }
-        }
-    }
-}
-
-suspend inline fun <reified Request, reified Response : Any> HttpClient.post(
-    route: String,
-    body: Request
-): Result<Response, DataError.Network> {
-    return safeCall {
-        post {
-            url(constructRoute(route))
-            setBody(body)
-        }
-    }
-}
-
-suspend inline fun <reified Response : Any> HttpClient.delete(
-    route: String,
-    queryParameters: Map<String, Any?> = mapOf()
-): Result<Response, DataError.Network> {
-    return safeCall {
-        delete {
-            url(constructRoute(route))
-            queryParameters.forEach { (key, value) ->
-                parameter(key, value)
-            }
-        }
-    }
-}
-
-suspend inline fun <reified T> safeCall(
-    noinline execute: suspend () -> HttpResponse
-): Result<T, DataError.Network> {
-    return platformSafeCall(
-        execute = execute,
-        handleResponse = { response -> responseToResult(response) }
-    )
-}
-
-// Network exceptions differ per platform, so the try/catch is expect/actual.
-expect suspend fun <T> platformSafeCall(
-    execute: suspend () -> HttpResponse,
-    handleResponse: suspend (HttpResponse) -> Result<T, DataError.Network>
-): Result<T, DataError.Network>
-
-suspend inline fun <reified T> responseToResult(
-    response: HttpResponse
-): Result<T, DataError.Network> {
-    return when (response.status.value) {
-        in 200..299 -> Result.Success(response.body<T>())
-        401 -> Result.Error(DataError.Network.UNAUTHORIZED)
-        408 -> Result.Error(DataError.Network.REQUEST_TIMEOUT)
-        409 -> Result.Error(DataError.Network.CONFLICT)
-        413 -> Result.Error(DataError.Network.PAYLOAD_TOO_LARGE)
-        429 -> Result.Error(DataError.Network.TOO_MANY_REQUESTS)
-        in 500..599 -> Result.Error(DataError.Network.SERVER_ERROR)
-        else -> Result.Error(DataError.Network.UNKNOWN)
-    }
-}
-
-fun constructRoute(route: String): String {
-    return when {
-        route.contains(BuildKonfig.BASE_URL) -> route
-        route.startsWith("/") -> BuildKonfig.BASE_URL + route
-        else -> BuildKonfig.BASE_URL + "/$route"
-    }
-}
-```
-
-`BuildConfig` is Android-only; `BuildKonfig` is generated for common code by the `buildkonfig` convention plugin (see **kmp-module-structure**).
-
-### Platform actuals
-
-On Android (OkHttp engine) connectivity failures surface as `java.net` exceptions. On iOS (Darwin engine) they surface as `DarwinHttpRequestException` wrapping an `NSError` — catching only `UnresolvedAddressException` would report "unknown error" instead of "no internet" on iOS.
-
-```kotlin
-// core:data — androidMain
-actual suspend fun <T> platformSafeCall(
-    execute: suspend () -> HttpResponse,
-    handleResponse: suspend (HttpResponse) -> Result<T, DataError.Network>
-): Result<T, DataError.Network> {
-    return try {
-        handleResponse(execute())
-    } catch (e: UnknownHostException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.NO_INTERNET)
-    } catch (e: UnresolvedAddressException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.NO_INTERNET)
-    } catch (e: ConnectException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.NO_INTERNET)
-    } catch (e: SocketTimeoutException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.REQUEST_TIMEOUT)
-    } catch (e: HttpRequestTimeoutException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.REQUEST_TIMEOUT)
-    } catch (e: SerializationException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.SERIALIZATION)
-    } catch (e: Exception) {
-        if (e is CancellationException) throw e
-        e.printStackTrace()
-        Result.Error(DataError.Network.UNKNOWN)
-    }
-}
-```
-
-```kotlin
-// core:data — iosMain
-actual suspend fun <T> platformSafeCall(
-    execute: suspend () -> HttpResponse,
-    handleResponse: suspend (HttpResponse) -> Result<T, DataError.Network>
-): Result<T, DataError.Network> {
-    return try {
-        handleResponse(execute())
-    } catch (e: DarwinHttpRequestException) {
-        e.printStackTrace()
-        Result.Error(e.toNetworkError())
-    } catch (e: UnresolvedAddressException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.NO_INTERNET)
-    } catch (e: HttpRequestTimeoutException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.REQUEST_TIMEOUT)
-    } catch (e: SerializationException) {
-        e.printStackTrace()
-        Result.Error(DataError.Network.SERIALIZATION)
-    } catch (e: Exception) {
-        if (e is CancellationException) throw e
-        e.printStackTrace()
-        Result.Error(DataError.Network.UNKNOWN)
-    }
-}
-
-private fun DarwinHttpRequestException.toNetworkError(): DataError.Network {
-    val nsError = origin
-    if (nsError.domain != NSURLErrorDomain) return DataError.Network.UNKNOWN
-    return when (nsError.code) {
-        NSURLErrorNotConnectedToInternet,
-        NSURLErrorNetworkConnectionLost,
-        NSURLErrorCannotFindHost,
-        NSURLErrorDNSLookupFailed,
-        NSURLErrorCannotConnectToHost -> DataError.Network.NO_INTERNET
-        NSURLErrorTimedOut -> DataError.Network.REQUEST_TIMEOUT
-        else -> DataError.Network.UNKNOWN
-    }
-}
-```
-
-Usage in a data source is clean and uniform:
-```kotlin
-suspend fun getNotes(): Result<List<NoteDto>, DataError.Network> {
-    return httpClient.get(route = "/notes")
-}
-```
-
----
-
-## When to Use What
-
-| Scenario | Error type | Example return |
-|---|---|---|
-| Network call | `DataError.Network` | `Result<List<NoteDto>, DataError.Network>` |
-| Local DB access | `DataError.Local` | `Result<Note, DataError.Local>` |
-| Repository (multi-source) | `DataError` (supertype) | `Result<List<Note>, DataError>` |
-| Domain validation | Custom `Error` enum | `EmptyResult<PasswordValidationError>` |
-| Auth logic | Custom `Error` enum | `Result<User, AuthError>` |
-
-The `Result` wrapper is not limited to the data layer — use it anywhere a function has typed success and failure outcomes.
+| Scenario | Return type |
+| --- | --- |
+| Remote data source call | `Result<<Name>Response, DataError.Remote>` |
+| Local data source write / one-shot read | `Result<T, DataError.Local>` / `EmptyResult<DataError.Local>` |
+| Local data source observation | `Flow<T>` (no `Result`) |
+| Repository command | `Result<T, <Feature>Error>` / `EmptyResult<<Feature>Error>` |
+| Repository observation | `Flow<T>`, never a `Flow<Result<…>>` |
+| Use case with rules | `Result<T, <Feature>Error>` |
+| Validator | `EmptyResult<<Field>Error>` |
