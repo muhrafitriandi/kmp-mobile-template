@@ -1,0 +1,97 @@
+package com.yandey.kmplate.core.network
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.common.result.flatMap
+import com.yandey.kmplate.core.network.envelope.BaseResponse
+import com.yandey.kmplate.core.network.envelope.toApiError
+import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.statement.HttpResponse
+import io.ktor.serialization.ContentConvertException
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+
+/** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network §safeApiCall). */
+suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
+    safeRawApiCall<BaseResponse<T>> { request() }.flatMap { envelope ->
+        val payload = envelope.payload ?: (Unit as? T)
+        val succeeded = envelope.success && envelope.errors == null
+        when {
+            succeeded && payload != null -> Result.Success(payload)
+
+            // The backend said "success" but sent no payload for an endpoint that needs one.
+            succeeded -> Result.Failure(DataError.Network.SERIALIZATION)
+
+            else -> Result.Failure(envelope.toApiError(fallbackCode = ApiErrorCodes.UNSUCCESSFUL))
+        }
+    }
+
+/** Endpoints without the envelope (third-party APIs, or a backend without one). */
+@Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
+suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
+    Result.Success(request().body<T>())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: ResponseException) {
+    // 3xx/4xx/5xx, because expectSuccess = true. A readable error envelope wins over the bare status.
+    Result.Failure(e.response.envelopeErrorOrNull() ?: e.response.status.value.toNetworkError())
+} catch (e: HttpRequestTimeoutException) {
+    Result.Failure(DataError.Network.REQUEST_TIMEOUT)
+} catch (e: ContentConvertException) {
+    // Ktor wraps JSON failures (JsonConvertException), so SerializationException alone misses them.
+    Result.Failure(DataError.Network.SERIALIZATION)
+} catch (e: SerializationException) {
+    Result.Failure(DataError.Network.SERIALIZATION)
+} catch (e: Exception) {
+    Result.Failure(e.platformNetworkError())
+}
+
+/** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
+@Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
+suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
+    body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
+}
+
+@Suppress("CyclomaticComplexMethod") // one branch per documented status
+fun Int.toNetworkError(): DataError.Network = when (this) {
+    HttpStatus.BAD_REQUEST -> DataError.Network.BAD_REQUEST
+    HttpStatus.UNAUTHORIZED -> DataError.Network.UNAUTHORIZED
+    HttpStatus.FORBIDDEN -> DataError.Network.FORBIDDEN
+    HttpStatus.NOT_FOUND -> DataError.Network.NOT_FOUND
+    HttpStatus.REQUEST_TIMEOUT -> DataError.Network.REQUEST_TIMEOUT
+    HttpStatus.CONFLICT -> DataError.Network.CONFLICT
+    HttpStatus.PAYLOAD_TOO_LARGE -> DataError.Network.PAYLOAD_TOO_LARGE
+    HttpStatus.TOO_MANY_REQUESTS -> DataError.Network.TOO_MANY_REQUESTS
+    HttpStatus.SERVICE_UNAVAILABLE -> DataError.Network.SERVICE_UNAVAILABLE
+    in HttpStatus.SERVER_ERRORS -> DataError.Network.SERVER_ERROR
+    else -> DataError.Network.UNKNOWN
+}
+
+/** Connectivity and timeout failures differ per engine: `java.net` on Android, `NSURLErrorDomain` on iOS. */
+expect fun Exception.platformNetworkError(): DataError.Network
+
+/** Codes this client invents when the backend gave none. */
+object ApiErrorCodes {
+    const val UNSUCCESSFUL = "UNSUCCESSFUL"
+    const val HTTP_PREFIX = "HTTP_"
+}
+
+internal object HttpStatus {
+    const val BAD_REQUEST = 400
+    const val UNAUTHORIZED = 401
+    const val FORBIDDEN = 403
+    const val NOT_FOUND = 404
+    const val REQUEST_TIMEOUT = 408
+    const val CONFLICT = 409
+    const val PAYLOAD_TOO_LARGE = 413
+    const val TOO_MANY_REQUESTS = 429
+    const val SERVICE_UNAVAILABLE = 503
+    val SERVER_ERRORS = 500..599
+}

@@ -76,10 +76,11 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | --- | --- |
 | `:androidApp` | `android.application.compose` |
 | `:composeApp` | `cmp.application` + `koin` (+ `android.device.test` for app UI tests) |
-| `core:common`, `core:security`, `core:observability` | `kmp.library` + `koin` |
+| `core:common`, `core:observability` | `kmp.library` + `koin` |
+| `core:security` | `kmp.library` + `koin` + `android.device.test` (Keystore tests need a device) |
 | `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
 | `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
-| `core:datastore` | `kmp.library` + `serialization` + `koin` |
+| `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` (real-file tests) |
 | `core:navigation` | `cmp.library` + `serialization` (every route) |
 | `core:presentation`, `core:designsystem` | `cmp.library` |
 | `core:testing`, `feature:<name>:testing` | `kmp.library` |

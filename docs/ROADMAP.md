@@ -16,8 +16,8 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | 0 | Documentation & skills preparation | ✅ approved 2026-12-01 |
 | 1 | Build logic & version catalog | ✅ approved 2026-12-01 |
 | 2 | App modules: `:composeApp` + `:androidApp` + iOS | ✅ approved 2026-12-01 |
-| 3 | Core foundation: common, presentation, navigation | 🔄 awaiting approval |
-| 4 | Core data & platform foundation | ⏳ |
+| 3 | Core foundation: common, presentation, navigation | ✅ approved 2026-12-01 |
+| 4 | Core data & platform foundation | 🔄 awaiting approval |
 | 5 | DI & app wiring | ⏳ |
 | 6 | Testing infrastructure | ⏳ |
 | 7 | Quality gates | ⏳ |
@@ -87,7 +87,7 @@ Goal: the target app-module layout from ADR 0001, built with convention plugins.
 
 ---
 
-## Phase 3: Core foundation: common, presentation, navigation 🔄
+## Phase 3: Core foundation: common, presentation, navigation ✅ (approved 2026-12-01)
 
 Goal: the non-visual building blocks every later phase uses (`kmp-module-structure`). The design system waits for its own spec (Phase 8, owner decision 2026-12-01).
 
@@ -104,19 +104,19 @@ Goal: the non-visual building blocks every later phase uses (`kmp-module-structu
 
 ---
 
-## Phase 4: Core data & platform foundation ⏳
+## Phase 4: Core data & platform foundation 🔄
 
 Goal: storage, networking and platform services, each behind a `commonMain` API.
 
-- [ ] `core:network`: `createHttpClient` (timeouts, safe retries, logging per environment), `BaseResponse` envelope, `safeApiCall`/`safeRawApiCall` (+ Android/iOS actuals), `CommonHeaders` + header providers, `NetworkConfig` from BuildKonfig
-- [ ] `core:network`: `ConnectivityObserver` (Android + iOS); certificate pinning hooks (off by default)
-- [ ] `core:database`: `AppDatabase` (Room 3, bundled driver), schema export, builders for both platforms
-- [ ] `core:database`: `safeDbCall`
-- [ ] `core:datastore`: typed DataStore factory, `JsonDataStoreSerializer`, `safeDataStoreCall`
-- [ ] `core:security`: `SecureStore` (Android Keystore / iOS Keychain)
-- [ ] `core:observability`: Kermit setup, `CrashReporter` + `Analytics` interfaces with logging-only implementations
+- [x] `core:network`: `createHttpClient` (timeouts, safe retries, logging per environment), `BaseResponse` envelope, `safeApiCall`/`safeRawApiCall` (+ Android/iOS actuals), `CommonHeaders` + header providers, `NetworkConfig` from BuildKonfig
+- [x] `core:network`: `ConnectivityObserver` (Android + iOS); certificate pinning hooks (off by default, `NetworkConfig.certificatePins`), `TokenProvider` interface
+- [x] `core:database`: builders for both platforms (bundled driver, IO dispatcher), schema export. `AppDatabase` moved to Phase 9: Room 3 needs at least one entity (owner decision 2026-12-01)
+- [x] `core:database`: `safeDbCall`
+- [x] `core:datastore`: typed DataStore factory, `JsonDataStoreSerializer`, `safeDataStoreCall`
+- [x] `core:security`: `SecureStore` (Android Keystore AES-GCM / iOS Keychain), one contract test run on both platforms
+- [x] `core:observability`: Kermit setup, `CrashReporter` + `Analytics` interfaces with logging-only implementations
 
-**Verify:** `safeApiCall` tests (success, error envelope, non-envelope error, platform exceptions) pass on JVM + iOS, the empty `AppDatabase` opens on device + simulator, and a `SecureStore` round-trip works on both platforms.
+**Verify:** `safeApiCall` tests (success, error envelope, non-envelope error, platform exceptions) pass on JVM + iOS, DataStore works on a real file system, and a `SecureStore` round-trip works on both platforms (device + simulator).
 
 ---
 
@@ -179,6 +179,7 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
 
 Goal: one feature built end to end exactly as the template prescribes, to copy from later.
 
+- [ ] `core:database`: `AppDatabase` with the first entities (moved from Phase 4), opened on device + simulator
 - [ ] `ArticlesRoute.List` becomes the start route; delete the placeholders `HomeRoute` (`core:navigation`) and `:composeApp/home` (`homeEntries`, `HomeScreen`)
 - [ ] `feature:articles:{domain,data,presentation,testing}` following the `kmp-mobile-app-template` checklist
 - [ ] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)

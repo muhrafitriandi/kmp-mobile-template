@@ -1,0 +1,115 @@
+package com.yandey.kmplate.core.security
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
+import platform.CoreFoundation.CFDictionaryAddValue
+import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRef
+import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.Foundation.CFBridgingRelease
+import platform.Foundation.CFBridgingRetain
+import platform.Foundation.NSBundle
+import platform.Foundation.NSData
+import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.create
+import platform.Foundation.dataUsingEncoding
+import platform.Security.SecItemAdd
+import platform.Security.SecItemCopyMatching
+import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
+import platform.Security.errSecItemNotFound
+import platform.Security.errSecSuccess
+import platform.Security.kSecAttrAccessible
+import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+import platform.Security.kSecAttrAccount
+import platform.Security.kSecAttrService
+import platform.Security.kSecClass
+import platform.Security.kSecClassGenericPassword
+import platform.Security.kSecMatchLimit
+import platform.Security.kSecMatchLimitOne
+import platform.Security.kSecReturnData
+import platform.Security.kSecValueData
+
+/**
+ * Generic-password Keychain items, one per key, under a service named after the bundle id. Readable after the first unlock
+ * (background refresh works) and never synced or restored onto another device.
+ */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
+    override suspend fun get(key: String): Result<String?, DataError.Local> = memScoped {
+        val result = alloc<CFTypeRefVar>()
+        val status = withQuery(itemQuery(key) + (kSecReturnData to kCFBooleanTrue) + (kSecMatchLimit to kSecMatchLimitOne)) {
+            SecItemCopyMatching(it, result.ptr)
+        }
+        when (status) {
+            errSecSuccess -> {
+                val data = CFBridgingRelease(result.value) as? NSData
+                Result.Success(data?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString() })
+            }
+
+            errSecItemNotFound -> Result.Success(null)
+
+            else -> Result.Failure(DataError.Local.UNKNOWN)
+        }
+    }
+
+    override suspend fun put(key: String, value: String): EmptyResult<DataError.Local> {
+        val data = NSString.create(string = value).dataUsingEncoding(NSUTF8StringEncoding) ?: return Result.Failure(DataError.Local.UNKNOWN)
+        val valueAttributes = listOf<Pair<CFStringRef?, Any?>>(kSecValueData to data)
+        val updated = withQuery(itemQuery(key)) { query -> withQuery(valueAttributes) { attributes -> SecItemUpdate(query, attributes) } }
+        val status = if (updated == errSecItemNotFound) {
+            withQuery(itemQuery(key) + valueAttributes + (kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)) { SecItemAdd(it, null) }
+        } else {
+            updated
+        }
+        return status.toEmptyResult()
+    }
+
+    override suspend fun remove(key: String): EmptyResult<DataError.Local> = withQuery(itemQuery(key)) { SecItemDelete(it) }.toEmptyResult()
+
+    override suspend fun clear(): EmptyResult<DataError.Local> = withQuery(serviceQuery()) { SecItemDelete(it) }.toEmptyResult()
+
+    private fun serviceQuery(): List<Pair<CFStringRef?, Any?>> = listOf(kSecClass to kSecClassGenericPassword, kSecAttrService to service)
+
+    private fun itemQuery(key: String): List<Pair<CFStringRef?, Any?>> = serviceQuery() + (kSecAttrAccount to key)
+
+    /** Deleting something that isn't there is not an error. */
+    private fun Int.toEmptyResult(): EmptyResult<DataError.Local> =
+        if (this == errSecSuccess || this == errSecItemNotFound) Result.Success(Unit) else Result.Failure(DataError.Local.UNKNOWN)
+
+    /** Builds a CFDictionary for one Security call and releases everything it retained afterwards. */
+    private inline fun <T> withQuery(entries: List<Pair<CFStringRef?, Any?>>, block: (CFDictionaryRef?) -> T): T {
+        val retained = mutableListOf<CFTypeRef?>()
+        val dictionary = CFDictionaryCreateMutable(null, entries.size.convert(), null, null)
+        entries.forEach { (key, value) ->
+            // CF constants are already CF objects; Kotlin/ObjC values (String, NSData) are bridged and released below.
+            val cfValue: CFTypeRef? = if (value is CPointer<*>) value else CFBridgingRetain(value).also { retained += it }
+            CFDictionaryAddValue(dictionary, key, cfValue)
+        }
+        try {
+            return block(dictionary)
+        } finally {
+            retained.forEach { CFRelease(it) }
+            CFRelease(dictionary)
+        }
+    }
+}
+
+internal object KeychainConfig {
+    /** Only used when there is no bundle (unit tests outside an app). */
+    const val FALLBACK_SERVICE = "com.yandey.kmplate.securestore"
+}

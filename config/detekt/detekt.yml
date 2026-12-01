@@ -4,6 +4,18 @@ naming:
   FunctionNaming:
     ignoreAnnotated:
       - Composable
+    # Test names read as sentences: thing_doesSomething_whenCondition.
+    # Detekt's default test excludes predate AGP's KMP test source sets (androidHostTest / androidDeviceTest); the anchor is reused below.
+    excludes: &testSourceSets
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+
+exceptions:
+  ThrowingExceptionsWithoutMessageOrCause:
+    # Tests throw bare exceptions on purpose, to check how they are mapped.
+    excludes: *testSourceSets
 
 style:
   MaxLineLength:
@@ -16,9 +28,4 @@ style:
     ignoreAnnotated:
       - Preview
       - Composable
-    # Detekt's default list predates AGP's KMP test source sets (androidHostTest / androidDeviceTest).
-    excludes:
-      - '**/commonTest/**'
-      - '**/androidHostTest/**'
-      - '**/androidDeviceTest/**'
-      - '**/iosTest/**'
+    excludes: *testSourceSets

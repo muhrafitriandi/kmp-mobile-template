@@ -1,0 +1,79 @@
+package com.yandey.kmplate.core.network
+
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.loggerConfigInit
+import com.yandey.kmplate.core.network.header.HeaderProvider
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.auth.providers.BearerTokens
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+
+internal const val TEST_BASE_URL = "https://api.test.local/"
+internal const val TEST_CLIENT_ID = "test-client"
+
+internal val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
+
+internal fun MockRequestHandleScope.respondJson(body: String, status: HttpStatusCode = HttpStatusCode.OK): HttpResponseData =
+    respond(content = body, status = status, headers = jsonHeaders)
+
+/** Records every request and answers them in order with [responses]; the last one repeats. */
+internal class TestServer(private vararg val responses: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
+    val requests = mutableListOf<HttpRequestData>()
+
+    fun engine(scope: TestScope): MockEngine = MockEngine(
+        MockEngineConfig().apply {
+            // Virtual time: retry back-off delays don't slow the tests down.
+            dispatcher = StandardTestDispatcher(scope.testScheduler)
+            addHandler { request ->
+                requests += request
+                responses[minOf(requests.lastIndex, responses.lastIndex)](request)
+            }
+        },
+    )
+}
+
+internal class RecordingLogWriter : LogWriter() {
+    val messages = mutableListOf<String>()
+
+    override fun log(
+        severity: Severity,
+        message: String,
+        tag: String,
+        throwable: Throwable?,
+    ) {
+        messages += message
+    }
+}
+
+internal object NoTokens : TokenProvider {
+    override suspend fun current(): BearerTokens? = null
+
+    override suspend fun refresh(): BearerTokens? = null
+}
+
+internal fun testHttpClient(
+    server: TestServer,
+    scope: TestScope,
+    headerProviders: List<HeaderProvider> = emptyList(),
+    tokens: TokenProvider = NoTokens,
+    logWriter: LogWriter = RecordingLogWriter(),
+    logLevel: LogLevel = LogLevel.NONE,
+): HttpClient = createHttpClient(
+    engine = server.engine(scope),
+    config = NetworkConfig(baseUrl = TEST_BASE_URL, clientId = TEST_CLIENT_ID, logLevel = logLevel),
+    headerProviders = headerProviders,
+    tokens = tokens,
+    logger = Logger(loggerConfigInit(logWriter, minSeverity = Severity.Verbose)),
+)

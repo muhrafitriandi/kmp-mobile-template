@@ -1,0 +1,43 @@
+package com.yandey.kmplate.core.network.connectivity
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
+
+/** One instance per app ([appScope] lives as long as the process). AVAILABLE only once Android has validated the network. */
+class ConnectivityObserverImpl(
+    context: Context,
+    appScope: CoroutineScope,
+) : ConnectivityObserver {
+    private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
+
+    override val status: StateFlow<ConnectivityStatus> = callbackFlow {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val usable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                trySend(if (usable) ConnectivityStatus.AVAILABLE else ConnectivityStatus.UNAVAILABLE)
+            }
+
+            override fun onLost(network: Network) {
+                trySend(ConnectivityStatus.UNAVAILABLE)
+            }
+
+            override fun onUnavailable() {
+                trySend(ConnectivityStatus.UNAVAILABLE)
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(callback)
+        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
+    }
+        .distinctUntilChanged()
+        .stateIn(appScope, SharingStarted.Eagerly, ConnectivityStatus.UNKNOWN)
+}

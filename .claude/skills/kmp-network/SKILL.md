@@ -21,13 +21,15 @@ All of it is `commonMain` except the engine, the platform exception mapping, dev
 ```text
 core/network/src/commonMain/kotlin/com/yandey/kmplate/core/network/
 ├── HttpClientFactory.kt        createHttpClient(...)
-├── NetworkConfig.kt            data class from BuildKonfig: baseUrl, clientId, logLevel, pins
+├── NetworkConfig.kt            data class + fromBuildKonfig() (the only BuildKonfig reader): baseUrl, clientId, logLevel, certificatePins
 ├── envelope/BaseResponse.kt    BaseResponse<T>, ErrorResponse, ErrorDetailResponse, TokenResponse
+├── TokenProvider.kt            interface for the Auth plugin (implemented by whoever owns authentication)
 ├── SafeApiCall.kt              safeApiCall, safeRawApiCall, Int.toNetworkError(), expect platformNetworkError
-├── header/HeaderProvider.kt    fun interface HeaderProvider + CommonHeaders plugin + built-in providers
-├── header/HttpHeaderNames.kt   custom header name constants (X-Client-Id, X-Request-Id, X-Device-Info)
+├── engine/PlatformEngine.kt    expect createPlatformEngine(config): OkHttp / Darwin, pinning when certificatePins is set
+├── header/HeaderProvider.kt    fun interface HeaderProvider, CommonHeaders plugin, HttpHeaderNames
+├── header/HeaderProviders.kt   built-in providers, DeviceInfo, expect currentLanguageTag() / currentDeviceInfo()
 ├── connectivity/               ConnectivityObserver, ConnectivityStatus (+ actuals)
-└── di/CoreNetworkModule.kt
+└── di/CoreNetworkModule.kt     (Phase 5)
 ```
 
 ---
@@ -86,7 +88,8 @@ private const val MAX_RETRIES = 2
 private const val MAX_RETRY_DELAY_MS = 5_000L
 ```
 
-- **The engine is the only platform part:** OkHttp on Android, Darwin on iOS, bound in platform Koin modules (`kmp-di-koin`). Tests pass `MockEngine`.
+- **The engine is the only platform part:** `createPlatformEngine(config)` (OkHttp on Android, Darwin on iOS), bound in Phase 5 wiring. Tests pass `MockEngine`; give it the test dispatcher (`MockEngineConfig.dispatcher`) so retry back-off runs in virtual time.
+- `TokenProvider { suspend fun current(): BearerTokens?; suspend fun refresh(): BearerTokens? }` lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`.
 - `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig.
 - No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both were tried in the reference Android project and caused more harm than good (see the research doc).
 
@@ -185,6 +188,8 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
         Result.Failure(e.response.envelopeErrorOrNull() ?: e.response.status.value.toNetworkError())
     } catch (e: HttpRequestTimeoutException) {
         Result.Failure(DataError.Network.REQUEST_TIMEOUT)
+    } catch (e: ContentConvertException) {           // Ktor wraps JSON failures (JsonConvertException)
+        Result.Failure(DataError.Network.SERIALIZATION)
     } catch (e: SerializationException) {
         Result.Failure(DataError.Network.SERIALIZATION)
     } catch (e: Exception) {
@@ -309,7 +314,7 @@ val EnvelopeTokenCapture = createClientPlugin("EnvelopeTokenCapture", ::Envelope
 }
 ```
 
-Ktor 3 keeps the response body in memory, so the data source can still read it afterwards (confirm when Phase 4 implements it). Delete this plugin if the backend doesn't rotate tokens this way.
+**Recipe, not built:** it depends on the backend. Phase 4 confirmed that a failed response body can be read again (`envelopeErrorOrNull` does it after `ResponseException`), so the data source still sees the body after this plugin. Delete the recipe if the backend doesn't rotate tokens this way.
 
 ---
 
@@ -356,8 +361,8 @@ interface ConnectivityObserver {
 
 Off by default. Turn it on when the app's threat model asks for it, and only for hosts you control.
 
-- Pins are SHA-256 SPKI hashes from BuildKonfig, **per environment** (`CERT_PINS` = comma-separated). Always ship **at least two pins** (current + backup key), or a certificate rotation bricks every installed app.
-- Android: in the OkHttp engine config, `config { certificatePinner(CertificatePinner.Builder().add(host, *pins).build()) }`.
+- Pins are SHA-256 SPKI hashes in `NetworkConfig.certificatePins` (empty by default). To enable: add `<ENV>_CORE_NETWORK_CERT_PINS_STRING` (comma-separated) to env.properties / CI env vars and map it in `fromBuildKonfig()`. Always ship **at least two pins** (current + backup key), or a certificate rotation bricks every installed app.
+- `createPlatformEngine` applies them for the base URL host only. Android: in the OkHttp engine config, `config { certificatePinner(CertificatePinner.Builder().add(host, *pins).build()) }`.
 - iOS: in the Darwin engine config, `handleChallenge(io.ktor.client.engine.darwin.certificates.CertificatePinner.Builder().add(host, *pins).build())`.
 - An empty pin list means "no pinning" (e.g. a local dev backend), never "trust everything".
 - **Never** install a trust-all `TrustManager`, a hostname verifier that returns `true`, or an iOS challenge handler that accepts any certificate, not even in debug. Use a real certificate for the dev backend, or Android's `network_security_config` debug overrides for a local CA.

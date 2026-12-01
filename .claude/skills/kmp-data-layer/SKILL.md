@@ -106,7 +106,7 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 - No `LiveData`, `Cursor`, `SupportSQLiteDatabase` or `allowMainThreadQueries()`. Use the `SQLiteConnection`/`SQLiteDriver` APIs.
 
 ```kotlin
-// core:database — commonMain
+// core:database — commonMain. AppDatabase arrives with the first entity (roadmap Phase 9): Room 3 refuses a @Database without one.
 @Database(entities = [ArticleEntity::class, ArticlePageStateEntity::class], version = 1, autoMigrations = [])
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -116,16 +116,12 @@ abstract class AppDatabase : RoomDatabase() {
 @Suppress("NO_ACTUAL_FOR_EXPECT")
 expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> { override fun initialize(): AppDatabase }
 
-fun createDatabase(builder: RoomDatabase.Builder<AppDatabase>, dispatchers: AppDispatchers): AppDatabase = builder
-    .setDriver(BundledSQLiteDriver())
-    .setQueryCoroutineContext(dispatchers.io)
-    .build()
+// Built in core:database (live code): generic, so they exist before AppDatabase does
+fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: AppDispatchers): T  // BundledSQLiteDriver + dispatchers.io
+inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE)  // androidMain
+inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = DatabaseFiles.APP_DATABASE)                    // iosMain (Documents)
 
-// androidMain
-fun databaseBuilder(context: Context) =
-    Room.databaseBuilder<AppDatabase>(context, context.getDatabasePath("app.db").absolutePath)
-// iosMain
-fun databaseBuilder() = Room.databaseBuilder<AppDatabase>(name = documentDirectory() + "/app.db")
+// Usage (Phase 5 wiring): databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
 ```
 
 **Migrations**: prefer `autoMigrations`. Write a manual `Migration` (override `migrate(connection: SQLiteConnection)`) only when the auto-migration can't express the change. Every schema change after the first release needs a migration test (`kmp-integration-testing`). Schemas are exported to `core/database/schemas` by the `room` plugin.
@@ -157,13 +153,14 @@ abstract class JsonDataStoreSerializer<T>(
     }
 }
 
-fun <T> createDataStore(serializer: JsonDataStoreSerializer<T>, producePath: () -> String): DataStore<T> =
+fun <T> createDataStore(serializer: JsonDataStoreSerializer<T>, dispatchers: AppDispatchers, producePath: () -> String): DataStore<T> =
     DataStoreFactory.create(
         storage = OkioStorage(FileSystem.SYSTEM, serializer, producePath = { producePath().toPath() }),
         corruptionHandler = ReplaceFileCorruptionHandler { serializer.defaultValue },   // a corrupt file resets to defaults
+        scope = CoroutineScope(dispatchers.io + SupervisorJob()),
     )
-// androidMain: context.filesDir.resolve(fileName).absolutePath
-// iosMain:     NSDocumentDirectory path + "/$fileName"
+// androidMain: dataStorePath(context, fileName)   → filesDir
+// iosMain:     dataStorePath(fileName)            → Documents
 ```
 
 A store, end to end (app settings, e.g. in `feature:settings:data`):
@@ -201,7 +198,7 @@ internal class AppSettingsStoreImpl(
 - The stored class is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
 - The `StateFlow` (`stateIn(appScope, Eagerly)`) gives synchronous reads after startup without a preload registry. When the first frame depends on a value (theme), `:composeApp` waits for `dataStore.data.first()` behind the splash screen.
 - `@SerialName` values are a storage format. Never rename one without a migration (`DataMigration`).
-- `safeDataStoreCall` (in `core:datastore`) is `safeDbCall`'s twin: it catches `IOException` and returns `DataError.Local`.
+- `safeDataStoreCall` (in `core:datastore`) is `safeDbCall`'s twin: it catches `IOException` and returns `DataError.Local` (`DISK_FULL` for "No space left", otherwise `UNKNOWN`). The serializer also turns a JSON value of the wrong type (`IllegalArgumentException`) into a `CorruptionException`, so the file is reset instead of failing every read.
 
 ---
 
@@ -256,7 +253,7 @@ AndroidX Paging 3 needs an ADR first, including proof that it supports KMP with 
 
 ## Token storage
 
-Tokens live in **`SecureStore`** (`core:security`: Keychain on iOS, Keystore-backed storage on Android), behind a `TokenProvider` that the Ktor `Auth` plugin (and the optional envelope token capture, `kmp-network`) use. Tokens never go in DataStore, Room, logs or build config.
+Tokens live in **`SecureStore`** (`core:security`: Keychain generic-password items, `AfterFirstUnlockThisDeviceOnly`, on iOS; AES-256-GCM with a Keystore key over a private SharedPreferences file on Android, not the deprecated `EncryptedSharedPreferences`). A lost Keystore key clears the store and returns `Failure(NOT_FOUND)`, so the caller signs the user out instead of crashing, behind a `TokenProvider` that the Ktor `Auth` plugin (and the optional envelope token capture, `kmp-network`) use. Tokens never go in DataStore, Room, logs or build config.
 
 ---
 

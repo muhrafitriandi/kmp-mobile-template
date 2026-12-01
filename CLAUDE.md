@@ -20,7 +20,7 @@ A Kotlin Multiplatform (Android + iOS) **template project**. The goal is a reusa
 
 ## Current state
 
-The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the convention plugins from `build-logic`. The core and feature modules exist only in the docs until roadmap Phases 3–5 are done.
+The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the convention plugins from `build-logic`. The core modules `common`, `presentation`, `navigation`, `observability`, `network`, `database`, `datastore` and `security` exist; Koin wiring is Phase 5, `designsystem` Phase 8, features from Phase 9.
 
 - Android: `./gradlew :androidApp:assembleDebug`
 - Tests: `./gradlew :composeApp:allTests`

@@ -1,0 +1,12 @@
+package com.yandey.kmplate.core.observability
+
+import co.touchlab.kermit.Logger
+
+/** Logging-only implementation until an analytics vendor is chosen (kmp-mobile-app-template §Approved stack). */
+class AnalyticsImpl(logger: Logger) : Analytics {
+    private val logger = logger.withTag(LogTags.ANALYTICS)
+
+    override fun logEvent(name: String, params: Map<String, String>) = logger.d { if (params.isEmpty()) name else "$name $params" }
+
+    override fun setUserProperty(name: String, value: String?) = logger.d { "$name=$value" }
+}
