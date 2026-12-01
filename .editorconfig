@@ -1,0 +1,38 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+# No empty line at the end of files (owner preference); ktlint enforces it for Kotlin.
+insert_final_newline = false
+max_line_length = 180
+
+[*.{kt,kts}]
+# Same style as Android Studio's Kotlin formatter, so IDE "Reformat Code" and ktlint agree.
+ktlint_code_style = intellij_idea
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+ktlint_standard_no-wildcard-imports = enabled
+
+# Keep `modifier = Modifier` and `x = a.b.c()` on the `=` line; wrap chains only when they get too long.
+ktlint_standard_multiline-expression-wrapping = disabled
+ktlint_chain_method_rule_force_multiline_when_chain_operator_count_greater_or_equal_than = unset
+ktlint_function_signature_body_expression_wrapping = default
+
+# One parameter per line from 3 function parameters / 2 class parameters.
+ktlint_function_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = 3
+ktlint_class_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = 2
+
+# Composables are PascalCase.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+[*.{yml,yaml,toml,json}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

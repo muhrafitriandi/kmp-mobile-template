@@ -1,0 +1,24 @@
+# Overrides on top of Detekt's default config (buildUponDefaultConfig = true). Only list what differs.
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+
+style:
+  MaxLineLength:
+    maxLineLength: 180
+  # Files end without an empty line (.editorconfig insert_final_newline = false).
+  NewLineAtEndOfFile:
+    active: false
+  MagicNumber:
+    # Compose previews and modifiers use magic numbers for sizes.
+    ignoreAnnotated:
+      - Preview
+      - Composable
+    # Detekt's default list predates AGP's KMP test source sets (androidHostTest / androidDeviceTest).
+    excludes:
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'

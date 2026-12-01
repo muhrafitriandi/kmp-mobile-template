@@ -1,0 +1,28 @@
+# CLAUDE.md
+
+A Kotlin Multiplatform (Android + iOS) **template project**. The goal is a reusable, scalable, maintainable foundation for future apps.
+
+## Read first
+
+- `docs/ROADMAP.md`: the current phase and task checklist
+- `docs/ARCHITECTURE.md`: target architecture overview
+- `.claude/skills/README.md`: which skill owns which topic
+- `.claude/skills/kmp-mobile-app-template`: approved stack and golden rules (wins every conflict)
+
+## Workflow rules
+
+- Work on **one roadmap phase at a time**. When a phase is done, report and **wait for explicit approval** before starting the next one.
+- Tick roadmap checkboxes only for work that is done and verified.
+- **Never commit or push** unless the user asks for it.
+- When you finish, list every file you created, modified or deleted, and why.
+- Every library must support KMP (Android + iOS) and be in the approved stack. Anything else needs an ADR (`docs/adr/`).
+- If code contradicts a skill, fix the code or propose an ADR. Don't quietly diverge.
+
+## Current state
+
+The repo is still close to the KMP wizard output (`:androidApp` + `:shared` + `iosApp`). The target module structure exists only in the docs until roadmap Phases 1–5 are done.
+
+- Android: `./gradlew :androidApp:assembleDebug`
+- Tests: `./gradlew :shared:allTests`
+- Lint (ktlint + Detekt): `./gradlew check`, auto-format: `./gradlew ktlintFormat`
+- Environment: `-Pbuildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`)
