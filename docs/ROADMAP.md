@@ -177,10 +177,25 @@ Keep the single `buildkonfig.flavor` switch (ADR 0004 addendum), make running ea
 
 Goal: `core:designsystem` built from a design system spec the owner wrote and approved first (owner decision 2026-12-01).
 
-- [ ] Owner writes the design system spec (tokens, components such as buttons, chips and text fields, their states, theming)
+- [x] Design system spec written at the owner's request (2026-12-02): `docs/design-system/`, an interactive playground. It covers Material 3 Expressive tokens (seed color → light/dark roles with Kotlin export, type, shape, elevation, spacing, state layers, motion) and 29 components. Each component has every parameter as a control, a live preview, the Kotlin call, its interaction states and an API table. Component names describe look or function (`PillButton`, `BoxButton`, …); `scripts/spec.js` is the API contract. Also published as a private page.
+- [x] Round 2 (owner request 2026-12-02):
+  - configurable typography playground (fonts, scale, line height, tracking, weights, emphasized offset, per-role overrides; live on every component; `Type.kt` export)
+  - extended success/warning/info colors (`AppTheme.extendedColors`)
+  - 14 custom components beyond the M3 catalog (`Shimmer`, `ShimmerTemplate`, `CornerBadge`, `Avatar`, `AvatarGroup`, `StatusTag`, `InlineBanner`, `EmptyState`, `SectionHeader`, `QuantityStepper`, `RatingBar`, `StepIndicator`, `CodeInput`, `SearchField`)
+- [x] Round 3 (owner request 2026-12-02):
+  - `CurrencyField` for any currency (16 presets, every format rule overridable, Natural/Cents input, live typing in the preview) on a shared `MoneyFormat` (money as `Long` minor units)
+  - 14 more custom components (`PhoneField`, `PasswordStrengthMeter`, `CalendarStrip`, `ColorSwatchPicker`, `ExpandableSection`, `SwipeRevealRow`, `Timeline`, `StatCard`, `UsageBar`, `Countdown`, `CouponTicket`, `ReceiptSummary`, `FileAttachment`, `ChatBubble`)
+  - 58 components in total
+- [x] Theme: seed or brand color (owner request 2026-12-02):
+  - `colorSource` Seed/Brand, optional brand secondary/tertiary
+  - Exact / Accessible / Tonal brand fidelity, on-color choice, M3 contrast levels
+  - contrast report (light + dark), `Color.kt` export for either mode
+  - `PhoneField` gains `supportingText`
+  - Follow-up: brand fidelity applies to light **and** dark (Accessible checks the primary as a fill and as text on each scheme's background); light/dark samples side by side; `surface / primary` contrast row
 - [ ] Spec reviewed and approved by the owner. Nothing below starts before this.
-- [ ] Update `kmp-compose-components` to match the spec
-- [ ] `core:designsystem`: `AppTheme` (`ThemeMode`, dynamic color on Android 12+), tokens, the components from the spec, `AppLoadingOverlay`, icon object
+- [x] `kmp-compose-components` points at the spec as the API contract, with the naming rule; `LoadingOverlay` replaces `AppLoadingOverlay` in the skills
+- [ ] `core:designsystem`: `AppTheme` (`ThemeMode`, dynamic color on Android 12+), tokens, the components from the spec with exactly its parameters (Expressive APIs opted in only inside this module), `LoadingOverlay`, icon object
+- [ ] Parity test in `core:designsystem`: reads `docs/design-system/scripts/spec.js` and fails when a Kotlin enum (entries and order) or component parameter differs from the spec
 - [ ] `:composeApp` switches from `MaterialTheme` to `AppTheme`
 
 **Verify:** every component has a preview per state, and both apps render with `AppTheme`.

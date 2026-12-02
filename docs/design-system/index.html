@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KMPlate Design System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="The KMPlate design system spec: Material 3 Expressive tokens and components, each with a live playground whose options match the Compose API in core:designsystem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=block">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/playground.css">
+</head>
+<body>
+<header class="pg-toolbar">
+  <a class="pg-brand" href="#pill-button"><span class="pg-brand-mark" aria-hidden="true"></span><span>KMPlate <b>Design System</b></span></a>
+  <label class="pg-jump"><span class="pg-visually-hidden">Go to</span><select id="jump"></select></label>
+  <div class="pg-toolbar-controls">
+    <div class="pg-choice pg-theme" role="group" aria-label="ThemeMode">
+      <button type="button" class="pg-choice-option" data-theme-mode="System" aria-pressed="true">System</button>
+      <button type="button" class="pg-choice-option" data-theme-mode="Light" aria-pressed="false">Light</button>
+      <button type="button" class="pg-choice-option" data-theme-mode="Dark" aria-pressed="false">Dark</button>
+    </div>
+    <div class="pg-seed">
+      <div class="pg-choice" role="group" aria-label="Color source">
+        <button type="button" class="pg-choice-option" data-color-source="Seed" aria-pressed="true">Seed</button>
+        <button type="button" class="pg-choice-option" data-color-source="Brand" aria-pressed="false">Brand</button>
+      </div>
+      <label for="seed-color" class="pg-visually-hidden">Source color</label>
+      <input id="seed-color" type="color" value="#6750a4">
+      <input id="seed-hex" type="text" value="#6750A4" maxlength="7" spellcheck="false" aria-label="Seed color hex">
+      <button type="button" id="seed-reset" class="pg-reset">Baseline</button>
+    </div>
+  </div>
+</header>
+<div class="pg-layout">
+  <nav class="pg-nav" id="nav" aria-label="Design system"></nav>
+  <main class="pg-main" id="view"></main>
+</div>
+<script src="scripts/spec.js"></script>
+<script src="scripts/theme.js"></script>
+<script src="scripts/typography.js"></script>
+<script src="scripts/components.js"></script>
+<script src="scripts/playground.js"></script>
+</body>
+</html>

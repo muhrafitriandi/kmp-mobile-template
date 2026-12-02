@@ -30,7 +30,7 @@ iosApp/                        Xcode project; calls the :composeApp framework (n
 :core:observability            Kermit logger setup, CrashReporter / Analytics interfaces (no vendor SDKs yet)
 :core:navigation               NavRoute, every route (one sealed group per feature), Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DataError.toMessage(), shared strings
-:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components wrapping Material 3 (incl. AppLoadingOverlay), icons
+:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), icons
 :core:testing                  TestAppDispatchers, TestClock, TestServer (MockEngine), in-memory Room builder (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)

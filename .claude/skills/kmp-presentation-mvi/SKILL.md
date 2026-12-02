@@ -209,11 +209,11 @@ Loading is state, so it lives in `UiState` as booleans, and the screen derives w
 | --- | --- | --- |
 | First load, nothing to show yet | `isRefreshing && items.isEmpty()` (derived `isInitialLoading`) | full-screen progress |
 | Refresh with content visible | `isRefreshing` | pull-to-refresh indicator |
-| A command the user must wait for (sign in, pay, save) | `isSubmitting` | `AppLoadingOverlay(LoadingMode.Blocking)`: dims the screen and blocks input |
+| A command the user must wait for (sign in, pay, save) | `isSubmitting` | `LoadingOverlay(visible = true, mode = LoadingMode.Blocking)`: dims the screen and blocks input |
 | Load more | `isLoadingMore` | footer item in the list |
 
 - When several requests can run at once, add one derived property instead of storing a combined flag: `val isBusy get() = isSubmitting || isDeleting`.
-- `AppLoadingOverlay` and `LoadingMode` live in `core:designsystem` (`kmp-compose-components`).
+- `LoadingOverlay` and `LoadingMode` live in `core:designsystem` (`kmp-compose-components`).
 - Blocking overlays are only for commands. Never block the screen for a background refresh.
 
 ---

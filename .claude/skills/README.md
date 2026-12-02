@@ -30,7 +30,7 @@ Project skills for the KMP mobile template (Android + iOS). Each skill owns **on
 | `kmp-form-validation` | validation rules and validators (domain), `FormField`, submit-then-live validation, backend field errors |
 | **Compose UI** | |
 | `kmp-compose-architecture` | screen-level structure: stability, recomposition, state ownership, side effects, lazy lists |
-| `kmp-compose-components` | individual components, design-system reuse, `AppTheme`, `AppLoadingOverlay`, string naming, previews, modifiers, slots |
+| `kmp-compose-components` | individual components, design-system reuse, `AppTheme`, `LoadingOverlay`, the design system spec + component naming, string naming, previews, modifiers, slots |
 | `compose-adaptive-layouts` | structurally different layouts per window size (`DeviceConfiguration`) |
 | **Testing** | |
 | `kmp-unit-testing` | in-memory tests: break-vector method, fakes, Turbine, ViewModels, use cases |

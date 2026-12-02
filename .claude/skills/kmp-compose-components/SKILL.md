@@ -1,7 +1,7 @@
 ---
 name: kmp-compose-components
 description: |
-  Building individual Compose Multiplatform UI components for Kotlin Multiplatform (Android + iOS) — IconButton wrapping, project icon objects, previews per state, parameter design, sizing with relative modifiers, theme colors, design system reuse, Material 3 as the base for design-system components, component decomposition, string resources and their naming rule, AppTheme with theme mode and dynamic color, the AppLoadingOverlay, animations in graphicsLayer, slot composables, and modifier extensions. Use this skill whenever writing or modifying a composable function that is NOT an Entry/Screen-level composable: buttons, cards, list items, toolbars, input fields, bottom sheets, dialogs, or any extracted sub-composable. This skill applies every time you write raw Compose UI code for a component — even small ones. For Entry/Screen composables, use kmp-presentation-mvi instead. Trigger on phrases like "create a component", "composable function", "IconButton", "Icon composable", "preview", "modifier extension", "slot API", "design system component", "shared button", "custom icon button", "design-system icon button", "wrap Material 3", "FilledTonalIconButton", "top app bar component", "text field component", "tab layout component", "dropdown menu component", "confirmation dialog component", "contentDescription", "fillMaxWidth", "MaterialTheme.colorScheme", "extract composable", "reusable composable", "string resource in composable", "string naming", "AppTheme", "dark mode", "dynamic color", "loading overlay", "component", or "Compose UI".
+  Building individual Compose Multiplatform UI components for Kotlin Multiplatform (Android + iOS) — IconButton wrapping, project icon objects, previews per state, parameter design, sizing with relative modifiers, theme colors, design system reuse, Material 3 as the base for design-system components, component decomposition, string resources and their naming rule, AppTheme with theme mode and dynamic color, the LoadingOverlay, the design system spec in docs/design-system as the API contract and the component naming rule (PillButton, BoxButton; no App prefix), animations in graphicsLayer, slot composables, and modifier extensions. Use this skill whenever writing or modifying a composable function that is NOT an Entry/Screen-level composable: buttons, cards, list items, toolbars, input fields, bottom sheets, dialogs, or any extracted sub-composable. This skill applies every time you write raw Compose UI code for a component — even small ones. For Entry/Screen composables, use kmp-presentation-mvi instead. Trigger on phrases like "create a component", "composable function", "IconButton", "Icon composable", "preview", "modifier extension", "slot API", "design system component", "shared button", "custom icon button", "design-system icon button", "wrap Material 3", "FilledTonalIconButton", "top app bar component", "text field component", "tab layout component", "dropdown menu component", "confirmation dialog component", "contentDescription", "fillMaxWidth", "MaterialTheme.colorScheme", "extract composable", "reusable composable", "string resource in composable", "string naming", "AppTheme", "dark mode", "dynamic color", "loading overlay", "component", or "Compose UI".
 ---
 
 # KMP Compose Component Patterns
@@ -253,6 +253,31 @@ If a suitable composable exists, use it. If it's close but not quite right, cons
 
 ---
 
+## Design System Spec — the API contract
+
+`docs/design-system/` is the approved spec of `:core:designsystem` (open `index.html`; how it works: its `README.md`). It's an interactive playground: every component, parameter, enum entry, range and default in `docs/design-system/scripts/spec.js` exists in the Kotlin API with the same name, and nothing else does. If the playground offers sizes A, B and C, the component supports exactly A, B and C. A parity test in `core:designsystem` reads `spec.js` and fails on any difference. Change the spec and the Kotlin component in the same commit, never one of them alone.
+
+**Naming:** components are named after what they look like or do: `PillButton` (fully rounded), `BoxButton` (rounded rectangle), `CircleIconButton`, `InputField`, `BottomNavBar`, `MessageBar`, `LoadingOverlay`. Never a project prefix (`App…`), and never a Material 3 name (`Button`, `Card`, `Checkbox`), so a component and its M3 base can be used in the same file. `AppTheme` and `AppIcons` are the theme and the icon object, not components.
+
+**API shape** (every component, mirroring M3):
+- Content and behaviour first: text, icons, `enabled`, `checked` / `selected`, callbacks.
+- Then `modifier`.
+- Then the look: `style` / `size` / `type` enums, and overrides that default to tokens:
+  - `colors = <Name>Defaults.colors(...)` from color roles, never raw colors
+  - `textStyle` from the type scale
+  - `contentPadding`, `cornerRadius` (as `shape`), `elevation`, `border = BorderStroke(...)`, `iconSize`
+- Shared vocabularies are defined once: `ComponentSize { ExtraSmall, Small, Medium, Large, ExtraLarge }` for buttons, icon buttons, avatars, steppers and slider tracks; `StatusTone` for every status component.
+
+**Beyond Material 3:** components outside the M3 catalog are welcome when apps need them. Today these are `Shimmer`, `ShimmerTemplate`, `CornerBadge`, `Avatar`, `AvatarGroup`, `StatusTag`, `InlineBanner`, `EmptyState`, `SectionHeader`, `QuantityStepper`, `RatingBar`, `StepIndicator`, `CodeInput` and `SearchField`. They follow every rule above and are built from M3/Compose primitives; the spec marks them **Custom** and names their base.
+
+**Typography and semantic colors** come from the spec too:
+- `AppTypography` is generated from the typography playground (Foundations → Typography → Export to Kotlin: fonts, scale, weights, per-role overrides, Expressive emphasized styles).
+- Success, warning and info roles are `AppTheme.extendedColors` (Color → Export to Kotlin), never hardcoded greens and ambers.
+- `LightColors` / `DarkColors` come from the Color page's theme, generated either from a **seed** or from the **brand color**. Brand mode has Exact / Accessible / Tonal fidelity and an on-color choice, applied to the light and the dark scheme alike. Never hand-pick role colors: change the theme settings and export again, and keep the contrast report passing.
+- **Money is a `Long` of minor units, never a `Double`.** It's formatted only by the design system's `MoneyFormat` (currency presets + overrides, see `docs/design-system/README.md` §Money). `CurrencyField`, `ReceiptSummary` and `StatCard` use it, and so does any screen that shows a price.
+
+---
+
 ## Design System Components — Material 3 First
 
 A *design system component* is a fundamental, app-wide UI primitive that lives in `:core:designsystem` and is consumed by every feature module — buttons, icon buttons, floating action buttons, tab layouts, top app bars, text fields, drop-down menus, confirmation dialogs. The previous section covers using them; this one covers building them.
@@ -264,7 +289,7 @@ Raw `Box` / `Column` / `Row` composition is the fallback, used only when no M3 c
 ```kotlin
 // Good — custom "circular tinted icon button" wraps the right M3 variant
 @Composable
-fun AppIconButton(
+fun CircleIconButton(
     onClick: () -> Unit,
     icon: Painter,
     contentDescription: String?,
@@ -286,7 +311,7 @@ fun AppIconButton(
 // Bad — rebuilt from primitives; no real 48dp touch target, no ripple/state layer,
 // manual padding, no built-in accessibility role
 @Composable
-fun AppIconButton(
+fun CircleIconButton(
     onClick: () -> Unit,
     icon: Painter,
     contentDescription: String?,
@@ -314,14 +339,16 @@ Use `@Composable` lambda parameters for content areas that need to be flexible �
 ```kotlin
 // Design system component — slots make sense
 @Composable
-fun AppCard(
+fun ContentCard(
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit,
+    media: (@Composable () -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    Card(modifier = modifier) {
-        header()
+    ElevatedCard(modifier = modifier) {
+        media?.invoke()
         content()
+        actions?.invoke()
     }
 }
 ```
@@ -522,7 +549,7 @@ Messages that carry values use positional arguments (`%1$d`) and a `UiText.Resou
 enum class LoadingMode { Blocking, Inline }
 
 @Composable
-fun AppLoadingOverlay(visible: Boolean, mode: LoadingMode = LoadingMode.Blocking, modifier: Modifier = Modifier)
+fun LoadingOverlay(visible: Boolean, modifier: Modifier = Modifier, mode: LoadingMode = LoadingMode.Blocking, message: String? = null /* + color overrides, see the spec */)
 ```
 
 - `Blocking` dims the screen with a scrim, shows a centered progress indicator and consumes touches. Use it while `isSubmitting` is true (`kmp-presentation-mvi` §Loading).
