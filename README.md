@@ -19,13 +19,23 @@ A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Mult
 
 ### Running the apps
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+Every build targets one environment: **DEV**, **QA** or **PROD**. A single Gradle property, `buildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`), selects it for every module and both apps. Each environment installs as its own app (`com.yandey.kmplate.dev` "KMPlate Dev", `com.yandey.kmplate.qa` "KMPlate QA", `com.yandey.kmplate` "KMPlate"), so all three can sit side by side.
 
-- Android app: `./gradlew :androidApp:assembleDebug` (environment: `-Pbuildkonfig.flavor=dev|qa|prod`)
+| | DEV | QA | PROD |
+| --- | --- | --- | --- |
+| Android Studio (run widget, folder *Environments*) | `androidApp DEV` | `androidApp QA` | `androidApp PROD` |
+| Terminal (build, install, launch) | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… =qa` | `… =prod` |
+| Xcode ([/iosApp](./iosApp)) | scheme `KMPlate Dev` | scheme `KMPlate QA` | scheme `KMPlate Prod` |
+
+The Build Variants panel only switches debug/release: environments aren't Android flavors (the KMP library modules can't have flavors). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` §Environments.
+
+Other commands:
+
+- Android app APK: `./gradlew :androidApp:assembleDebug -Pbuildkonfig.flavor=qa`
 - Quality gate: `./gradlew check` (lint, tests, module dependency rules, architecture tests, coverage floor), auto-format: `./gradlew ktlintFormat`
 - Coverage report: `./gradlew :coverage:koverHtmlReport`
 - Git hooks: install [Lefthook](https://lefthook.dev) once, then run `lefthook install` in the repo (format + Detekt before a commit, Conventional Commits message check, `./gradlew check` before a push)
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+- iOS app: open [/iosApp](./iosApp) in Xcode, pick a `KMPlate <Env>` scheme and run.
 
 ### Running tests
 

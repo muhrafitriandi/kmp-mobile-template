@@ -20,7 +20,7 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | 4 | Core data & platform foundation | ✅ approved 2026-12-01 |
 | 5 | DI & app wiring | ✅ approved 2026-12-02 |
 | 6 | Testing infrastructure | ✅ approved 2026-12-02 |
-| 7 | Quality gates | 🔄 in progress |
+| 7 | Quality gates | ✅ approved 2026-12-02 |
 | 8 | Design system | ⏳ |
 | 9 | Reference feature: `articles` | ⏳ |
 | 10 | CI/CD | ⏳ |
@@ -148,7 +148,7 @@ Goal: tests are cheap to write in every layer (`kmp-unit-testing`, `kmp-integrat
 
 ---
 
-## Phase 7: Quality gates 🔄
+## Phase 7: Quality gates ✅ (approved 2026-12-02)
 
 Goal: the rules from the skills are enforced by the build, not only in review.
 
@@ -160,6 +160,16 @@ Goal: the rules from the skills are enforced by the build, not only in review.
 - [x] `./gradlew check` aggregates all of the above
 
 **Verify:** each gate fails on a deliberate violation, and `./gradlew check` passes on a clean tree.
+
+### Environment developer experience (owner request 2026-12-02, before Phase 8)
+
+Keep the single `buildkonfig.flavor` switch (ADR 0004 addendum), make running each environment easy on both platforms (`kmp-build-logic` §Environments).
+
+- [x] Unknown or wrongly cased environment fails with the allowed keys and where to set them
+- [x] Android: `runDebug` (install + launch) and shared `.run/` configurations `androidApp DEV|QA|PROD`; per-environment package, app name and BuildKonfig values verified from the built APKs
+- [ ] Android: launch through the `.run/` configurations on a device (the emulator was offline to adb during the session)
+- [x] iOS: `{Dev,QA,Prod}.xcconfig` generated from `AppEnvironment` and drift-checked in `check`
+- [ ] iOS: `Debug-/Release-<Env>` configurations, `KMPlate Dev|QA|Prod` schemes, environment passed to Gradle; built and run in Xcode (needs macOS)
 
 ---
 

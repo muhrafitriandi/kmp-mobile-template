@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.plugin
 
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
+import com.yandey.kmplate.convention.android.registerRunTasks
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.intVersion
@@ -32,6 +33,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         )
 
         registerModuleDependencyCheck()
+        registerRunTasks()
 
         val environment = AppEnvironment.of(this)
         val jvmTarget = libs.version(Versions.JVM_TARGET)

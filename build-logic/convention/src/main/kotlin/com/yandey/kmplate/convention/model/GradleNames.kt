@@ -105,6 +105,25 @@ object CoverageConfig {
     )
 }
 
+/** `run<Variant>` tasks of `:androidApp`: install, then start the launcher activity (shared `.run/` configurations use them). */
+object AppLaunch {
+    const val TASK_PREFIX = "run"
+    const val INSTALL_TASK_PREFIX = "install"
+    const val GROUP = "install"
+
+    /** `adb` arguments that start [applicationId]'s launcher activity without knowing its class name. `ANDROID_SERIAL` picks the device. */
+    fun adbArguments(applicationId: String): List<String> = listOf("shell", "monkey", "-p", applicationId, "-c", "android.intent.category.LAUNCHER", "1")
+}
+
+/** The iOS app's per-environment xcconfig files, generated from [AppEnvironment] (`generateIosEnvironmentConfigs`). */
+object IosProject {
+    const val CONFIGURATION_DIR = "iosApp/Configuration"
+    const val XCCONFIG_EXTENSION = ".xcconfig"
+    const val GENERATE_TASK = "generateIosEnvironmentConfigs"
+    const val CHECK_TASK = "checkIosEnvironmentConfigs"
+    const val CHECK_REPORT = "reports/ios-environment-configs.txt"
+}
+
 /** Core modules that `cmp.feature` wires into every feature presentation module. */
 object ProjectPaths {
     const val CORE_PRESENTATION = ":core:presentation"

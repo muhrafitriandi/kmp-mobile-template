@@ -168,7 +168,38 @@ Device tests use `withDeviceTestBuilder { sourceSetTreeName = "test" }`, so `com
 
 ## Environments (dev / qa / prod)
 
-One Gradle property selects the environment for **both** platforms and every module: `buildkonfig.flavor` (`dev`, `qa` or `prod`). `gradle.properties` sets `buildkonfig.flavor=dev`. CI and release builds pass `-Pbuildkonfig.flavor=prod`. There are no Android `productFlavors`: a KMP library has no variants, so a second switch could only drift out of sync with this one. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+One Gradle property selects the environment for **both** platforms and every module: `buildkonfig.flavor` (`dev`, `qa` or `prod`). `gradle.properties` sets `buildkonfig.flavor=dev`. CI and release builds pass `-Pbuildkonfig.flavor=prod`. There are no Android `productFlavors`: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why the KMP modules only show `androidMain` in Build Variants. A flavor in `:androidApp` couldn't reach them and would be a second switch that can disagree with what they were compiled with. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+
+### How the pieces fit
+
+```text
+AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place environments are defined
+   │  key (dev/qa/prod), Xcode name (Dev/QA/Prod), app id suffix (.dev/.qa/none), name suffix (" Dev"/" QA"/"")
+   │
+   │  -Pbuildkonfig.flavor=<key>          (default: gradle.properties)
+   ├── each KMP module with `buildkonfig` → BuildKonfig with that module's keys for <key>
+   ├── :androidApp (android.application)  → applicationIdSuffix + app_name
+   └── generateIosEnvironmentConfigs      → iosApp/Configuration/{Dev,QA,Prod}.xcconfig (committed)
+            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Pbuildkonfig.flavor=$(KMPLATE_ENVIRONMENT)
+```
+
+- Every module sees the same value because it's one Gradle build with one property. An unknown or wrongly cased value (`staging`, `QA`) fails configuration with the allowed keys and where to set them (`AppEnvironment.parse`).
+- Same identity on both platforms: `com.yandey.kmplate.dev` / "KMPlate Dev", `com.yandey.kmplate.qa` / "KMPlate QA", `com.yandey.kmplate` / "KMPlate". The base id and name come from the catalog (`project-application-id`, `project-app-name`). The iOS xcconfigs are generated from the same values, and `checkIosEnvironmentConfigs` (in `check`) fails if a committed file differs, so iOS can't drift from Android.
+- Switching environments is always a full, consistent rebuild: the property is an input of BuildKonfig generation and of the Android app config, so no module keeps stale values.
+
+### Running an environment
+
+| Where | DEV | QA | PROD |
+| --- | --- | --- | --- |
+| Android Studio | run config **androidApp DEV**, or the normal app run config (uses `gradle.properties`) | run config **androidApp QA** | run config **androidApp PROD** |
+| Terminal | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… -Pbuildkonfig.flavor=qa` | `… -Pbuildkonfig.flavor=prod` |
+| Xcode | scheme **KMPlate Dev** | scheme **KMPlate QA** | scheme **KMPlate Prod** |
+| CI / release | `-Pbuildkonfig.flavor=<env>` on every Gradle call; Xcode: `-scheme "KMPlate <Env>"` |  |  |
+
+- **Android Studio:** the shared Gradle run configurations in `.run/` (folder "Environments") run `:androidApp:runDebug -Pbuildkonfig.flavor=<env>`: build, install, launch. `gradle.properties` is never edited. `runDebug` (registered by `android.application`) launches with the SDK's adb; with several devices, set `ANDROID_SERIAL`. To debug QA or PROD, start the config, then use *Attach Debugger to Android Process*. The standard *app* run configuration keeps working with the `gradle.properties` environment (DEV) and the debugger attached. Build Variants still only switches debug/release; that's expected.
+- **Xcode:** each scheme uses `Debug-<Env>` for Run/Test/Analyze and `Release-<Env>` for Profile/Archive. Each configuration's base file is the generated `<Env>.xcconfig` (includes `Config.xcconfig`), which sets `KMPLATE_ENVIRONMENT`, `APP_BUNDLE_ID` and `APP_DISPLAY_NAME`. `KOTLIN_FRAMEWORK_BUILD_TYPE` (debug/release) is set per configuration because the Kotlin task can't infer it from custom configuration names. The "Compile Kotlin Framework" build phase refuses to build without `KMPLATE_ENVIRONMENT`.
+- **Changing an app id, name or suffix:** edit the catalog or `AppEnvironment`, run `./gradlew generateIosEnvironmentConfigs`, commit the regenerated xcconfigs.
+- **Adding an environment** (e.g. `staging`): add it to `AppEnvironment`, run `generateIosEnvironmentConfigs`, add its keys to `env.properties` for every module that uses `buildkonfig` (the build lists the missing ones), add `Debug-<Env>`/`Release-<Env>` in Xcode (duplicate an existing pair and set the base xcconfig) plus a `KMPlate <Env>` scheme, and a `.run/androidApp <ENV>.run.xml`.
 
 ### Keys are scoped to one module
 
