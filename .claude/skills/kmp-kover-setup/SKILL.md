@@ -39,6 +39,7 @@ All exclusions live in one place, `CoverageConfig` (`build-logic/.../model/Gradl
 | Device-only code | `DEVICE_ONLY_CLASSES`: named classes only | androidMain code that calls Android framework APIs at runtime (Keystore, SharedPreferences, `Context`, `ConnectivityManager`, `android.os.Build`). The host JVM's stubbed `android.jar` can't run it, so it's covered by device tests. |
 | Test-support modules | packages `core.testing`, `feature.*.testing` | Not shipped. They're also left out of `:coverage`'s module list. |
 | Annotated | `@Composable`, `@Preview`, Koin `@Module` | Composables are verified by device UI tests, previews never run, and Koin modules are wiring that the compiler plugin checks |
+| Design-system component files | `COMPONENT_FILES`: `core.designsystem.component.*Kt` | Composable lambdas inside a component compile to unannotated methods that only run in device UI tests. The token classes next to them (`ButtonSizeTokens`, `StyleColors`, …) stay measured, covered by `TokensParityTest`. |
 
 Rules for adding an exclusion:
 - **Never exclude a whole shipped module.** Exclude only the specific classes that can't run on the host, each with a one-line reason comment.

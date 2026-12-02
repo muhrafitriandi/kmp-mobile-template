@@ -18,6 +18,7 @@ object AndroidResources {
 object AndroidTesting {
     const val INSTRUMENTATION_RUNNER = "androidx.test.runner.AndroidJUnitRunner"
     const val DEVICE_TEST_SOURCE_SET = "androidDeviceTest"
+    const val HOST_TEST_SOURCE_SET = "androidHostTest"
 
     /** These need a device or simulator, so host JVM test tasks skip them (see the testing skills). */
     val HOST_EXCLUDED_TEST_PATTERNS = listOf("*UiTest", "*IntegrationTest")
@@ -91,6 +92,15 @@ object CoverageConfig {
         "com.yandey.kmplate.core.datastore.DataStorePath_androidKt",
     )
 
+    /**
+     * Design-system component files (`PillButton.kt` → `PillButtonKt`). Their composables are excluded by annotation, but the
+     * composable lambdas inside them compile to unannotated methods that only run in device UI tests (`*UiTest`). Token
+     * classes in the same package (`ButtonSizeTokens`, `StyleColors`, …) stay measured; `TokensParityTest` covers them.
+     */
+    val COMPONENT_FILES = listOf(
+        "com.yandey.kmplate.core.designsystem.component.*Kt",
+    )
+
     /** Test-support modules (`core:testing`, `feature:*:testing`) aren't shipped code: they're measured only through the tests using them. */
     val TEST_SUPPORT_PACKAGES = listOf(
         "com.yandey.kmplate.core.testing",
@@ -122,6 +132,11 @@ object IosProject {
     const val GENERATE_TASK = "generateIosEnvironmentConfigs"
     const val CHECK_TASK = "checkIosEnvironmentConfigs"
     const val CHECK_REPORT = "reports/ios-environment-configs.txt"
+}
+
+/** The design system spec that `core:designsystem` must match (`spec.parity`). */
+object DesignSystemSpec {
+    const val SPEC_FILE = "docs/design-system/scripts/spec.js"
 }
 
 /** Core modules that `cmp.feature` wires into every feature presentation module. */

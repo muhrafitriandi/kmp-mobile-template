@@ -14,4 +14,5 @@ dependencies {
     kover(projects.core.database)
     kover(projects.core.datastore)
     kover(projects.core.security)
+    kover(projects.core.designsystem)
 }

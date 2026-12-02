@@ -175,3 +175,4 @@ convention-ktlint = { id = "com.yandey.kmplate.convention.ktlint", version = "un
 convention-detekt = { id = "com.yandey.kmplate.convention.detekt", version = "unspecified" }
 convention-konsist = { id = "com.yandey.kmplate.convention.konsist", version = "unspecified" }
 convention-coverage = { id = "com.yandey.kmplate.convention.coverage", version = "unspecified" }
+convention-spec-parity = { id = "com.yandey.kmplate.convention.spec.parity", version = "unspecified" }

@@ -1,0 +1,180 @@
+package com.yandey.kmplate.core.designsystem
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import com.yandey.kmplate.core.designsystem.component.ButtonStyle
+import com.yandey.kmplate.core.designsystem.component.ComponentSize
+import com.yandey.kmplate.core.designsystem.component.FloatingButtonSize
+import com.yandey.kmplate.core.designsystem.component.IconButtonStyle
+import com.yandey.kmplate.core.designsystem.component.IconButtonWidth
+import com.yandey.kmplate.core.designsystem.component.StyleColors
+import com.yandey.kmplate.core.designsystem.component.buttonTokens
+import com.yandey.kmplate.core.designsystem.component.colors
+import com.yandey.kmplate.core.designsystem.component.iconButtonTokens
+import com.yandey.kmplate.core.designsystem.component.tokens
+import com.yandey.kmplate.core.designsystem.theme.AppTypography
+import com.yandey.kmplate.core.designsystem.theme.DarkColors
+import com.yandey.kmplate.core.designsystem.theme.LightColors
+import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import kotlinx.serialization.json.JsonObject
+import kotlin.test.Test
+
+/**
+ * The Kotlin token tables equal the spec's: component sizes and style colors (spec.js `tokens`), typography
+ * (spec.js `typography.roles`), spacing and corner radii (styles/tokens.css). A token edited on one side only fails here.
+ */
+class TokensParityTest {
+    @Test
+    fun textButtonSizes_matchTheSpec() {
+        val sizes = SpecFiles.component("PillButton").obj("tokens").obj("sizes")
+        assertSoftly {
+            ComponentSize.entries.forEach { size ->
+                val spec = sizes.obj(size.name)
+                val tokens = size.buttonTokens
+                withClue("PillButton $size") {
+                    listOf(tokens.height, tokens.iconSize, tokens.padding, tokens.gap, tokens.boxRadius, tokens.pressedRadius).map(Dp::value) shouldBe
+                        listOf("height", "iconSize", "padding", "gap", "boxRadius", "pressedRadius").map(spec::float)
+                    tokens.textStyle(AppTypography) shouldBe AppTypography.role(spec.string("textStyle"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun iconButtonSizes_matchTheSpec() {
+        val sizes = SpecFiles.component("CircleIconButton").obj("tokens").obj("sizes")
+        assertSoftly {
+            ComponentSize.entries.forEach { size ->
+                val spec = sizes.obj(size.name)
+                val tokens = size.iconButtonTokens
+                withClue("CircleIconButton $size") {
+                    listOf(tokens.height, tokens.iconSize, tokens.boxRadius).map(Dp::value) shouldBe listOf("height", "iconSize", "boxRadius").map(spec::float)
+                    IconButtonWidth.entries.map { tokens.width(it).value } shouldBe IconButtonWidth.entries.map { spec.obj("widths").float(it.name) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun floatingButtonSizes_matchTheSpec() {
+        val sizes = SpecFiles.component("FloatingButton").obj("tokens").obj("sizes")
+        assertSoftly {
+            FloatingButtonSize.entries.forEach { size ->
+                withClue("FloatingButton $size") {
+                    listOf(size.tokens.iconSize.value, size.tokens.radius.value) shouldBe listOf(sizes.obj(size.name).float("iconSize"), sizes.obj(size.name).float("radius"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun buttonStyleColors_useTheSpecRoles_inEveryToggleState() {
+        val styles = SpecFiles.component("PillButton").obj("tokens").obj("styles")
+        assertSoftly {
+            listOf(LightColors, DarkColors).forEach { scheme ->
+                ButtonStyle.entries.forEach { style ->
+                    TOGGLE_STATES.forEach { checked ->
+                        withClue("$style checked=$checked") { style.colors(scheme, checked) shouldBe scheme.expected(styles.obj(style.name), checked) }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun iconButtonStyleColors_useTheSpecRoles_inEveryToggleState() {
+        val styles = SpecFiles.component("CircleIconButton").obj("tokens").obj("styles")
+        assertSoftly {
+            listOf(LightColors, DarkColors).forEach { scheme ->
+                IconButtonStyle.entries.forEach { style ->
+                    TOGGLE_STATES.forEach { checked ->
+                        withClue("$style checked=$checked") { style.colors(scheme, checked) shouldBe scheme.expected(styles.obj(style.name), checked) }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun typographyRoles_matchTheSpecScale() {
+        val roles = SpecFiles.spec.obj("typography").obj("roles")
+        assertSoftly {
+            roles.keys.forEach { role ->
+                val spec = roles.obj(role)
+                val style = AppTypography.role(role)
+                withClue(role) {
+                    listOf(style.fontSize.value, style.lineHeight.value, style.letterSpacing.value) shouldBe
+                        listOf(spec.float("size"), spec.float("lineHeight"), spec.float("tracking"))
+                    style.fontWeight shouldBe WEIGHTS.getValue(spec.string("weight"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun spacing_matchesTokensCss() {
+        val css = SpecFiles.cssPixels.filterKeys { it.startsWith(SPACE_PREFIX) }
+        assertSoftly {
+            css.forEach { (name, pixels) ->
+                withClue(name) { Spacing.dp(name.removePrefix(SPACE_PREFIX).pascal()) shouldBe pixels }
+            }
+        }
+    }
+
+    @Test
+    fun cornerRadii_matchTokensCss() {
+        val css = SpecFiles.cssPixels.filterKeys { it.startsWith(SHAPE_PREFIX) && it != FULL_SHAPE }
+        assertSoftly {
+            css.forEach { (name, pixels) ->
+                val shape = ShapeTokens.javaClass.getMethod("get" + name.removePrefix(SHAPE_PREFIX).pascal()).invoke(ShapeTokens)
+                val radius = (shape as androidx.compose.foundation.shape.CornerBasedShape).topStart.toPx(Size(LARGE, LARGE), Density(1f))
+                withClue(name) { radius shouldBe pixels }
+            }
+            // --md-shape-full (9999px) is "fully round": half the side.
+            ShapeTokens.Full.topStart.toPx(Size(LARGE, LARGE), Density(1f)) shouldBe LARGE / 2
+        }
+    }
+
+    private companion object {
+        const val SPACE_PREFIX = "md-space-"
+        const val SHAPE_PREFIX = "md-shape-"
+        const val FULL_SHAPE = "md-shape-full"
+        const val LARGE = 1000f
+        val TOGGLE_STATES = listOf(null, true, false)
+        val WEIGHTS = mapOf("regular" to FontWeight.W400, "medium" to FontWeight.W500, "semibold" to FontWeight.W600, "bold" to FontWeight.W700)
+    }
+}
+
+/** The spec's toggle color rule (components.js `toggleColors`): checked/unchecked roles fall back to the plain ones; no container = transparent. */
+private fun ColorScheme.expected(style: JsonObject, checked: Boolean?): StyleColors {
+    fun pick(prefix: String, base: String) = (if (prefix.isEmpty()) null else style[prefix + base.replaceFirstChar(Char::uppercase)].stringOrNull()) ?: style[base].stringOrNull()
+    val prefix = when (checked) {
+        true -> "checked"
+        false -> "unchecked"
+        null -> ""
+    }
+    return StyleColors(pick(prefix, "container")?.let(::role) ?: Color.Transparent, role(pick(prefix, "content")!!))
+}
+
+/** Color getters on ColorScheme are mangled (`getPrimary-0d7_KjU`) because Color is an inline class. */
+private fun ColorScheme.role(name: String): Color {
+    val getter = "get" + name.replaceFirstChar(Char::uppercase)
+    val method = ColorScheme::class.java.methods.first { it.name == getter || it.name.startsWith("$getter-") }
+    return Color((method.invoke(this) as Long).toULong())
+}
+
+private fun Typography.role(name: String): TextStyle = Typography::class.java.getMethod("get" + name.replaceFirstChar(Char::uppercase)).invoke(this) as TextStyle
+
+private fun Spacing.dp(name: String): Float = Spacing.javaClass.methods.first { it.name == "get$name" || it.name.startsWith("get$name-") }.invoke(this) as Float
+
+private fun String.pascal(): String = replaceFirstChar(Char::uppercase)

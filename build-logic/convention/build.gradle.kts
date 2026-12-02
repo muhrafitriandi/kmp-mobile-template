@@ -67,6 +67,7 @@ gradlePlugin {
             convention(detekt, "DetektConventionPlugin")
             convention(konsist, "KonsistConventionPlugin")
             convention(coverage, "CoverageConventionPlugin")
+            convention(spec.parity, "SpecParityConventionPlugin")
         }
     }
 }

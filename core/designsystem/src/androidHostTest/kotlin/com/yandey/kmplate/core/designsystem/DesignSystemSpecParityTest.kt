@@ -1,0 +1,107 @@
+package com.yandey.kmplate.core.designsystem
+
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldNotBeNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.lang.reflect.Method
+import kotlin.test.Test
+
+private const val COMPONENT_PACKAGE = "com.yandey.kmplate.core.designsystem.component"
+private val ENUM_PACKAGES = listOf(COMPONENT_PACKAGE, "com.yandey.kmplate.core.designsystem.money")
+
+/** Grows with each Phase 8 batch; in 8d it becomes every component in the spec. */
+private val IMPLEMENTED = listOf("PillButton", "BoxButton", "CircleIconButton", "SquareIconButton", "SegmentedControl", "FloatingButton")
+
+/**
+ * "The playground's options are the code's options": every component the spec (docs/design-system/scripts/spec.js)
+ * defines and this module implements has a public composable with every spec parameter and callback, and every enum
+ * those parameters use has exactly the spec's entries, in order. Parameter names come from the bytecode (spec.parity
+ * turns on -java-parameters). Compose's extra parameters ($composer, $changed, $default) are ignored.
+ */
+class DesignSystemSpecParityTest {
+    private val components = SpecFiles.spec.getValue("components").jsonArray.map { it.jsonObject }
+    private val specEnums = SpecFiles.spec.obj("enums")
+
+    @Test
+    fun everyImplementedComponent_existsAsAPublicComposable() {
+        val specNames = components.map { it.string("name") }
+        assertSoftly {
+            IMPLEMENTED.forEach { name ->
+                withClue("$name is not in spec.js") { specNames shouldContain name }
+                withClue("component.${name}Kt has no public $name(...)") { composable(name).shouldNotBeNull() }
+            }
+        }
+    }
+
+    @Test
+    fun everySpecParameterAndCallback_isAKotlinParameter() {
+        assertSoftly {
+            implementedSpecs().forEach { component ->
+                val name = component.string("name")
+                val kotlinParameters = composable(name)?.parameters?.map { it.name }.orEmpty()
+                val missing = expectedParameters(component).filterNot { it in kotlinParameters }
+                withClue("$name is missing spec parameters (Kotlin has $kotlinParameters)") { missing.shouldBeEmpty() }
+            }
+        }
+    }
+
+    @Test
+    fun everyEnumTheComponentsUse_matchesTheSpecEntriesInOrder() {
+        val used = implementedSpecs().flatMap { component -> component.params().mapNotNull { it["enum"]?.jsonPrimitive?.content } }.toSet()
+        assertSoftly {
+            used.forEach { enumName ->
+                val expected = specEnums.getValue(enumName).jsonArray.map { it.jsonPrimitive.content }
+                withClue("enum $enumName (spec: $expected)") { kotlinEnumEntries(enumName).shouldNotBeNull() shouldContainExactly expected }
+            }
+        }
+    }
+
+    @Test
+    fun everySpecEnumWithAKotlinCounterpart_matchesIt() {
+        assertSoftly {
+            specEnums.forEach { (enumName, entries) ->
+                val kotlinEntries = kotlinEnumEntries(enumName) ?: return@forEach
+                withClue("enum $enumName") { kotlinEntries shouldContainExactly entries.jsonArray.map { it.jsonPrimitive.content } }
+            }
+        }
+    }
+
+    private fun implementedSpecs() = components.filter { it.string("name") in IMPLEMENTED }
+}
+
+private fun JsonObject.params() = getValue("params").jsonArray.map { it.jsonObject }
+
+/** Grouped parameters (colors, border, modifier) are one Kotlin parameter each; range ends and list items are part of another. */
+private fun expectedParameters(component: JsonObject): Set<String> {
+    val groups = component["groups"]?.jsonObject
+    val parameters = component.params().filterNot { "rangePart" in it || "inItems" in it }.map { param ->
+        val group = param["group"]?.jsonPrimitive?.content
+        if (group != null) groups!!.obj(group).string("kotlinName") else param.string("kotlinName", param.string("name"))
+    }
+    val callbacks = component["callbacks"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+    return (parameters + callbacks).toSet()
+}
+
+/** Composables with inline-class parameters (Dp, Color) get a mangled JVM name: `PillButton-AbC12`. */
+private fun composable(name: String): Method? = classOrNull("$COMPONENT_PACKAGE.${name}Kt")
+    ?.methods
+    ?.filter { it.name == name || it.name.startsWith("$name-") }
+    ?.maxByOrNull { it.parameterCount }
+
+private fun kotlinEnumEntries(enumName: String): List<String>? = ENUM_PACKAGES.firstNotNullOfOrNull { classOrNull("$it.$enumName") }
+    ?.takeIf { it.isEnum }
+    ?.enumConstants
+    ?.map { (it as Enum<*>).name }
+
+private fun classOrNull(name: String): Class<*>? = try {
+    Class.forName(name)
+} catch (_: ClassNotFoundException) {
+    null
+}

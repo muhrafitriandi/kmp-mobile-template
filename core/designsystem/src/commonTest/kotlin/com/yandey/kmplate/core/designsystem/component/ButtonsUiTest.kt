@@ -1,0 +1,114 @@
+package com.yandey.kmplate.core.designsystem.component
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+/** Button behavior on a device and the iOS simulator (`*UiTest` never runs on the host JVM). Labels are test data, not app strings. */
+@OptIn(ExperimentalTestApi::class)
+class ButtonsUiTest {
+    @Test
+    fun pillButton_click_callsOnClick() = runComposeUiTest {
+        var clicks = 0
+        setContent { AppTheme(dynamicColor = false) { PillButton(text = "Save", onClick = { clicks++ }) } }
+
+        onNodeWithText("Save").performClick()
+
+        clicks shouldBe 1
+    }
+
+    @Test
+    fun toggleButton_exposesItsCheckedState_andFlipsOnClick() = runComposeUiTest {
+        setContent {
+            var checked by remember { mutableStateOf(false) }
+            AppTheme(dynamicColor = false) { BoxButton(text = "Follow", onClick = { checked = !checked }, checked = checked) }
+        }
+
+        onNodeWithText("Follow").assertIsOff().performClick()
+        waitForIdle()
+
+        onNodeWithText("Follow").assertIsOn()
+    }
+
+    @Test
+    fun disabledButton_ignoresClicks() = runComposeUiTest {
+        var clicks = 0
+        setContent { AppTheme(dynamicColor = false) { PillButton(text = "Pay", onClick = { clicks++ }, enabled = false) } }
+
+        onNodeWithText("Pay").assertIsNotEnabled().performClick()
+
+        clicks shouldBe 0
+    }
+
+    @Test
+    fun iconButton_isFoundByItsContentDescription() = runComposeUiTest {
+        var clicks = 0
+        setContent {
+            AppTheme(dynamicColor = false) { CircleIconButton(icon = AppIcons.Favorite, contentDescription = "Like", onClick = { clicks++ }, checked = false) }
+        }
+
+        onNodeWithContentDescription("Like").assertIsOff().performClick()
+
+        clicks shouldBe 1
+    }
+
+    @Test
+    fun segmentedControl_single_reportsOnlyTheTappedOption() = runComposeUiTest {
+        var selection = setOf(0)
+        setContent {
+            AppTheme(dynamicColor = false) { SegmentedControl(options = listOf("Day", "Week", "Month"), selected = setOf(0), onSelectionChange = { selection = it }) }
+        }
+
+        onNodeWithText("Month").performClick()
+
+        selection shouldBe setOf(2)
+    }
+
+    @Test
+    fun segmentedControl_multi_addsAndRemovesTheTappedOption() = runComposeUiTest {
+        val changes = mutableListOf<Set<Int>>()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                SegmentedControl(options = listOf("A", "B"), selected = setOf(0), onSelectionChange = { changes += it }, selection = SegmentedSelection.Multi)
+            }
+        }
+
+        onNodeWithText("B").performClick()
+        onNodeWithText("A").performClick()
+
+        changes shouldBe listOf(setOf(0, 1), emptySet())
+    }
+
+    @Test
+    fun floatingButton_showsItsTextOnlyWhenExpanded() = runComposeUiTest {
+        var expanded by mutableStateOf(true)
+        setContent {
+            AppTheme(dynamicColor = false) { FloatingButton(icon = AppIcons.Edit, contentDescription = "Compose", onClick = {}, text = "Compose", expanded = expanded) }
+        }
+
+        onNodeWithText("Compose").assertIsDisplayed()
+        expanded = false
+        mainClock.advanceTimeBy(ANIMATION_MILLIS)
+
+        onNodeWithText("Compose").assertDoesNotExist()
+        onNodeWithContentDescription("Compose").assertIsDisplayed()
+    }
+
+    private companion object {
+        const val ANIMATION_MILLIS = 2_000L
+    }
+}

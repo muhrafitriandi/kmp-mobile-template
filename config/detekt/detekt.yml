@@ -14,6 +14,12 @@ naming:
       # JVM modules (:architecture-test).
       - '**/src/test/**'
 
+complexity:
+  LongParameterList:
+    # Design-system components take every parameter the spec defines (docs/design-system), all with defaults.
+    ignoreAnnotated:
+      - Composable
+
 exceptions:
   ThrowingExceptionsWithoutMessageOrCause:
     # Tests throw bare exceptions on purpose, to check how they are mapped.

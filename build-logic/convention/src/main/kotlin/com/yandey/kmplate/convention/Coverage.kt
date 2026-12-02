@@ -20,7 +20,7 @@ internal fun Project.configureCoverage() {
 /** The same exclusions for per-module and merged reports, so both show the same numbers for a class. */
 internal fun KoverReportsConfig.excludeUnmeasurableCode() {
     filters.excludes {
-        classes(CoverageConfig.GENERATED_CLASSES + CoverageConfig.DEVICE_ONLY_CLASSES)
+        classes(CoverageConfig.GENERATED_CLASSES + CoverageConfig.DEVICE_ONLY_CLASSES + CoverageConfig.COMPONENT_FILES)
         packages(CoverageConfig.TEST_SUPPORT_PACKAGES)
         annotatedBy(*CoverageConfig.EXCLUDED_ANNOTATIONS.toTypedArray())
     }
