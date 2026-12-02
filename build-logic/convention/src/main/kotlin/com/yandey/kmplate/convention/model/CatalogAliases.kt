@@ -18,6 +18,7 @@ object CatalogAliases {
     object Libraries {
         const val KOTLIN_TEST = "kotlin-test"
         const val KOTEST_ASSERTIONS_CORE = "kotest-assertions-core"
+        const val KONSIST = "konsist"
         const val KOTLINX_SERIALIZATION_JSON = "kotlinx-serialization-json"
         const val ANDROIDX_TEST_RUNNER = "androidx-test-runner"
         const val ANDROIDX_ACTIVITY_COMPOSE = "androidx-activity-compose"
@@ -52,6 +53,8 @@ object CatalogAliases {
         const val ANDROID_APPLICATION = "android-application"
         const val ANDROID_KMP_LIBRARY = "android-kotlin-multiplatform-library"
         const val KOTLIN_MULTIPLATFORM = "kotlin-multiplatform"
+        const val KOTLIN_JVM = "kotlin-jvm"
+        const val KOVER = "kover"
         const val KOTLIN_SERIALIZATION = "kotlin-serialization"
         const val COMPOSE_COMPILER = "compose-compiler"
         const val COMPOSE_MULTIPLATFORM = "compose-multiplatform"

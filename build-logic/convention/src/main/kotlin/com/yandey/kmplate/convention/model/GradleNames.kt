@@ -3,6 +3,7 @@ package com.yandey.kmplate.convention.model
 /** Configuration names Gradle, AGP and KSP expose only as strings. */
 object GradleConfigurations {
     const val IMPLEMENTATION = "implementation"
+    const val TEST_IMPLEMENTATION = "testImplementation"
     const val DEBUG_IMPLEMENTATION = "debugImplementation"
     const val ANDROID_RUNTIME_CLASSPATH = "androidRuntimeClasspath"
     const val KSP_PREFIX = "ksp"
@@ -39,6 +40,69 @@ object QualityConfig {
     const val DETEKT_CONFIG = "config/detekt/detekt.yml"
     const val DETEKT_BASELINE = "detekt-baseline.xml"
     const val SOURCE_ROOT = "src"
+    const val MODULE_DEPENDENCIES_REPORT = "reports/module-dependencies.txt"
+}
+
+/** Sources the Konsist architecture tests read: declared as test inputs so an edit anywhere re-runs them. */
+object ArchitectureScope {
+    val SOURCE_GLOBS = listOf(
+        "androidApp/src/**/*.kt",
+        "composeApp/src/**/*.kt",
+        "core/*/src/**/*.kt",
+        "feature/*/*/src/**/*.kt",
+        "domain/*/src/**/*.kt",
+        "data/*/src/**/*.kt",
+    )
+}
+
+/**
+ * Kover setup (`kmp-kover-setup`). One floor on the merged report of every module, so code tested from another module
+ * counts; per-module reports are for monitoring only (owner decision 2026-12-02).
+ */
+object CoverageConfig {
+    /** Line coverage of the merged report, verified at the root by `koverVerify` in `check`. */
+    const val MIN_LINE_COVERAGE_PERCENT = 70
+
+    /** Generated code: Compose resources, BuildKonfig, Room `_Impl`, Compose lambda singletons. */
+    val GENERATED_CLASSES = listOf(
+        "*.generated.resources.*",
+        "*.BuildKonfig",
+        "*_Impl",
+        "*_Impl$*",
+        "*ComposableSingletons*",
+    )
+
+    /**
+     * androidMain code that calls Android framework APIs at runtime, so the host JVM (stubbed android.jar) can't run it.
+     * Each one is covered by device tests instead. Only list a class here when it truly can't run on the host.
+     */
+    val DEVICE_ONLY_CLASSES = listOf(
+        // Android Keystore + SharedPreferences: SecureStoreTest on a device.
+        "com.yandey.kmplate.core.security.KeystoreCipher*",
+        "com.yandey.kmplate.core.security.KeystoreConfig",
+        "com.yandey.kmplate.core.security.SecureStoreImpl*",
+        // ConnectivityManager callbacks.
+        "com.yandey.kmplate.core.network.connectivity.ConnectivityObserverImpl*",
+        // android.os.Build fields are null on the host.
+        "com.yandey.kmplate.core.network.header.PlatformInfo_androidKt",
+        // Context-based paths and bindings.
+        "com.yandey.kmplate.core.network.di.PlatformNetworkBindings_androidKt",
+        "com.yandey.kmplate.core.database.DatabaseBuilder_androidKt",
+        "com.yandey.kmplate.core.datastore.DataStorePath_androidKt",
+    )
+
+    /** Test-support modules (`core:testing`, `feature:*:testing`) aren't shipped code: they're measured only through the tests using them. */
+    val TEST_SUPPORT_PACKAGES = listOf(
+        "com.yandey.kmplate.core.testing",
+        "com.yandey.kmplate.feature.*.testing",
+    )
+
+    /** Composables run only in device UI tests, previews never run, Koin modules are wiring checked at compile time. */
+    val EXCLUDED_ANNOTATIONS = listOf(
+        "androidx.compose.runtime.Composable",
+        "androidx.compose.ui.tooling.preview.Preview",
+        "org.koin.core.annotation.Module",
+    )
 }
 
 /** Core modules that `cmp.feature` wires into every feature presentation module. */

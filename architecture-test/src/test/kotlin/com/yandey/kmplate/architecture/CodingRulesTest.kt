@@ -1,0 +1,51 @@
+package com.yandey.kmplate.architecture
+
+import com.lemonappdev.konsist.api.verify.assertFalse
+import com.lemonappdev.konsist.api.verify.assertTrue
+import com.yandey.kmplate.architecture.AppSources.code
+import kotlin.test.Test
+
+/** Golden rules and "never do this" items of `kmp-mobile-app-template` that the compiler can't see. */
+class CodingRulesTest {
+    @Test
+    fun dispatchers_areInjected_neverReferencedDirectly() {
+        AppSources.production
+            .filterNot { it.name in DISPATCHER_OWNERS }
+            .assertFalse { "Dispatchers." in it.code() }
+    }
+
+    @Test
+    fun time_comesFromTheInjectedClock_neverClockSystem() {
+        AppSources.production
+            .filterNot { it.name in CLOCK_OWNERS }
+            .assertFalse { "Clock.System" in it.code() }
+    }
+
+    @Test
+    fun noGlobalScope() {
+        AppSources.production.assertFalse { "GlobalScope" in it.code() }
+    }
+
+    @Test
+    fun noRunCatching_errorsAreTypedResults() {
+        AppSources.production.assertFalse { "runCatching" in it.code() }
+    }
+
+    @Test
+    fun filesUsingOurResult_neverMixInKotlinResult() {
+        AppSources.all
+            .filter { file -> file.imports.any { it.name == OUR_RESULT } }
+            .assertTrue { file -> file.imports.none { it.name == KOTLIN_RESULT } && "kotlin.Result" !in file.code() }
+    }
+
+    private companion object {
+        /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` to deliver effects in the same frame. */
+        val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects")
+
+        /** `CoreCommonModule.clock()` is the one `Clock` binding. */
+        val CLOCK_OWNERS = setOf("CoreCommonModule")
+
+        const val OUR_RESULT = "com.yandey.kmplate.core.common.result.Result"
+        const val KOTLIN_RESULT = "kotlin.Result"
+    }
+}

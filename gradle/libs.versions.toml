@@ -48,6 +48,8 @@ buildkonfig = "0.24.1"
 # Testing
 kotest = "6.2.7"
 turbine = "1.2.1"
+kover = "0.9.11"
+konsist = "0.18.1"
 
 # Code quality
 ktlint-gradle = "14.2.0"
@@ -66,6 +68,7 @@ koin-compiler-gradle-plugin = { module = "io.insert-koin:koin-compiler-gradle-pl
 buildkonfig-gradle-plugin = { module = "com.codingfeline.buildkonfig:buildkonfig-gradle-plugin", version.ref = "buildkonfig" }
 ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlint-gradle" }
 detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 
 # Kotlin
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -132,6 +135,7 @@ kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 # Testing
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 [bundles]
 # Named dependency groups a module adds in one line. Only libraries that are always used together.
@@ -142,6 +146,7 @@ ktor-common =["ktor-client-core", "ktor-client-content-negotiation", "ktor-clien
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
@@ -151,6 +156,7 @@ koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-com
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 
 # Convention plugins (build-logic)
 convention-kmp-library = { id = "com.yandey.kmplate.convention.kmp.library", version = "unspecified" }
@@ -167,3 +173,5 @@ convention-koin = { id = "com.yandey.kmplate.convention.koin", version = "unspec
 convention-buildkonfig = { id = "com.yandey.kmplate.convention.buildkonfig", version = "unspecified" }
 convention-ktlint = { id = "com.yandey.kmplate.convention.ktlint", version = "unspecified" }
 convention-detekt = { id = "com.yandey.kmplate.convention.detekt", version = "unspecified" }
+convention-konsist = { id = "com.yandey.kmplate.convention.konsist", version = "unspecified" }
+convention-coverage = { id = "com.yandey.kmplate.convention.coverage", version = "unspecified" }

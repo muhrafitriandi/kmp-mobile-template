@@ -36,17 +36,12 @@ Project skills for the KMP mobile template (Android + iOS). Each skill owns **on
 | `kmp-unit-testing` | in-memory tests: break-vector method, fakes, Turbine, ViewModels, use cases |
 | `kmp-integration-testing` | tests crossing I/O: MockEngine, in-memory Room, migrations |
 | `kmp-ui-testing` | `runComposeUiTest` on device + iOS simulator, screen states, E2E, robots |
+| `kmp-kover-setup` | Kover coverage: one merged floor in `:coverage`, per-module reports, exclusions, adding a module |
 | **Kotlin** | |
 | `kotlin-coroutines` | suspend, cancellation, scopes, synchronization, blocking code |
 | `kotlin-flows` | Flow types, operators, `stateIn`/`shareIn`, backpressure, collection |
 | **Workflow** | |
 | `git-commit` | atomic Conventional Commits, **only when the user asks** |
-
-## Planned
-
-| Skill | Added in |
-| --- | --- |
-| `kmp-kover-setup` (coverage with Kover) | roadmap Phase 7 |
 
 ## Adding or changing a skill
 

@@ -22,7 +22,9 @@ A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Mult
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
 
 - Android app: `./gradlew :androidApp:assembleDebug` (environment: `-Pbuildkonfig.flavor=dev|qa|prod`)
-- Lint: `./gradlew check`, auto-format: `./gradlew ktlintFormat`
+- Quality gate: `./gradlew check` (lint, tests, module dependency rules, architecture tests, coverage floor), auto-format: `./gradlew ktlintFormat`
+- Coverage report: `./gradlew :coverage:koverHtmlReport`
+- Git hooks: install [Lefthook](https://lefthook.dev) once, then run `lefthook install` in the repo (format + Detekt before a commit, Conventional Commits message check, `./gradlew check` before a push)
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
 ### Running tests

@@ -19,8 +19,8 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | 3 | Core foundation: common, presentation, navigation | ✅ approved 2026-12-01 |
 | 4 | Core data & platform foundation | ✅ approved 2026-12-01 |
 | 5 | DI & app wiring | ✅ approved 2026-12-02 |
-| 6 | Testing infrastructure | 🔄 in progress |
-| 7 | Quality gates | ⏳ |
+| 6 | Testing infrastructure | ✅ approved 2026-12-02 |
+| 7 | Quality gates | 🔄 in progress |
 | 8 | Design system | ⏳ |
 | 9 | Reference feature: `articles` | ⏳ |
 | 10 | CI/CD | ⏳ |
@@ -134,7 +134,7 @@ Goal: a build-time-checked Koin graph (`kmp-di-koin`).
 
 ---
 
-## Phase 6: Testing infrastructure 🔄
+## Phase 6: Testing infrastructure ✅ (approved 2026-12-02)
 
 Goal: tests are cheap to write in every layer (`kmp-unit-testing`, `kmp-integration-testing`, `kmp-ui-testing`).
 
@@ -148,16 +148,16 @@ Goal: tests are cheap to write in every layer (`kmp-unit-testing`, `kmp-integrat
 
 ---
 
-## Phase 7: Quality gates ⏳
+## Phase 7: Quality gates 🔄
 
 Goal: the rules from the skills are enforced by the build, not only in review.
 
-- [ ] Detekt custom rules, if the skills need any (ktlint and Detekt themselves moved to Phase 1)
-- [ ] Konsist architecture tests (layer imports, naming, `internal` DTOs)
-- [ ] A Gradle dependency-rule check that applies the `kmp-module-structure` matrix
-- [ ] Kover coverage + create the `kmp-kover-setup` skill
-- [ ] Lefthook pre-commit hooks (format, lint) + Conventional Commits check
-- [ ] `./gradlew check` aggregates all of the above
+- [x] Detekt custom rules, if the skills need any: **none needed**. Those rules (dispatchers, clock, `GlobalScope`, `runCatching`, naming, layer imports) are Konsist tests; `detekt.yml` adds JVM `src/test` to the test excludes
+- [x] Konsist architecture tests in `:architecture-test` (`konsist` plugin): packages mirror modules, coding rules, `…Impl`/ViewModel/use-case naming, layer imports, `internal` DTOs, plus a guard that the scope isn't empty
+- [x] A Gradle dependency-rule check that applies the `kmp-module-structure` matrix: `checkModuleDependencies` per module (`DependencyRules` + `DependencyRulesTest`)
+- [x] Kover coverage + the `kmp-kover-setup` skill: one 70% line floor on the merged report in `:coverage`, per-module reports for monitoring, documented device-only exclusions (owner decision 2026-12-02); header-provider tests added
+- [ ] Lefthook pre-commit hooks (format, lint) + Conventional Commits check: `lefthook.yml` (pre-commit format + Detekt, commit-msg, pre-push `check`) and `config/git/check-commit-msg.sh` (14 cases verified); hooks not run yet because Lefthook isn't installed on the dev machine
+- [x] `./gradlew check` aggregates all of the above
 
 **Verify:** each gate fails on a deliberate violation, and `./gradlew check` passes on a clean tree.
 

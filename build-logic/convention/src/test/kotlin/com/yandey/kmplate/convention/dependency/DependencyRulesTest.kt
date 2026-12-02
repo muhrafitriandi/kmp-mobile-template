@@ -1,0 +1,127 @@
+package com.yandey.kmplate.convention.dependency
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class DependencyRulesTest {
+    private fun violations(
+        from: String,
+        vararg to: String,
+        configuration: String = MAIN,
+    ) = DependencyRules.violations(from, to.map { DeclaredDependency(configuration, it) })
+
+    private fun assertAllowed(
+        from: String,
+        vararg to: String,
+        configuration: String = MAIN,
+    ) = assertEquals(emptyList(), violations(from, *to, configuration = configuration), "$from → ${to.toList()} ($configuration)")
+
+    private fun assertForbidden(
+        from: String,
+        to: String,
+        configuration: String = MAIN,
+    ) = assertEquals(1, violations(from, to, configuration = configuration).size, "$from → $to ($configuration) must be forbidden")
+
+    @Test
+    fun `feature domain sees only core common and shared domains`() {
+        assertAllowed(":feature:auth:domain", ":core:common", ":domain:user")
+        listOf(":core:network", ":core:database", ":core:presentation", ":feature:auth:data", ":feature:auth:presentation", ":data:user")
+            .forEach { assertForbidden(":feature:auth:domain", it) }
+    }
+
+    @Test
+    fun `feature data sees its own domain, shared modules and the data cores`() {
+        val allowed = listOf(":feature:auth:domain", ":domain:user", ":data:user") +
+            listOf(":core:common", ":core:network", ":core:database", ":core:datastore", ":core:security", ":core:observability")
+        assertAllowed(":feature:auth:data", *allowed.toTypedArray())
+        listOf(":feature:articles:domain", ":feature:articles:data", ":feature:auth:presentation", ":core:presentation", ":core:navigation")
+            .forEach { assertForbidden(":feature:auth:data", it) }
+    }
+
+    @Test
+    fun `feature presentation never sees data or the data cores`() {
+        val allowed = listOf(":feature:auth:domain", ":domain:user") +
+            listOf(":core:common", ":core:navigation", ":core:presentation", ":core:designsystem", ":core:observability")
+        assertAllowed(":feature:auth:presentation", *allowed.toTypedArray())
+        listOf(":feature:auth:data", ":data:user", ":core:network", ":core:database", ":core:datastore", ":feature:articles:presentation")
+            .forEach { assertForbidden(":feature:auth:presentation", it) }
+    }
+
+    @Test
+    fun `feature testing sees its own domain and the common cores`() {
+        assertAllowed(":feature:auth:testing", ":feature:auth:domain", ":core:common", ":core:testing")
+        listOf(":feature:auth:data", ":feature:articles:domain").forEach { assertForbidden(":feature:auth:testing", it) }
+    }
+
+    @Test
+    fun `shared modules follow the feature rules`() {
+        assertAllowed(":domain:user", ":core:common", ":domain:session")
+        assertForbidden(":domain:user", ":core:network")
+        assertAllowed(":data:user", ":domain:user", ":data:session", ":core:network")
+        assertForbidden(":data:user", ":domain:session")
+        assertForbidden(":data:user", ":core:presentation")
+    }
+
+    @Test
+    fun `cores depend only on core common, UI cores also on each other, core testing on the boundaries`() {
+        assertAllowed(":core:network", ":core:common")
+        assertForbidden(":core:network", ":core:database")
+        assertForbidden(":core:common", ":core:network")
+        assertAllowed(":core:navigation", ":core:common", ":core:presentation", ":core:designsystem")
+        assertForbidden(":core:presentation", ":core:network")
+        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database")
+        assertForbidden(":core:testing", ":core:security")
+        listOf(":feature:auth:domain", ":domain:user", ":composeApp").forEach { assertForbidden(":core:common", it) }
+    }
+
+    @Test
+    fun `the app wires everything except androidApp, and androidApp only sees the app`() {
+        assertAllowed(":composeApp", ":core:network", ":feature:auth:data", ":feature:auth:presentation", ":domain:user", ":data:user")
+        assertForbidden(":composeApp", ":androidApp")
+        assertAllowed(":androidApp", ":composeApp")
+        assertForbidden(":androidApp", ":core:common")
+    }
+
+    @Test
+    fun `test-only modules are allowed from any test configuration and from nowhere else`() {
+        listOf("commonTestImplementation", "androidHostTestImplementation", "androidDeviceTestImplementation", "iosTestImplementation", "testImplementation")
+            .forEach { assertAllowed(":core:common", ":core:testing", ":feature:auth:testing", configuration = it) }
+        assertForbidden(":core:network", ":core:testing", configuration = "commonMainImplementation")
+        assertForbidden(":feature:auth:presentation", ":feature:auth:testing", configuration = "commonMainApi")
+    }
+
+    @Test
+    fun `test configurations still follow the matrix for production modules`() {
+        assertForbidden(":feature:auth:domain", ":core:network", configuration = "commonTestImplementation")
+    }
+
+    @Test
+    fun `unknown paths fail instead of passing silently`() {
+        assertTrue(violations(":tools:generator", ":core:common").single().contains("unknown module path"))
+        assertTrue(violations(":core:common", ":lib:legacy").single().contains("unknown module path"))
+        assertTrue(violations(":feature:auth:ui", ":core:common").single().contains("unknown module path"))
+    }
+
+    @Test
+    fun `every violation is reported at once, duplicates once`() {
+        val result = DependencyRules.violations(
+            ":core:common",
+            listOf(
+                DeclaredDependency(MAIN, ":core:network"),
+                DeclaredDependency(MAIN, ":core:network"),
+                DeclaredDependency("commonMainApi", ":core:database"),
+            ),
+        )
+        assertEquals(2, result.size, result.toString())
+    }
+
+    @Test
+    fun `a module may list itself, as KMP tooling sometimes does`() {
+        assertAllowed(":core:common", ":core:common")
+    }
+
+    private companion object {
+        const val MAIN = "commonMainImplementation"
+    }
+}

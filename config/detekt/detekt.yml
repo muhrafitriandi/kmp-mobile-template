@@ -11,6 +11,8 @@ naming:
       - '**/androidHostTest/**'
       - '**/androidDeviceTest/**'
       - '**/iosTest/**'
+      # JVM modules (:architecture-test).
+      - '**/src/test/**'
 
 exceptions:
   ThrowingExceptionsWithoutMessageOrCause:

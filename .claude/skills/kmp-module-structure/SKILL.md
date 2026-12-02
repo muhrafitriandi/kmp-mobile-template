@@ -64,7 +64,9 @@ AGP 9 doesn't allow `com.android.application` inside a Kotlin Multiplatform modu
 
 Every module may use `core:common`. **Features never depend on each other.** A feature reaches another feature's screens only through the routes in `core:navigation`, and shares business logic only through a shared `domain:*` module.
 
-These rules are enforced by a build-time dependency-rule check (roadmap Phase 7). Until then, reviews enforce them. An exception needs an ADR.
+These rules are enforced by the build: every module's `checkModuleDependencies` task (in `./gradlew check`, added by `kmp.library` and `android.application`) reads its own `project(...)` dependencies and fails on any pair this matrix forbids, listing all of them at once. A module path that fits none of the shapes above also fails. The matrix lives in code in `build-logic/.../dependency/DependencyRules.kt` (unit-tested in `DependencyRulesTest`): change the table here and the code together. An exception needs an ADR.
+
+Konsist tests in `:architecture-test` add what a module dependency can't express: framework imports in `domain`, `internal` network models, packages that mirror the module path.
 
 ---
 

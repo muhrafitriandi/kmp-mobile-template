@@ -30,6 +30,7 @@ dependencies {
     compileOnly(libs.buildkonfig.gradle.plugin)
     compileOnly(libs.ktlint.gradle.plugin)
     compileOnly(libs.detekt.gradle.plugin)
+    compileOnly(libs.kover.gradle.plugin)
 
     testImplementation(libs.kotlin.test)
 }
@@ -64,6 +65,8 @@ gradlePlugin {
             convention(buildkonfig, "BuildKonfigConventionPlugin")
             convention(ktlint, "KtlintConventionPlugin")
             convention(detekt, "DetektConventionPlugin")
+            convention(konsist, "KonsistConventionPlugin")
+            convention(coverage, "CoverageConventionPlugin")
         }
     }
 }

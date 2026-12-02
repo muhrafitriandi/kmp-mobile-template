@@ -1,0 +1,88 @@
+package com.yandey.kmplate.convention.model
+
+/** What a Gradle project is in the module layout of `kmp-module-structure`, parsed from its path. */
+sealed interface ModuleKind {
+    /** `:composeApp`: the shared app code and the only place every feature is wired. */
+    data object App : ModuleKind
+
+    /** `:androidApp`: the thin Android application module. */
+    data object AndroidApp : ModuleKind
+
+    /** `:core:<name>`. */
+    data class Core(val name: String) : ModuleKind
+
+    /** `:feature:<feature>:<layer>`. */
+    data class Feature(
+        val feature: String,
+        val layer: FeatureLayer,
+    ) : ModuleKind
+
+    /** `:domain:<name>`: business domain shared by 2+ features. */
+    data class SharedDomain(val name: String) : ModuleKind
+
+    /** `:data:<name>`: data layer of a shared domain. */
+    data class SharedData(val name: String) : ModuleKind
+
+    val isTestOnly: Boolean
+        get() = this == Core(CoreModules.TESTING) || (this is Feature && layer == FeatureLayer.TESTING)
+
+    companion object {
+        /** `null` when the path fits no known shape: callers report it, never guess. */
+        fun of(path: String): ModuleKind? {
+            val segments = path.removePrefix(ModulePaths.SEPARATOR).split(ModulePaths.SEPARATOR)
+            return when {
+                segments == listOf(ModulePaths.APP) -> App
+                segments == listOf(ModulePaths.ANDROID_APP) -> AndroidApp
+                segments.size == 2 && segments[0] == ModulePaths.CORE -> Core(segments[1])
+                segments.size == 2 && segments[0] == ModulePaths.DOMAIN -> SharedDomain(segments[1])
+                segments.size == 2 && segments[0] == ModulePaths.DATA -> SharedData(segments[1])
+                segments.size == 3 && segments[0] == ModulePaths.FEATURE ->
+                    FeatureLayer.entries.firstOrNull { it.directory == segments[2] }?.let { Feature(segments[1], it) }
+                else -> null
+            }
+        }
+    }
+}
+
+enum class FeatureLayer(val directory: String) {
+    DOMAIN("domain"),
+    DATA("data"),
+    PRESENTATION("presentation"),
+    TESTING("testing"),
+}
+
+/** Path segments of the module layout (`kmp-module-structure`). */
+object ModulePaths {
+    const val SEPARATOR = ":"
+    const val APP = "composeApp"
+    const val ANDROID_APP = "androidApp"
+    const val CORE = "core"
+    const val FEATURE = "feature"
+    const val DOMAIN = "domain"
+    const val DATA = "data"
+}
+
+object CoreModules {
+    const val COMMON = "common"
+    const val TESTING = "testing"
+    const val NETWORK = "network"
+    const val DATABASE = "database"
+    const val DATASTORE = "datastore"
+    const val SECURITY = "security"
+    const val OBSERVABILITY = "observability"
+    const val NAVIGATION = "navigation"
+    const val PRESENTATION = "presentation"
+    const val DESIGNSYSTEM = "designsystem"
+
+    /** UI cores may depend on each other. */
+    val UI = setOf(NAVIGATION, PRESENTATION, DESIGNSYSTEM)
+
+    /** What a `data` module (feature or shared) may use. */
+    val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY)
+
+    /** What a feature `presentation` module may use. */
+    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY)
+
+    /** `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02). */
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE)
+}

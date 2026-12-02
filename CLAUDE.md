@@ -24,5 +24,6 @@ The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the conventi
 
 - Android: `./gradlew :androidApp:assembleDebug`
 - Tests: `./gradlew allTests` (host + iOS on macOS), device/emulator: `./gradlew connectedAndroidDeviceTest`
-- Lint (ktlint + Detekt): `./gradlew check`, auto-format: `./gradlew ktlintFormat`
+- Quality gate: `./gradlew check` (ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist in `:architecture-test`, merged Kover floor in `:coverage`), auto-format: `./gradlew ktlintFormat`
+- Coverage report: `./gradlew :coverage:koverHtmlReport`; git hooks: `lefthook install` once per clone
 - Environment: `-Pbuildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`)

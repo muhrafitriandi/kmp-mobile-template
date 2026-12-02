@@ -1,0 +1,17 @@
+plugins {
+    alias(libs.plugins.convention.coverage)
+}
+
+dependencies {
+    // Every shipped KMP module (each applies Kover through kmp.library). Add new modules here. Test-support modules
+    // (core:testing, feature:*:testing) stay out: they aren't shipped code.
+    kover(projects.composeApp)
+    kover(projects.core.common)
+    kover(projects.core.presentation)
+    kover(projects.core.navigation)
+    kover(projects.core.observability)
+    kover(projects.core.network)
+    kover(projects.core.database)
+    kover(projects.core.datastore)
+    kover(projects.core.security)
+}

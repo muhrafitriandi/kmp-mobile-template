@@ -3,6 +3,7 @@ package com.yandey.kmplate.convention.plugin
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
 import com.yandey.kmplate.convention.applyPlugins
+import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.intVersion
 import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.AndroidResources
@@ -29,6 +30,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             Plugins.CONVENTION_KTLINT,
             Plugins.CONVENTION_DETEKT,
         )
+
+        registerModuleDependencyCheck()
 
         val environment = AppEnvironment.of(this)
         val jvmTarget = libs.version(Versions.JVM_TARGET)

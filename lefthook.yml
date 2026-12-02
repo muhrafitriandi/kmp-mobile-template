@@ -1,0 +1,26 @@
+# Git hooks (Lefthook). One-time setup per clone: install lefthook, then run `lefthook install`.
+# Fast checks before a commit, the full `./gradlew check` before a push (owner decision 2026-12-02).
+
+pre-commit:
+  piped: true
+  commands:
+    format:
+      priority: 1
+      glob: "*.{kt,kts}"
+      run: ./gradlew ktlintFormat --quiet
+      # Re-stage the staged files ktlint fixed; unstaged changes are left alone.
+      stage_fixed: true
+    detekt:
+      priority: 2
+      glob: "*.{kt,kts}"
+      run: ./gradlew detekt --quiet
+
+commit-msg:
+  commands:
+    conventional-commits:
+      run: sh config/git/check-commit-msg.sh {1}
+
+pre-push:
+  commands:
+    check:
+      run: ./gradlew check
