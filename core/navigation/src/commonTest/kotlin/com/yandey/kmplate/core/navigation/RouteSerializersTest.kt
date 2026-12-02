@@ -1,12 +1,12 @@
 package com.yandey.kmplate.core.navigation
 
 import com.yandey.kmplate.core.navigation.route.HomeRoute
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class RouteSerializersTest {
     private val routeSerializer = PolymorphicSerializer(NavRoute::class)
@@ -19,11 +19,11 @@ class RouteSerializersTest {
         // Add each new route group here when it is added to routeSerializersModule.
         val routes: List<NavRoute> = listOf(HomeRoute.Home)
 
-        routes.forEach { route -> assertEquals(route, json.decodeFromString(routeSerializer, json.encodeToString(routeSerializer, route))) }
+        routes.forEach { route -> json.decodeFromString(routeSerializer, json.encodeToString(routeSerializer, route)) shouldBe route }
     }
 
     @Test
     fun aRouteOutsideTheRegisteredGroups_failsInsteadOfBeingSilentlyDropped() {
-        assertFailsWith<SerializationException> { json.encodeToString(routeSerializer, UnregisteredRoute) }
+        shouldThrow<SerializationException> { json.encodeToString(routeSerializer, UnregisteredRoute) }
     }
 }

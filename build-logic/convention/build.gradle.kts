@@ -58,6 +58,7 @@ gradlePlugin {
             convention(android.application.compose, "AndroidApplicationComposeConventionPlugin")
             convention(serialization, "SerializationConventionPlugin")
             convention(android.device.test, "AndroidDeviceTestConventionPlugin")
+            convention(compose.ui.test, "ComposeUiTestConventionPlugin")
             convention(room, "RoomConventionPlugin")
             convention(koin, "KoinConventionPlugin")
             convention(buildkonfig, "BuildKonfigConventionPlugin")

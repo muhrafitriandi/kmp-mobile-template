@@ -10,10 +10,10 @@ kotlin {
             api(projects.core.common)
         }
         commonTest.dependencies {
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.testing)
         }
         getByName("androidDeviceTest").dependencies {
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.testing)
         }
     }
 }

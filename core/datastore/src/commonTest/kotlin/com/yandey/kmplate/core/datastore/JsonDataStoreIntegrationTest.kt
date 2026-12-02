@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.datastore
 
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -11,7 +12,6 @@ import okio.Path
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** Real files on the device / simulator file system (excluded from host JVM runs by the `*IntegrationTest` filter). */
 class JsonDataStoreIntegrationTest {
@@ -27,7 +27,7 @@ class JsonDataStoreIntegrationTest {
 
         // Read the file itself: a second DataStore on the same file is not allowed while the first one is alive.
         val stored = FileSystem.SYSTEM.read(file) { readUtf8() }
-        assertEquals("DARK", TestSettingsSerializer.readFrom(Buffer().writeUtf8(stored)).themeMode)
+        TestSettingsSerializer.readFrom(Buffer().writeUtf8(stored)).themeMode shouldBe "DARK"
     }
 
     @Test
@@ -35,7 +35,7 @@ class JsonDataStoreIntegrationTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("{ corrupt") }
         val dispatchers = TestAppDispatchers(StandardTestDispatcher(testScheduler))
 
-        assertEquals(TestSettings(), createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first())
+        createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first() shouldBe TestSettings()
     }
 
     @Test
@@ -46,6 +46,6 @@ class JsonDataStoreIntegrationTest {
 
         (1..updates).map { async { store.updateData { it.copy(launchCount = it.launchCount + 1) } } }.awaitAll()
 
-        assertEquals(updates, store.data.first().launchCount)
+        store.data.first().launchCount shouldBe updates
     }
 }

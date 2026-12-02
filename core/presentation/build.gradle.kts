@@ -14,7 +14,7 @@ kotlin {
             api(libs.jetbrains.window.core)
         }
         commonTest.dependencies {
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.testing)
         }
     }
 }

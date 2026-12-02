@@ -31,7 +31,7 @@ iosApp/                        Xcode project; calls the :composeApp framework (n
 :core:navigation               NavRoute, every route (one sealed group per feature), Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DataError.toMessage(), shared strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components wrapping Material 3 (incl. AppLoadingOverlay), icons
-:core:testing                  test dispatchers, fixed Clock, shared test utilities (test source sets only)
+:core:testing                  TestAppDispatchers, TestClock, TestServer (MockEngine), in-memory Room builder (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
@@ -58,7 +58,7 @@ AGP 9 doesn't allow `com.android.application` inside a Kotlin Multiplatform modu
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
 | `data:x` | `domain:x`, the same `core:*` set as `feature:x:data` | presentation, features |
 | `core:*` | `core:common`; UI cores (`navigation`, `presentation`, `designsystem`) may use each other and `core:designsystem` | feature, `domain:*`, `data:*` modules |
-| `core:testing` | `core:common` | production code |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02) | production code: only test source sets may depend on it |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries) | features or cores directly |
 

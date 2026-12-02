@@ -12,7 +12,7 @@ kotlin {
             api(libs.datastore.core.okio)
         }
         commonTest.dependencies {
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.testing)
         }
     }
 }

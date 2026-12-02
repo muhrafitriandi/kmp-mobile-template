@@ -18,7 +18,7 @@ internal fun Project.kotlinMultiplatform(action: KotlinMultiplatformExtension.()
 internal fun Project.androidLibraryTarget(action: KotlinMultiplatformAndroidLibraryTarget.() -> Unit) =
     kotlinMultiplatform { (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>(action) }
 
-/** What every KMP module needs: Android + iOS targets, Android host tests (JVM unit tests) and kotlin.test. Nothing else. */
+/** What every KMP module needs: Android + iOS targets, Android host tests (JVM unit tests), kotlin.test and Kotest assertions. Nothing else. */
 internal fun Project.configureKotlinMultiplatform() {
     androidLibraryTarget {
         namespace = pathToPackageName()
@@ -34,6 +34,7 @@ internal fun Project.configureKotlinMultiplatform() {
 
         sourceSets.commonTest.dependencies {
             implementation(libs.library(Libraries.KOTLIN_TEST))
+            implementation(libs.library(Libraries.KOTEST_ASSERTIONS_CORE))
         }
     }
 

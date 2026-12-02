@@ -4,10 +4,10 @@ import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.loggerConfigInit
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class LoggingImplementationsTest {
     private data class Line(
@@ -40,16 +40,16 @@ class LoggingImplementationsTest {
         CrashReporterImpl(logger).recordException(error)
 
         val line = writer.lines.single()
-        assertEquals(Severity.Error, line.severity)
-        assertEquals(LogTags.CRASH, line.tag)
-        assertSame(error, line.throwable)
+        line.severity shouldBe Severity.Error
+        line.tag shouldBe LogTags.CRASH
+        line.throwable shouldBeSameInstanceAs error
     }
 
     @Test
     fun recordException_withoutAMessage_stillLogs() {
         CrashReporterImpl(logger).recordException(IllegalStateException())
 
-        assertEquals(1, writer.lines.size)
+        writer.lines.size shouldBe 1
     }
 
     @Test
@@ -57,8 +57,8 @@ class LoggingImplementationsTest {
         AnalyticsImpl(logger).logEvent("article_opened", mapOf("source" to "list"))
 
         val line = writer.lines.single()
-        assertEquals(LogTags.ANALYTICS, line.tag)
-        assertTrue("article_opened" in line.message && "source" in line.message, line.message)
+        line.tag shouldBe LogTags.ANALYTICS
+        withClue(line.message) { ("article_opened" in line.message && "source" in line.message) shouldBe true }
     }
 
     @Test
@@ -68,6 +68,6 @@ class LoggingImplementationsTest {
         AnalyticsImpl(quiet).logEvent("ignored")
         CrashReporterImpl(quiet).recordException(IllegalStateException("kept"))
 
-        assertEquals(listOf(Severity.Error), writer.lines.map { it.severity })
+        writer.lines.map { it.severity } shouldBe listOf(Severity.Error)
     }
 }

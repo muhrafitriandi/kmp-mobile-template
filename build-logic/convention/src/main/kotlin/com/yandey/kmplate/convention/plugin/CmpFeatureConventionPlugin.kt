@@ -12,12 +12,14 @@ import com.yandey.kmplate.convention.model.ProjectPaths
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
-/** Feature presentation modules: `cmp.library` + `koin`, ViewModel, Navigation 3 and the shared UI core modules. */
+/** Feature presentation modules: `cmp.library` + `koin` + `compose.ui.test`, ViewModel, Navigation 3 and the shared UI core modules. */
 class CmpFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         applyPlugins(
             Plugins.CONVENTION_CMP_LIBRARY,
             Plugins.CONVENTION_KOIN,
+            // Every feature screen gets UI tests (kmp-mobile-app-template, testing per layer).
+            Plugins.CONVENTION_COMPOSE_UI_TEST,
         )
 
         kotlinMultiplatform {

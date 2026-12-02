@@ -31,15 +31,16 @@ build-logic/
 
 | Plugin | Applies | Adds |
 | --- | --- | --- |
-| `kmp.library` | kotlin-multiplatform, android-kotlin-multiplatform-library, `ktlint`, `detekt` | android target (namespace from path, SDKs, JVM target, host tests), `iosArm64` + `iosSimulatorArm64`, kotlin-test, host-test filter |
+| `kmp.library` | kotlin-multiplatform, android-kotlin-multiplatform-library, `ktlint`, `detekt` | android target (namespace from path, SDKs, JVM target, host tests), `iosArm64` + `iosSimulatorArm64`, kotlin-test + kotest-assertions-core in `commonTest`, host-test filter |
 | `cmp.library` | `kmp.library`, compose-multiplatform, compose-compiler | Android resources on, Compose runtime + ui-tooling-preview, `androidRuntimeClasspath` ui-tooling |
-| `cmp.feature` | `cmp.library`, `koin` | `:core:presentation`, `:core:designsystem`, `:core:navigation`, `compose-ui` bundle, koin-compose-viewmodel, lifecycle (viewmodel, runtime, savedstate), navigation3-ui |
+| `cmp.feature` | `cmp.library`, `koin`, `compose.ui.test` | `:core:presentation`, `:core:designsystem`, `:core:navigation`, `compose-ui` bundle, koin-compose-viewmodel, lifecycle (viewmodel, runtime, savedstate), navigation3-ui |
 | `serialization` | kotlin-serialization | kotlinx-serialization-json |
 | `android.device.test` | — (needs `kmp.library` first) | device-test compilation (`sourceSetTreeName = test`), AndroidJUnitRunner, androidx-test-runner |
+| `compose.ui.test` | `android.device.test` (needs `cmp.library` first) | `compose-ui-test` in `commonTest`; ui-test-junit4-android, ui-test-manifest and espresso-core 3.7 (API 36) in `androidDeviceTest` |
 | `cmp.application` | `cmp.library` | static iOS framework named after the module (`:composeApp` → `ComposeApp`) |
 | `android.application` | android-application, `ktlint`, `detekt` | namespace/app id from the catalog, `applicationIdSuffix` + `app_name` from `AppEnvironment`, SDKs, JVM target, build types from `AppBuildType`, R8 for release, env-var signing |
 | `android.application.compose` | `android.application`, compose-compiler | `buildFeatures.compose`, activity-compose, ui-tooling-preview, `debugImplementation` ui-tooling |
-| `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target>` room3-compiler for every non-common target |
+| `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests) |
 | `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations |
 | `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md §Environments) |
 | `ktlint` | org.jlleitschuh.gradle.ktlint | ktlint version from the catalog, generated sources excluded |

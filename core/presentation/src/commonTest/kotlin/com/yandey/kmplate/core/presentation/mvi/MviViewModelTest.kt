@@ -1,5 +1,7 @@
 package com.yandey.kmplate.core.presentation.mvi
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
@@ -13,8 +15,6 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MviViewModelTest {
@@ -39,7 +39,7 @@ class MviViewModelTest {
 
         repeat(3) { viewModel.onEvent(CounterViewModel.Event.INCREMENT) }
 
-        assertEquals(3, viewModel.state.value)
+        viewModel.state.value shouldBe 3
     }
 
     @Test
@@ -52,19 +52,19 @@ class MviViewModelTest {
             viewModel.onEvent(CounterViewModel.Event.ANNOUNCE)
         }
 
-        assertEquals((1..count).toList(), viewModel.effects.take(count).toList())
+        viewModel.effects.take(count).toList() shouldBe (1..count).toList()
     }
 
     @Test
     fun aDeliveredEffect_isNotReplayedToTheNextCollector() = runTest {
         val viewModel = CounterViewModel()
         viewModel.onEvent(CounterViewModel.Event.ANNOUNCE)
-        assertEquals(listOf(0), viewModel.effects.take(1).toList())
+        viewModel.effects.take(1).toList() shouldBe listOf(0)
 
         val replayed = mutableListOf<Int>()
         backgroundScope.launch { viewModel.effects.collect { replayed += it } }
         advanceUntilIdle()
 
-        assertTrue(replayed.isEmpty(), "replayed: $replayed")
+        withClue("replayed: $replayed") { replayed.isEmpty() shouldBe true }
     }
 }

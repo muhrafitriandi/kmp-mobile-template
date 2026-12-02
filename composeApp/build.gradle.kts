@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.convention.cmp.application)
     alias(libs.plugins.convention.koin)
-    alias(libs.plugins.convention.android.device.test)
+    alias(libs.plugins.convention.compose.ui.test)
 }
 
 kotlin {
@@ -19,7 +19,7 @@ kotlin {
             implementation(libs.compose.components.resources)
         }
         commonTest.dependencies {
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.testing)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.koin.android)

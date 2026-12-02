@@ -29,9 +29,9 @@ The code lives in `build-logic/`. Map of the files, what each plugin applies, an
 
 ```text
 Base plugins (one per module):
-kmp.library            KMP + android target + iOS targets + Android host tests + kotlin.test + ktlint + detekt
+kmp.library            KMP + android target + iOS targets + Android host tests + kotlin.test + Kotest assertions + ktlint + detekt
   └── cmp.library      + Compose compiler, Compose runtime, @Preview support (android resources on)
-        ├── cmp.feature        + koin, compose-ui bundle, Lifecycle ViewModel, Navigation 3,
+        ├── cmp.feature        + koin, compose.ui.test, compose-ui bundle, Lifecycle ViewModel, Navigation 3,
         │                        auto-depends on core:presentation, core:designsystem, core:navigation
         └── cmp.application    + static iOS framework (:composeApp → ComposeApp)
 android.application    :androidApp (app id + name per environment, SDK levels, build types, R8, signing) + ktlint + detekt
@@ -40,6 +40,7 @@ android.application    :androidApp (app id + name per environment, SDK levels, b
 Opt-in capability plugins (only modules that use the capability):
 serialization          kotlinx.serialization plugin + JSON (DTOs, routes, stores)
 android.device.test    androidDeviceTest compilation + runner (integration / UI tests on a device)
+compose.ui.test        android.device.test + Compose ui-test in commonTest + ui-test-junit4/manifest/Espresso on the device
 room                   Room 3 + KSP2 + bundled SQLite (only core:database)
 koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions)
 buildkonfig            BuildKonfig with only this module's keys (§Environments)
@@ -75,19 +76,19 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | Module | Plugins |
 | --- | --- |
 | `:androidApp` | `android.application.compose` |
-| `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) (+ `android.device.test` for app UI tests) |
+| `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) + `compose.ui.test` (app UI tests, `KoinGraphTest`) |
 | `core:common` | `kmp.library` + `koin` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` (Keystore tests need a device) |
 | `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
-| `core:database` | `kmp.library` + `room` + `android.device.test` (+ `koin` with `AppDatabase`, Phase 9) |
+| `core:database` | `kmp.library` + `room` + `android.device.test` (in-memory Room tests) (+ `koin` with `AppDatabase`, Phase 9) |
 | `core:datastore` | `kmp.library` + `serialization` + `android.device.test` (real-file tests); no `koin`: features create their stores |
 | `core:navigation` | `cmp.library` + `serialization` (every route) |
 | `core:presentation`, `core:designsystem` | `cmp.library` |
-| `core:testing`, `feature:<name>:testing` | `kmp.library` |
+| `core:testing`, `feature:<name>:testing` | `kmp.library` (test-only; `core:testing` exposes coroutines-test, Turbine, Kotest, MockEngine and Room via `api`) |
 | `feature:<name>:domain` | `kmp.library` + `koin` (annotations only) |
 | `feature:<name>:data` | `kmp.library` + `serialization` + `koin` (+ `android.device.test` for integration tests) |
-| `feature:<name>:presentation` | `cmp.feature` (+ `android.device.test` for UI tests) |
+| `feature:<name>:presentation` | `cmp.feature` (brings `compose.ui.test`: every screen has UI tests) |
 
 This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied only to a module that binds something (`kmp-di-koin`).
 
@@ -144,7 +145,7 @@ kotlin {
 
 ## Test source sets
 
-AGP's KMP plugin has no Android test compilations by default. `kmp.library` turns on **host tests** (every module has unit tests). **Device tests** are opt-in through `android.device.test`, only for modules with integration or UI tests:
+AGP's KMP plugin has no Android test compilations by default. `kmp.library` turns on **host tests** (every module has unit tests) and adds `kotlin-test` + Kotest assertions to `commonTest`. Async helpers (coroutines-test, Turbine, test `AppDispatchers`, `TestClock`, `TestServer`, `inMemoryDatabaseBuilder`) come from `commonTest { implementation(projects.core.testing) }`. **Device tests** are opt-in through `android.device.test` (integration tests) or `compose.ui.test` (UI tests, applies `android.device.test`):
 
 | Source set | Holds | Gradle task |
 | --- | --- | --- |
@@ -153,7 +154,7 @@ AGP's KMP plugin has no Android test compilations by default. `kmp.library` turn
 | `androidDeviceTest` | tests that need a device or a `Context` | `connectedAndroidDeviceTest` |
 | `iosTest` | iOS-only tests | `iosSimulatorArm64Test` |
 
-Device tests use `withDeviceTestBuilder { sourceSetTreeName = "test" }`, so `commonTest` gets compiled into them. Host JVM test tasks filter out `*UiTest` and `*IntegrationTest` classes, because those need a device or simulator. The testing skills explain why.
+Device tests use `withDeviceTestBuilder { sourceSetTreeName = "test" }`, so `commonTest` gets compiled into them. Host JVM test tasks filter out `*UiTest` and `*IntegrationTest` classes, because those need a device or simulator. The testing skills explain why. `room` also runs KSP on every test compilation (`kspAndroidDeviceTest`, `kspIosSimulatorArm64Test`, …), so a test-only `@Database` in `commonTest` works.
 
 ---
 

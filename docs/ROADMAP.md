@@ -18,8 +18,8 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | 2 | App modules: `:composeApp` + `:androidApp` + iOS | ✅ approved 2026-12-01 |
 | 3 | Core foundation: common, presentation, navigation | ✅ approved 2026-12-01 |
 | 4 | Core data & platform foundation | ✅ approved 2026-12-01 |
-| 5 | DI & app wiring | 🔄 awaiting approval |
-| 6 | Testing infrastructure | ⏳ |
+| 5 | DI & app wiring | ✅ approved 2026-12-02 |
+| 6 | Testing infrastructure | 🔄 in progress |
 | 7 | Quality gates | ⏳ |
 | 8 | Design system | ⏳ |
 | 9 | Reference feature: `articles` | ⏳ |
@@ -120,7 +120,7 @@ Goal: storage, networking and platform services, each behind a `commonMain` API.
 
 ---
 
-## Phase 5: DI & app wiring 🔄
+## Phase 5: DI & app wiring ✅ (approved 2026-12-02)
 
 Goal: a build-time-checked Koin graph (`kmp-di-koin`).
 
@@ -134,14 +134,15 @@ Goal: a build-time-checked Koin graph (`kmp-di-koin`).
 
 ---
 
-## Phase 6: Testing infrastructure ⏳
+## Phase 6: Testing infrastructure 🔄
 
 Goal: tests are cheap to write in every layer (`kmp-unit-testing`, `kmp-integration-testing`, `kmp-ui-testing`).
 
-- [ ] `core:testing`: test `AppDispatchers`, fixed/advanceable `Clock`, Turbine + Kotest assertions wired into `commonTest`
-- [ ] Android host + device tests and iOS simulator tests enabled by convention plugins, with the `*UiTest`/`*IntegrationTest` host filter
-- [ ] In-memory Room test builder (`expect`/`actual`) and a `MockEngine` helper
-- [ ] A sample UI test with `runComposeUiTest` running on device + simulator
+- [x] `core:testing`: `TestAppDispatchers`, `TestClock` (fixed/advanceable), Turbine + coroutines-test via `core:testing`; Kotest assertions in every module's `commonTest` (`kmp.library`)
+- [x] Android host + device tests and iOS simulator tests enabled by convention plugins, with the `*UiTest`/`*IntegrationTest` host filter (`compose.ui.test` opt-in plugin for UI tests, applied by `cmp.feature` and `:composeApp`)
+- [ ] In-memory Room test builder (`expect`/`actual`) and a `MockEngine` helper (`TestServer`/`testHttpClient` moved from `core:network` tests) — green on the Android emulator; iOS simulator run pending (needs macOS)
+- [ ] A sample UI test with `runComposeUiTest` running on device + simulator (`AppUiTest`) — green on the Android emulator; iOS simulator run pending (needs macOS)
+- [x] Existing tests migrated from `kotlin.test` assertions to Kotest assertions (owner rule: code follows the skills); `room` runs KSP on test compilations
 
 **Verify:** `allTests` (host + iOS) and `connectedAndroidDeviceTest` all pass.
 

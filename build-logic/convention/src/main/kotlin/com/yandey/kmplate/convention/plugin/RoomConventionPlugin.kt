@@ -13,6 +13,7 @@ import com.yandey.kmplate.convention.model.RoomConfig
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 /** Room 3 + KSP2 + bundled SQLite. Apply after `kmp.library` (only `core:database`). */
@@ -36,11 +37,15 @@ class RoomConventionPlugin : Plugin<Project> {
                 api(libs.library(Libraries.SQLITE_BUNDLED))
             }
 
-            // One KSP configuration per platform target: kspAndroid, kspIosArm64, kspIosSimulatorArm64.
+            // One KSP configuration per platform compilation: kspAndroid, kspIosArm64, … plus the test ones (kspAndroidDeviceTest,
+            // kspIosSimulatorArm64Test, …), so a test-only @Database in commonTest gets its generated constructor too.
             targets.configureEach {
                 if (platformType != KotlinPlatformType.common) {
-                    val kspConfiguration = GradleConfigurations.KSP_PREFIX + targetName.replaceFirstChar(Char::uppercase)
-                    dependencies.add(kspConfiguration, libs.library(Libraries.ROOM_COMPILER))
+                    val targetPart = targetName.replaceFirstChar(Char::uppercase)
+                    compilations.configureEach {
+                        val compilationPart = if (name == KotlinCompilation.MAIN_COMPILATION_NAME) "" else name.replaceFirstChar(Char::uppercase)
+                        dependencies.add(GradleConfigurations.KSP_PREFIX + targetPart + compilationPart, libs.library(Libraries.ROOM_COMPILER))
+                    }
                 }
             }
         }

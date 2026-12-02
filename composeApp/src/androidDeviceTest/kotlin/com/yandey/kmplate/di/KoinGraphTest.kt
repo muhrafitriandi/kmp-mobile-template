@@ -10,6 +10,8 @@ import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.security.SecureStore
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import org.koin.android.ext.koin.androidContext
@@ -19,8 +21,6 @@ import org.koin.core.qualifier.named
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.time.Clock
 
 /** The compiler plugin checks the graph at build time; this starts the real one on a device, the way the app does. */
@@ -49,15 +49,15 @@ class KoinGraphTest {
 
     @Test
     fun everyHeaderProvider_isCollected() {
-        assertEquals(EXPECTED_HEADER_PROVIDERS, GlobalContext.get().getAll<HeaderProvider>().size)
+        GlobalContext.get().getAll<HeaderProvider>().size shouldBe EXPECTED_HEADER_PROVIDERS
     }
 
     @Test
     fun singletons_areShared() {
         val koin = GlobalContext.get()
 
-        assertSame(koin.get<HttpClient>(), koin.get<HttpClient>())
-        assertSame(koin.get<SecureStore>(), koin.get<SecureStore>())
+        koin.get<HttpClient>() shouldBeSameInstanceAs koin.get<HttpClient>()
+        koin.get<SecureStore>() shouldBeSameInstanceAs koin.get<SecureStore>()
     }
 
     private companion object {

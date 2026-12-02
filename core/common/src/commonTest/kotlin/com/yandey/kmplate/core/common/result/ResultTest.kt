@@ -1,9 +1,8 @@
 package com.yandey.kmplate.core.common.result
 
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.fail
 
 class ResultTest {
@@ -16,26 +15,26 @@ class ResultTest {
 
     @Test
     fun map_transformsSuccess_andKeepsFailureUntouched() {
-        assertEquals(Result.Success("2"), success.map { it.toString() })
-        assertSame(failure, failure.map { fail("transform must not run on a failure") })
+        success.map { it.toString() } shouldBe Result.Success("2")
+        failure.map { fail("transform must not run on a failure") } shouldBeSameInstanceAs failure
     }
 
     @Test
     fun mapError_transformsFailure_andKeepsSuccessUntouched() {
-        assertEquals(Result.Failure(OtherError.MAPPED), failure.mapError { OtherError.MAPPED })
-        assertSame(success, success.mapError { fail("transform must not run on a success") })
+        failure.mapError { OtherError.MAPPED } shouldBe Result.Failure(OtherError.MAPPED)
+        success.mapError { fail("transform must not run on a success") } shouldBeSameInstanceAs success
     }
 
     @Test
     fun flatMap_canTurnSuccessIntoFailure_andStopsAtTheFirstFailure() {
-        assertEquals(Result.Failure(TestError.SECOND), success.flatMap { Result.Failure(TestError.SECOND) })
-        assertSame(failure, failure.flatMap { fail("transform must not run on a failure") })
+        success.flatMap { Result.Failure(TestError.SECOND) } shouldBe Result.Failure(TestError.SECOND)
+        failure.flatMap<Int, TestError, Int> { fail("transform must not run on a failure") } shouldBeSameInstanceAs failure
     }
 
     @Test
     fun fold_callsExactlyOneBranch() {
-        assertEquals("ok 2", success.fold(onSuccess = { "ok $it" }, onFailure = { fail("wrong branch") }))
-        assertEquals("FIRST", failure.fold(onSuccess = { fail("wrong branch") }, onFailure = { it.name }))
+        success.fold(onSuccess = { "ok $it" }, onFailure = { fail("wrong branch") }) shouldBe "ok 2"
+        failure.fold(onSuccess = { fail("wrong branch") }, onFailure = { it.name }) shouldBe "FIRST"
     }
 
     @Test
@@ -49,20 +48,20 @@ class ResultTest {
             .onSuccess { seen += "success $it" }
             .onFailure { seen += "failure $it" }
 
-        assertSame(success, chained)
-        assertEquals(listOf("success 2", "failure FIRST"), seen)
+        chained shouldBeSameInstanceAs success
+        seen shouldBe listOf("success 2", "failure FIRST")
     }
 
     @Test
     fun getOrNull_returnsDataOrNull_evenWhenTheDataItselfIsNull() {
-        assertEquals(2, success.getOrNull())
-        assertNull(failure.getOrNull())
-        assertNull(Result.Success(null).getOrNull())
+        success.getOrNull() shouldBe 2
+        failure.getOrNull() shouldBe null
+        Result.Success(null).getOrNull() shouldBe null
     }
 
     @Test
     fun asEmptyResult_dropsTheData_andKeepsTheError() {
-        assertEquals(Result.Success(Unit), success.asEmptyResult())
-        assertEquals(Result.Failure(TestError.FIRST), failure.asEmptyResult())
+        success.asEmptyResult() shouldBe Result.Success(Unit)
+        failure.asEmptyResult() shouldBe Result.Failure(TestError.FIRST)
     }
 }

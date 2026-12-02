@@ -2,12 +2,12 @@ package com.yandey.kmplate.core.security
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** Runs the shared contract against the real Android Keystore (device or emulator). */
 class SecureStoreTest : SecureStoreContractTest() {
@@ -27,7 +27,7 @@ class SecureStoreTest : SecureStoreContractTest() {
         store.put("token", secret)
 
         val file = File(context.applicationInfo.dataDir, "shared_prefs/${KeystoreConfig.PREFERENCES_FILE}.xml")
-        assertTrue(file.exists(), "no preferences file at $file")
-        assertFalse(secret in file.readText(), "the secret is readable in $file")
+        withClue("no preferences file at $file") { file.exists() shouldBe true }
+        withClue("the secret is readable in $file") { (secret in file.readText()) shouldBe false }
     }
 }

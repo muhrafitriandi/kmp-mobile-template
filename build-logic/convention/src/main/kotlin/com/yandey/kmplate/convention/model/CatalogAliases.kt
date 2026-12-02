@@ -17,13 +17,18 @@ object CatalogAliases {
 
     object Libraries {
         const val KOTLIN_TEST = "kotlin-test"
+        const val KOTEST_ASSERTIONS_CORE = "kotest-assertions-core"
         const val KOTLINX_SERIALIZATION_JSON = "kotlinx-serialization-json"
         const val ANDROIDX_TEST_RUNNER = "androidx-test-runner"
         const val ANDROIDX_ACTIVITY_COMPOSE = "androidx-activity-compose"
+        const val ANDROIDX_COMPOSE_UI_TEST_JUNIT4 = "androidx-compose-ui-test-junit4-android"
+        const val ANDROIDX_COMPOSE_UI_TEST_MANIFEST = "androidx-compose-ui-test-manifest"
+        const val ANDROIDX_TEST_ESPRESSO_CORE = "androidx-test-espresso-core"
 
         const val COMPOSE_RUNTIME = "compose-runtime"
         const val COMPOSE_UI_TOOLING = "compose-ui-tooling"
         const val COMPOSE_UI_TOOLING_PREVIEW = "compose-ui-tooling-preview"
+        const val COMPOSE_UI_TEST = "compose-ui-test"
 
         const val LIFECYCLE_VIEWMODEL_COMPOSE = "jetbrains-lifecycle-viewmodel-compose"
         const val LIFECYCLE_RUNTIME_COMPOSE = "jetbrains-lifecycle-runtime-compose"
@@ -60,6 +65,8 @@ object CatalogAliases {
         const val CONVENTION_KMP_LIBRARY = "convention-kmp-library"
         const val CONVENTION_CMP_LIBRARY = "convention-cmp-library"
         const val CONVENTION_ANDROID_APPLICATION = "convention-android-application"
+        const val CONVENTION_ANDROID_DEVICE_TEST = "convention-android-device-test"
+        const val CONVENTION_COMPOSE_UI_TEST = "convention-compose-ui-test"
         const val CONVENTION_KOIN = "convention-koin"
         const val CONVENTION_KTLINT = "convention-ktlint"
         const val CONVENTION_DETEKT = "convention-detekt"

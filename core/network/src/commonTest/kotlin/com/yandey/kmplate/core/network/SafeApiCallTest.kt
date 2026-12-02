@@ -2,6 +2,13 @@ package com.yandey.kmplate.core.network
 
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.network.TEST_BASE_URL
+import com.yandey.kmplate.core.testing.network.TestServer
+import com.yandey.kmplate.core.testing.network.respondJson
+import com.yandey.kmplate.core.testing.network.testHttpClient
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.get
@@ -11,8 +18,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class SafeApiCallTest {
     @Serializable
@@ -27,22 +32,22 @@ class SafeApiCallTest {
 
         val result = safeApiCall<ArticleResponse> { testHttpClient(server, this).get("articles/1") }
 
-        assertEquals(Result.Success(ArticleResponse("1", "Hello")), result)
-        assertEquals("${TEST_BASE_URL}articles/1", server.requests.single().url.toString())
+        result shouldBe Result.Success(ArticleResponse("1", "Hello"))
+        server.requests.single().url.toString() shouldBe "${TEST_BASE_URL}articles/1"
     }
 
     @Test
     fun unitEndpoint_succeedsWithoutAPayload() = runTest {
         val server = TestServer({ respondJson("""{"success":true}""") })
 
-        assertEquals(Result.Success(Unit), safeApiCall<Unit> { testHttpClient(server, this).post("comments") })
+        safeApiCall<Unit> { testHttpClient(server, this).post("comments") } shouldBe Result.Success(Unit)
     }
 
     @Test
     fun successWithoutAPayload_forAnEndpointThatNeedsOne_isASerializationError() = runTest {
         val server = TestServer({ respondJson("""{"success":true}""") })
 
-        assertEquals(Result.Failure(DataError.Network.SERIALIZATION), safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") })
+        safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") } shouldBe Result.Failure(DataError.Network.SERIALIZATION)
     }
 
     @Test
@@ -51,14 +56,14 @@ class SafeApiCallTest {
 
         val result = safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") }
 
-        assertEquals(Result.Failure(DataError.Api(code = "SUBSCRIPTION_REQUIRED")), result)
+        result shouldBe Result.Failure(DataError.Api(code = "SUBSCRIPTION_REQUIRED"))
     }
 
     @Test
     fun unsuccessfulEnvelopeWithoutErrors_getsTheFallbackCode() = runTest {
         val server = TestServer({ respondJson("""{"success":false}""") })
 
-        assertEquals(Result.Failure(DataError.Api(code = ApiErrorCodes.UNSUCCESSFUL)), safeApiCall<Unit> { testHttpClient(server, this).get("a") })
+        safeApiCall<Unit> { testHttpClient(server, this).get("a") } shouldBe Result.Failure(DataError.Api(code = ApiErrorCodes.UNSUCCESSFUL))
     }
 
     @Test
@@ -72,63 +77,63 @@ class SafeApiCallTest {
         val result = safeApiCall<Unit> { testHttpClient(server, this).post("login") }
 
         val expected = DataError.Api(code = "VALIDATION_ERROR", message = "Too short\nRequired", field = "username", correlationId = "corr-1")
-        assertEquals(Result.Failure(expected), result)
+        result shouldBe Result.Failure(expected)
     }
 
     @Test
     fun nonEnvelopeErrorBody_fallsBackToTheStatus() = runTest {
         val server = TestServer({ respond("<html>Bad gateway</html>", HttpStatusCode.Forbidden) })
 
-        assertEquals(Result.Failure(DataError.Network.FORBIDDEN), safeApiCall<Unit> { testHttpClient(server, this).post("a") })
+        safeApiCall<Unit> { testHttpClient(server, this).post("a") } shouldBe Result.Failure(DataError.Network.FORBIDDEN)
     }
 
     @Test
     fun emptyErrorBody_fallsBackToTheStatus() = runTest {
         val server = TestServer({ respondError(HttpStatusCode.NotFound) })
 
-        assertEquals(Result.Failure(DataError.Network.NOT_FOUND), safeApiCall<Unit> { testHttpClient(server, this).get("a") })
+        safeApiCall<Unit> { testHttpClient(server, this).get("a") } shouldBe Result.Failure(DataError.Network.NOT_FOUND)
     }
 
     @Test
     fun envelopeWithoutErrorsOnA4xx_fallsBackToTheStatus() = runTest {
         val server = TestServer({ respondJson("""{"success":false}""", HttpStatusCode.Conflict) })
 
-        assertEquals(Result.Failure(DataError.Network.CONFLICT), safeApiCall<Unit> { testHttpClient(server, this).post("a") })
+        safeApiCall<Unit> { testHttpClient(server, this).post("a") } shouldBe Result.Failure(DataError.Network.CONFLICT)
     }
 
     @Test
     fun malformedBody_isASerializationError() = runTest {
         val server = TestServer({ respondJson("""{"success":true,"payload":{"id":42""") })
 
-        assertEquals(Result.Failure(DataError.Network.SERIALIZATION), safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") })
+        safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") } shouldBe Result.Failure(DataError.Network.SERIALIZATION)
     }
 
     @Test
     fun wrongPayloadShape_isASerializationError() = runTest {
         val server = TestServer({ respondJson("""{"success":true,"payload":["not","an","object"]}""") })
 
-        assertEquals(Result.Failure(DataError.Network.SERIALIZATION), safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") })
+        safeApiCall<ArticleResponse> { testHttpClient(server, this).get("a") } shouldBe Result.Failure(DataError.Network.SERIALIZATION)
     }
 
     @Test
     fun cancellation_isRethrown_notTurnedIntoAnError() = runTest {
         val server = TestServer({ throw CancellationException("screen left") })
 
-        assertFailsWith<CancellationException> { safeApiCall<Unit> { testHttpClient(server, this).post("a") } }
+        shouldThrow<CancellationException> { safeApiCall<Unit> { testHttpClient(server, this).post("a") } }
     }
 
     @Test
     fun unknownEngineFailure_isMappedByThePlatform() = runTest {
         val server = TestServer({ throw IllegalStateException("engine broke") })
 
-        assertEquals(Result.Failure(DataError.Network.UNKNOWN), safeApiCall<Unit> { testHttpClient(server, this).post("a") })
+        safeApiCall<Unit> { testHttpClient(server, this).post("a") } shouldBe Result.Failure(DataError.Network.UNKNOWN)
     }
 
     @Test
     fun rawCall_returnsTheBodyWithoutAnEnvelope() = runTest {
         val server = TestServer({ respondJson("""{"id":"1","title":"Raw"}""") })
 
-        assertEquals(Result.Success(ArticleResponse("1", "Raw")), safeRawApiCall<ArticleResponse> { testHttpClient(server, this).get("a") })
+        safeRawApiCall<ArticleResponse> { testHttpClient(server, this).get("a") } shouldBe Result.Success(ArticleResponse("1", "Raw"))
     }
 
     @Test
@@ -151,6 +156,6 @@ class SafeApiCallTest {
             600 to DataError.Network.UNKNOWN,
         )
 
-        expected.forEach { (status, error) -> assertEquals(error, status.toNetworkError(), "status=$status") }
+        expected.forEach { (status, error) -> withClue("status=$status") { status.toNetworkError() shouldBe error } }
     }
 }

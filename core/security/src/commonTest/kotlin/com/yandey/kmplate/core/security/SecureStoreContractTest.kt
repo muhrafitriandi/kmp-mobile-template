@@ -1,11 +1,12 @@
 package com.yandey.kmplate.core.security
 
 import com.yandey.kmplate.core.common.result.Result
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** The behavior every platform's [SecureStore] must have. Each platform test subclasses it with its real implementation. */
 abstract class SecureStoreContractTest {
@@ -24,7 +25,7 @@ abstract class SecureStoreContractTest {
 
     @Test
     fun aMissingKey_isNull_notAnError() = runTest {
-        assertEquals(Result.Success(null), store.get("missing"))
+        store.get("missing") shouldBe Result.Success(null)
     }
 
     @Test
@@ -32,7 +33,7 @@ abstract class SecureStoreContractTest {
         listOf("eyJhbGciOiJIUzI1NiJ9.payload.sig", "pässwörd 🔐 ключ", "").forEachIndexed { index, value ->
             store.put("key$index", value)
 
-            assertEquals(Result.Success(value), store.get("key$index"), "value=[$value]")
+            withClue("value=[$value]") { store.get("key$index") shouldBe Result.Success(value) }
         }
     }
 
@@ -41,7 +42,7 @@ abstract class SecureStoreContractTest {
         val value = "x".repeat(LONG_VALUE_LENGTH)
         store.put("long", value)
 
-        assertEquals(Result.Success(value), store.get("long"))
+        store.get("long") shouldBe Result.Success(value)
     }
 
     @Test
@@ -49,7 +50,7 @@ abstract class SecureStoreContractTest {
         store.put("token", "old")
         store.put("token", "new")
 
-        assertEquals(Result.Success("new"), store.get("token"))
+        store.get("token") shouldBe Result.Success("new")
     }
 
     @Test
@@ -57,11 +58,11 @@ abstract class SecureStoreContractTest {
         store.put("a", "1")
         store.put("b", "2")
 
-        assertEquals(Result.Success(Unit), store.remove("a"))
-        assertEquals(Result.Success(Unit), store.remove("a"))
+        store.remove("a") shouldBe Result.Success(Unit)
+        store.remove("a") shouldBe Result.Success(Unit)
 
-        assertEquals(Result.Success(null), store.get("a"))
-        assertEquals(Result.Success("2"), store.get("b"))
+        store.get("a") shouldBe Result.Success(null)
+        store.get("b") shouldBe Result.Success("2")
     }
 
     @Test
@@ -69,17 +70,17 @@ abstract class SecureStoreContractTest {
         store.put("a", "1")
         store.put("b", "2")
 
-        assertEquals(Result.Success(Unit), store.clear())
+        store.clear() shouldBe Result.Success(Unit)
 
-        assertEquals(Result.Success(null), store.get("a"))
-        assertEquals(Result.Success(null), store.get("b"))
+        store.get("a") shouldBe Result.Success(null)
+        store.get("b") shouldBe Result.Success(null)
     }
 
     @Test
     fun valuesSurviveANewInstance() = runTest {
         store.put("token", "kept")
 
-        assertEquals(Result.Success("kept"), createStore().get("token"))
+        createStore().get("token") shouldBe Result.Success("kept")
     }
 
     private companion object {

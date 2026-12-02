@@ -5,6 +5,13 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.network.header.ClientIdHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.network.header.HttpHeaderNames
+import com.yandey.kmplate.core.testing.network.RecordingLogWriter
+import com.yandey.kmplate.core.testing.network.TEST_CLIENT_ID
+import com.yandey.kmplate.core.testing.network.TestServer
+import com.yandey.kmplate.core.testing.network.respondJson
+import com.yandey.kmplate.core.testing.network.testHttpClient
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.logging.LogLevel
@@ -15,10 +22,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class HttpClientFactoryTest {
     private val ok = TestServer({ respondJson("""{"success":true}""") })
@@ -29,16 +32,16 @@ class HttpClientFactoryTest {
 
         val result = safeApiCall<Unit> { testHttpClient(server, this).get("a") }
 
-        assertEquals(Result.Failure(DataError.Network.SERVICE_UNAVAILABLE), result)
-        assertEquals(1 + HttpClientDefaults.MAX_RETRIES, server.requests.size)
+        result shouldBe Result.Failure(DataError.Network.SERVICE_UNAVAILABLE)
+        server.requests.size shouldBe 1 + HttpClientDefaults.MAX_RETRIES
     }
 
     @Test
     fun idempotentRequest_succeedsWhenARetrySucceeds() = runTest {
         val server = TestServer({ respondError(HttpStatusCode.BadGateway) }, { respondJson("""{"success":true}""") })
 
-        assertEquals(Result.Success(Unit), safeApiCall<Unit> { testHttpClient(server, this).get("a") })
-        assertEquals(2, server.requests.size)
+        safeApiCall<Unit> { testHttpClient(server, this).get("a") } shouldBe Result.Success(Unit)
+        server.requests.size shouldBe 2
     }
 
     @Test
@@ -47,7 +50,7 @@ class HttpClientFactoryTest {
 
         safeApiCall<Unit> { testHttpClient(server, this).post("a") }
 
-        assertEquals(1, server.requests.size)
+        server.requests.size shouldBe 1
     }
 
     @Test
@@ -56,7 +59,7 @@ class HttpClientFactoryTest {
 
         safeApiCall<Unit> { testHttpClient(server, this).get("a") }
 
-        assertEquals(1, server.requests.size)
+        server.requests.size shouldBe 1
     }
 
     @Test
@@ -70,8 +73,8 @@ class HttpClientFactoryTest {
         safeApiCall<Unit> { testHttpClient(ok, this, headerProviders = providers).get("a") }
 
         val headers = ok.requests.single().headers
-        assertEquals(TEST_CLIENT_ID, headers[HttpHeaderNames.CLIENT_ID])
-        assertNull(headers["X-Blank"])
+        headers[HttpHeaderNames.CLIENT_ID] shouldBe TEST_CLIENT_ID
+        headers["X-Blank"] shouldBe null
     }
 
     @Test
@@ -80,7 +83,7 @@ class HttpClientFactoryTest {
 
         safeApiCall<Unit> { testHttpClient(ok, this, headerProviders = providers).get("a") { header(HttpHeaderNames.CLIENT_ID, "explicit") } }
 
-        assertEquals(listOf("explicit"), ok.requests.single().headers.getAll(HttpHeaderNames.CLIENT_ID))
+        ok.requests.single().headers.getAll(HttpHeaderNames.CLIENT_ID) shouldBe listOf("explicit")
     }
 
     @Test
@@ -102,17 +105,17 @@ class HttpClientFactoryTest {
 
         safeApiCall<Unit> { client.get("a") }
 
-        assertEquals("Bearer secret-token", ok.requests.single().headers[HttpHeaders.Authorization])
+        ok.requests.single().headers[HttpHeaders.Authorization] shouldBe "Bearer secret-token"
         val logText = logs.messages.joinToString("\n")
-        assertTrue(logText.isNotEmpty(), "nothing was logged")
-        assertFalse("secret-token" in logText, logText)
-        assertFalse(TEST_CLIENT_ID in logText, logText)
+        withClue("nothing was logged") { logText.isNotEmpty() shouldBe true }
+        withClue(logText) { ("secret-token" in logText) shouldBe false }
+        withClue(logText) { (TEST_CLIENT_ID in logText) shouldBe false }
     }
 
     @Test
     fun parseLogLevel_acceptsKtorNames_andRejectsAnythingElseClearly() {
-        assertEquals(LogLevel.BODY, parseLogLevel("BODY"))
+        parseLogLevel("BODY") shouldBe LogLevel.BODY
         val error = runCatching { parseLogLevel("body") }.exceptionOrNull()
-        assertTrue(error is IllegalStateException && "HTTP_LOG_LEVEL" in error.message.orEmpty(), "$error")
+        withClue("$error") { (error is IllegalStateException && "HTTP_LOG_LEVEL" in error.message.orEmpty()) shouldBe true }
     }
 }

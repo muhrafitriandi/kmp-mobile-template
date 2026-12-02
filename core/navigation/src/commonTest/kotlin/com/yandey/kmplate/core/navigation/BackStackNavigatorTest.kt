@@ -1,9 +1,7 @@
 package com.yandey.kmplate.core.navigation
 
+import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class BackStackNavigatorTest {
     private data class Route(val id: String) : NavRoute
@@ -23,7 +21,7 @@ class BackStackNavigatorTest {
         navigator.goTo(detail) // double tap
         navigator.goTo(Route("detail")) // equal route from another click handler
 
-        assertEquals(listOf<NavRoute>(root, detail), backStack)
+        backStack shouldBe listOf<NavRoute>(root, detail)
     }
 
     @Test
@@ -35,7 +33,7 @@ class BackStackNavigatorTest {
         navigator.goTo(Route("other"))
         navigator.goTo(detail)
 
-        assertEquals(listOf<NavRoute>(root, detail, Route("other"), detail), backStack)
+        backStack shouldBe listOf<NavRoute>(root, detail, Route("other"), detail)
     }
 
     @Test
@@ -44,7 +42,7 @@ class BackStackNavigatorTest {
 
         navigatorFor(backStack).goTo(unregistered)
 
-        assertEquals(listOf<NavRoute>(root, detail), backStack)
+        backStack shouldBe listOf<NavRoute>(root, detail)
     }
 
     @Test
@@ -52,11 +50,11 @@ class BackStackNavigatorTest {
         val backStack = mutableListOf<NavRoute>(root, detail)
         val navigator = navigatorFor(backStack)
 
-        assertTrue(navigator.goBack())
-        assertFalse(navigator.goBack())
-        assertFalse(navigator.goBack())
+        navigator.goBack() shouldBe true
+        navigator.goBack() shouldBe false
+        navigator.goBack() shouldBe false
 
-        assertEquals(listOf<NavRoute>(root), backStack)
+        backStack shouldBe listOf<NavRoute>(root)
     }
 
     @Test
@@ -65,7 +63,7 @@ class BackStackNavigatorTest {
 
         navigatorFor(backStack).replaceAll(root)
 
-        assertEquals(listOf<NavRoute>(root), backStack)
+        backStack shouldBe listOf<NavRoute>(root)
     }
 
     @Test
@@ -74,6 +72,6 @@ class BackStackNavigatorTest {
 
         navigatorFor(backStack).replaceAll(unregistered)
 
-        assertEquals(listOf<NavRoute>(root, detail), backStack)
+        backStack shouldBe listOf<NavRoute>(root, detail)
     }
 }

@@ -31,13 +31,13 @@ Which libraries are allowed is decided in `kmp-mobile-app-template` §Approved s
 |---|---|
 | Test framework | `kotlin.test` (`@Test`, `@BeforeTest`, `@AfterTest`) — no JUnit4 rules in shared tests |
 | Compose UI test | `org.jetbrains.compose.ui:ui-test` in `commonTest` |
-| Test entry point | `runComposeUiTest { }` (`@OptIn(ExperimentalTestApi::class)`) — replaces `createAndroidComposeRule` |
+| Test entry point | `androidx.compose.ui.test.v2.runComposeUiTest { }` (`@OptIn(ExperimentalTestApi::class)`; the v1 one is deprecated) — replaces `createAndroidComposeRule`. Its block is `suspend`. |
 | Assertions | Compose semantics assertions (`assertIsDisplayed`, …); Kotest assertions for non-UI values |
 | Network boundary | Ktor `MockEngine` (only when wiring real data layer for E2E) |
 | Storage boundary | In-memory Room with `BundledSQLiteDriver` (only for E2E) |
 | Runner | iOS simulator (`iosSimulatorArm64Test`) + Android device test (`connectedAndroidDeviceTest`, `AndroidJUnitRunner`) |
 
-Android device-test setup (once, in the `kmp.library` convention plugin — see **kmp-build-logic**): enable device tests with `withDeviceTestBuilder { sourceSetTreeName = "test" }` so `commonTest` is compiled into them, set `instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"`, and add `androidx.compose.ui:ui-test-junit4-android` + `androidx.compose.ui:ui-test-manifest` to the `androidDeviceTest` dependencies. iOS needs no extra setup.
+Setup is one plugin: `compose.ui.test` (see **kmp-build-logic**; `cmp.feature` already applies it, `:composeApp` applies it explicitly). It applies `android.device.test` (device tests with `sourceSetTreeName = "test"` so `commonTest` is compiled into them, `AndroidJUnitRunner`), adds `ui-test` to `commonTest`, and adds `ui-test-junit4-android`, `ui-test-manifest` and Espresso 3.7 (older Espresso crashes on API 36) to `androidDeviceTest`. iOS needs no extra setup. Reference test: `composeApp/src/commonTest/…/AppUiTest.kt`.
 
 ---
 
@@ -192,20 +192,14 @@ Why this order: text and content description are real product attributes — the
 
 ### Use string resources, never hardcoded text
 
-If the displayed text comes from `stringResource(Res.string.…)` in production, the **test must read the same resource**, not duplicate the literal. There is no `activity.getString(...)` in shared tests — resolve Compose Multiplatform resources with the suspending `getString`:
-
-```kotlin
-// commonTest helper — import org.jetbrains.compose.resources.getString
-fun string(resource: StringResource, vararg args: Any): String =
-    runBlocking { getString(resource, *args) }
-```
+If the displayed text comes from `stringResource(Res.string.…)` in production, the **test must read the same resource**, not duplicate the literal. There is no `activity.getString(...)` in shared tests — resolve Compose Multiplatform resources with the suspending `getString` (`org.jetbrains.compose.resources.getString`). The `runComposeUiTest` block is `suspend`, so call it directly; in a Robot (non-suspend), wrap it in a small `suspend` helper or read the strings up front in the test. The examples below use `string(Res.string.x)` as shorthand for `getString(Res.string.x)`.
 
 ```kotlin
 // ❌ Bad — string drifts on translation/copy edits.
 onNodeWithText("Sign in").performClick()
 
 // ✅ Good — single source of truth.
-onNodeWithText(string(Res.string.login_sign_in)).performClick()
+onNodeWithText(getString(Res.string.login_sign_in)).performClick()
 ```
 
 `Res` is the module's generated resource class; it is `internal`, so the test must live in the same module as the screen. `getString` resolves against the test device's locale.
@@ -326,7 +320,7 @@ fun loginThenSeeNotes_withMockedNetwork() = runComposeUiTest {
     }
     val featureGraph = LoginFeatureTestGraph(
         mockEngine = mockEngine,
-        database = createTestDatabase()   // expect/actual in-memory Room — see kmp-integration-testing
+        database = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(testDispatchers)   // core:testing — see kmp-integration-testing
     )
 
     setContent {

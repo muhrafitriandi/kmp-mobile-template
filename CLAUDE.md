@@ -20,9 +20,9 @@ A Kotlin Multiplatform (Android + iOS) **template project**. The goal is a reusa
 
 ## Current state
 
-The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the convention plugins from `build-logic`. The core modules `common`, `presentation`, `navigation`, `observability`, `network`, `database`, `datastore` and `security` exist, wired with Koin (started in `KmplateApplication` and `iOSApp.init`); `designsystem` is Phase 8, features from Phase 9.
+The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the convention plugins from `build-logic`. The core modules `common`, `presentation`, `navigation`, `observability`, `network`, `database`, `datastore` and `security` exist, wired with Koin (started in `KmplateApplication` and `iOSApp.init`). `core:testing` (test-only) holds `TestAppDispatchers`, `TestClock`, `TestServer`/`testHttpClient` and `inMemoryDatabaseBuilder`; tests use Kotest assertions. `designsystem` is Phase 8, features from Phase 9.
 
 - Android: `./gradlew :androidApp:assembleDebug`
-- Tests: `./gradlew :composeApp:allTests`
+- Tests: `./gradlew allTests` (host + iOS on macOS), device/emulator: `./gradlew connectedAndroidDeviceTest`
 - Lint (ktlint + Detekt): `./gradlew check`, auto-format: `./gradlew ktlintFormat`
 - Environment: `-Pbuildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`)

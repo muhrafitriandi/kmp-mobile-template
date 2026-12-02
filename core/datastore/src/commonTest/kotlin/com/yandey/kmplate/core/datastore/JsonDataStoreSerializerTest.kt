@@ -3,13 +3,14 @@ package com.yandey.kmplate.core.datastore
 import androidx.datastore.core.CorruptionException
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
 import okio.IOException
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class JsonDataStoreSerializerTest {
     private suspend fun read(json: String): TestSettings = TestSettingsSerializer.readFrom(Buffer().writeUtf8(json))
@@ -21,27 +22,27 @@ class JsonDataStoreSerializerTest {
 
         TestSettingsSerializer.writeTo(settings, buffer)
 
-        assertEquals(settings, TestSettingsSerializer.readFrom(buffer))
+        TestSettingsSerializer.readFrom(buffer) shouldBe settings
     }
 
     @Test
     fun unknownAndMissingKeys_fallBackToDefaults_insteadOfFailing() = runTest {
-        assertEquals(TestSettings(themeMode = "DARK"), read("""{"themeMode":"DARK","removedInV2":true}"""))
-        assertEquals(TestSettings(), read("{}"))
+        read("""{"themeMode":"DARK","removedInV2":true}""") shouldBe TestSettings(themeMode = "DARK")
+        read("{}") shouldBe TestSettings()
     }
 
     @Test
     fun corruptContent_isACorruptionException() = runTest {
         listOf("", "{", "not json", """{"launchCount":"many"}""", "[]").forEach { content ->
-            assertFailsWith<CorruptionException>("content=[$content]") { read(content) }
+            withClue("content=[$content]") { shouldThrow<CorruptionException> { read(content) } }
         }
     }
 
     @Test
     fun safeDataStoreCall_mapsIoFailures_andRethrowsCancellation() = runTest {
-        assertEquals(Result.Success(1), safeDataStoreCall { 1 })
-        assertEquals(Result.Failure(DataError.Local.DISK_FULL), safeDataStoreCall { throw IOException("write failed: ENOSPC (No space left on device)") })
-        assertEquals(Result.Failure(DataError.Local.UNKNOWN), safeDataStoreCall { throw IOException("Permission denied") })
-        assertFailsWith<CancellationException> { safeDataStoreCall { throw CancellationException() } }
+        safeDataStoreCall { 1 } shouldBe Result.Success(1)
+        safeDataStoreCall { throw IOException("write failed: ENOSPC (No space left on device)") } shouldBe Result.Failure(DataError.Local.DISK_FULL)
+        safeDataStoreCall { throw IOException("Permission denied") } shouldBe Result.Failure(DataError.Local.UNKNOWN)
+        shouldThrow<CancellationException> { safeDataStoreCall { throw CancellationException() } }
     }
 }

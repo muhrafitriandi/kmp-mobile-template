@@ -1,15 +1,15 @@
 package com.yandey.kmplate.di
 
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertNull
 
 class SignedOutTokenProviderTest {
     @Test
     fun hasNoTokens_andNeverRefreshes() = runTest {
         val provider = SignedOutTokenProvider()
 
-        assertNull(provider.current())
-        assertNull(provider.refresh())
+        provider.current() shouldBe null
+        provider.refresh() shouldBe null
     }
 }

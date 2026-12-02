@@ -6,8 +6,9 @@ import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.MOBILE_LAND
 import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.MOBILE_PORTRAIT
 import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.TABLET_LANDSCAPE
 import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.TABLET_PORTRAIT
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class DeviceConfigurationTest {
     private fun classify(widthDp: Int, heightDp: Int) = DeviceConfiguration.fromWindowSizeClass(WindowSizeClass(widthDp, heightDp))
@@ -24,15 +25,15 @@ class DeviceConfigurationTest {
             (1440 to 1024) to DESKTOP, // large window
         )
 
-        cases.forEach { (size, expected) -> assertEquals(expected, classify(size.first, size.second), "size=$size") }
+        cases.forEach { (size, expected) -> withClue("size=$size") { classify(size.first, size.second) shouldBe expected } }
     }
 
     @Test
     fun boundaries_belongToTheLargerClass() {
-        assertEquals(MOBILE_PORTRAIT, classify(widthDp = 599, heightDp = 480))
-        assertEquals(TABLET_PORTRAIT, classify(widthDp = 600, heightDp = 480))
-        assertEquals(TABLET_LANDSCAPE, classify(widthDp = 840, heightDp = 480))
-        assertEquals(MOBILE_LANDSCAPE, classify(widthDp = 840, heightDp = 479))
-        assertEquals(DESKTOP, classify(widthDp = 840, heightDp = 900))
+        classify(widthDp = 599, heightDp = 480) shouldBe MOBILE_PORTRAIT
+        classify(widthDp = 600, heightDp = 480) shouldBe TABLET_PORTRAIT
+        classify(widthDp = 840, heightDp = 480) shouldBe TABLET_LANDSCAPE
+        classify(widthDp = 840, heightDp = 479) shouldBe MOBILE_LANDSCAPE
+        classify(widthDp = 840, heightDp = 900) shouldBe DESKTOP
     }
 }
