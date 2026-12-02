@@ -18,7 +18,7 @@ import java.security.GeneralSecurityException
  * Values are encrypted by [KeystoreCipher] (AES-256-GCM, key inside the Android Keystore) and stored in a private SharedPreferences
  * file. `EncryptedSharedPreferences` is deprecated, so it isn't used.
  */
-@Single(binds = [SecureStore::class])
+@Single
 class SecureStoreImpl(
     @Provided context: Context,
     private val dispatchers: AppDispatchers,

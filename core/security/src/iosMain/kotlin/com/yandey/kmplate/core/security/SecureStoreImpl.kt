@@ -50,7 +50,7 @@ import platform.Security.kSecValueData
  * (background refresh works) and never synced or restored onto another device.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-@Single(binds = [SecureStore::class])
+@Single
 class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
     override suspend fun get(key: String): Result<String?, DataError.Local> = memScoped {
         val result = alloc<CFTypeRefVar>()

@@ -205,7 +205,7 @@ internal class AppSettingsStoreImpl(
 ## Repository (offline-first)
 
 ```kotlin
-@Single // owns the Mutex → one instance; binds to ArticleRepository
+@Single // owns the Mutex → one instance; ArticleRepository is bound automatically
 internal class ArticleRepositoryImpl(
     private val remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,

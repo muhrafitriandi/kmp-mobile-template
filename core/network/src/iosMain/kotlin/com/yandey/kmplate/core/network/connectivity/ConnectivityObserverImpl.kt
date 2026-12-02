@@ -22,7 +22,7 @@ import platform.darwin.dispatch_queue_create
 private const val MONITOR_QUEUE_LABEL = "com.yandey.kmplate.connectivity"
 
 /** One instance per app ([appScope] lives as long as the process). Path updates arrive on a background queue. */
-@Single(binds = [ConnectivityObserver::class])
+@Single
 class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver {
     override val status: StateFlow<ConnectivityStatus> = callbackFlow {
         val monitor = nw_path_monitor_create()

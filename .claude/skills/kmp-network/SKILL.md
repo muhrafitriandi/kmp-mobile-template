@@ -280,7 +280,7 @@ val CommonHeaders = createClientPlugin("CommonHeaders", ::CommonHeadersConfig) {
 }
 ```
 
-Built-in providers (each bound with `@Single(binds = [HeaderProvider::class])` in `core:network`, collected by the `List<HeaderProvider>` parameter of the `httpClient` provider, see `kmp-di-koin`):
+Built-in providers (plain `@Single` classes, or `binds = [HeaderProvider::class]` on the two provider functions that need a config value; see `kmp-di-koin` §When `binds` is needed) in `core:network`, collected by the `List<HeaderProvider>` parameter of the `httpClient` provider, see `kmp-di-koin`):
 
 | Provider | Header | Value |
 | --- | --- | --- |

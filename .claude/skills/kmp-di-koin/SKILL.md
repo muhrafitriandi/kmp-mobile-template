@@ -28,7 +28,9 @@ Koin 4.2 + the Koin Compiler Plugin 1.2 (see `kmp-mobile-app-template` §Approve
 | `compileSafety` (on by default) checks every definition's dependencies; dependencies bound in another Gradle module are accepted there and checked where Koin starts | A module compiles on its own; the full graph is checked in `:composeApp` |
 | `strictSafety` turns itself on in the module that calls `startKoin` | `:composeApp` re-checks the whole graph on every build, incremental or not |
 | Annotated **top-level functions** in `androidMain`/`iosMain` are definitions, found by `@ComponentScan` | Platform bindings need no `expect`/`actual` module class |
-| A `List<T>` parameter receives every binding of `T` (classes with `@Single(binds = [T::class])`) | Multibindings like `HeaderProvider` need no registry |
+| `@Single` / `@Factory` on a **class** registers the class **and every interface it implements** | `AppDispatchersImpl` with plain `@Single` resolves as `AppDispatchers`; no `binds` needed |
+| A provider **function** is registered only under its declared return type | A function returning a concrete type needs `binds` to be found as an interface |
+| A `List<T>` parameter receives every binding of `T` | Multibindings like `HeaderProvider` need no registry (plain `@Single` classes are included) |
 | `skipDefaultValues = true`: a parameter with a default value is not injected | iOS `SecureStoreImpl(service = …)` uses its default |
 | Start function: `org.koin.plugin.module.dsl.startKoin<T>(config)` with `@KoinApplication object T` | The plugin adds every `@Configuration` module `:composeApp` can see |
 | Warns when Kotlin is newer than the versions it has verified (2.4.21 vs 2.4.20 today) | Upgrade the plugin together with Kotlin |
@@ -60,18 +62,38 @@ class CoreNetworkModule {
 | Need | Use |
 | --- | --- |
 | Stateless class (use case, data source, mapper with deps) | `@Factory` on the class |
-| One instance for the app's lifetime (repository, store, client) | `@Single` on the class |
-| Bind to an interface | `@Single(binds = [MyInterface::class])` (also what makes it part of a `List<MyInterface>`) |
-| Construction logic (HttpClient, database, DataStore file, BuildKonfig values) | a `@Single` / `@Factory` function inside the module class; a multibinding function returns the **concrete** type with `binds = [...]`, so two of them don't collide |
+| One instance for the app's lifetime, or anything holding state (repository, store, client, a `Mutex`) | `@Single` on the class |
+| Implement an interface (`XImpl : X`) | plain `@Single` / `@Factory`: the interface is bound automatically |
+| Construction logic (HttpClient, database, DataStore file, BuildKonfig values) | a `@Single` / `@Factory` function inside the module class, returning the type consumers ask for |
+| A provider function that joins a multibinding | return the **concrete** type with `binds = [Interface::class]`. Two functions returning the interface itself would collide |
 | Platform-specific binding | an annotated class or top-level function in `androidMain` / `iosMain`, inside the scanned package |
 | ViewModel | `@KoinViewModel` on the class; `koinViewModel<T>()` in the nav entry |
 | Two bindings of the same type | `@Named(KoinQualifiers.X)` on the definition and the parameter. Qualifier names are constants (`KoinQualifiers` in `core:common`, e.g. `APP_SCOPE`), never literals |
 | Runtime-only type (Android `Context`) | `@Provided` on the parameter, registered with `androidContext(...)` when Koin starts |
 | Navigation arguments for a ViewModel | `@InjectedParam` on the parameter + `koinViewModel { parametersOf(id) }` |
-| Collecting implementations (request headers) | `@Single(binds = [HeaderProvider::class])` + a `List<HeaderProvider>` parameter. Navigation entries are not collected through Koin: `:composeApp` calls each feature's `<feature>Entries(navigator)` (`kmp-navigation`) |
+| Collecting implementations (request headers) | `@Single` on each implementing class (or `binds` on a provider function) + a `List<HeaderProvider>` parameter. Navigation entries are not collected through Koin: `:composeApp` calls each feature's `<feature>Entries(navigator)` (`kmp-navigation`) |
+
+### When `binds` is needed
+
+Only in two cases:
+1. **A provider function** whose return type is concrete but must also be found as an interface: `@Single(binds = [HeaderProvider::class]) fun clientIdHeaderProvider(config): ClientIdHeaderProvider`.
+2. **A class with several interfaces** that should be injectable as only some of them (`binds` replaces the automatic list).
+
+On a class with one interface, `binds` changes nothing: leave it out. `binds` never hides the class itself (`SecureStoreImpl` stays injectable). "Depend on the interface, not the `Impl`" is a convention, enforced by Konsist from Phase 7.
+
+### Coming from the Koin DSL
+
+The template uses no `module { }` DSL. Each DSL form has an annotation equivalent:
+
+| DSL | Annotation | When |
+| --- | --- | --- |
+| `singleOf(::Impl) { bind<Interface>() }` | `@Single` on `Impl` | one instance for the app's lifetime, or anything holding state |
+| `viewModelOf(::MyViewModel)` | `@KoinViewModel` on the class, created with `koinViewModel()` in the screen's `Entry` | scoped to the back-stack entry |
+| `factoryOf(::Impl)` | `@Factory` on `Impl` | a new instance per injection; stateless classes (use cases, data sources) |
+| `single { … }` / `factory { … }` (setup code, qualifiers) | a `@Single` / `@Factory` function in the module class, `@Named(KoinQualifiers.X)` | construction logic, more than one binding of a type |
 
 ```kotlin
-@Single(binds = [ArticleRepository::class]) // owns the pagination Mutex → one instance
+@Single // owns the pagination Mutex → one instance; ArticleRepository is bound automatically
 internal class ArticleRepositoryImpl(
     private val remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,
@@ -96,8 +118,8 @@ fun deviceInfo(@Provided context: Context): DeviceInfo = currentDeviceInfo(appVe
 @Single
 fun deviceInfo(): DeviceInfo = currentDeviceInfo(appVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "")
 
-// core:security — androidMain / iosMain
-@Single(binds = [SecureStore::class])
+// core:security — androidMain / iosMain (SecureStore is bound automatically)
+@Single
 class SecureStoreImpl(@Provided context: Context, private val dispatchers: AppDispatchers) : SecureStore
 ```
 
@@ -185,7 +207,7 @@ Never pass a ViewModel down the tree, and never call `koinInject()` in a statele
 
 - [ ] The module applies the `koin` convention plugin (`cmp.feature` applies it automatically) once it has something to bind.
 - [ ] It has one `@Module @ComponentScan("<root package>") @Configuration class <Name>Module`.
-- [ ] Classes are annotated `@Single` / `@Factory` / `@KoinViewModel`; provider functions only for construction logic.
+- [ ] Classes are annotated `@Single` / `@Factory` / `@KoinViewModel` (no `binds` on a class with one interface); provider functions only for construction logic.
 - [ ] Platform bindings exist in **both** `androidMain` and `iosMain`.
 - [ ] Qualifiers use `KoinQualifiers` constants.
 - [ ] The module is an `implementation` dependency of `:composeApp`, and `./gradlew :composeApp:assemble` passes (graph check).
