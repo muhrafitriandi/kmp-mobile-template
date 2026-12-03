@@ -1,5 +1,6 @@
-# Every job gates a PR (owner decision 2026-12-03). Branch protection on main must require check, android-device-tests
-# and ios: that is what blocks a merge. One-time repo setup: README §CI.
+# Lightweight gate (owner decision 2026-12-03): unit tests, Detekt and the Android debug build only. The full gate
+# (ktlint, Android Lint, Konsist, Kover, device and iOS tests) runs locally: `./gradlew check` on pre-push. Branch
+# protection on main requires `ci`. One-time repo setup: README §CI.
 name: CI
 
 on:
@@ -34,10 +35,10 @@ env:
   JAVA_VERSION: "21"
 
 jobs:
-  check:
-    name: check
+  ci:
+    name: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -47,109 +48,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      # ktlint, Detekt, Android Lint, host tests, module dependency rule, Konsist and the Kover floor.
-      - run: ./gradlew check :androidApp:assembleDebug
-      # Unsigned (no signing secrets): proves the prod environment is complete and R8 passes.
-      - run: ./gradlew :androidApp:assembleRelease -Pbuildkonfig.flavor=prod
+      # Unit (Android host) tests of every module, Detekt, and the Android debug build.
+      - run: ./gradlew testAndroidHostTest detekt :androidApp:assembleDebug --continue
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: check-reports
+          name: ci-reports
           path: |
             **/build/reports/
-            **/build/test-results/
-          retention-days: 7
-
-  android-device-tests:
-    name: android-device-tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      API_LEVEL: 34
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Cache AVD
-        id: avd-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}
-      - name: Create AVD snapshot
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ env.API_LEVEL }}
-          arch: x86_64
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "AVD snapshot created"
-      - name: Device tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ env.API_LEVEL }}
-          arch: x86_64
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          script: ./gradlew connectedAndroidDeviceTest
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-device-test-results
-          path: |
-            **/build/outputs/androidTest-results/
-            **/build/reports/androidTests/
-          retention-days: 7
-
-  ios:
-    name: ios
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      # Kotlin/Native toolchain and its compiled platform libraries: keyed on the catalog (the Kotlin version lives there).
-      - uses: actions/cache@v4
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
-      # Shared tests on the simulator, including *UiTest and *IntegrationTest.
-      - run: ./gradlew iosSimulatorArm64Test
-      # Each environment's Xcode configuration builds (its build phase passes -Pbuildkonfig.flavor to Gradle).
-      - name: Xcode builds
-        working-directory: iosApp
-        run: |
-          for scheme in "KMPlate Dev" "KMPlate QA" "KMPlate Prod"; do
-            xcodebuild build -project iosApp.xcodeproj -scheme "$scheme" \
-              -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-          done
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-test-results
-          path: |
-            **/build/reports/tests/
             **/build/test-results/
           retention-days: 7

@@ -169,7 +169,7 @@ Device tests use `withDeviceTestBuilder { sourceSetTreeName = "test" }`, so `com
 
 ## Environments (dev / qa / prod)
 
-One Gradle property selects the environment for **both** platforms and every module: `buildkonfig.flavor` (`dev`, `qa` or `prod`). `gradle.properties` sets `buildkonfig.flavor=dev`. CI and release builds pass `-Pbuildkonfig.flavor=prod`. There are no Android `productFlavors`: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why the KMP modules only show `androidMain` in Build Variants. A flavor in `:androidApp` couldn't reach them and would be a second switch that can disagree with what they were compiled with. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+One Gradle property selects the environment for **both** platforms and every module: `buildkonfig.flavor` (`dev`, `qa` or `prod`). `gradle.properties` sets `buildkonfig.flavor=dev`. Release builds pass `-Pbuildkonfig.flavor=prod`. There are no Android `productFlavors`: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why the KMP modules only show `androidMain` in Build Variants. A flavor in `:androidApp` couldn't reach them and would be a second switch that can disagree with what they were compiled with. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
 
 ### How the pieces fit
 
@@ -197,7 +197,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | Xcode | scheme **KMPlate Dev** | scheme **KMPlate QA** | scheme **KMPlate Prod** |
 | CI / release | `-Pbuildkonfig.flavor=<env>` on every Gradle call; Xcode: `-scheme "KMPlate <Env>"` |  |  |
 
-- **CI** (`.github/workflows/ci.yml`) writes no `env.properties`: every key comes from a GitHub repo Variable of the same name, mapped into the workflow's `env` (env vars win over the file). A new env key is added there and as a repo Variable, or the build fails with the error below. Jobs: `check` (`check :androidApp:assembleDebug`, then an unsigned `:androidApp:assembleRelease -Pbuildkonfig.flavor=prod`), `android-device-tests` (`connectedAndroidDeviceTest` on an API 34 emulator), `ios` (`iosSimulatorArm64Test` + `xcodebuild` of the three schemes). Versions: release-please bumps `project-version-name` and `MARKETING_VERSION` (the `x-release-please-version` markers); version codes stay manual.
+- **CI** (`.github/workflows/ci.yml`) writes no `env.properties`: every key comes from a GitHub repo Variable of the same name, mapped into the workflow's `env` (env vars win over the file). A new env key is added there and as a repo Variable, or the build fails with the error below. One lightweight job, `ci` (owner decision): `testAndroidHostTest detekt :androidApp:assembleDebug --continue` (dev flavor). The full gate (ktlint, Lint, Konsist, Kover, device, iOS and prod release builds) runs locally: `check` on pre-push, the rest by hand. Versions: release-please bumps `project-version-name` and `MARKETING_VERSION` (the `x-release-please-version` markers); version codes stay manual.
 
 - **Android Studio:** the shared Gradle run configurations in `.run/` (folder "Environments") run `:androidApp:runDebug -Pbuildkonfig.flavor=<env>`: build, install, launch. `gradle.properties` is never edited. `runDebug` (registered by `android.application`) launches with the SDK's adb; with several devices, set `ANDROID_SERIAL`. To debug QA or PROD, start the config, then use *Attach Debugger to Android Process*. The standard *app* run configuration keeps working with the `gradle.properties` environment (DEV) and the debugger attached. Build Variants still only switches debug/release; that's expected.
 - **Xcode:** each scheme uses `Debug-<Env>` for Run/Test/Analyze and `Release-<Env>` for Profile/Archive. Each configuration's base file is the generated `<Env>.xcconfig` (includes `Config.xcconfig`), which sets `KMPLATE_ENVIRONMENT`, `APP_BUNDLE_ID` and `APP_DISPLAY_NAME`. `KOTLIN_FRAMEWORK_BUILD_TYPE` (debug/release) is set per configuration because the Kotlin task can't infer it from custom configuration names. The "Compile Kotlin Framework" build phase refuses to build without `KMPLATE_ENVIRONMENT`.
@@ -247,7 +247,7 @@ Rules live in `EnvironmentConfigResolver` (pure, unit-tested in `build-logic/con
    - 'CORE_NETWORK_DB_VERSION' has no type suffix. End it with one of: _STRING, _BOOLEAN, _INT, _LONG.
 ```
 
-- Only the active environment is checked for completeness, so a dev build doesn't need prod values on your machine. The CI release job builds with `-Pbuildkonfig.flavor=prod`, so a missing prod value fails there.
+- Only the active environment is checked for completeness, so a dev build doesn't need prod values on your machine. CI builds only dev, so check prod locally with `:androidApp:assembleRelease -Pbuildkonfig.flavor=prod` before a release.
 - **Build config is not a secret store.** Anything in `BuildKonfig` ends up in the app binary. Client ids, base URLs and pins are fine. API secrets are not: they belong on a backend.
 - Only Koin provider functions read `BuildKonfig` (for example `NetworkConfig` in `core:network`, `kmp-network`). Feature code never does.
 
@@ -264,7 +264,7 @@ So dev, qa and prod builds can be installed side by side.
 ### Android release build
 
 - `release` has `isMinifyEnabled = true` and `isShrinkResources = true`, with `proguard-android-optimize.txt` + `androidApp/proguard-rules.pro`. KMP library modules don't minify themselves. Keep rules that a library module needs ship as consumer rules from that module.
-- Release signing comes from environment variables (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). If they are missing, the release build stays unsigned and the CI release job fails. Keystores and passwords are never committed.
+- Release signing comes from environment variables (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). If they are missing, the release build stays unsigned. Keystores and passwords are never committed.
 - `debug` keeps `applicationIdSuffix` from the environment only. Don't add a second `.debug` suffix unless debug and release must be installed side by side.
 
 ---
@@ -286,7 +286,7 @@ So dev, qa and prod builds can be installed side by side.
 - **ktlint** runs through the `ktlint` convention plugin (ktlint-gradle, engine version from the catalog). `./gradlew ktlintFormat` fixes what it can. Generated sources under `build/` are excluded. build-logic lints itself too (`:build-logic:convention:ktlintCheck`).
 - **Detekt** (2.x, the K2 line) runs through the `detekt` convention plugin: `buildUponDefaultConfig = true`, overrides only in `config/detekt/detekt.yml`, the whole `src/` tree (all KMP source sets) as source, HTML/SARIF reports. A module gets a baseline only if it has a `detekt-baseline.xml`. Fix findings at the source first; a baseline is a last resort. `detekt.yml` adds AGP's `androidHostTest`/`androidDeviceTest` to the test excludes, because Detekt's defaults predate them.
 - Suppress a rule only on the declaration that needs it, with a one-line reason, using both ids (`@Suppress("FunctionNaming", "ktlint:standard:function-naming")`).
-- Both run as part of **`./gradlew check`**, in the Lefthook git hooks and in CI. **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
+- Both run as part of **`./gradlew check`**, in the Lefthook git hooks; CI runs Detekt (not ktlint). **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
 - **`./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (`kmp-module-structure`), the Konsist tests in `:architecture-test`, and `:coverage:koverVerify` (`kmp-kover-setup`).
 - **Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
 - **Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.

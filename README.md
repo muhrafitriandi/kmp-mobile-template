@@ -15,14 +15,14 @@ A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Mult
 
 ## CI
 
-GitHub Actions runs three jobs on every pull request and on `main` (`.github/workflows/ci.yml`): `check` (Linux: ktlint, Detekt, Lint, host tests, dependency rules, Konsist, Kover, a debug build and an unsigned prod release build), `android-device-tests` (emulator) and `ios` (simulator tests and an Xcode build of every scheme). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
+GitHub Actions runs one fast job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): unit tests, Detekt and the Android debug build. The rest of the gate (ktlint, Lint, Konsist, Kover, device and iOS tests) runs locally: `./gradlew check` on pre-push. release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
 
 One-time repo setup:
 
 1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). They are not secrets: they end up in the app.
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
-4. **Settings → Branches:** protect `main` and require the `check`, `android-device-tests` and `ios` checks. This is what blocks a merge when a test or lint fails.
+4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when a test, Detekt or the build fails.
 
 ## Current layout
 
