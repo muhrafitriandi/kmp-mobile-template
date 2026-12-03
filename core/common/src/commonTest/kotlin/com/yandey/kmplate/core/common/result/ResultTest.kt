@@ -15,7 +15,7 @@ class ResultTest {
 
     @Test
     fun map_transformsSuccess_andKeepsFailureUntouched() {
-        success.map { it.toString() } shouldBe Result.Success("2")
+        success.map { it.toString() } shouldBe Result.Success("deliberately wrong")
         failure.map { fail("transform must not run on a failure") } shouldBeSameInstanceAs failure
     }
 
