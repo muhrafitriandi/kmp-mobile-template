@@ -1,0 +1,67 @@
+# Start a new project from this template
+
+From a fresh copy of the template to your own app, building on Android and iOS. Do the steps in order.
+
+## 1. Get a copy
+
+Use **"Use this template"** on GitHub (or clone and push to a new repository), then clone your new repository. You need JDK 21, the Android SDK and, for iOS, Xcode on a Mac. Install [Lefthook](https://lefthook.dev) and run `lefthook install` once.
+
+## 2. Rename
+
+One script changes the package, application id, app name, Gradle project name and repository URL everywhere: source folders, `package`/`import` lines, the version catalog, the iOS xcconfigs and schemes, the Room schema folder, skills and docs.
+
+```bash
+bash scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" --repo-url https://github.com/acme/shop
+```
+
+- `--package` is the root package **and** the application id (`com.acme.shop`, `com.acme.shop.dev`, `com.acme.shop.qa`).
+- `--app-name` is the display name ("Acme Shop", "Acme Shop Dev", …). Classes get it without spaces (`AcmeShopApplication`).
+- It refuses to run on a tree with uncommitted changes and fails if anything still mentions the template afterwards. `CHANGELOG.md` keeps the template's history: delete it (and reset `.release-please-manifest.json` to `0.1.0` or your start version) if you want a clean one.
+
+Create your local, git-ignored `env.properties` (the keys are listed in README §CI step 1, the format in `kmp-build-logic` §Environments; every build reads it), then check and commit:
+
+```bash
+git status
+./gradlew ktlintFormat                    # the new package name changes the import order
+./gradlew :androidApp:assembleDebug check
+git add -A && git commit -m "chore: rename template to Acme Shop"
+```
+
+On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
+
+## 3. Replace the `articles` reference feature
+
+`articles` shows every layer working together, so build your first feature **from it** before deleting it: Room needs at least one entity and the app needs a start route.
+
+1. Copy `feature/articles/{domain,data,presentation,testing}` to `feature/<name>/…`, rename packages and classes, and follow the feature checklist in `kmp-mobile-app-template`. Add the new modules to `settings.gradle.kts`, `composeApp/build.gradle.kts` and `coverage/build.gradle.kts` (`kover(projects.feature.<name>.…)`).
+2. Add your route group in `core/navigation/.../route/` and register it in `RouteSerializers.kt` (`subclassesOfSealed<YourRoute>()`).
+3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
+
+Then delete `articles` (each item below references it at compile time):
+
+- [ ] `feature/articles/` and its four `include(":feature:articles:…")` lines in `settings.gradle.kts`
+- [ ] `composeApp/build.gradle.kts`: the `projects.feature.articles.*` dependencies
+- [ ] `coverage/build.gradle.kts`: the `kover(projects.feature.articles.*)` lines
+- [ ] `composeApp`: `App.kt` (start route + `articlesEntries`), `AppUiTest.kt` (fake repository), `di/KoinGraphTest.kt` (device test)
+- [ ] `core/navigation`: `route/ArticlesRoute.kt`, its line in `RouteSerializers.kt` and in `RouteSerializersTest.kt`
+- [ ] `core/database`: the `articles/` package (entities + DAO), `articleDao()` in `AppDatabase` and `CoreDatabaseModule`, the tests `articles/ArticleDaoIntegrationTest.kt`, `AppDatabaseMigrationIntegrationTest.kt` and `ExportedSchemaTest.kt`
+- [ ] Database history: since no app has shipped yet, start over at `version = 1` with no `autoMigrations` and delete `core/database/schemas/`. Room exports the new v1 schema on the next build. Write the first migration test with your first schema change (`kmp-data-layer`).
+- [ ] The API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API)
+
+Mentions of articles in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
+
+```bash
+./gradlew generateModuleGraph   # the graph in docs/ARCHITECTURE.md follows the new modules
+./gradlew :androidApp:assembleDebug check
+./gradlew connectedAndroidDeviceTest   # emulator or device
+```
+
+## 4. Repository setup
+
+Follow README §CI once: repo Variables for every `env.properties` key, the Renovate app, "Allow GitHub Actions to create and approve pull requests", and branch protection on `main` that requires `ci`.
+
+## 5. Keep in sync
+
+- After adding or rewiring a module: `./gradlew generateModuleGraph` (`check` fails otherwise).
+- After changing `AppEnvironment` or the app id/name: `./gradlew generateIosEnvironmentConfigs`.
+- API docs: `./gradlew :documentation:dokkaGenerate`, output in `documentation/build/dokka/html`.
