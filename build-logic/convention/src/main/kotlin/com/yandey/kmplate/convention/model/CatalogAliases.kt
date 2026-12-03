@@ -12,6 +12,7 @@ object CatalogAliases {
         const val TARGET_SDK = "project-target-sdk"
         const val COMPILE_SDK = "project-compile-sdk"
         const val JVM_TARGET = "project-jvm-target"
+        const val REPOSITORY_URL = "project-repository-url"
         const val KTLINT = "ktlint"
     }
 
@@ -55,6 +56,7 @@ object CatalogAliases {
         const val KOTLIN_MULTIPLATFORM = "kotlin-multiplatform"
         const val KOTLIN_JVM = "kotlin-jvm"
         const val KOVER = "kover"
+        const val DOKKA = "dokka"
         const val KOTLIN_SERIALIZATION = "kotlin-serialization"
         const val COMPOSE_COMPILER = "compose-compiler"
         const val COMPOSE_MULTIPLATFORM = "compose-multiplatform"
