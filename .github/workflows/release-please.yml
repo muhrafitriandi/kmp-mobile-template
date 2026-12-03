@@ -1,0 +1,21 @@
+# Opens/updates a release PR from Conventional Commits on main; merging it tags the release, updates CHANGELOG.md and
+# bumps the version in libs.versions.toml and Config.xcconfig. Needs "Allow GitHub Actions to create and approve pull
+# requests" (README §CI).
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

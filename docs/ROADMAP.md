@@ -238,7 +238,7 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
 
 ---
 
-## Phase 9: Reference feature `articles` ⏳
+## Phase 9: Reference feature `articles` ✅ (approved 2026-12-03; iOS simulator run still to do on a Mac)
 
 Goal: one feature built end to end exactly as the template prescribes, to copy from later.
 
@@ -269,6 +269,7 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 - [ ] GitHub Actions: `check` + host tests on Linux, iOS simulator tests on macOS, Android device tests on an emulator
 - [ ] Gradle and Kotlin/Native caches
 - [ ] Renovate for dependency updates
+- Status 2026-12-03 (owner decisions: env values from repo Variables, every job on every PR, release-please for version + changelog only): `ci.yml`, `release-please.yml`, `release-please-config.json`, `renovate.json` written; the env-var path checked locally (prod release build with `env.properties` removed). Items stay open until the first GitHub run passes (needs the README §CI setup and a push). Owner 2026-12-03: CI slimmed to one fast `ci` job (unit tests, Detekt, debug build); device, iOS, lint and coverage stay local (pre-push `check`), so the iOS-environments item stays open until run on a Mac.
 - [ ] release-please for versioning and the changelog
 - [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` §Environments). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
 

@@ -25,5 +25,6 @@ The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the conventi
 - Android: `./gradlew :androidApp:assembleDebug`
 - Tests: `./gradlew allTests` (host + iOS on macOS), device/emulator: `./gradlew connectedAndroidDeviceTest`
 - Quality gate: `./gradlew check` (ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist in `:architecture-test`, merged Kover floor in `:coverage`), auto-format: `./gradlew ktlintFormat`
+- CI: `.github/workflows/ci.yml` (one job `ci`: unit tests, Detekt, debug build; env keys from GitHub repo Variables or Secrets, so a new env key also needs one), release-please (`release-please-config.json`), Renovate (`renovate.json`)
 - Coverage report: `./gradlew :coverage:koverHtmlReport`; git hooks: `lefthook install` once per clone
 - Environment: `-Pbuildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`), the one switch for every module and both apps. Run: `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=qa`, the `.run/` configs, or the Xcode schemes `KMPlate Dev|QA|Prod`. After changing `AppEnvironment` or the app id/name: `./gradlew generateIosEnvironmentConfigs` (see `kmp-build-logic` §Environments)

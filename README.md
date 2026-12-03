@@ -2,7 +2,9 @@
 
 A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Multiplatform UI. It aims to be a reusable, scalable and maintainable starting point for new apps: feature-layered modules, Clean Architecture, MVI, offline-first data, Koin and Navigation 3.
 
-> **Status:** foundation in progress. The app modules and build logic are in place; the core and feature modules are not yet. See the [roadmap](docs/ROADMAP.md) for what's done and what's next.
+[![CI](https://github.com/muhrafitriandi/kmp-mobile-template/actions/workflows/ci.yml/badge.svg)](https://github.com/muhrafitriandi/kmp-mobile-template/actions/workflows/ci.yml)
+
+> **Status:** the core modules, the design system and the reference feature `articles` are in place; CI/CD is being set up. See the [roadmap](docs/ROADMAP.md) for what's done and what's next.
 
 ## Documentation
 
@@ -10,6 +12,17 @@ A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Mult
 - [Roadmap](docs/ROADMAP.md): phases and checklists
 - [Architecture decisions](docs/adr/README.md)
 - [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-mobile-app-template`)
+
+## CI
+
+GitHub Actions runs one fast job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): unit tests, Detekt and the Android debug build. The rest of the gate (ktlint, Lint, Konsist, Kover, device and iOS tests) runs locally: `./gradlew check` on pre-push. release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
+
+One-time repo setup:
+
+1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
+2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
+3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
+4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when a test, Detekt or the build fails.
 
 ## Current layout
 
