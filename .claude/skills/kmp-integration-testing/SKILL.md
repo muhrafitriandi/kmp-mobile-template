@@ -19,6 +19,7 @@ Examples:
 - ✅ `ArticleRepositoryImpl` + real `ArticleRemoteDataSourceImpl` + real `ArticleLocalDataSourceImpl` + in-memory Room + `MockEngine` → integration.
 - ✅ `ArticleDao` + in-memory Room → integration (real SQLite engine even if data lives in RAM).
 - ✅ A migration test on `AppDatabase` → integration.
+- ✅ `SignInViewModel` + real `SignInUseCase` + real `AuthRepositoryImpl` + real `AuthRemoteDataSourceImpl` + `TestServer` → integration (the network boundary is crossed, even though the test starts at the ViewModel).
 - ❌ `ArticleRepositoryImpl` + fake remote + fake local → unit (no I/O boundary crossed).
 
 ### When to switch to a different skill

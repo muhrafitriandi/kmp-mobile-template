@@ -68,7 +68,7 @@ remote.fetchPage(page = 1)                                   // Result<ArticlePa
     .asEmptyResult()
 ```
 
-Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. Don't add helpers nobody uses (no `zip`, `recover`, `retry` until a real call site needs one).
+Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. **Never throw for an expected failure** (no connection, wrong password, invalid input, a full disk): return `Result.Failure`, so the caller's `when` must handle it and the compiler checks that it does. Exceptions are left for bugs. Don't add helpers nobody uses (no `zip`, `recover`, `retry` until a real call site needs one).
 
 ---
 
@@ -127,7 +127,7 @@ sealed interface ArticlesError : Error {
 
 | Origin | Caught in | Becomes |
 | --- | --- | --- |
-| HTTP / network exception, error envelope | `safeApiCall` inside `<Noun>RemoteDataSourceImpl` | `DataError.Remote` (`Network.*` or `Api`) |
+| HTTP / network exception, error envelope | `safeApiCall` inside `<Noun>RemoteDataSourceImpl` | `DataError.Remote` (`Network.*` or `Api`); e.g. `UnknownHostException` (Android) or `DarwinHttpRequestException` with `NSURLErrorNotConnectedToInternet` (iOS) → `Network.NO_INTERNET` (full mapping: `kmp-network`) |
 | Room / SQLite exception | `safeDbCall` inside `<Noun>LocalDataSourceImpl` | `DataError.Local.*` |
 | Invalid input / business rule | use case or validator (domain) | `Result.Failure(<Feature>Error.X)` |
 | Programming bug (NPE, `IllegalStateException`) | **nobody**: let it crash and reach `CrashReporter` | n/a |
@@ -135,7 +135,7 @@ sealed interface ArticlesError : Error {
 - **Data sources are the error boundary.** Their implementations wrap every call and return `Result<…, DataError.Remote>` or `Result<…, DataError.Local>`. Repositories, use cases and ViewModels only combine `Result`s and never write `try`/`catch`.
 - Observing a Room `Flow` is not wrapped: reads that fail are bugs and should crash.
 - **`CancellationException` is always rethrown.** A swallowed cancellation breaks structured concurrency. Never use `runCatching` around suspend calls.
-- `commonMain` can only catch exception types that exist in common Kotlin. Platform exceptions (`java.net.*` on Android, `DarwinHttpRequestException` on iOS) are mapped in `actual`s (`kmp-network`). Room's bundled driver throws the multiplatform `androidx.sqlite.SQLiteException` on both platforms.
+- `commonMain` can only catch exception types that exist in common Kotlin. `java.net.*`, `java.io.*` and `android.database.sqlite.*` (`SQLiteFullException`) don't compile for iOS, so platform exceptions (`java.net.*` on Android, `DarwinHttpRequestException` on iOS) are mapped in `actual`s (`kmp-network`). Room's bundled driver throws the multiplatform `androidx.sqlite.SQLiteException` on both platforms, which is why `safeDbCall` can live in `commonMain`.
 
 ### safeDbCall (`core:database`)
 
@@ -160,6 +160,28 @@ Every error that users can see has a `toMessage(): UiText` mapper (`UiText` is d
 - `DataError.toMessage()` lives in `core:presentation` (shared strings: no internet, timeout, server error, unknown). `DataError.Api` maps to the generic `error_unknown` by default: **a raw backend message is never shown unless a feature mapper opts in** with `UiText.Dynamic`.
 - `<Feature>Error.toMessage()` lives in the feature's `presentation/mapper/` and delegates `Data` to the shared mapper.
 - Field-level backend errors (`DataError.Api.field`) are mapped onto form fields (`kmp-form-validation`).
+
+```kotlin
+// core:presentation — error/DataErrorMapper.kt (abridged; the live file maps every case)
+fun DataError.toMessage(): UiText = UiText.Resource(
+    when (this) {
+        is DataError.Api -> Res.string.error_unknown          // backend text is never shown by default
+        is DataError.Local -> messageRes()
+        is DataError.Network -> messageRes()
+    },
+)
+
+private fun DataError.Network.messageRes(): StringResource = when (this) {
+    DataError.Network.NO_INTERNET -> Res.string.error_no_internet
+    DataError.Network.REQUEST_TIMEOUT -> Res.string.error_timeout
+    DataError.Network.SERVER_ERROR, DataError.Network.SERVICE_UNAVAILABLE -> Res.string.error_server
+    // …
+    // The user can't act on these; the details go to logs, not to the screen.
+    DataError.Network.BAD_REQUEST, DataError.Network.CONFLICT, DataError.Network.SERIALIZATION, DataError.Network.UNKNOWN -> Res.string.error_unknown
+}
+```
+
+The `when` lists every case, with no `else` branch: a new `DataError` case then fails compilation until someone decides its message.
 
 The ViewModel decides between a full-screen error and a snackbar (`kmp-presentation-mvi`). Users never see exception messages. Errors that are internal only (a retry signal, for example) need no mapper.
 

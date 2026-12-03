@@ -103,7 +103,7 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 - Entities store primitives (epoch millis, not `Instant`). Keep an explicit `position` column when the server's order matters.
 - DAO reads for the UI return `Flow`. One-shot reads and writes are `suspend`. **No blocking DAO functions**, because they don't compile for iOS.
 - Writes with several steps are `@Transaction` DAO functions (`replaceAll`, `appendPage`).
-- No `LiveData`, `Cursor`, `SupportSQLiteDatabase` or `allowMainThreadQueries()`. Use the `SQLiteConnection`/`SQLiteDriver` APIs.
+- No `LiveData`, `Cursor`, `SupportSQLiteDatabase`, `SupportSQLiteQuery` or `allowMainThreadQueries()` (none exists with the bundled driver on iOS). Use the `SQLiteConnection`/`SQLiteDriver` APIs.
 
 ```kotlin
 // core:database — commonMain. Each version bump adds an AutoMigration (or a manual Migration) and a migration test.
@@ -130,7 +130,7 @@ inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = Databas
 databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
 ```
 
-**Migrations**: prefer `autoMigrations`. Write a manual `Migration` (override `migrate(connection: SQLiteConnection)`) only when the auto-migration can't express the change. Every schema change after the first release needs a migration test (`kmp-integration-testing`). Schemas are exported to `core/database/schemas` by the `room` plugin.
+**Migrations**: prefer `autoMigrations`. Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`. Every schema change after the first release needs a migration test (`kmp-integration-testing`). Schemas are exported to `core/database/schemas` by the `room` plugin.
 
 ---
 
@@ -240,7 +240,8 @@ internal class ArticleRepositoryImpl(
 
 - Constructor parameters are interfaces only: data sources, stores and `Clock`.
 - Caching policy (TTL, refresh-if-stale) lives here, with its constants in a `companion object`.
-- Mapping: `Response/Dto.toEntity()` when writing, `Entity.toDomain()` when reading. Nothing else crosses the boundary.
+- Mapping: `Response/Dto.toEntity()` when writing, `Entity.toDomain()` when reading. Nothing else crosses the boundary. Data the user creates on the device (a draft, a local note) is written with `<Domain>.toEntity()`; a domain model is never stored or sent as-is, so a Room column or a JSON field can change without touching the domain.
+- **Room is the single source of truth.** The repository writes network results into Room, and the ViewModel only ever observes the Room `Flow` through a use case. It never observes a network response directly, so offline, refresh and a second screen all show the same data.
 - Backend error codes the feature cares about are promoted to `<Feature>Error` cases here, so presentation never compares strings.
 - One-shot calls (login, submit) are `suspend` functions returning `Result`, **not** a `Flow` that emits once.
 

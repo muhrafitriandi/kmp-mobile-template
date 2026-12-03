@@ -8,6 +8,16 @@ description: |
 
 Everything here lives in `commonMain` of `feature:<name>:presentation`. Layer boundaries are defined in `kmp-clean-architecture`: presentation sees domain only. The libraries come from `kmp-mobile-app-template` §Approved stack and are added by the `cmp.feature` plugin. Lifecycle, ViewModel and SavedState must be the **JetBrains KMP artifacts**, never Android-only `androidx.lifecycle:*-compose`.
 
+| API | Artifact (`commonMain`) | Added by |
+| --- | --- | --- |
+| `ViewModel`, `viewModelScope` | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose` (brings `lifecycle-viewmodel`) | `cmp.feature` |
+| `collectAsStateWithLifecycle`, `LocalLifecycleOwner` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
+| `SavedStateHandle` | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate` | `cmp.feature` |
+| `koinViewModel()` | `io.insert-koin:koin-compose-viewmodel` (`kmp-di-koin`) | `cmp.feature` |
+| A ViewModel store per back-stack entry | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` | `core:navigation` (`NavigationHost`, `kmp-navigation`); features never add it |
+
+The Kotlin imports stay `androidx.lifecycle.*`; only the Maven coordinates are JetBrains'. Adding an `androidx.lifecycle:*` coordinate to `commonMain` breaks the iOS build.
+
 ---
 
 ## Four files per screen
@@ -52,6 +62,17 @@ sealed interface ArticleListUiEffect {              // one-off: navigation and m
 - **State** is immutable and complete. Derived flags are computed properties.
 - **Events** describe what the user wants (`Refresh`), not what the UI did (`ButtonTapped`).
 - **Effects** are only for things that happen once: navigating, or showing a snackbar. Anything that can be *rendered* belongs in state: dialogs, errors, loading. If a screen has no effects, the effect type is `Nothing`.
+
+### When to use an effect, and when not
+
+| Use an effect | Use state instead |
+| --- | --- |
+| Navigating after an async result (sign-in succeeded → `SignedIn` effect → `navigator.replaceAll(...)` in the `Entry`) | A dialog or bottom sheet: `val deleteConfirmation: ArticleUiModel?` in state; closing it is an event |
+| A snackbar for a failed command while content stays visible | A full-screen error when nothing is cached (`fullScreenError`) |
+| A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt) | Anything the screen can derive from state (`isEmpty`, `canSubmit`, a disabled button) |
+| Navigating on a plain click (see below) | A message that must still be visible after rotation or returning to the screen |
+
+**Template rule: every navigation goes through the ViewModel**, even a plain click that needs no result (`ArticleClicked` → `OpenArticle`). Other MVI setups let the `Screen` call a navigation lambda directly. Here the `Screen` never receives navigation callbacks: only the `Entry` holds the `Navigator`, the `Screen` stays `(state, onEvent)` and previewable, and the decision (open the article, or ignore the click while a delete is pending) stays in one place a unit test can read (`kmp-unit-testing` §Testing effects). An effect is never used to *store* something: if the UI needs it after the effect is consumed, it is state.
 
 ---
 
@@ -196,7 +217,9 @@ suspend fun UiText.asStringAsync(): String = when (this) {   // outside composit
 }
 ```
 
-- `toMessage()` and `toUiText()` mappers return `UiText`.
+- Both mapper names return `UiText`: `toMessage()` for errors shown as messages (`DataError`, `<Feature>Error`), `toUiText()` for a form field's validation error (`kmp-form-validation`).
+- **`UiText` or plain `String`?** `UiText` for any text that comes from a resource, could be localized, or may be either a resource or backend text (errors, field errors, snackbars). Plain `String` for values that are always dynamic and never a resource: a user's name, a formatted date, an amount from `MoneyFormat`. Those go into the UI model as `String`.
+- Shared code has no `Int` resource ids (`R.string.*` is Android-only). A resource is a Compose Multiplatform `StringResource` (`Res.string.*`); the variant is called `UiText.Resource` so it doesn't clash with that type.
 - Resolve text in the composable (`asString()`) or right before showing it (`asStringAsync()`), never in the ViewModel, so a language change shows up on the next recomposition.
 - Forms use `UiText` for field errors (`kmp-form-validation`).
 
@@ -235,8 +258,10 @@ class EditProfileViewModel(private val savedState: SavedStateHandle, /* use case
 }
 ```
 
-- Store only primitives, `String`, or a kotlinx-serialized `String`. Never use `Parcelable`.
-- Android restores the handle after process death. **iOS restores nothing after the app is killed**, so anything that must survive that is persisted in DataStore or Room.
+- Store only what both platforms can save: primitives, `String`, lists/arrays of those, or a kotlinx-serialized `String` for structured values. Never use `Parcelable`.
+- Koin passes the handle in; no module binds it (`kmp-di-koin` §Injecting into the UI).
+- Android restores the handle after process death. **iOS restores nothing after the app is killed**: there the handle lives only as long as its back-stack entry. Anything that must survive an iOS kill is persisted in DataStore or Room.
+- Test restoration by building the ViewModel with a pre-filled `SavedStateHandle(mapOf(...))` (`kmp-unit-testing` §SavedStateHandle in tests).
 
 ---
 
@@ -253,7 +278,7 @@ class EditProfileViewModel(private val savedState: SavedStateHandle, /* use case
 ## Checklist: new screen
 
 - [ ] Create the package with `Contract`, `ViewModel`, `Entry` and `Screen` files.
-- [ ] State has complete defaults and derived flags; events are intentions; effects are one-off only.
+- [ ] State has complete defaults and derived flags; events are intentions; effects are one-off only (§When to use an effect); dialogs and sheets are state.
 - [ ] The ViewModel uses only use cases, `@KoinViewModel`, `MviViewModel`, and catches no exceptions.
 - [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `ObserveEffects`.
 - [ ] The Screen is stateless and has `@Preview`s for each meaningful state.

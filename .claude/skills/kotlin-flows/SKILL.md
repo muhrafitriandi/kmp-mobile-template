@@ -1,7 +1,7 @@
 ---
 name: kotlin-flows
 description: |
-  Kotlin Flows for Kotlin Multiplatform (Android + iOS) — Flow types (StateFlow, SharedFlow, callbackFlow, Channel), stateIn/shareIn, operators, flowOn, backpressure, lifecycle-aware collection, and offline-first patterns. Use this skill whenever writing or reviewing Flows, reactive chains, flow operators, or converting callbacks to flows. Trigger on phrases like "Flow", "StateFlow", "SharedFlow", "MutableStateFlow", "MutableSharedFlow", "Channel", "callbackFlow", "stateIn", "shareIn", "flowOn", "collectLatest", "flatMapLatest", "flatMapConcat", "combine", "zip", "merge", "debounce", "distinctUntilChanged", "conflate", "buffer", "backpressure", "receiveAsFlow", "awaitClose", "reactive", "offline-first flow", "onStart", "onCompletion", or "collectAsStateWithLifecycle".
+  Kotlin Flows for Kotlin Multiplatform (Android + iOS) — Flow types (StateFlow, SharedFlow, callbackFlow, Channel), stateIn/shareIn, operators, flowOn, backpressure, lifecycle-aware collection, and offline-first patterns. Use this skill whenever writing or reviewing Flows, reactive chains, flow operators, or converting callbacks to flows. Trigger on phrases like "Flow", "StateFlow", "SharedFlow", "MutableStateFlow", "MutableSharedFlow", "Channel", "callbackFlow", "stateIn", "shareIn", "flowOn", "collectLatest", "flatMapLatest", "flatMapConcat", "combine", "zip", "merge", "debounce", "distinctUntilChanged", "conflate", "buffer", "backpressure", "receiveAsFlow", "awaitClose", "reactive", "offline-first flow", "onStart", "onCompletion", "collectAsStateWithLifecycle", or "repeatOnLifecycle".
 ---
 
 # Kotlin Flows (KMP)
@@ -285,6 +285,12 @@ internal fun ProfileEntry(navigator: Navigator) {
     ProfileScreen(state = state, onEvent = viewModel::onEvent)
 }
 ```
+
+Effects are collected with `ObserveEffects(viewModel.effects) { … }` (`core:presentation`, `kmp-presentation-mvi`). It collects while the screen is at least STARTED, on `Dispatchers.Main.immediate`, so no effect is lost during a configuration change.
+
+### `repeatOnLifecycle`
+
+Android-only guides collect in an `Activity`/`Fragment` with `lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { flow.collect { … } } }`. This template has no Views or Fragments; all UI is Compose in `commonMain`. `repeatOnLifecycle` itself is multiplatform (JetBrains `lifecycle-runtime`, imported as `androidx.lifecycle.repeatOnLifecycle`), and `ObserveEffects` is built on it (`lifecycleOwner.repeatOnLifecycle(STARTED) { withContext(Dispatchers.Main.immediate) { … } }`). Screens never call it directly: they use `collectAsStateWithLifecycle` for state and `ObserveEffects` for effects, so the lifecycle handling lives in one tested place.
 
 ---
 

@@ -21,7 +21,7 @@ The code lives in `build-logic/`. Map of the files, what each plugin applies, an
 - **One place for versions.** Every version is declared in `gradle/libs.versions.toml`. Build files and convention plugins never hard-code a version or coordinate (plugins read the catalog through `libs.findLibrary(...)`).
 - **No hardcoded values in build logic.** See below.
 - **Android + iOS only.** The targets are `android` plus `iosArm64` and `iosSimulatorArm64`. There is no desktop or web target.
-- **Gradle 9 / AGP 9 rules.** KMP modules use `com.android.kotlin.multiplatform.library`. Android-only Gradle plugins (`com.android.application`, etc.) are only allowed in `:androidApp`, which is why `:composeApp` and `:androidApp` are separate modules.
+- **Gradle 9 / AGP 9 rules.** KMP modules use `com.android.kotlin.multiplatform.library`: the old `com.android.library` plugin no longer works together with `kotlin-multiplatform` in AGP 9. Its Android config is the `KotlinMultiplatformAndroidLibraryTarget` extension on the `kotlin` extension (build-logic's `androidLibraryTarget { }` helper), not a `LibraryExtension` `android { }` block, and it is single-variant (no build types or flavors; see §Compose previews and §Environments). Android-only Gradle plugins (`com.android.application`, Google Services, Firebase Crashlytics, …) are only allowed in `:androidApp`, which is why `:composeApp` and `:androidApp` are separate modules.
 
 ---
 

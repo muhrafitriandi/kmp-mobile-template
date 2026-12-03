@@ -16,7 +16,7 @@ Navigation 3 using the JetBrains KMP artifacts (see `kmp-mobile-app-template` §
 
 - **Every route implements `NavRoute`** (`interface NavRoute : NavKey`), never `NavKey` directly. The back stack is typed `NavBackStack<NavRoute>`, so nothing else can be pushed.
 - **Every route lives in `core:navigation`**, one `@Serializable sealed interface <Feature>Route : NavRoute` per feature in `route/`. Any feature can open any screen without depending on another feature, and the whole route map is in one place.
-- **Routes are `@Serializable` and carry IDs and primitives only**, never domain models.
+- **Routes are `@Serializable` and carry IDs and primitives only**, never domain models. A screen without arguments is a `data object`, a screen with arguments a `data class`. The destination's ViewModel loads the data by id.
 - **Screens navigate through `Navigator`**, never by touching the back stack or `NavDisplay` directly.
 - **Each feature exposes its entries as one extension function**, `fun EntryProviderScope<NavRoute>.<feature>Entries(navigator: Navigator)`, and `:composeApp` calls them all in one block. It is compile-time checked, needs no DI and reads as the app's screen list.
 - **Mechanics in `core:navigation`, decisions in `:composeApp`.** The back stack, restoration, ViewModel scoping and the handling of routes without an entry are the same for every app (`NavigationHost`). `:composeApp` only decides the start route and which entries exist.
@@ -128,6 +128,20 @@ Never use a global object as navigation or flow state.
 - **Intercepting back** inside a screen: use the multiplatform back handler (`org.jetbrains.compose.ui:ui-backhandler`), never `androidx.activity.compose.BackHandler`.
 - **Deep links** are out of foundation scope. When added (via ADR), the platform entry points (`Intent` in `:androidApp`, `onOpenURL` in `iosApp`) parse the URL into a `NavRoute` and call `navigator.goTo(...)`.
 - `:androidApp` contains no navigation code. It only hosts `App()`.
+
+### Not used here
+
+Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuilder.<feature>Graph(...)`, `composable<Route>`, `backStackEntry.toRoute()`, routes declared in each feature, and cross-feature navigation through lambda callbacks. None of that exists in this template. When porting such code:
+
+| Navigation 2 | Here |
+| --- | --- |
+| `NavHost(navController, startDestination)` in the app | `NavigationHost(startRoute) { navigator -> … }` (`core:navigation`) |
+| `NavGraphBuilder.<feature>Graph(navController, callbacks)` | `EntryProviderScope<NavRoute>.<feature>Entries(navigator)` |
+| `composable<Route> { entry -> entry.toRoute<Route>() }` | `entry<Route> { route -> … }`: the route arrives typed |
+| `navController.navigate(route)` / `popBackStack()` | `navigator.goTo(route)` / `navigator.goBack()`, called from the `Entry` on an effect |
+| A route imported from another feature, or a callback to reach it | every route is in `core:navigation`, so any feature can `goTo` it |
+
+Shared code only uses the JetBrains artifacts that `cmp.feature` and `core:navigation` add (`org.jetbrains.androidx.navigation3:navigation3-ui`, `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3`). The Android-only `androidx.navigation:*` / `androidx.navigation3:*` coordinates never go in `commonMain`. Routes need `@Serializable`, so `core:navigation` applies the `serialization` plugin; a feature declares no routes and needs nothing for this.
 
 ---
 

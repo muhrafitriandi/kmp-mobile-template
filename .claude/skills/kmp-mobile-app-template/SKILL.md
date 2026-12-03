@@ -119,6 +119,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 - Trust all certificates or skip hostname verification, in any build type.
 - Keep navigation or screen state in a global `object`.
 - Launch coroutines in `GlobalScope`. Use `viewModelScope` or an injected app scope.
+- Import `java.*` or `android.*` in `commonMain` (or `R.string` / Android-only `androidx.*` artifacts). They don't compile for iOS. Use the multiplatform replacement (`kmp-clean-architecture` §Layer responsibilities), or an interface in `commonMain` with `actual`s in `androidMain`/`iosMain`.
 - Add a library that isn't in §7, or that doesn't support both Android and iOS, without an ADR.
 - Disable a failing lint, Detekt, Konsist or dependency rule without an ADR.
 

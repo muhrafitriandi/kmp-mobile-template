@@ -93,7 +93,10 @@ Konsist tests in `:architecture-test` add what a module dependency can't express
 | A generic validation rule (`requireNotBlank`) | `core:common`; a form's validator goes in the feature's `domain` |
 | App settings (theme mode, onboarding flag) | a `settings` feature: typed DataStore store in its `data`, read by `:composeApp` through a use case |
 | App startup, DI root, root navigation | `:composeApp` |
-| Activity, manifest, Android-only Gradle plugins | `:androidApp` |
+| Activity, manifest, splash-screen setup, Android-only Gradle plugins (Google Services, Firebase Crashlytics) | `:androidApp`: AGP 9 refuses them in a KMP module, so they can't go in `:composeApp` |
+
+### Why there is no `feature:<name>:database`
+Other KMP layouts give a feature its own Room database module when only that feature stores data. Here every entity and DAO lives in the one `AppDatabase` in `core:database`, under the feature's package. Reasons: one database file and one schema history (`core/database/schemas`), one migration chain with one migration test suite, one Room/KSP setup (`room` plugin on one module), and a cross-feature query or transaction never needs two databases. The path shape doesn't exist in the dependency matrix, so `checkModuleDependencies` fails on a `:feature:<name>:database` module. A feature that truly needs its own database (a separate encrypted store, a downloadable dataset) needs an ADR first.
 
 ### When to create a new `core:*` module
 Create one only for a self-contained concern with real surface area: several classes, its own configuration, and a clear API. A single class or helper goes into an existing core module (usually `core:common`). Every new module needs a row in the matrix above and an entry in `docs/ARCHITECTURE.md`.

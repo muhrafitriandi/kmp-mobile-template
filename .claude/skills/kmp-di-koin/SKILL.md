@@ -21,6 +21,20 @@ Koin 4.2 + the Koin Compiler Plugin 1.2 (see `kmp-mobile-app-template` §Approve
 
 ---
 
+## Artifacts and imports
+
+Module build files never add Koin artifacts by hand (except `koin-android`); the convention plugins do:
+
+| Artifact | Added by | Provides |
+| --- | --- | --- |
+| `io.insert-koin:koin-core` + `koin-annotations` | `koin` plugin (with the Koin Compiler Plugin) | `@Module`, `@Single`, `@Factory`, `@KoinViewModel`, `@Named`, `@InjectedParam`, `@Provided`, `parametersOf` |
+| `io.insert-koin:koin-compose-viewmodel` | `cmp.feature` | `koinViewModel()`: import `org.koin.compose.viewmodel.koinViewModel` |
+| `io.insert-koin:koin-android` | `:androidApp` (and `:composeApp`'s `androidDeviceTest` for `KoinGraphTest`) | `androidContext(...)` when Koin starts |
+
+Common code never imports the Android-only `org.koin.androidx.*` APIs (`org.koin.androidx.compose.koinViewModel` and friends): they don't exist on iOS.
+
+---
+
 ## How the compiler plugin works (verified facts)
 
 | Fact | Consequence |
@@ -200,6 +214,8 @@ internal fun ArticleDetailEntry(route: ArticlesRoute.Detail, navigator: Navigato
 ```
 
 Never pass a ViewModel down the tree, and never call `koinInject()` in a stateless `Screen` composable.
+
+A `SavedStateHandle` constructor parameter (process death, `kmp-presentation-mvi`) is not bound by any module: Koin supplies the handle of the ViewModel's back-stack entry when `koinViewModel()` creates it, on both platforms. No template ViewModel uses one yet, so the first one that does confirms it with `./gradlew :composeApp:assemble` (graph check) and a run on each platform.
 
 ---
 

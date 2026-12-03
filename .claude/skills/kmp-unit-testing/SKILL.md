@@ -167,7 +167,18 @@ Examples:
 
 ## Tools
 
-The libraries are listed in `kmp-mobile-app-template` §Approved stack. In practice: `kotlin.test` for structure (`@Test`, `@BeforeTest`, `@AfterTest`), **Kotest assertions** (`shouldBe`, `shouldContainExactly`, `withClue`), Turbine for flows, `kotlinx-coroutines-test`, and a fixed `Clock` + test `AppDispatchers` from `core:testing`. Everything is multiplatform and lives in `commonTest`. Nothing JVM-only: no JUnit 4/5 annotations, no `org.junit.*`, no MockK/Mockito.
+Which libraries are allowed is decided in `kmp-mobile-app-template` §Approved stack. This table shows how they are used for unit tests:
+
+| Concern | Tool | Comes from |
+|---|---|---|
+| Test structure | `kotlin.test`: `@Test`, `@BeforeTest`, `@AfterTest`, `@Ignore` | `kmp.library` (every module's `commonTest`) |
+| Assertions | **Kotest assertions**: `shouldBe`, `shouldContainExactly`, `shouldBeNull`, `withClue` | `kmp.library` |
+| Flow / StateFlow | Turbine (`.test { awaitItem() }`) | `commonTest { implementation(projects.core.testing) }` |
+| Coroutines | `kotlinx-coroutines-test`: `runTest`, `UnconfinedTestDispatcher`, `StandardTestDispatcher` | `core:testing` |
+| Threads and time | `TestAppDispatchers(dispatcher)`, `TestClock(now)` | `core:testing` |
+| Domain fakes and builders | `Fake<Noun>Repository`, `a<Model>(…)` | `:feature:<name>:testing` |
+
+Everything is multiplatform and lives in `commonTest`. Nothing JVM-only: no `org.junit.*`, no JUnit 4 rules, no JUnit 5 annotations (`@BeforeEach`, `@AfterEach`, `@Nested`, `@ParameterizedTest`, `@DisplayName`), no MockK/Mockito, no `java.*`. Instead of `@ParameterizedTest`, write one table-driven test that loops over the inputs and wraps each assertion in `withClue` (§Step 4). Instead of `@Nested`, use one test class per behavior group.
 
 ## Where unit tests live and how they run
 
@@ -201,7 +212,7 @@ class ArticleListViewModelTest {
 }
 ```
 
-`UnconfinedTestDispatcher` runs coroutines eagerly, so you don't need `advanceUntilIdle()` after every event. Switch to `StandardTestDispatcher` when the test must observe an intermediate state, such as "loading" before the result arrives. Classes that are not ViewModels receive test `AppDispatchers` (all pointing at the test dispatcher) from `core:testing`.
+`UnconfinedTestDispatcher` runs coroutines eagerly, so you don't need `advanceUntilIdle()` after every event. Switch to `StandardTestDispatcher` when the test must observe an intermediate state, such as "loading" before the result arrives (example below). Classes that are not ViewModels receive test `AppDispatchers` (all pointing at the test dispatcher) from `core:testing`. `@Test`/`@BeforeTest`/`@AfterTest` come from `kotlin.test`, and `Dispatchers.setMain`/`resetMain` work on iOS too, so this setup runs unchanged on both platforms.
 
 ---
 
@@ -210,16 +221,37 @@ class ArticleListViewModelTest {
 ```kotlin
 @Test
 fun `refresh failure with empty cache shows full-screen error`() = runTest {
-    repository.refreshResult = Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+    repository.nextResult = Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
     val vm = viewModel()
 
     vm.state.test {
         val state = expectMostRecentItem()
         state.isRefreshing shouldBe false
-        state.fullScreenError shouldBe Res.string.error_no_internet
+        state.fullScreenError shouldBe DataError.Network.NO_INTERNET.toMessage()   // a UiText, compared by value
     }
 }
 ```
+
+### Intermediate states (loading before the result)
+
+A fake that answers at once never shows "loading": the flag goes up and down before anyone looks, and `StateFlow` conflates the two emissions. Make the in-between state exist by **holding the command in the fake** with a `gate`, then release it (this is how `FakeArticleRepository` and `ArticleListViewModelTest` work):
+
+```kotlin
+@Test
+fun whileTheFirstLoadRuns_theScreenShowsLoading() = runTest {
+    repository.gate = CompletableDeferred()          // every command now suspends until completed
+    val vm = viewModel()
+
+    vm.state.value.isInitialLoading shouldBe true
+    repository.articles.value = listOf(anArticle(id = 1))
+    repository.gate?.complete(Unit)
+
+    vm.state.value.isInitialLoading shouldBe false
+    vm.state.value.articles.size shouldBe 1
+}
+```
+
+The same gate tests guards ("a second `Refresh` while one runs is ignored": hold the first, send the second, assert `repository.calls`). Reach for `StandardTestDispatcher` + `runCurrent()`/`advanceUntilIdle()` only when the waiting happens inside the class under test (a `delay`, a debounce), not in a collaborator.
 
 ## Testing effects
 
@@ -228,8 +260,8 @@ fun `refresh failure with empty cache shows full-screen error`() = runTest {
 fun `clicking an article opens it`() = runTest {
     val vm = viewModel()
     vm.effects.test {
-        vm.onEvent(ArticleListUiEvent.ArticleClicked("42"))
-        awaitItem() shouldBe ArticleListUiEffect.OpenArticle("42")
+        vm.onEvent(ArticleListUiEvent.ArticleClicked(42L))
+        awaitItem() shouldBe ArticleListUiEffect.OpenArticle(42L)
     }
 }
 ```
@@ -238,30 +270,38 @@ fun `clicking an article opens it`() = runTest {
 
 ## Fakes, not mocks
 
-Every repository, data source and service collaborator is replaced with a **hand-written fake**. A feature's domain fakes and builders live in `:feature:<name>:testing`, and cross-cutting ones live in `:core:testing`, so many test modules can reuse them.
+Every repository, data source and service collaborator is replaced with a **hand-written fake**: a working in-memory implementation of the real interface. A feature's domain fakes and builders live in `:feature:<name>:testing`, and cross-cutting ones live in `:core:testing`, so many test modules can reuse them.
 
 ```kotlin
-class FakeArticleRepository : ArticleRepository {
-    val articles = MutableStateFlow<List<Article>>(emptyList())
-    val endReached = MutableStateFlow(false)
-    var refreshResult: EmptyResult<ArticlesError> = Result.Success(Unit)
-    var refreshCalls = 0; private set
+// :feature:articles:testing (abridged from the live FakeArticleRepository)
+class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepository {
+    val articles = MutableStateFlow(initial)                       // drive observers
+    var nextResult: EmptyResult<ArticlesError> = Result.Success(Unit)  // make commands fail
+    var gate: CompletableDeferred<Unit>? = null                    // hold commands (§Intermediate states)
+    val calls = mutableListOf<String>()                            // what was asked, for guard tests
 
     override fun observeArticles(): Flow<List<Article>> = articles
-    override fun observeEndReached(): Flow<Boolean> = endReached
-    override suspend fun refresh(): EmptyResult<ArticlesError> { refreshCalls++; return refreshResult }
-    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = Result.Success(Unit)
+    override suspend fun refresh() = command(REFRESH)
+    // …
+
+    private suspend fun command(name: String): EmptyResult<ArticlesError> {
+        calls += name
+        gate?.await()
+        return nextResult
+    }
 }
 
-fun anArticle(id: String = "1", title: String = "Title", /* … */) = Article(id = id, title = title /* … */)
+fun anArticle(id: Long = 1, title: String = "Title", /* … */) = Article(id = id, title = title /* … */)
 ```
+
+A fake mirrors the real failure modes (`nextResult` can be any `<Feature>Error`); it never swallows a failure and answers success.
 
 Why fakes win:
 - Tests check **behavior** (resulting state, emitted values), not call patterns.
 - When the interface changes, the fake stops compiling, so tests can't silently drift from the real contract.
-- One fake serves dozens of tests.
+- One fake serves dozens of tests; mocks repeat their setup in every test.
 
-**Mokkery** (KMP-compatible) is allowed only for types you don't own and can't reasonably wrap. MockK and Mockito don't run on Kotlin/Native and are not used.
+**MockK and Mockito don't run on iOS**: they rely on JVM bytecode manipulation, which Kotlin/Native doesn't have, so a `commonTest` that uses them can't compile for iOS. They are not used anywhere, `androidHostTest` included. If a collaborator's type isn't yours (a platform or library class), **wrap it in an interface you own and fake that**: the wrapper is also what production code should depend on. **Mokkery** (KMP-compatible) is the last resort, only for a type you don't own and can't reasonably wrap.
 
 ---
 
@@ -298,6 +338,8 @@ Construct it directly with a map. No mocking needed, and it works in `commonTest
 val vm = EditProfileViewModel(SavedStateHandle(mapOf("name" to "Ada")), /* fakes */)
 vm.state.value.name shouldBe "Ada"
 ```
+
+This is also how to test **restoration after process death**: put the values the ViewModel saved into the handle, build a new ViewModel with it, and assert the restored state. Test the other direction too: send `NameChanged("Bo")` and assert `savedState.get<String>("name") shouldBe "Bo"`. The test runs on iOS as well, even though only Android restores the handle at runtime (`kmp-presentation-mvi` §Process death).
 
 ---
 
@@ -341,7 +383,7 @@ If a mutation survives because the production behavior it changes is not observa
 | `delay()` or `Thread.sleep()` in tests | Use `UnconfinedTestDispatcher` and Turbine. |
 | Two `@Test` methods sharing mutable state on the test class | Make state local to each test or reset in `@BeforeTest`. |
 | Real `Dispatchers.IO` / `Default` reaching production code under test | Pass test `AppDispatchers` (see [Dispatchers and time](#dispatchers-and-time)). |
-| Fake silently swallows exceptions and returns success | Fakes should mirror real failure modes; expose a `shouldReturnError` toggle. |
+| Fake silently swallows exceptions and returns success | Fakes should mirror real failure modes; expose a settable result (`nextResult`) that takes any error case. |
 | Testing private fields via reflection | Test through the public surface; if a behavior isn't observable, it shouldn't have a test. |
 | Stopping the test suite at the happy path | Walk the [break-vector catalogue](#step-3--the-break-vector-catalogue) before declaring done; a mutation pass is an optional deeper check when requested. |
 | Several tests that would all fail for the same one-line production change | Keep one; spend the others on angles from [Step 4 — Distinct angles only](#step-4--distinct-angles-only). |

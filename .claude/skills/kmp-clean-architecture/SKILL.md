@@ -34,8 +34,10 @@ The module boundaries enforce this rule (see `kmp-module-structure`). If you nee
 | --- | --- | --- | --- |
 | **Owns** | business models, business rules, repository *interfaces*, use cases, `<Feature>Error` | repository *implementations*, remote and local data sources, DTOs, mappers, caching policy | ViewModels, UiState/UiEvent/UiEffect, UI models, composables, navigation entries, string resources |
 | **May import** | Kotlin stdlib, coroutines/Flow, `kotlin.time`, kotlinx-datetime, `core:common`, `koin-annotations` | domain, `core:common`, `core:network`/`database`/`datastore`/`security`/`observability`, Ktor, Room, DataStore | domain, `core:common`, UI cores, Compose, Lifecycle ViewModel, Navigation 3 |
-| **Must not import** | Ktor, Room, DataStore, Compose, `@Serializable`, Android/iOS APIs, Koin runtime (`get()`, `KoinComponent`) | Compose, any presentation type | DTOs, entities, `HttpClient`, DAOs, data modules |
+| **Must not import** | Ktor, Room, DataStore, Compose, `@Serializable`, Android/iOS APIs, `java.*`, Koin runtime (`get()`, `KoinComponent`) | Compose, any presentation type | DTOs, entities, `HttpClient`, DAOs, data modules |
 | **Tested with** | pure unit tests + fakes | MockEngine, fake local sources, in-memory Room | Turbine on ViewModel state/effects, Compose UI tests |
+
+`java.*` has a multiplatform replacement for everything domain code needs: `kotlin.time.Instant`/`Clock`/`Duration` and kotlinx-datetime instead of `java.time`, `kotlin.uuid.Uuid` instead of `java.util.UUID`, Kotlin collections and `kotlin.math` instead of `java.util`/`java.math` helpers. The same holds for every `commonMain` source set, in any layer.
 
 ---
 
