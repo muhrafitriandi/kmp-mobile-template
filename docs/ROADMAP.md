@@ -264,16 +264,15 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 
 ---
 
-## Phase 10: CI/CD ⏳
+## Phase 10: CI/CD ✅ (approved 2026-12-03; iOS environments still to do on a Mac)
 
-- [ ] GitHub Actions: `check` + host tests on Linux, iOS simulator tests on macOS, Android device tests on an emulator
-- [ ] Gradle and Kotlin/Native caches
-- [ ] Renovate for dependency updates
-- Status 2026-12-03 (owner decisions: env values from repo Variables, every job on every PR, release-please for version + changelog only): `ci.yml`, `release-please.yml`, `release-please-config.json`, `renovate.json` written; the env-var path checked locally (prod release build with `env.properties` removed). Items stay open until the first GitHub run passes (needs the README §CI setup and a push). Owner 2026-12-03: CI slimmed to one fast `ci` job (unit tests, Detekt, debug build); device, iOS, lint and coverage stay local (pre-push `check`), so the iOS-environments item stays open until run on a Mac.
-- [ ] release-please for versioning and the changelog
+- [x] GitHub Actions: one `ci` job on Linux on every PR and on `main` (Android host unit tests, Detekt, Android debug build; env values from repo Variables). `check`, device and iOS tests run locally on pre-push (owner decision 2026-12-03). Green on GitHub; `main` requires `ci`
+- [x] Gradle cache (`gradle/actions/setup-gradle`, written only from `main`). No Kotlin/Native cache: CI has no iOS job
+- [x] Renovate for dependency updates (`renovate.json`; the Renovate app runs on the repo and keeps the Dependency Dashboard issue; update PRs on Mondays)
+- [x] release-please for versioning and the changelog: ran on `main` and keeps its release PR open
 - [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` §Environments). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
 
-**Verify:** a PR runs every job and passes, and a failing test or lint blocks the merge.
+**Verify:** a PR runs `ci` and passes, and a failing unit test or Detekt finding blocks the merge.
 
 ---
 
