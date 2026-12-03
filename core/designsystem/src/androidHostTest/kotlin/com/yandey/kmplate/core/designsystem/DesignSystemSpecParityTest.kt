@@ -7,6 +7,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -14,10 +15,19 @@ import java.lang.reflect.Method
 import kotlin.test.Test
 
 private const val COMPONENT_PACKAGE = "com.yandey.kmplate.core.designsystem.component"
-private val ENUM_PACKAGES = listOf(COMPONENT_PACKAGE, "com.yandey.kmplate.core.designsystem.money")
+
+// ToggleableState is Compose's own enum (On, Off, Indeterminate); the spec uses it as is.
+private val ENUM_PACKAGES = listOf(COMPONENT_PACKAGE, "com.yandey.kmplate.core.designsystem.money", "androidx.compose.ui.state")
 
 /** Grows with each Phase 8 batch; in 8d it becomes every component in the spec. */
-private val IMPLEMENTED = listOf("PillButton", "BoxButton", "CircleIconButton", "SquareIconButton", "SegmentedControl", "FloatingButton")
+private val IMPLEMENTED = listOf(
+    // 8a
+    "PillButton", "BoxButton", "CircleIconButton", "SquareIconButton", "SegmentedControl", "FloatingButton",
+    // 8b
+    "InputField", "PasswordField", "CurrencyField", "PhoneField", "PasswordStrengthMeter", "CodeInput", "SearchField",
+    "Chip", "LabeledCheckbox", "LabeledRadioButton", "LabeledSwitch", "ValueSlider", "RangeValueSlider", "PopupMenu",
+    "CalendarStrip", "ColorSwatchPicker", "RatingBar",
+)
 
 /**
  * "The playground's options are the code's options": every component the spec (docs/design-system/scripts/spec.js)
@@ -78,15 +88,19 @@ class DesignSystemSpecParityTest {
 
 private fun JsonObject.params() = getValue("params").jsonArray.map { it.jsonObject }
 
-/** Grouped parameters (colors, border, modifier) are one Kotlin parameter each; range ends and list items are part of another. */
+/**
+ * Grouped parameters (colors, border, modifier) are one Kotlin parameter each; range ends and list items are part of another.
+ * `kotlinOnly` parameters have no playground control but are part of the API all the same.
+ */
 private fun expectedParameters(component: JsonObject): Set<String> {
     val groups = component["groups"]?.jsonObject
     val parameters = component.params().filterNot { "rangePart" in it || "inItems" in it }.map { param ->
-        val group = param["group"]?.jsonPrimitive?.content
+        val group = param["group"]?.jsonPrimitive?.contentOrNull
         if (group != null) groups!!.obj(group).string("kotlinName") else param.string("kotlinName", param.string("name"))
     }
     val callbacks = component["callbacks"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
-    return (parameters + callbacks).toSet()
+    val kotlinOnly = component["kotlinOnly"]?.jsonArray?.map { it.jsonObject.string("name") }.orEmpty()
+    return (parameters + callbacks + kotlinOnly).toSet()
 }
 
 /** Composables with inline-class parameters (Dp, Color) get a mangled JVM name: `PillButton-AbC12`. */

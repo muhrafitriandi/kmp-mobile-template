@@ -13,10 +13,12 @@ import com.yandey.kmplate.core.designsystem.component.ComponentSize
 import com.yandey.kmplate.core.designsystem.component.FloatingButtonSize
 import com.yandey.kmplate.core.designsystem.component.IconButtonStyle
 import com.yandey.kmplate.core.designsystem.component.IconButtonWidth
+import com.yandey.kmplate.core.designsystem.component.PhoneCountry
 import com.yandey.kmplate.core.designsystem.component.StyleColors
 import com.yandey.kmplate.core.designsystem.component.buttonTokens
 import com.yandey.kmplate.core.designsystem.component.colors
 import com.yandey.kmplate.core.designsystem.component.iconButtonTokens
+import com.yandey.kmplate.core.designsystem.component.sliderTrackHeight
 import com.yandey.kmplate.core.designsystem.component.tokens
 import com.yandey.kmplate.core.designsystem.theme.AppTypography
 import com.yandey.kmplate.core.designsystem.theme.DarkColors
@@ -101,6 +103,25 @@ class TokensParityTest {
                         withClue("$style checked=$checked") { style.colors(scheme, checked) shouldBe scheme.expected(styles.obj(style.name), checked) }
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun sliderTrackHeights_matchTheSpec() {
+        val heights = SpecFiles.component("ValueSlider").obj("tokens").obj("trackHeights")
+        assertSoftly {
+            ComponentSize.entries.forEach { size -> withClue("slider track $size") { size.sliderTrackHeight.value shouldBe heights.float(size.name) } }
+        }
+    }
+
+    @Test
+    fun phoneCountries_matchTheSpec() {
+        val countries = SpecFiles.spec.obj("countries")
+        assertSoftly {
+            PhoneCountry.entries.forEach { country ->
+                val spec = countries.obj(country.name)
+                withClue("PhoneCountry $country") { listOf(country.dialCode, country.flag, country.mask) shouldBe listOf("dialCode", "flag", "mask").map(spec::string) }
             }
         }
     }

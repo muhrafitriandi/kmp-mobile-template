@@ -351,7 +351,10 @@
       const fallback = param.default === undefined ? "required" : param.default === null ? (param.kind === "dp" || param.kind === "color" || param.kind === "textStyle" ? "token default" : "null") : JSON.stringify(param.default);
       const name = param.group ? component.groups[param.group].call + "(" + (param.arg || param.name) + ")" : param.kotlinName || param.name;
       return "<tr><td><code>" + esc(name) + "</code></td><td><code>" + esc(param.kotlinType) + "</code></td><td>" + esc(fallback) + "</td><td>" + esc(options) + "</td></tr>";
-    }).join("");
+    }).join("") +
+      // Kotlin-only parameters have no playground control (a range, a set of dates, a callback) but are part of the API.
+      (component.kotlinOnly || []).map((param) => "<tr><td><code>" + esc(param.name) + "</code></td><td><code>" + esc(param.kotlinType) + "</code></td><td>" +
+        esc(param.default) + "</td><td>" + esc(param.help) + "</td></tr>").join("");
     return '<div class="pg-table-wrap"><table class="pg-table"><thead><tr><th>Parameter</th><th>Kotlin type</th><th>Default</th><th>Options</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   }
 

@@ -1,0 +1,97 @@
+package com.yandey.kmplate.core.designsystem.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.designsystem.theme.StateOpacity
+@Immutable
+data class LabeledCheckboxColors(
+    val checkedColor: Color = Color.Unspecified,
+    val uncheckedColor: Color = Color.Unspecified,
+    val checkmarkColor: Color = Color.Unspecified,
+)
+
+object LabeledCheckboxDefaults {
+    fun colors(
+        checkedColor: Color = Color.Unspecified,
+        uncheckedColor: Color = Color.Unspecified,
+        checkmarkColor: Color = Color.Unspecified,
+    ) = LabeledCheckboxColors(checkedColor, uncheckedColor, checkmarkColor)
+}
+
+/** A (tri-state) checkbox with its [label]; the whole row is the touch target. [onClick] decides the next [state]. */
+@Composable
+fun LabeledCheckbox(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    state: ToggleableState = ToggleableState.Off,
+    isError: Boolean = false,
+    enabled: Boolean = true,
+    colors: LabeledCheckboxColors = LabeledCheckboxDefaults.colors(),
+    labelStyle: TextStyle? = null,
+    spacing: Dp = Dp.Unspecified,
+) {
+    val scheme = MaterialTheme.colorScheme
+    LabeledRow(
+        modifier = modifier.triStateToggleable(state = state, onClick = onClick, enabled = enabled, role = Role.Checkbox),
+        label = label,
+        labelFirst = false,
+        enabled = enabled,
+        labelStyle = labelStyle,
+        spacing = spacing.takeOrElse { LabeledCheckSpacing },
+    ) {
+        TriStateCheckbox(
+            state = state,
+            onClick = null,
+            enabled = enabled,
+            colors = CheckboxDefaults.colors(
+                checkedColor = if (isError) scheme.error else colors.checkedColor,
+                uncheckedColor = if (isError) scheme.error else colors.uncheckedColor,
+                checkmarkColor = if (isError) scheme.onError else colors.checkmarkColor,
+            ),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LabeledCheckboxStatesPreview() = AppTheme(dynamicColor = false) {
+    Column(Modifier.padding(Spacing.L)) {
+        ToggleableState.entries.forEach { LabeledCheckbox(label = "Checkbox ${it.name}", onClick = {}, state = it) }
+        LabeledCheckbox(label = "Error", onClick = {}, isError = true)
+        LabeledCheckbox(label = "Disabled", onClick = {}, state = ToggleableState.On, enabled = false)
+    }
+}

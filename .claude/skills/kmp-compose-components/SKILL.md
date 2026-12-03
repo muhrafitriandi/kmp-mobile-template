@@ -257,6 +257,8 @@ If a suitable composable exists, use it. If it's close but not quite right, cons
 
 `docs/design-system/` is the approved spec of `:core:designsystem` (open `index.html`; how it works: its `README.md`). It's an interactive playground: every component, parameter, enum entry, range and default in `docs/design-system/scripts/spec.js` exists in the Kotlin API with the same name, and nothing else does. If the playground offers sizes A, B and C, the component supports exactly A, B and C. A parity test in `core:designsystem` reads `spec.js` and fails on any difference. Change the spec and the Kotlin component in the same commit, never one of them alone.
 
+A parameter no playground control can express (a value range, a set of dates, an optional callback) goes in the component's `kotlinOnly` array in `spec.js`. It has no control and isn't in the snippet, but it is in the API table and the parity test checks it. Each component lives in its own `<Name>.kt` file: the parity test finds it as `<Name>Kt`. Put pure logic (scoring, masks, rounding) in an `internal` class or object and unit-test it; tap handling that reads the pointer position (`pointerInput`) makes Kover measure the whole component file, so prefer `clickable` targets.
+
 **Naming:** components are named after what they look like or do: `PillButton` (fully rounded), `BoxButton` (rounded rectangle), `CircleIconButton`, `InputField`, `BottomNavBar`, `MessageBar`, `LoadingOverlay`. Never a project prefix (`App…`), and never a Material 3 name (`Button`, `Card`, `Checkbox`), so a component and its M3 base can be used in the same file. `AppTheme` and `AppIcons` are the theme and the icon object, not components.
 
 **API shape** (every component, mirroring M3):

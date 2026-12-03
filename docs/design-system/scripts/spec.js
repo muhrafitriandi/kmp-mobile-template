@@ -1799,6 +1799,7 @@ window.DS_SPEC = {
       "m3": "Slider",
       "description": "Picks one value from a range, like volume or brightness.",
       "callbacks": ["onValueChange"],
+      "kotlinOnly": [{"name":"valueRange","kotlinType":"IntRange","default":"0..100","help":"The values the slider spans."}],
       "states": ["Enabled","Focused","Pressed","Disabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"ValueSliderDefaults.colors"}},
       "tokens": {"trackHeights":{"ExtraSmall":16,"Small":24,"Medium":40,"Large":56,"ExtraLarge":96},"min":0,"max":100},
@@ -1846,6 +1847,7 @@ window.DS_SPEC = {
       "m3": "RangeSlider",
       "description": "Picks a start and end value from a range, like a price filter.",
       "callbacks": ["onValueChange"],
+      "kotlinOnly": [{"name":"valueRange","kotlinType":"IntRange","default":"0..100","help":"The values the slider spans."}],
       "states": ["Enabled","Focused","Pressed","Disabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"RangeValueSliderDefaults.colors"}},
       "tokens": {"trackHeights":{"ExtraSmall":16,"Small":24,"Medium":40,"Large":56,"ExtraLarge":96},"min":0,"max":100},
@@ -3007,6 +3009,7 @@ window.DS_SPEC = {
       "m3": "Custom: InputField + a MoneyVisualTransformation (MoneyFormat); amount kept as Long minor units",
       "description": "Enters money in any currency. Formats as you type with the currency's symbol, decimals and separators, all overridable. Type in the preview to try it.",
       "callbacks": ["onAmountChange"],
+      "kotlinOnly": [{"name":"onCurrencyClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the currency chip (showCurrencyPicker) is tapped; open your currency picker here."}],
       "states": ["Enabled","Focused","Disabled","Error"],
       "groups": {"colors":{"kotlinName":"colors","call":"CurrencyFieldDefaults.colors"}},
       "params": [
@@ -3391,6 +3394,7 @@ window.DS_SPEC = {
       "m3": "Custom: Row of selectable day cells (kotlinx-datetime LocalDate)",
       "description": "Picks a day from a week at a glance, with today and days that have events marked. Common in booking and habit apps.",
       "callbacks": ["onDateSelected"],
+      "kotlinOnly": [{"name":"eventDates","kotlinType":"Set<LocalDate>","default":"emptySet()","help":"Days that get an event dot when showEvents is on."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"CalendarStripDefaults.colors"}},
       "tokens": {

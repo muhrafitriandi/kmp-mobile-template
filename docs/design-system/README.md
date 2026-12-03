@@ -9,6 +9,7 @@ The spec for `core:designsystem` (roadmap Phase 8), as an interactive playground
 What the playground offers is exactly what the Compose API offers, with the same names:
 
 - Every component, parameter, enum entry, range and default in `scripts/spec.js` exists in `core:designsystem` with the same name, and nothing else does.
+- A parameter a playground control can't express (a value range, a set of dates, an optional callback) is listed in the component's `kotlinOnly` array: it has no control and isn't in the snippet, but it is in the API table and the parity test.
 - If `size` offers `ExtraSmall · Small · Medium · Large · ExtraLarge` here, `ComponentSize` has exactly those five entries, in that order.
 - The Kotlin snippet under each preview is a real call: copy it into a screen and you get what the preview shows. It lists only the arguments that differ from the defaults.
 - Phase 8 adds a parity test in `core:designsystem` that reads `spec.js` and fails when a Kotlin enum or component signature differs from it.

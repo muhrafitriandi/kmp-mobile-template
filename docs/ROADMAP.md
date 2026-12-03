@@ -204,8 +204,14 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
 - [x] Parity tests (`androidHostTest`):
   - `DesignSystemSpecParityTest`: every implemented component has every spec parameter and callback; enums match entries and order (a renamed parameter / enum entry was shown to fail)
   - `TokensParityTest`: sizes, style colors per toggle state, typography, spacing and corner radii equal `spec.js` / `tokens.css`
-- [ ] `ButtonsUiTest` green on an Android device and the iOS simulator
-- [ ] **8b** text inputs + selection (17 components)
+- [ ] `ButtonsUiTest` green on an Android device and the iOS simulator. First emulator run (2026-12-03): 3 of 7 fail (both `segmentedControl_*` time out on Compose idling; `floatingButton_showsItsTextOnlyWhenExpanded` doesn't find the text as displayed)
+- [x] **8b** text inputs + selection (17 components, 2026-12-03):
+  - `InputField`, `PasswordField`, `CurrencyField` (on `MoneyFormat`), `PhoneField` (`PhoneCountry` + mask), `PasswordStrengthMeter`, `CodeInput`, `SearchField` on a shared `InputFieldCore`
+  - `Chip`, `LabeledCheckbox`, `LabeledRadioButton`, `LabeledSwitch`, `ValueSlider`, `RangeValueSlider`, `PopupMenu`, `CalendarStrip` (kotlinx-datetime), `ColorSwatchPicker`, `RatingBar`, with previews per state
+  - Spec: `kotlinOnly` parameters for what a control can't express (`valueRange`, `eventDates`, `onCurrencyClick`; owner decision 2026-12-03), shown in the API table and checked by the parity test
+  - Parity tests cover all 23 components, slider track heights and phone countries; unit tests for strength scoring, phone mask offsets, week and rating math; `designsystem` strings in `composeResources`
+  - `TextInputsUiTest` + `SelectionUiTest` green on the Android emulator; iOS simulator run pending (needs macOS)
+  - Test names without spaces (D8 and Kotlin/Native reject them), incl. `MoneyFormatTest`, so the module's device tests build at all
 - [ ] **8c** containment, navigation, communication (17 components, incl. `LoadingOverlay`)
 - [ ] **8d** remaining custom components (18); parity test requires all 58
 - [ ] `:composeApp` switches from `MaterialTheme` to `AppTheme`

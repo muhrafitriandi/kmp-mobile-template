@@ -1,0 +1,58 @@
+<resources>
+    <string name="common_character_counter">%1$d/%2$d</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_remove">Remove</string>
+    <string name="cd_change_currency">Change currency</string>
+    <string name="cd_change_country">Change country</string>
+    <string name="cd_color_option">Color %1$d</string>
+    <string name="cd_rate_value">Rate %1$d of %2$d</string>
+    <string name="cd_rating_value">%1$s of %2$d</string>
+
+    <string name="common_password_empty">Enter a password</string>
+    <string name="common_password_weak">Weak</string>
+    <string name="common_password_fair">Fair</string>
+    <string name="common_password_strong">Strong</string>
+    <string name="common_password_rule_length">At least %1$d characters</string>
+    <string name="common_password_rule_case">Upper and lower case</string>
+    <string name="common_password_rule_number">A number</string>
+    <string name="common_password_rule_symbol">A symbol</string>
+
+    <string name="common_currency_max">Max %1$s</string>
+    <string name="common_currency_separator_clash">Decimal and grouping separators must differ</string>
+
+    <string name="common_phone_length">Enter %1$d digits for %2$s</string>
+    <string name="common_country_id">Indonesia</string>
+    <string name="common_country_us">United States</string>
+    <string name="common_country_gb">United Kingdom</string>
+    <string name="common_country_sg">Singapore</string>
+    <string name="common_country_jp">Japan</string>
+    <string name="common_country_in">India</string>
+
+    <string name="common_month_year">%1$s %2$d</string>
+    <string-array name="common_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <!-- ISO order: Monday first. -->
+    <string-array name="common_weekdays_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+</resources>

@@ -6,11 +6,12 @@ plugins {
 
 kotlin {
     sourceSets {
-        // api: AppTheme, the components' parameter types (Painter, TextStyle, ButtonColors, …) and AppIcons' resources.
+        // api: AppTheme, the components' parameter types (Painter, TextStyle, ButtonColors, LocalDate, …) and AppIcons' resources.
         commonMain.dependencies {
             api(libs.bundles.compose.ui)
             api(libs.compose.material3)
             api(libs.compose.components.resources)
+            api(libs.kotlinx.datetime)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
