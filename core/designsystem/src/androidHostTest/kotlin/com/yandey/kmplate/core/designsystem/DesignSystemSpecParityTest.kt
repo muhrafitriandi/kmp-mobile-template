@@ -14,19 +14,28 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.lang.reflect.Method
 import kotlin.test.Test
 
-private const val COMPONENT_PACKAGE = "com.yandey.kmplate.core.designsystem.component"
+internal const val COMPONENT_PACKAGE = "com.yandey.kmplate.core.designsystem.component"
 
-// ToggleableState is Compose's own enum (On, Off, Indeterminate); the spec uses it as is.
-private val ENUM_PACKAGES = listOf(COMPONENT_PACKAGE, "com.yandey.kmplate.core.designsystem.money", "androidx.compose.ui.state")
+// ToggleableState (On, Off, Indeterminate) and Orientation (Horizontal, Vertical) are Compose's own enums; the spec uses them as is.
+private val ENUM_PACKAGES = listOf(
+    COMPONENT_PACKAGE,
+    "com.yandey.kmplate.core.designsystem.money",
+    "androidx.compose.ui.state",
+    "androidx.compose.foundation.gestures",
+)
 
 /** Grows with each Phase 8 batch; in 8d it becomes every component in the spec. */
-private val IMPLEMENTED = listOf(
+internal val IMPLEMENTED = listOf(
     // 8a
     "PillButton", "BoxButton", "CircleIconButton", "SquareIconButton", "SegmentedControl", "FloatingButton",
     // 8b
     "InputField", "PasswordField", "CurrencyField", "PhoneField", "PasswordStrengthMeter", "CodeInput", "SearchField",
     "Chip", "LabeledCheckbox", "LabeledRadioButton", "LabeledSwitch", "ValueSlider", "RangeValueSlider", "PopupMenu",
     "CalendarStrip", "ColorSwatchPicker", "RatingBar",
+    // 8c
+    "ContentCard", "ListRow", "Separator", "ConfirmDialog", "BottomSheet", "TopBar", "BottomNavBar", "TabBar",
+    "MessageBar", "ProgressBar", "ProgressRing", "MorphLoader", "LoadingOverlay", "CountBadge",
+    "InlineBanner", "EmptyState", "SectionHeader",
 )
 
 /**

@@ -214,7 +214,14 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
   - Parity tests cover all 23 components, slider track heights and phone countries; unit tests for strength scoring, phone mask offsets, week and rating math; `designsystem` strings in `composeResources`
   - `TextInputsUiTest` + `SelectionUiTest` green on the Android emulator; iOS simulator run pending (needs macOS)
   - Test names without spaces (D8 and Kotlin/Native reject them), incl. `MoneyFormatTest`, so the module's device tests build at all
-- [ ] **8c** containment, navigation, communication (17 components, incl. `LoadingOverlay`)
+- [x] **8c** containment, navigation, communication (17 components, 2026-12-03):
+  - `ContentCard`, `ListRow`, `Separator`, `ConfirmDialog`, `BottomSheet`, `TopBar`, `BottomNavBar` (`NavItem`), `TabBar` (`TabItem`)
+  - `MessageBar`, `ProgressBar`, `ProgressRing`, `MorphLoader`, `LoadingOverlay`, `CountBadge`
+  - Custom (owner pick 2026-12-03): `InlineBanner`, `EmptyState`, `SectionHeader`, on a shared `StatusTone` color table (reused by `StatusTag` in 8d)
+  - Spec: `kotlinOnly` callbacks the playground can't express (TopBar navigation + `scrollBehavior`, MessageBar action/dismiss, banner/empty-state/section-header actions); `Orientation` is Compose's own enum, so its entries follow Compose's order (Vertical, Horizontal)
+  - Parity tests cover all 40 components, the StatusTone roles (light + dark) and TopBar title styles; `ComponentColorsDefaultsTest` checks every `<Name>Defaults.colors` argument lands in its own field; unit test for the 999+ badge cap
+  - `ContainmentUiTest`, `NavigationUiTest`, `CommunicationUiTest` green on the Android emulator (71 device tests in the module); iOS simulator run pending (needs macOS)
+  - Known limit: a non-clickable `ListRow` can't go below M3's fixed 16 dp inset (`shortcut:` comment in `ListRow.kt`)
 - [ ] **8d** remaining custom components (18); parity test requires all 58
 - [ ] `:composeApp` switches from `MaterialTheme` to `AppTheme`
 

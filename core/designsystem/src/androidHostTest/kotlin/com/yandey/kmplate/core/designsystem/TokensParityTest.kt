@@ -14,15 +14,22 @@ import com.yandey.kmplate.core.designsystem.component.FloatingButtonSize
 import com.yandey.kmplate.core.designsystem.component.IconButtonStyle
 import com.yandey.kmplate.core.designsystem.component.IconButtonWidth
 import com.yandey.kmplate.core.designsystem.component.PhoneCountry
+import com.yandey.kmplate.core.designsystem.component.StatusTone
 import com.yandey.kmplate.core.designsystem.component.StyleColors
+import com.yandey.kmplate.core.designsystem.component.ToneColors
+import com.yandey.kmplate.core.designsystem.component.TopBarType
 import com.yandey.kmplate.core.designsystem.component.buttonTokens
 import com.yandey.kmplate.core.designsystem.component.colors
 import com.yandey.kmplate.core.designsystem.component.iconButtonTokens
 import com.yandey.kmplate.core.designsystem.component.sliderTrackHeight
+import com.yandey.kmplate.core.designsystem.component.titleStyle
 import com.yandey.kmplate.core.designsystem.component.tokens
 import com.yandey.kmplate.core.designsystem.theme.AppTypography
 import com.yandey.kmplate.core.designsystem.theme.DarkColors
+import com.yandey.kmplate.core.designsystem.theme.DarkExtendedColors
+import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 import com.yandey.kmplate.core.designsystem.theme.LightColors
+import com.yandey.kmplate.core.designsystem.theme.LightExtendedColors
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import io.kotest.assertions.assertSoftly
@@ -176,6 +183,32 @@ class TokensParityTest {
     }
 }
 
+/** Token tables of the Phase 8c components: the StatusTone roles (InlineBanner `tokens.tones`) and TopBar title styles. */
+class StatusAndBarTokensParityTest {
+    @Test
+    fun statusTones_useTheSpecRoles_inLightAndDark() {
+        val tones = SpecFiles.component("InlineBanner").obj("tokens").obj("tones")
+        assertSoftly {
+            listOf(LightColors to LightExtendedColors, DarkColors to DarkExtendedColors).forEach { (scheme, extended) ->
+                StatusTone.entries.forEach { tone ->
+                    val spec = tones.obj(tone.name)
+                    val role = { key: String -> scheme.role(spec.string(key), extended) }
+                    val expected = ToneColors(role("color"), role("on"), role("container"), role("onContainer"), role("accent"))
+                    withClue("StatusTone $tone") { tone.colors(scheme, extended) shouldBe expected }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun topBarTitleStyles_matchTheSpec() {
+        val styles = SpecFiles.component("TopBar").obj("tokens").obj("titleStyles")
+        assertSoftly {
+            TopBarType.entries.forEach { type -> withClue("TopBar $type") { type.titleStyle(AppTypography) shouldBe AppTypography.role(styles.string(type.name)) } }
+        }
+    }
+}
+
 /** The spec's toggle color rule (components.js `toggleColors`): checked/unchecked roles fall back to the plain ones; no container = transparent. */
 private fun ColorScheme.expected(style: JsonObject, checked: Boolean?): StyleColors {
     fun pick(prefix: String, base: String) = (if (prefix.isEmpty()) null else style[prefix + base.replaceFirstChar(Char::uppercase)].stringOrNull()) ?: style[base].stringOrNull()
@@ -187,11 +220,14 @@ private fun ColorScheme.expected(style: JsonObject, checked: Boolean?): StyleCol
     return StyleColors(pick(prefix, "container")?.let(::role) ?: Color.Transparent, role(pick(prefix, "content")!!))
 }
 
-/** Color getters on ColorScheme are mangled (`getPrimary-0d7_KjU`) because Color is an inline class. */
-private fun ColorScheme.role(name: String): Color {
+/**
+ * Color getters on ColorScheme are mangled (`getPrimary-0d7_KjU`) because Color is an inline class. Roles M3 doesn't
+ * have (success, warning, info) come from [extended].
+ */
+private fun ColorScheme.role(name: String, extended: ExtendedColors? = null): Color {
     val getter = "get" + name.replaceFirstChar(Char::uppercase)
-    val method = ColorScheme::class.java.methods.first { it.name == getter || it.name.startsWith("$getter-") }
-    return Color((method.invoke(this) as Long).toULong())
+    fun Any.colorOrNull() = javaClass.methods.firstOrNull { it.name == getter || it.name.startsWith("$getter-") }?.let { Color((it.invoke(this) as Long).toULong()) }
+    return colorOrNull() ?: extended?.colorOrNull() ?: error("No color role $name")
 }
 
 private fun Typography.role(name: String): TextStyle = Typography::class.java.getMethod("get" + name.replaceFirstChar(Char::uppercase)).invoke(this) as TextStyle

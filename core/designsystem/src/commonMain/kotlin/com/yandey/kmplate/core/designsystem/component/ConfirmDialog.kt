@@ -1,0 +1,110 @@
+package com.yandey.kmplate.core.designsystem.component
+
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+
+@Immutable
+data class ConfirmDialogColors(
+    val containerColor: Color = Color.Unspecified,
+    val titleColor: Color = Color.Unspecified,
+    val textColor: Color = Color.Unspecified,
+)
+
+object ConfirmDialogDefaults {
+    fun colors(
+        containerColor: Color = Color.Unspecified,
+        titleColor: Color = Color.Unspecified,
+        textColor: Color = Color.Unspecified,
+    ) = ConfirmDialogColors(containerColor, titleColor, textColor)
+}
+
+/**
+ * Asks the person to confirm an action (M3 AlertDialog). It is open while it is in the composition: show it behind
+ * `if (open)` and close it in [onConfirm] / [onDismiss]. [onDismiss] also runs on back and on a tap outside.
+ * [destructive] paints the confirm action in the error color. Without [dismissText] there is only the confirm action.
+ */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    text: String? = null,
+    dismissText: String? = null,
+    destructive: Boolean = false,
+    colors: ConfirmDialogColors = ConfirmDialogDefaults.colors(),
+    titleStyle: TextStyle? = null,
+    shape: Shape? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            BoxButton(
+                text = confirmText,
+                onClick = onConfirm,
+                style = ButtonStyle.Text,
+                colors = if (destructive) BoxButtonDefaults.colors(contentColor = scheme.error) else BoxButtonDefaults.colors(),
+            )
+        },
+        modifier = modifier,
+        dismissButton = dismissText?.let { { BoxButton(text = it, onClick = onDismiss, style = ButtonStyle.Text) } },
+        icon = icon?.let { { Icon(it, contentDescription = null) } },
+        title = { Text(title, style = titleStyle ?: MaterialTheme.typography.headlineSmall) },
+        text = text?.let { { Text(it) } },
+        shape = shape ?: AlertDialogDefaults.shape,
+        containerColor = colors.containerColor.takeOrElse { AlertDialogDefaults.containerColor },
+        titleContentColor = colors.titleColor.takeOrElse { AlertDialogDefaults.titleContentColor },
+        textContentColor = colors.textColor.takeOrElse { AlertDialogDefaults.textContentColor },
+    )
+}
+
+@Preview
+@Composable
+private fun ConfirmDialogPreview() = AppTheme(dynamicColor = false) {
+    ConfirmDialog(
+        title = "Discard draft?",
+        text = "Your changes to this trip will be lost.",
+        confirmText = "Discard",
+        dismissText = "Keep editing",
+        onConfirm = {},
+        onDismiss = {},
+    )
+}
+
+@Preview
+@Composable
+private fun ConfirmDialogDestructivePreview() = AppTheme(dynamicColor = false) {
+    ConfirmDialog(
+        icon = AppIcons.Delete,
+        title = "Delete account?",
+        text = "This removes your trips and payment methods for good.",
+        confirmText = "Delete",
+        dismissText = "Cancel",
+        destructive = true,
+        onConfirm = {},
+        onDismiss = {},
+    )
+}
+
+@Preview
+@Composable
+private fun ConfirmDialogSingleActionPreview() = AppTheme(dynamicColor = false) {
+    ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {})
+}

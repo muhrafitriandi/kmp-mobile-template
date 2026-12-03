@@ -22,7 +22,7 @@ window.DS_SPEC = {
     "TopBarType": ["Small","CenterAligned","Medium","Large"],
     "NavLabelVisibility": ["Always","Selected","Never"],
     "TabBarType": ["Primary","Secondary"],
-    "Orientation": ["Horizontal","Vertical"],
+    "Orientation": ["Vertical","Horizontal"],
     "LoadingMode": ["Blocking","Inline"],
     "ShimmerShape": ["Rectangle","Rounded","Circle","TextLines"],
     "ShimmerDirection": ["LeftToRight","RightToLeft","TopToBottom","BottomToTop"],
@@ -2193,6 +2193,7 @@ window.DS_SPEC = {
       "m3": "TopAppBar / CenterAlignedTopAppBar / MediumFlexibleTopAppBar / LargeFlexibleTopAppBar",
       "description": "The bar at the top of a screen: navigation, title and actions. Medium and large titles collapse on scroll.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"onNavigationClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the navigation icon is tapped (usually back or open the drawer)."},{"name":"navigationContentDescription","kotlinType":"String?","default":"null","help":"What screen readers say for the navigation icon, e.g. \"Back\"."},{"name":"scrollBehavior","kotlinType":"TopAppBarScrollBehavior?","default":"null","help":"Collapses Medium and Large titles while the content scrolls; connect its nestedScrollConnection to the content."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"TopBarDefaults.colors"}},
       "tokens": {
@@ -2537,6 +2538,7 @@ window.DS_SPEC = {
       "m3": "Snackbar",
       "description": "A short message about something that just happened, with an optional action. Shown at the bottom of the screen.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"onActionClick","kotlinType":"() -> Unit","default":"{}","help":"Called when the action is tapped; from a SnackbarHost pass data::performAction."},{"name":"onDismiss","kotlinType":"() -> Unit","default":"{}","help":"Called when the dismiss icon is tapped; from a SnackbarHost pass data::dismiss."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"MessageBarDefaults.colors"}},
       "params": [
@@ -5090,6 +5092,7 @@ window.DS_SPEC = {
       "m3": "Custom: Surface + Row with icon, text and BoxButton actions",
       "description": "A message that stays in the layout until dealt with: an offline notice, a failed sync, a trial ending.",
       "callbacks": ["onDismiss"],
+      "kotlinOnly": [{"name":"onPrimaryActionClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the primary action is tapped."},{"name":"onSecondaryActionClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the secondary action is tapped."}],
       "states": ["Enabled"],
       "groups": {
         "colors": {"kotlinName":"colors","call":"InlineBannerDefaults.colors"},
@@ -5234,6 +5237,7 @@ window.DS_SPEC = {
       "m3": "Custom: Column with an icon illustration, text and PillButton actions",
       "description": "What a screen shows when it has nothing yet: why it's empty and the one action that fills it.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"onPrimaryActionClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the primary action is tapped."},{"name":"onSecondaryActionClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the secondary action is tapped."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"EmptyStateDefaults.colors"}},
       "params": [
@@ -5324,6 +5328,7 @@ window.DS_SPEC = {
       "m3": "Custom: Row with title text and a text action",
       "description": "The title above a group of content, with an optional see-all action.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"onActionClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the text action (actionLabel) is tapped."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"SectionHeaderDefaults.colors"}},
       "params": [

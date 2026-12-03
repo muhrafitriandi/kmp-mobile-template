@@ -551,7 +551,7 @@ Messages that carry values use positional arguments (`%1$d`) and a `UiText.Resou
 enum class LoadingMode { Blocking, Inline }
 
 @Composable
-fun LoadingOverlay(visible: Boolean, modifier: Modifier = Modifier, mode: LoadingMode = LoadingMode.Blocking, message: String? = null /* + color overrides, see the spec */)
+fun LoadingOverlay(modifier: Modifier = Modifier, visible: Boolean = true, mode: LoadingMode = LoadingMode.Blocking, message: String? = null /* + colors, scrimOpacity: see the spec */)
 ```
 
 - `Blocking` dims the screen with a scrim, shows a centered progress indicator and consumes touches. Use it while `isSubmitting` is true (`kmp-presentation-mvi` §Loading).
