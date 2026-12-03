@@ -1,0 +1,12 @@
+<resources>
+    <string name="articles_list_title">Space news</string>
+    <string name="articles_list_empty_title">No articles yet</string>
+    <string name="articles_list_empty_body">Pull down or tap Retry to load the latest news.</string>
+    <string name="articles_list_error_body">The news will show here once it can load.</string>
+    <string name="articles_list_retry">Retry</string>
+    <string name="articles_source_and_date">%1$s · %2$s</string>
+    <string name="articles_detail_back">Back</string>
+    <string name="articles_detail_read_on_site">Read on %1$s</string>
+    <string name="articles_detail_not_found_title">This article isn\'t available</string>
+    <string name="articles_detail_not_found_body">It may have been removed by the last refresh.</string>
+</resources>

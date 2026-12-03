@@ -3,8 +3,8 @@ package com.yandey.kmplate
 import androidx.compose.runtime.Composable
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavigationHost
-import com.yandey.kmplate.core.navigation.route.HomeRoute
-import com.yandey.kmplate.home.homeEntries
+import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 
 /**
  * Root of the shared UI: decides the theme, the start route and which screens exist. The theme follows the system until
@@ -13,9 +13,9 @@ import com.yandey.kmplate.home.homeEntries
 @Composable
 fun App() {
     AppTheme {
-        NavigationHost(startRoute = HomeRoute.Home) {
-            // One line per feature, e.g. articlesEntries(navigator = it).
-            homeEntries()
+        NavigationHost(startRoute = ArticlesRoute.List) {
+            // One line per feature.
+            articlesEntries(navigator = it)
         }
     }
 }

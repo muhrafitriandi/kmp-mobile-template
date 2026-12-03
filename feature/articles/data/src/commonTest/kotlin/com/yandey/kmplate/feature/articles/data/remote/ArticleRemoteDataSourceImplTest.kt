@@ -1,0 +1,60 @@
+package com.yandey.kmplate.feature.articles.data.remote
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.network.TEST_BASE_URL
+import com.yandey.kmplate.core.testing.network.TestServer
+import com.yandey.kmplate.core.testing.network.respondJson
+import com.yandey.kmplate.core.testing.network.testHttpClient
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+/** The data source on the production `HttpClient` with a MockEngine server (kmp-integration-testing, host-safe). */
+class ArticleRemoteDataSourceImplTest {
+    @Test
+    fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
+        val server = TestServer({ respondJson(PAGE) })
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+
+        val page = source.fetchPage(offset = 40, limit = 20)
+
+        server.requests.single().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/?limit=20&offset=40"
+        page.shouldBeInstanceOf<Result.Success<*>>()
+        val data = (page as Result.Success).data
+        data.next shouldBe "https://api.test.local/v4/articles/?limit=20&offset=60"
+        data.results.single().title shouldBe "Starship"
+        data.results.single().imageUrl shouldBe null
+    }
+
+    @Test
+    fun aServerError_becomesANetworkError() = runTest {
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }), this))
+
+        source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERVER_ERROR)
+    }
+
+    @Test
+    fun aBodyThatIsNotThePage_becomesASerializationError() = runTest {
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("<html>maintenance</html>") }), this))
+
+        source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERIALIZATION)
+    }
+
+    @Test
+    fun aNotFound_withANonEnvelopeBody_keepsItsStatus() = runTest {
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("""{"detail":"Not found."}""", HttpStatusCode.NotFound) }), this))
+
+        source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.NOT_FOUND)
+    }
+
+    private companion object {
+        // The real API's shape, with fields the app ignores (authors, launches, …) and a null image.
+        const val PAGE = """{"count":1,"next":"https://api.test.local/v4/articles/?limit=20&offset=60","previous":null,"results":[
+            {"id":1,"title":"Starship","authors":[{"name":"A","socials":null}],"url":"https://example.com/1","image_url":null,
+             "news_site":"NASA","summary":"Flight","published_at":"2026-12-03T10:15:00Z","updated_at":"2026-12-03T10:20:00Z",
+             "featured":false,"launches":[],"events":[]}]}"""
+    }
+}

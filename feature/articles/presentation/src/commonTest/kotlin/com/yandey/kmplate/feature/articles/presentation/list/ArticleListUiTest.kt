@@ -1,0 +1,74 @@
+package com.yandey.kmplate.feature.articles.presentation.list
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
+import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import io.kotest.matchers.shouldBe
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+
+/** Each list state and its events, on a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
+@OptIn(ExperimentalTestApi::class)
+class ArticleListUiTest {
+    private fun article(id: Long) = ArticleUiModel(id, "Article $id", "Summary $id", null, "NASA", "3 Dec 2026", "https://example.com/$id")
+
+    @Test
+    fun articles_areListed_andAClickOpensOne() = runComposeUiTest {
+        val events = mutableListOf<ArticleListUiEvent>()
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1), article(2))), onEvent = { events += it }) } }
+
+        onAllNodesWithText("NASA · 3 Dec 2026", useUnmergedTree = true).assertCountEquals(2)
+        onNodeWithText("Article 2").performClick()
+
+        events.last() shouldBe ArticleListUiEvent.ArticleClicked(2)
+    }
+
+    @Test
+    fun aShortList_asksForMore() = runComposeUiTest {
+        val events = mutableListOf<ArticleListUiEvent>()
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1))), onEvent = { events += it }) } }
+
+        waitForIdle()
+
+        events shouldBe listOf(ArticleListUiEvent.LoadMore)
+    }
+
+    @Test
+    fun theFirstLoad_showsPlaceholders() = runComposeUiTest {
+        mainClock.autoAdvance = false // the shimmer animates forever
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {}) } }
+
+        onNodeWithContentDescription("Loading").assertIsDisplayed()
+    }
+
+    @Test
+    fun anError_fillsTheScreen_andRetryRefreshes() = runComposeUiTest {
+        val events = mutableListOf<ArticleListUiEvent>()
+        setContent {
+            AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
+        }
+
+        onNodeWithText("No internet connection").assertIsDisplayed()
+        onNodeWithText(getString(Res.string.articles_list_retry)).performClick()
+
+        events shouldBe listOf(ArticleListUiEvent.Refresh)
+    }
+
+    @Test
+    fun nothingToShow_saysSo() = runComposeUiTest {
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) } }
+
+        onNodeWithText(getString(Res.string.articles_list_empty_title)).assertIsDisplayed()
+    }
+}

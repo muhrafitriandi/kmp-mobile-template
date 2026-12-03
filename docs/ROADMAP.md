@@ -227,7 +227,7 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
   - Input and flow: `QuantityStepper`, `StepIndicator`, `Timeline` (shared step states), `ExpandableSection`, `SwipeRevealRow` (full swipe runs the first action; every action is also a screen-reader custom action)
   - Data: `StatCard` (sparkline), `UsageBar`, `Countdown` (stateless: the caller ticks `remaining`), `ReceiptSummary` and `StatCard` money on `MoneyFormat`
   - Commerce and messaging: `CouponTicket` (notched ticket shape), `FileAttachment`, `ChatBubble`, `CornerBadge`, `Shimmer` + `ShimmerTemplate` (one shared sweep, `animated = false` for reduced motion)
-  - Spec (owner decisions 2026-12-03): Shimmer `cornerRadius` is Kotlin `cornerShape`; SwipeRevealRow `progress` is `previewOnly` (a playground-only control the snippet, API table and parity test skip); ReceiptSummary takes `discount` / `serviceFee` / `tax` amounts from the caller (`kotlinOnly`, no percent math); other `kotlinOnly`: Avatar `image`/`icon`/`contentDescription`, StatCard `sparkline`, SwipeRevealRow `content`
+- Spec (owner decisions 2026-12-03): Shimmer `cornerRadius` is Kotlin `cornerShape`; SwipeRevealRow `progress` is `previewOnly` (a playground-only control the snippet, API table and parity test skip); ReceiptSummary takes `discount` / `serviceFee` / `tax` amounts from the caller (`kotlinOnly`, no percent math); other `kotlinOnly`: Avatar `image`/`icon`/`contentDescription`, StatCard `sparkline`, SwipeRevealRow `content`
   - Parity tests cover all 58 components and fail when the spec gains one without Kotlin; `CustomComponentTokensParityTest` checks Avatar sizes and presence colors (light + dark), StatusTag and QuantityStepper sizes, file type tints and the shared tone tables
   - Unit tests for stepper bounds, step states, stat/delta/file-size/countdown/receipt/usage formatting, sparkline, shimmer band, bubble corners and swipe settling; `CustomInteractionUiTest` + `CustomDisplayUiTest` green on the Android emulator (105 device tests in the module); iOS simulator run pending (needs macOS)
   - Kover: nested lambda classes of component files (`*Kt$*`) are excluded with their file, as composables already were
@@ -242,13 +242,23 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
 
 Goal: one feature built end to end exactly as the template prescribes, to copy from later.
 
-- [ ] `core:database`: `AppDatabase` with the first entities (moved from Phase 4), opened on device + simulator
-- [ ] `ArticlesRoute.List` becomes the start route; delete the placeholders `HomeRoute` (`core:navigation`) and `:composeApp/home` (`homeEntries`, `HomeScreen`)
-- [ ] `feature:articles:{domain,data,presentation,testing}` following the `kmp-mobile-app-template` checklist
-- [ ] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)
-- [ ] List + detail screens with their `ArticlesRoute` group in `core:navigation`
-- [ ] Every test required by template §5, plus a DB migration test
-- [ ] Fix every skill that turns out wrong during the build
+- [x] `core:database`: `AppDatabase` with the first entities (moved from Phase 4), opened on device (simulator pending, needs macOS)
+- [x] `ArticlesRoute.List` becomes the start route; delete the placeholders `HomeRoute` (`core:navigation`) and `:composeApp/home` (`homeEntries`, `HomeScreen`)
+- [x] `feature:articles:{domain,data,presentation,testing}` following the `kmp-mobile-app-template` checklist
+- [x] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)
+- [x] List + detail screens with their `ArticlesRoute` group in `core:navigation`
+- [x] Every test required by template §5, plus a DB migration test (Android host + emulator; iOS simulator pending, needs macOS)
+- [x] Fix every skill that turns out wrong during the build
+- [x] **9a** data side (2026-12-03; owner decisions: public Spaceflight News API v4 as the backend, two batches, a real v1→v2 migration example):
+  - `AppDatabase` v2 (`articles`, then `article_page_state` by auto-migration), both schemas exported; `CoreDatabaseModule` + platform bindings; placeholder `TestDatabase` removed
+  - `feature:articles:domain` (`Article`, `ArticleFeed`, `ArticlesError`, `ArticleRepository`, 4 use cases), `:data` (remote on `safeRawApiCall`, local on `safeDbCall`, mappers, `ArticleRepositoryImpl` with Mutex and a 15-minute cache lifetime kept in the page-state row), `:testing` (`FakeArticleRepository`, `anArticle()`)
+  - Tests: use cases; repository (refresh, append, end of list, fresh/stale/future cache, errors, one-at-a-time); mappers; remote data source on MockEngine; DAO + 1→2 migration on the emulator (`core:testing` gains `testDatabasePath` / `fileDatabaseBuilder`); iOS simulator pending
+  - `env.properties` base URLs point at `https://api.spaceflightnewsapi.net/` (local file: other clones and CI set the same)
+- [x] **9b** UI side (2026-12-03; owner decision: `PullToRefresh` becomes design-system component 59):
+  - `PullToRefresh` in spec, playground and Kotlin (+ parity, UI test); `ArticlesRoute { List, Detail(articleId: Long) }` replaces `HomeRoute`; `:composeApp/home` removed
+  - `feature:articles:presentation`: list (pull to refresh, load more near the end, shimmer, empty and full-screen error with retry, offline message) and detail (cache only, not-found state, read on site); Coil images
+  - Tests: both ViewModels and the UI mapper on the host; list, detail and `PullToRefresh` UI tests and `AppUiTest` (real graph, fake repository) on the emulator; merged coverage 81.9%
+  - Checked by hand on the emulator (dev): list, load more, detail, airplane mode shows the cache and the offline message
 
 **Verify:** the definition of done (template §6) passes in full, and the feature works offline after the first load on both platforms.
 

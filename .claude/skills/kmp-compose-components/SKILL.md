@@ -270,7 +270,7 @@ A parameter no playground control can express (a value range, a set of dates, an
   - `contentPadding`, `cornerRadius` (as `shape`), `elevation`, `border = BorderStroke(...)`, `iconSize`
 - Shared vocabularies are defined once: `ComponentSize { ExtraSmall, Small, Medium, Large, ExtraLarge }` for buttons, icon buttons, avatars, steppers and slider tracks; `StatusTone` for every status component.
 
-**Beyond Material 3:** components outside the M3 catalog are welcome when apps need them. Today these are `Shimmer`, `ShimmerTemplate`, `CornerBadge`, `Avatar`, `AvatarGroup`, `StatusTag`, `InlineBanner`, `EmptyState`, `SectionHeader`, `QuantityStepper`, `RatingBar`, `StepIndicator`, `CodeInput` and `SearchField`. They follow every rule above and are built from M3/Compose primitives; the spec marks them **Custom** and names their base.
+**Beyond Material 3:** components outside the M3 catalog are welcome when apps need them. Today these are `Shimmer`, `ShimmerTemplate`, `CornerBadge`, `Avatar`, `AvatarGroup`, `StatusTag`, `InlineBanner`, `EmptyState`, `SectionHeader`, `QuantityStepper`, `RatingBar`, `StepIndicator`, `CodeInput`, `SearchField` and `PullToRefresh`. They follow every rule above and are built from M3/Compose primitives; the spec marks them **Custom** and names their base.
 
 **Typography and semantic colors** come from the spec too:
 - `AppTypography` is generated from the typography playground (Foundations → Typography → Export to Kotlin: fonts, scale, weights, per-role overrides, Expressive emphasized styles).

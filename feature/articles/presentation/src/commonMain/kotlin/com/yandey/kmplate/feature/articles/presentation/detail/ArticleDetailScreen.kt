@@ -1,0 +1,108 @@
+package com.yandey.kmplate.feature.articles.presentation.detail
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
+import coil3.compose.AsyncImage
+import com.yandey.kmplate.core.designsystem.component.BoxButton
+import com.yandey.kmplate.core.designsystem.component.EmptyState
+import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_body
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_read_on_site
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_source_and_date
+import com.yandey.kmplate.feature.articles.presentation.list.SampleArticles
+import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import org.jetbrains.compose.resources.stringResource
+
+private const val IMAGE_ASPECT_RATIO = 16f / 9f
+
+@Composable
+internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleDetailUiEvent) -> Unit) {
+    val back = stringResource(Res.string.articles_detail_back)
+    Scaffold(
+        topBar = {
+            TopBar(
+                title = state.article?.siteName.orEmpty(),
+                navigationIcon = AppIcons.ArrowBack,
+                onNavigationClick = { onEvent(ArticleDetailUiEvent.Back) },
+                navigationContentDescription = back,
+            )
+        },
+    ) { padding ->
+        val modifier = Modifier.fillMaxSize().padding(padding)
+        when {
+            state.article != null -> ArticleContent(state.article, modifier) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
+
+            state.notFound -> EmptyState(
+                title = stringResource(Res.string.articles_detail_not_found_title),
+                body = stringResource(Res.string.articles_detail_not_found_body),
+                icon = AppIcons.Info,
+                primaryActionLabel = back,
+                onPrimaryActionClick = { onEvent(ArticleDetailUiEvent.Back) },
+                modifier = modifier.padding(Spacing.L),
+            )
+
+            // Loading from the local cache takes a frame: nothing to show yet.
+            else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun ArticleContent(
+    article: ArticleUiModel,
+    modifier: Modifier,
+    onReadOnSite: () -> Unit,
+) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        if (article.imageUrl != null) {
+            AsyncImage(
+                model = article.imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO).clip(ShapeTokens.Large).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            )
+        }
+        Text(article.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(article.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        BoxButton(text = stringResource(Res.string.articles_detail_read_on_site, article.siteName), onClick = onReadOnSite, trailingIcon = AppIcons.Link)
+    }
+}
+
+@Preview
+@Composable
+private fun ArticleDetailContentPreview() = AppTheme(dynamicColor = false) {
+    ArticleDetailScreen(ArticleDetailUiState(article = SampleArticles.first(), isLoading = false), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun ArticleDetailNotFoundPreview() = AppTheme(dynamicColor = false) {
+    ArticleDetailScreen(ArticleDetailUiState(isLoading = false), onEvent = {})
+}

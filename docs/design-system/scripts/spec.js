@@ -5326,6 +5326,23 @@ window.DS_SPEC = {
       ]
     },
     {
+      "id": "pull-to-refresh",
+      "name": "PullToRefresh",
+      "group": "Communication",
+      "custom": true,
+      "m3": "Custom: M3 PullToRefreshBox with the theme's indicator",
+      "description": "Wraps scrollable content: pulling it down past the top shows a spinning indicator and asks for fresh data. While isRefreshing is true the indicator stays.",
+      "callbacks": ["onRefresh"],
+      "kotlinOnly": [{"name":"content","kotlinType":"@Composable BoxScope.() -> Unit","default":null,"help":"The scrollable content, usually a LazyColumn."}],
+      "states": ["Enabled"],
+      "groups": {"colors":{"kotlinName":"colors","call":"PullToRefreshDefaults.colors"}},
+      "params": [
+        {"name":"isRefreshing","kind":"boolean","section":"Content","kotlinType":"Boolean","sample":true,"required":true,"help":"True while the data is loading: the indicator shows. Set it back to false when the refresh ends."},
+        {"name":"containerColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"containerColor","default":null,"sample":null},
+        {"name":"indicatorColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"indicatorColor","default":null,"sample":null}
+      ]
+    },
+    {
       "id": "section-header",
       "name": "SectionHeader",
       "group": "Containment",

@@ -1,0 +1,138 @@
+package com.yandey.kmplate.feature.articles.data.repository
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.time.TestClock
+import com.yandey.kmplate.feature.articles.data.mapper.toEntity
+import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ArticleRepositoryImplTest {
+    private val remote = FakeArticleRemoteDataSource(total = 45)
+    private val local = FakeArticleLocalDataSource()
+    private val clock = TestClock()
+    private val repository = ArticleRepositoryImpl(remote, local, clock)
+
+    private suspend fun ids() = repository.observeArticles().first().map { it.id }
+
+    @Test
+    fun refresh_replacesTheCache_withTheFirstPage() = runTest {
+        local.articles.value = listOf(dto(99).toEntity(position = 0))
+
+        repository.refresh() shouldBe Result.Success(Unit)
+
+        ids() shouldBe (1L..20L).toList()
+        local.state.value?.nextOffset shouldBe 20
+        local.state.value?.refreshedAtMillis shouldBe clock.now().toEpochMilliseconds()
+        repository.observeEndReached().first() shouldBe false
+    }
+
+    @Test
+    fun loadNextPage_appendsFromTheStoredOffset_untilTheEnd() = runTest {
+        repository.refresh()
+
+        repository.loadNextPage()
+        repository.loadNextPage()
+
+        ids() shouldBe (1L..45L).toList()
+        remote.requestedOffsets shouldBe listOf(0, 20, 40)
+        repository.observeEndReached().first() shouldBe true
+    }
+
+    @Test
+    fun loadNextPage_atTheEnd_makesNoNetworkCall() = runTest {
+        FakeArticleRemoteDataSource(total = 5).let { small ->
+            val repo = ArticleRepositoryImpl(small, local, clock)
+            repo.refresh()
+            repo.loadNextPage() shouldBe Result.Success(Unit)
+            small.requestedOffsets shouldBe listOf(0)
+        }
+    }
+
+    @Test
+    fun loadNextPage_beforeAnyRefresh_loadsTheFirstPage() = runTest {
+        repository.loadNextPage()
+
+        ids() shouldBe (1L..20L).toList()
+        remote.requestedOffsets shouldBe listOf(0)
+    }
+
+    @Test
+    fun refreshIfStale_skipsTheNetwork_whileTheCacheIsFresh() = runTest {
+        repository.refresh()
+        clock.advanceBy(14.minutes + 59.seconds)
+
+        repository.refreshIfStale() shouldBe Result.Success(Unit)
+
+        remote.requestedOffsets shouldBe listOf(0)
+    }
+
+    @Test
+    fun refreshIfStale_reloads_anOldEmptyOrFutureCache() = runTest {
+        repository.refreshIfStale() // empty
+        clock.advanceBy(15.minutes) // old
+        repository.refreshIfStale()
+        clock.advanceBy((-2).hours) // device clock moved back: refreshedAt is in the future
+        repository.refreshIfStale()
+
+        remote.requestedOffsets shouldBe listOf(0, 0, 0)
+    }
+
+    @Test
+    fun aFailedFetch_keepsTheCache_andReportsTheError() = runTest {
+        repository.refresh()
+        remote.failWith = DataError.Network.NO_INTERNET
+
+        repository.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+        repository.loadNextPage() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+
+        ids() shouldBe (1L..20L).toList()
+        local.state.value?.nextOffset shouldBe 20
+    }
+
+    @Test
+    fun aFailedWrite_isReported_asALocalError() = runTest {
+        local.failWith = DataError.Local.DISK_FULL
+
+        repository.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Local.DISK_FULL))
+        repository.loadNextPage() shouldBe Result.Failure(ArticlesError.Data(DataError.Local.DISK_FULL))
+        local.articles.value.shouldBeEmpty()
+    }
+
+    @Test
+    fun refreshAndLoadMore_runOneAtATime() = runTest {
+        repository.refresh()
+        remote.gate = CompletableDeferred()
+
+        val refresh = async { repository.refresh() }
+        val more = async { repository.loadNextPage() }
+        runCurrent()
+        remote.gate?.complete(Unit)
+        refresh.await()
+        more.await()
+
+        remote.maxRunning shouldBe 1
+        // The load-more waited for the refresh, so it continued from the refreshed page 1.
+        remote.requestedOffsets shouldBe listOf(0, 0, 20)
+        ids() shouldBe (1L..40L).toList()
+    }
+
+    @Test
+    fun observeArticle_followsTheCache() = runTest {
+        repository.observeArticle(3).first() shouldBe null
+        repository.refresh()
+        repository.observeArticle(3).first()?.title shouldBe "Article 3"
+    }
+}

@@ -87,7 +87,7 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` (Keystore tests need a device) |
 | `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
-| `core:database` | `kmp.library` + `room` + `android.device.test` (in-memory Room tests) (+ `koin` with `AppDatabase`, Phase 9) |
+| `core:database` | `kmp.library` + `room` + `koin` (`AppDatabase` + DAOs) + `android.device.test` (DAO and migration tests) |
 | `core:datastore` | `kmp.library` + `serialization` + `android.device.test` (real-file tests); no `koin`: features create their stores |
 | `core:navigation` | `cmp.library` + `serialization` (every route) |
 | `core:presentation` | `cmp.library` |

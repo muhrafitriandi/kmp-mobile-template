@@ -1,0 +1,30 @@
+package com.yandey.kmplate.core.database
+
+import androidx.room3.AutoMigration
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import com.yandey.kmplate.core.database.articles.ArticleDao
+import com.yandey.kmplate.core.database.articles.ArticleEntity
+import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
+
+/**
+ * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
+ * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
+ * v1: articles. v2: article_page_state.
+ */
+@Database(
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
+@ConstructedBy(AppDatabaseConstructor::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun articleDao(): ArticleDao
+}
+
+@Suppress("KotlinNoActualForExpect")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
+}

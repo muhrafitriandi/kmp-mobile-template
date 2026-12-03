@@ -40,6 +40,8 @@ internal val IMPLEMENTED = listOf(
     "ExpandableSection", "SwipeRevealRow", "Timeline", "CouponTicket", "ReceiptSummary", "CornerBadge",
     "StatCard", "UsageBar", "Countdown", "FileAttachment", "ChatBubble", "StatusTag",
     "Shimmer", "ShimmerTemplate", "Avatar", "AvatarGroup", "QuantityStepper", "StepIndicator",
+    // Phase 9 (the articles list)
+    "PullToRefresh",
 )
 
 /**

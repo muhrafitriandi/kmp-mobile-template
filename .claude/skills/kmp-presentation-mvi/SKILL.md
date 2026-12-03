@@ -40,11 +40,11 @@ data class ArticleListUiState(
 sealed interface ArticleListUiEvent {               // user intentions, not UI mechanics
     data object Refresh : ArticleListUiEvent
     data object LoadMore : ArticleListUiEvent
-    data class ArticleClicked(val id: String) : ArticleListUiEvent
+    data class ArticleClicked(val id: Long) : ArticleListUiEvent
 }
 
 sealed interface ArticleListUiEffect {              // one-off: navigation and messages
-    data class OpenArticle(val id: String) : ArticleListUiEffect
+    data class OpenArticle(val id: Long) : ArticleListUiEffect
     data class ShowMessage(val message: UiText) : ArticleListUiEffect
 }
 ```
@@ -106,7 +106,8 @@ Rules:
 - ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs.
 - Never catch `Exception` in a ViewModel. Errors arrive as `Result.Failure` (`kmp-error-handling`).
 - Threads: `viewModelScope` uses Main. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*`.
-- Ignore events that make no sense in the current state, for example `LoadMore` while refreshing or after the end is reached.
+- Ignore events that make no sense in the current state, for example `LoadMore` while refreshing or after the end is reached, and a second `Refresh` while one runs. Put the guard in the state (`val canLoadMore`), where a test can read it.
+- The snippets are shortened; `feature/articles/presentation` is the full, tested version (open-time `refresh(onlyIfStale = true)`, cached articles clearing a full-screen error, `PullToRefresh`).
 
 ---
 
@@ -122,7 +123,7 @@ internal fun ArticleListEntry(navigator: Navigator) {
 
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticleDetailRoute(effect.id))
+            is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
             is ArticleListUiEffect.ShowMessage -> snackbar.showSnackbar(effect.message.asStringAsync())
         }
     }
@@ -139,7 +140,7 @@ internal fun ArticleListScreen(
 ) { /* design-system components only; no ViewModel, no Navigator */ }
 
 @Preview @Composable
-private fun ArticleListScreenPreview() = AppTheme { ArticleListScreen(ArticleListUiState(), onEvent = {}) }
+private fun ArticleListScreenPreview() = AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) }
 ```
 
 - `ObserveEffects` (in `core:presentation`) collects effects while the screen is at least STARTED, on `Dispatchers.Main.immediate`, so no effect is lost during configuration changes.

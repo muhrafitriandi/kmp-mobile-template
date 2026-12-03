@@ -33,7 +33,7 @@ interface NavRoute : NavKey
 @Serializable
 sealed interface ArticlesRoute : NavRoute {
     @Serializable data object List : ArticlesRoute
-    @Serializable data class Detail(val articleId: String) : ArticlesRoute
+    @Serializable data class Detail(val articleId: Long) : ArticlesRoute
 }
 
 // RouteSerializers.kt: one line per feature group; a new route inside a group needs nothing here
@@ -89,7 +89,7 @@ fun App() {
 }
 ```
 
-Nothing else about navigation lives in `:composeApp`. Until Phase 9 (`articles`), `App()` starts at the placeholder `HomeRoute.Home` with `homeEntries()` from `:composeApp/home/`, both deleted then.
+Nothing else about navigation lives in `:composeApp`. A route argument is the id the domain uses (`Long` for articles), never a whole model: the detail screen reads the cache by id.
 
 ### Safety nets
 

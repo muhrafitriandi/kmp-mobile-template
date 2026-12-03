@@ -106,14 +106,18 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 - No `LiveData`, `Cursor`, `SupportSQLiteDatabase` or `allowMainThreadQueries()`. Use the `SQLiteConnection`/`SQLiteDriver` APIs.
 
 ```kotlin
-// core:database — commonMain. AppDatabase arrives with the first entity (roadmap Phase 9): Room 3 refuses a @Database without one.
-@Database(entities = [ArticleEntity::class, ArticlePageStateEntity::class], version = 1, autoMigrations = [])
+// core:database — commonMain. Each version bump adds an AutoMigration (or a manual Migration) and a migration test.
+@Database(
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],   // v1: articles, v2: article_page_state
+)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun articleDao(): ArticleDao
 }
 
-@Suppress("NO_ACTUAL_FOR_EXPECT")
+@Suppress("KotlinNoActualForExpect")
 expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> { override fun initialize(): AppDatabase }
 
 // Built in core:database (live code): generic, so they exist before AppDatabase does
@@ -121,7 +125,9 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: App
 inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE)  // androidMain
 inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = DatabaseFiles.APP_DATABASE)                    // iosMain (Documents)
 
-// Usage (Phase 5 wiring): databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+// Koin: core:database's di/PlatformDatabaseBindings (androidMain / iosMain) build the one AppDatabase this way;
+// CoreDatabaseModule provides each DAO from it.
+databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
 ```
 
 **Migrations**: prefer `autoMigrations`. Write a manual `Migration` (override `migrate(connection: SQLiteConnection)`) only when the auto-migration can't express the change. Every schema change after the first release needs a migration test (`kmp-integration-testing`). Schemas are exported to `core/database/schemas` by the `room` plugin.

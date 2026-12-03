@@ -1,0 +1,82 @@
+package com.yandey.kmplate.core.database.articles
+
+import app.cash.turbine.test
+import com.yandey.kmplate.core.database.AppDatabase
+import com.yandey.kmplate.core.database.buildAppDatabase
+import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
+import com.yandey.kmplate.core.testing.database.inMemoryDatabaseBuilder
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+/** `ArticleDao` on a real in-memory `AppDatabase`, on a device and the iOS simulator (not the host JVM: `*IntegrationTest`). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ArticleDaoIntegrationTest {
+    private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = runTest {
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            block(db.articleDao())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun replaceAll_dropsTheOldCache_andStoresThePageState() = withDao { dao ->
+        dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
+
+        dao.replaceAll(listOf(article(3, position = 0)), state(nextOffset = 1, refreshedAt = 9))
+
+        dao.observeAll().first().map { it.id } shouldBe listOf(3L)
+        dao.pageState() shouldBe state(nextOffset = 1, refreshedAt = 9)
+    }
+
+    @Test
+    fun appendPage_addsInServerOrder_andUpdatesAMovedArticleInPlace() = withDao { dao ->
+        dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
+
+        dao.appendPage(listOf(article(2, position = 2, title = "moved"), article(3, position = 3)), state(nextOffset = null))
+
+        dao.observeAll().first().map { it.id to it.title } shouldBe listOf(1L to "Article 1", 2L to "moved", 3L to "Article 3")
+        dao.pageState()?.nextOffset.shouldBeNull()
+    }
+
+    @Test
+    fun observers_seeEveryWrite() = withDao { dao ->
+        dao.observeById(1).test {
+            awaitItem().shouldBeNull()
+            dao.replaceAll(listOf(article(1, position = 0, title = "👩‍🚀 Launch")), state(nextOffset = 1))
+            awaitItem()?.title shouldBe "👩‍🚀 Launch"
+        }
+        dao.observePageState().first()?.nextOffset shouldBe 1
+    }
+
+    @Test
+    fun aNewDatabase_isEmpty() = withDao { dao ->
+        dao.observeAll().first().shouldBeEmpty()
+        dao.pageState().shouldBeNull()
+    }
+}
+
+internal fun article(
+    id: Long,
+    position: Int,
+    title: String = "Article $id",
+) = ArticleEntity(
+    id = id,
+    title = title,
+    summary = "Summary $id",
+    imageUrl = null,
+    siteName = "NASA",
+    url = "https://example.com/$id",
+    publishedAtMillis = 1_700_000_000_000 + id,
+    position = position,
+)
+
+private fun state(nextOffset: Int?, refreshedAt: Long = 1) = ArticlePageStateEntity(nextOffset = nextOffset, refreshedAtMillis = refreshedAt)

@@ -13,14 +13,18 @@ kotlin {
             implementation(projects.core.network)
             implementation(projects.core.security)
             implementation(projects.core.navigation)
+            implementation(projects.core.database)
+            implementation(projects.feature.articles.domain)
+            implementation(projects.feature.articles.data)
+            implementation(projects.feature.articles.presentation)
 
             implementation(projects.core.designsystem)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
-            implementation(libs.compose.components.resources)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
+            implementation(projects.feature.articles.testing)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.koin.android)

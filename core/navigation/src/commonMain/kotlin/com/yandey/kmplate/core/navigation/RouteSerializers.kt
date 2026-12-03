@@ -1,6 +1,6 @@
 package com.yandey.kmplate.core.navigation
 
-import com.yandey.kmplate.core.navigation.route.HomeRoute
+import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -13,6 +13,6 @@ import kotlinx.serialization.modules.subclassesOfSealed
 @OptIn(ExperimentalSerializationApi::class)
 internal val routeSerializersModule = SerializersModule {
     polymorphic(NavRoute::class) {
-        subclassesOfSealed<HomeRoute>()
+        subclassesOfSealed<ArticlesRoute>()
     }
 }

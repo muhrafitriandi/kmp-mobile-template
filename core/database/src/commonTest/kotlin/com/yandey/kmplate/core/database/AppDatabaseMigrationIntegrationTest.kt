@@ -1,0 +1,51 @@
+package com.yandey.kmplate.core.database
+
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
+import com.yandey.kmplate.core.testing.database.fileDatabaseBuilder
+import com.yandey.kmplate.core.testing.database.testDatabasePath
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+/**
+ * Each migration of `AppDatabase`, on a device and the iOS simulator: a database is written as the old version would have
+ * written it ([SchemaV1], checked against the exported `1.json` by `ExportedSchemaTest`), then opened by the current
+ * `AppDatabase`, which must migrate it without losing rows. Copy one test per version bump.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppDatabaseMigrationIntegrationTest {
+    @Test
+    fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
+        val path = testDatabasePath("migration_1_2.db")
+        BundledSQLiteDriver().open(path).run {
+            execSQL(SchemaV1.CREATE_ARTICLES)
+            execSQL(
+                "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position) " +
+                    "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0)",
+            )
+            execSQL("PRAGMA user_version = 1")
+            close()
+        }
+
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            db.articleDao().observeAll().first().map { it.id to it.title } shouldBe listOf(7L to "Starship")
+            db.articleDao().pageState().shouldBeNull()
+        } finally {
+            db.close()
+        }
+    }
+}
+
+/** The v1 schema as `1.json` exports it (Room's `${TABLE_NAME}` placeholder filled in). */
+internal object SchemaV1 {
+    const val CREATE_ARTICLES = "CREATE TABLE IF NOT EXISTS `articles` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+        "`summary` TEXT NOT NULL, `image_url` TEXT, `site_name` TEXT NOT NULL, `url` TEXT NOT NULL, " +
+        "`published_at_millis` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+}

@@ -1,0 +1,45 @@
+package com.yandey.kmplate.feature.articles.presentation.detail
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
+import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import io.kotest.matchers.shouldBe
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+
+/** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
+@OptIn(ExperimentalTestApi::class)
+class ArticleDetailUiTest {
+    private val article = ArticleUiModel(7, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/7")
+
+    @Test
+    fun theArticle_isShown_withItsActions() = runComposeUiTest {
+        val events = mutableListOf<ArticleDetailUiEvent>()
+        setContent { AppTheme(dynamicColor = false) { ArticleDetailScreen(ArticleDetailUiState(article = article, isLoading = false), onEvent = { events += it }) } }
+
+        onNodeWithText("The booster was caught again.").assertIsDisplayed()
+        onNodeWithText("Read on SpaceNews").performClick()
+        onNodeWithContentDescription(getString(Res.string.articles_detail_back)).performClick()
+
+        events shouldBe listOf(ArticleDetailUiEvent.ReadOnSite, ArticleDetailUiEvent.Back)
+    }
+
+    @Test
+    fun aMissingArticle_saysSo_andOffersBack() = runComposeUiTest {
+        val events = mutableListOf<ArticleDetailUiEvent>()
+        setContent { AppTheme(dynamicColor = false) { ArticleDetailScreen(ArticleDetailUiState(isLoading = false), onEvent = { events += it }) } }
+
+        onNodeWithText(getString(Res.string.articles_detail_not_found_title)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.articles_detail_back)).performClick()
+
+        events shouldBe listOf(ArticleDetailUiEvent.Back)
+    }
+}

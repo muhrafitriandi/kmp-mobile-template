@@ -1,6 +1,6 @@
 # Design system spec
 
-The spec for `core:designsystem` (roadmap Phase 8), as an interactive playground: Material 3 Expressive tokens, configurable typography, and 58 components (29 from the M3 catalog, 29 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
+The spec for `core:designsystem` (roadmap Phase 8), as an interactive playground: Material 3 Expressive tokens, configurable typography, and 59 components (29 from the M3 catalog, 30 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
 
 **Open it:** double-click `index.html` (any modern browser, no build step). Fonts, icons and the seed-color generator come from Google Fonts and jsDelivr; offline, the page still works with the M3 baseline colors and fallback fonts.
 

@@ -703,6 +703,16 @@
       (buttons ? '<div class="ds-empty-actions">' + buttons + "</div>" : "") + "</div></div>";
   }
 
+  function pullToRefresh(spec, v) {
+    const rows = ["Starship clears its 12th flight", "Artemis crew names its capsule", "A new moon for Neptune"]
+      .map((t) => render("list-row", { headline: t, supportingText: "SpaceNews · 3 Dec 2026" })).join("");
+    const indicator = v.isRefreshing
+      ? '<div style="display:flex;justify-content:center;padding:8px 0"><span style="display:inline-flex;padding:8px;border-radius:50%;background:' + role(pick(v.containerColor, "surfaceContainerHigh")) + ';box-shadow:0 1px 3px rgba(0,0,0,.25)">' +
+        render("progress-ring", { determinate: false, size: 24, thickness: 3, color: pick(v.indicatorColor, "primary") }) + "</span></div>"
+      : "";
+    return '<div style="width:320px;border:1px solid ' + role("outlineVariant") + ';border-radius:12px;overflow:hidden;background:' + role("surface") + '">' + indicator + rows + "</div>";
+  }
+
   function sectionHeader(spec, v) {
     return '<div class="ds-section-header" style="padding:12px ' + px(pick(v.contentPadding, 16)) + ";" + (v.showDivider ? "border-bottom:1px solid " + role("outlineVariant") + ";" : "") + '">' +
       icon(v.leadingIcon, 24, "color:" + role("onSurfaceVariant")) + '<div class="ds-list-text">' +
@@ -1334,6 +1344,7 @@
     "inline-banner": inlineBanner,
     "empty-state": emptyState,
     "section-header": sectionHeader,
+    "pull-to-refresh": pullToRefresh,
     "quantity-stepper": quantityStepper,
     "rating-bar": ratingBar,
     "step-indicator": stepIndicator,

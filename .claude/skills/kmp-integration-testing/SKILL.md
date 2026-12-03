@@ -84,6 +84,8 @@ private fun TestScope.createDatabase(): AppDatabase =
 
 `allowMainThreadQueries()` does not exist with the bundled driver and is not needed — all DAO functions are `suspend`.
 
+**Migration tests** need a database that is written by the old schema and then reopened, so they use a file instead: `testDatabasePath(fileName)` (deletes any old file) and `fileDatabaseBuilder<AppDatabase>(path)`, both in `core:testing`. Write the old version with the bundled driver (`BundledSQLiteDriver().open(path)`, the old `createSql` from `schemas/…/<n>.json`, some rows, `PRAGMA user_version = <n>`), then open `AppDatabase` and assert the rows survived. Keep the old SQL as a constant and check it against the exported JSON in a host test (`AppDatabaseMigrationIntegrationTest` + `ExportedSchemaTest` in `core:database` show the pattern). `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
+
 ```kotlin
 class ArticleDaoIntegrationTest {
     @Test

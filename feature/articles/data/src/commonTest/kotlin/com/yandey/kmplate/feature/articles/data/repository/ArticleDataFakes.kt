@@ -1,0 +1,69 @@
+package com.yandey.kmplate.feature.articles.data.repository
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.database.articles.ArticleEntity
+import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
+import com.yandey.kmplate.feature.articles.data.local.ArticleLocalDataSource
+import com.yandey.kmplate.feature.articles.data.remote.ArticleRemoteDataSource
+import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticleDto
+import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticlePageResponse
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+/** Serves [total] articles in pages, like the real API; [failWith] makes every call fail; [gate] holds calls until completed. */
+internal class FakeArticleRemoteDataSource(private val total: Int = 45) : ArticleRemoteDataSource {
+    val requestedOffsets = mutableListOf<Int>()
+    var failWith: DataError.Remote? = null
+    var gate: CompletableDeferred<Unit>? = null
+    var running = 0
+    var maxRunning = 0
+
+    override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> {
+        requestedOffsets += offset
+        maxRunning = maxOf(maxRunning, ++running)
+        try {
+            gate?.await()
+        } finally {
+            running--
+        }
+        failWith?.let { return Result.Failure(it) }
+        val ids = (offset until minOf(offset + limit, total)).map { it + 1L }
+        val next = if (offset + limit < total) "https://api.test.local/v4/articles/?offset=${offset + limit}" else null
+        return Result.Success(ArticlePageResponse(next = next, results = ids.map(::dto)))
+    }
+}
+
+internal fun dto(id: Long, title: String = "Article $id") =
+    ArticleDto(id = id, title = title, summary = "Summary $id", imageUrl = null, newsSite = "NASA", url = "https://example.com/$id", publishedAt = "2026-12-03T10:15:00Z")
+
+/** Room's behavior without Room: a replace drops everything, an append upserts by id. */
+internal class FakeArticleLocalDataSource : ArticleLocalDataSource {
+    val articles = MutableStateFlow<List<ArticleEntity>>(emptyList())
+    val state = MutableStateFlow<ArticlePageStateEntity?>(null)
+    var failWith: DataError.Local? = null
+
+    override fun observeArticles(): Flow<List<ArticleEntity>> = articles.map { rows -> rows.sortedBy { it.position } }
+
+    override fun observeArticle(id: Long): Flow<ArticleEntity?> = articles.map { rows -> rows.firstOrNull { it.id == id } }
+
+    override fun observePageState(): Flow<ArticlePageStateEntity?> = state
+
+    override suspend fun pageState(): Result<ArticlePageStateEntity?, DataError.Local> = failWith?.let { Result.Failure(it) } ?: Result.Success(state.value)
+
+    override suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
+        this.articles.value = articles
+        this.state.value = state
+    }
+
+    override suspend fun appendPage(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
+        val ids = articles.map { it.id }.toSet()
+        this.articles.value = this.articles.value.filterNot { it.id in ids } + articles
+        this.state.value = state
+    }
+
+    private fun write(block: () -> Unit): EmptyResult<DataError.Local> = failWith?.let { Result.Failure(it) } ?: Result.Success(block())
+}
