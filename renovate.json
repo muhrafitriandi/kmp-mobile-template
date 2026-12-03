@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits"
+  ],
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "timezone": "Asia/Jakarta",
+  "labels": [
+    "dependencies"
+  ],
+  "packageRules": [
+    {
+      "description": "The Kotlin compiler and the compiler plugins built against it move together",
+      "groupName": "Kotlin toolchain",
+      "matchPackageNames": [
+        "org.jetbrains.kotlin{/,}**",
+        "com.google.devtools.ksp{/,}**",
+        "io.insert-koin.compiler.plugin{/,}**",
+        "io.insert-koin:koin-compiler-gradle-plugin"
+      ]
+    },
+    {
+      "description": "Compose Multiplatform and the AndroidX Compose line it resolves to",
+      "groupName": "Compose",
+      "matchPackageNames": [
+        "org.jetbrains.compose{/,}**",
+        "org.jetbrains.androidx.**",
+        "androidx.compose{/,}**"
+      ]
+    },
+    {
+      "description": "Every Ktor artifact shares one version",
+      "groupName": "Ktor",
+      "matchPackageNames": [
+        "io.ktor{/,}**"
+      ]
+    },
+    {
+      "description": "Every Koin artifact shares one version",
+      "groupName": "Koin",
+      "matchPackageNames": [
+        "io.insert-koin{/,}**",
+        "!io.insert-koin.compiler.plugin{/,}**",
+        "!io.insert-koin:koin-compiler-gradle-plugin"
+      ]
+    }
+  ]
+}
