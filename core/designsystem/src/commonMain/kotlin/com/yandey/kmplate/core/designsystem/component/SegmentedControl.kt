@@ -58,10 +58,12 @@ fun SegmentedControl(
     val rowModifier = modifier.heightIn(min = SegmentedControlHeight)
     val label: @Composable (Int) -> Unit = { index -> Text(text = options[index], style = textStyle ?: MaterialTheme.typography.labelLarge, maxLines = 1) }
     val icon: @Composable (Int) -> Unit = { index ->
-        val active = index in selected
-        SegmentedButtonDefaults.Icon(active = active) {
-            icons.getOrNull(index)?.takeIf { showIcons }?.let { Icon(it, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) }
-        }
+        val painter = icons.getOrNull(index)?.takeIf { showIcons }
+        // Selected segments keep M3's default check; an empty active slot also never lets M3's label offset animation settle.
+        SegmentedButtonDefaults.Icon(
+            active = index in selected,
+            inactiveContent = painter?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) } },
+        )
     }
     when (selection) {
         SegmentedSelection.Single -> SingleChoiceSegmentedButtonRow(rowModifier) {

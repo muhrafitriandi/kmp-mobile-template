@@ -9,12 +9,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.width
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -94,18 +97,19 @@ class ButtonsUiTest {
     }
 
     @Test
-    fun floatingButton_showsItsTextOnlyWhenExpanded() = runComposeUiTest {
+    fun floatingButton_collapsesToItsIcon_andKeepsItsName() = runComposeUiTest {
         var expanded by mutableStateOf(true)
         setContent {
-            AppTheme(dynamicColor = false) { FloatingButton(icon = AppIcons.Edit, contentDescription = "Compose", onClick = {}, text = "Compose", expanded = expanded) }
+            AppTheme(dynamicColor = false) { FloatingButton(icon = AppIcons.Edit, contentDescription = null, onClick = {}, text = "Compose", expanded = expanded) }
         }
+        // M3 clears the label's own semantics, so the collapse shows as width; the name comes from the text.
+        val fab = onNodeWithContentDescription("Compose")
+        val expandedWidth = fab.assertIsDisplayed().getUnclippedBoundsInRoot().width
 
-        onNodeWithText("Compose").assertIsDisplayed()
         expanded = false
         mainClock.advanceTimeBy(ANIMATION_MILLIS)
 
-        onNodeWithText("Compose").assertDoesNotExist()
-        onNodeWithContentDescription("Compose").assertIsDisplayed()
+        fab.assertIsDisplayed().getUnclippedBoundsInRoot().width shouldBeLessThan expandedWidth
     }
 
     private companion object {

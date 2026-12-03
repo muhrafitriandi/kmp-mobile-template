@@ -204,7 +204,9 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
 - [x] Parity tests (`androidHostTest`):
   - `DesignSystemSpecParityTest`: every implemented component has every spec parameter and callback; enums match entries and order (a renamed parameter / enum entry was shown to fail)
   - `TokensParityTest`: sizes, style colors per toggle state, typography, spacing and corner radii equal `spec.js` / `tokens.css`
-- [ ] `ButtonsUiTest` green on an Android device and the iOS simulator. First emulator run (2026-12-03): 3 of 7 fail (both `segmentedControl_*` time out on Compose idling; `floatingButton_showsItsTextOnlyWhenExpanded` doesn't find the text as displayed)
+- [x] `ButtonsUiTest` green on the Android emulator (7/7, 2026-12-03); iOS simulator run pending (needs macOS). Fixed two component bugs the first run exposed:
+  - `SegmentedControl` passed its icon as M3's `activeContent`: selected segments lost the check, and the empty slot kept M3's label-offset animation from settling (Compose never idle). Icons now go to `inactiveContent`, as in the spec
+  - `FloatingButton` had no accessible name while expanded (M3 clears the label's semantics). It now always sets `contentDescription ?: text`; the test checks the collapse by width
 - [x] **8b** text inputs + selection (17 components, 2026-12-03):
   - `InputField`, `PasswordField`, `CurrencyField` (on `MoneyFormat`), `PhoneField` (`PhoneCountry` + mask), `PasswordStrengthMeter`, `CodeInput`, `SearchField` on a shared `InputFieldCore`
   - `Chip`, `LabeledCheckbox`, `LabeledRadioButton`, `LabeledSwitch`, `ValueSlider`, `RangeValueSlider`, `PopupMenu`, `CalendarStrip` (kotlinx-datetime), `ColorSwatchPicker`, `RatingBar`, with previews per state

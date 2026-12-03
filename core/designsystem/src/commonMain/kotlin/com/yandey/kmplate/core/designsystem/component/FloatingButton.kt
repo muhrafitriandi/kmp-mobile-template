@@ -62,7 +62,7 @@ private fun FloatingButtonColor.colors(scheme: ColorScheme): StyleColors = with(
 
 /**
  * The screen's primary action (M3 FAB in three sizes). With [text] it becomes an extended FAB, and [expanded] shows or
- * hides the label (collapse it while the content scrolls). [contentDescription] names the action when no text shows.
+ * hides the label (collapse it while the content scrolls). [contentDescription] is the accessible name; [text] when null.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -88,7 +88,9 @@ fun FloatingButton(
     } else {
         FloatingActionButtonDefaults.elevation()
     }
-    val labelled = modifier.semantics { if (contentDescription != null && (text == null || !expanded)) this.contentDescription = contentDescription }
+    // M3 clears the label's semantics, so the button carries the name itself, expanded or not.
+    val name = contentDescription ?: text
+    val labelled = modifier.semantics { if (name != null) this.contentDescription = name }
     val iconContent: @Composable () -> Unit = {
         Icon(painter = icon, contentDescription = null, modifier = Modifier.size(iconSize.takeOrElse { tokens.iconSize }))
     }
