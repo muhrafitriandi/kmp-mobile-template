@@ -19,10 +19,13 @@ fun <T> createDataStore(
     dispatchers: AppDispatchers,
     producePath: () -> String,
 ): DataStore<T> = DataStoreFactory.create(
-    storage = OkioStorage(fileSystem = FileSystem.SYSTEM, serializer = serializer, producePath = { producePath().toPath() }),
+    storage = OkioStorage(fileSystem = systemFileSystem, serializer = serializer, producePath = { producePath().toPath() }),
     corruptionHandler = ReplaceFileCorruptionHandler { serializer.defaultValue },
     scope = CoroutineScope(dispatchers.io + SupervisorJob()),
 )
+
+/** Okio's `FileSystem.SYSTEM` exists on every platform but not in common code. */
+internal expect val systemFileSystem: FileSystem
 
 /** File names follow `<feature>_<name>.json` (kmp-data-layer). */
 object DataStoreFiles {
