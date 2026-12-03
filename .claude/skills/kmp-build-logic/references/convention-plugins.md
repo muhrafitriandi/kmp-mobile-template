@@ -14,26 +14,39 @@ build-logic/
     │   ├── VersionCatalog.kt      # Project.libs, library(), bundle(), version(), intVersion(), pluginId(), applyPlugins()
     │   ├── ProjectNaming.kt       # pathToPackageName(), pathToEnvScope(), pathToFrameworkName()
     │   ├── KotlinMultiplatform.kt # kotlinMultiplatform {}, androidLibraryTarget {}, configureKotlinMultiplatform()
+    │   ├── Coverage.kt            # configureCoverage(), excludeUnmeasurableCode() (Kover exclusions)
+    │   ├── Documentation.kt       # configureDokka(): .internal suppressed, GitHub source links
+    │   ├── android/RunTasks.kt    # run<Variant> = install + launch
+    │   ├── dependency/
+    │   │   ├── DependencyRules.kt         # pure: the kmp-module-structure matrix
+    │   │   ├── ModuleDependencyCheck.kt   # checkModuleDependencies (+ this module's graph edges)
+    │   │   ├── ModuleGraph.kt             # pure: edges → Mermaid, marker replace
+    │   │   └── ModuleGraphTasks.kt        # generateModuleGraph / checkModuleGraph
     │   ├── env/
     │   │   └── EnvironmentConfigResolver.kt  # pure: picks + validates one module's env keys (no Gradle types)
+    │   ├── ios/IosEnvironmentConfigs.kt   # pure xcconfig generator + generate/check tasks
     │   ├── model/                 # every constant and typed model (see "No hardcoded values" in SKILL.md)
     │   │   ├── CatalogAliases.kt  # Versions / Libraries / Bundles / Plugins alias constants
     │   │   ├── AppEnvironment.kt  # dev/qa/prod: key, applicationIdSuffix, appNameSuffix, keyPrefix, of(project)
     │   │   ├── AppBuildType.kt    # sealed Debug/Release + ProguardFiles
     │   │   ├── ReleaseSigning.kt  # signing env-var names
     │   │   ├── EnvValueType.kt    # _STRING/_BOOLEAN/_INT/_LONG + value check, env.properties name
-    │   │   └── GradleNames.kt     # configuration names, Android resources/testing, compiler flags, Room/Detekt paths, core project paths
+    │   │   ├── ModuleKind.kt      # module kind parsed from its path, CoreModules sets
+    │   │   └── GradleNames.kt     # configuration names, Android resources/testing, compiler flags, Room/Detekt paths, coverage,
+    │   │                          # iOS configs, documentation (DocumentationConfig), core project paths
     │   └── plugin/                # one class per plugin: <Name>ConventionPlugin
-    └── src/test/kotlin/…/env/EnvironmentConfigResolverTest.kt  # one test per validation rule
+    └── src/test/kotlin/…/        # EnvironmentConfigResolverTest, DependencyRulesTest, ModuleGraphTest, IosEnvironmentConfigsTest
 ```
 
 ## Plugin → what it does
 
 | Plugin | Applies | Adds |
 | --- | --- | --- |
-| `kmp.library` | kotlin-multiplatform, android-kotlin-multiplatform-library, `ktlint`, `detekt`, kover | android target (namespace from path, SDKs, JVM target, host tests), `iosArm64` + `iosSimulatorArm64`, kotlin-test + kotest-assertions-core in `commonTest`, host-test filter, Kover exclusions (`CoverageConfig`), `checkModuleDependencies` in `check` |
+| `kmp.library` | kotlin-multiplatform, android-kotlin-multiplatform-library, `ktlint`, `detekt`, kover, dokka | android target (namespace from path, SDKs, JVM target, host tests), `iosArm64` + `iosSimulatorArm64`, kotlin-test + kotest-assertions-core in `commonTest`, host-test filter, Kover exclusions (`CoverageConfig`), Dokka (`configureDokka`), `checkModuleDependencies` in `check` |
 | `konsist` | kotlin-jvm, `ktlint`, `detekt` | JVM toolchain, JUnit Platform, kotlin-test + Kotest + Konsist for `test`, every app `src/**/*.kt` (`ArchitectureScope`) as test input |
 | `coverage` | base, kover | merged report with the same exclusions, `koverVerify` line floor `CoverageConfig.MIN_LINE_COVERAGE_PERCENT`, wired into `check` |
+| `documentation` | base, dokka | `dokka(project(…))` for every shipped library found by `ModuleKind`, `generateModuleGraph`, `checkModuleGraph` in `check` |
+| `spec.parity` | — (needs `cmp.library` first) | `-java-parameters` on the Android target, kotlinx-serialization-json in `androidHostTest`, `docs/design-system/scripts/spec.js` as a test input (core:designsystem only) |
 | `cmp.library` | `kmp.library`, compose-multiplatform, compose-compiler | Android resources on, Compose runtime + ui-tooling-preview, `androidRuntimeClasspath` ui-tooling |
 | `cmp.feature` | `cmp.library`, `koin`, `compose.ui.test` | `:core:presentation`, `:core:designsystem`, `:core:navigation`, `compose-ui` bundle, koin-compose-viewmodel, lifecycle (viewmodel, runtime, savedstate), navigation3-ui |
 | `serialization` | kotlin-serialization | kotlinx-serialization-json |

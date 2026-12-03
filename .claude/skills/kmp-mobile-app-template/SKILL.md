@@ -137,7 +137,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 
 - Prefer fakes over mocks. Use Mokkery only for types you don't own.
 - Assert on public state and effects, not on private calls. The exception is proving something was *not* done, for example no network call while the cache is fresh.
-- Tests run on the JVM host and the iOS simulator for every PR (Phase 10).
+- CI runs the Android host tests on every PR (`ci` job); device and iOS simulator tests run locally (`connectedAndroidDeviceTest`, `iosSimulatorArm64Test` on a Mac) before a feature is done.
 - Coverage: one 70% line floor on the merged report of all shipped modules, per-module reports for monitoring only (`kmp-kover-setup`). Write tests for behavior from this table, not for the number.
 
 ---
@@ -151,7 +151,8 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 - [ ] Database changes include a migration and a migration test.
 - [ ] New route groups are registered in `RouteSerializers.kt` and covered by `RouteSerializersTest`.
 - [ ] New modules are added to `coverage/build.gradle.kts` (`kmp-kover-setup`).
-- [ ] `./gradlew check` passes locally (ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, merged Kover floor).
+- [ ] After adding or rewiring a module, `./gradlew generateModuleGraph` updates the graph in `docs/ARCHITECTURE.md`.
+- [ ] `./gradlew check` passes locally (ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, merged Kover floor, module graph).
 
 ---
 

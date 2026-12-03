@@ -30,7 +30,8 @@ The code lives in `build-logic/`. Map of the files, what each plugin applies, an
 ```text
 Base plugins (one per module):
 kmp.library            KMP + android target + iOS targets + Android host tests + kotlin.test + Kotest assertions + ktlint + detekt
-                       + Kover (per-module report) + checkModuleDependencies
+                       + Kover (per-module report) + Dokka (public API, `.internal` suppressed, GitHub source links)
+                       + checkModuleDependencies (also writes the module's edges for the module graph)
   └── cmp.library      + Compose compiler, Compose runtime, @Preview support (android resources on)
         ├── cmp.feature        + koin, compose.ui.test, compose-ui bundle, Lifecycle ViewModel, Navigation 3,
         │                        auto-depends on core:presentation, core:designsystem, core:navigation
@@ -46,10 +47,14 @@ compose.ui.test        android.device.test + Compose ui-test in commonTest + ui-
 room                   Room 3 + KSP2 + bundled SQLite (only core:database)
 koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions)
 buildkonfig            BuildKonfig with only this module's keys (§Environments)
+spec.parity            parameter names in bytecode + JSON parser for the design-system parity tests (only core:designsystem)
 
 Quality modules (one each):
 konsist                :architecture-test: kotlin-jvm + Konsist tests over every app source file (all of them are test inputs)
 coverage               :coverage: merged Kover report + the one coverage floor, koverVerify in check (kmp-kover-setup)
+documentation          :documentation: Dokka site of every shipped library (dokkaGenerate) + generateModuleGraph /
+                       checkModuleGraph (Mermaid graph in docs/ARCHITECTURE.md, checked in check). It finds the modules
+                       from their paths (ModuleKind), so a new module needs no edit there
 
 Applied by the base plugins:
 ktlint, detekt         code style and static analysis (every module)
@@ -98,6 +103,7 @@ Plugin bodies contain no string, number or id literals. Every value has one name
 | `feature:<name>:presentation` | `cmp.feature` (brings `compose.ui.test`: every screen has UI tests) |
 | `:architecture-test` | `konsist` |
 | `:coverage` | `coverage` (+ one `kover(projects.…)` line per shipped module) |
+| `:documentation` | `documentation` (no module list: it finds the modules from their paths) |
 
 This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied only to a module that binds something (`kmp-di-koin`).
 
@@ -287,7 +293,7 @@ So dev, qa and prod builds can be installed side by side.
 - **Detekt** (2.x, the K2 line) runs through the `detekt` convention plugin: `buildUponDefaultConfig = true`, overrides only in `config/detekt/detekt.yml`, the whole `src/` tree (all KMP source sets) as source, HTML/SARIF reports. A module gets a baseline only if it has a `detekt-baseline.xml`. Fix findings at the source first; a baseline is a last resort. `detekt.yml` adds AGP's `androidHostTest`/`androidDeviceTest` to the test excludes, because Detekt's defaults predate them.
 - Suppress a rule only on the declaration that needs it, with a one-line reason, using both ids (`@Suppress("FunctionNaming", "ktlint:standard:function-naming")`).
 - Both run as part of **`./gradlew check`**, in the Lefthook git hooks; CI runs Detekt (not ktlint). **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
-- **`./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (`kmp-module-structure`), the Konsist tests in `:architecture-test`, and `:coverage:koverVerify` (`kmp-kover-setup`).
+- **`./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (`kmp-module-structure`), the Konsist tests in `:architecture-test`, `:coverage:koverVerify` (`kmp-kover-setup`) and `:documentation:checkModuleGraph`.
 - **Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
 - **Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
 - Dependency updates come from Renovate, so there is no versions plugin in the build.

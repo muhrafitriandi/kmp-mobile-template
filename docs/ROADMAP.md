@@ -21,10 +21,10 @@ Step-by-step plan for building the KMP mobile template foundation (Android + iOS
 | 5 | DI & app wiring | ✅ approved 2026-12-02 |
 | 6 | Testing infrastructure | ✅ approved 2026-12-02 |
 | 7 | Quality gates | ✅ approved 2026-12-02 |
-| 8 | Design system | ⏳ |
-| 9 | Reference feature: `articles` | ⏳ |
-| 10 | CI/CD | ⏳ |
-| 11 | Documentation tooling & template hand-off | ⏳ |
+| 8 | Design system | ✅ |
+| 9 | Reference feature: `articles` | ✅ approved 2026-12-03 |
+| 10 | CI/CD | ✅ approved 2026-12-03 |
+| 11 | Documentation tooling & template hand-off | 🔄 |
 
 ---
 
@@ -264,24 +264,25 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 
 ---
 
-## Phase 10: CI/CD ⏳
+## Phase 10: CI/CD ✅ (approved 2026-12-03; Renovate install and the iOS item still open)
 
-- [ ] GitHub Actions: `check` + host tests on Linux, iOS simulator tests on macOS, Android device tests on an emulator
-- [ ] Gradle and Kotlin/Native caches
-- [ ] Renovate for dependency updates
+- [x] GitHub Actions: one `ci` job on Linux (host tests, Detekt, debug build); Lint, Konsist, Kover, device and iOS tests run in the local pre-push `check` (owner decision 2026-12-03)
+- [x] Gradle cache (`gradle/actions/setup-gradle`, written only from `main`); no Kotlin/Native cache, because CI has no iOS job
+- [ ] Renovate for dependency updates: `renovate.json` in place; open until the Renovate GitHub App is installed and its Dependency Dashboard appears (owner step, README §CI)
+- Verified on GitHub 2026-12-03: `ci` green on `main` and PRs; `main` protected with `ci` required (admins not enforced, so the release PR can be merged); Actions may open PRs; throwaway draft PR #5 with one failing assertion → `ci` failed in `:core:common:testAndroidHostTest`, merge state BLOCKED, then closed and the branch deleted; release-please opened PR #4 `release 1.1.0` (CHANGELOG, `project-version-name` and `MARKETING_VERSION` bumped)
 - Status 2026-12-03 (owner decisions: env values from repo Variables, every job on every PR, release-please for version + changelog only): `ci.yml`, `release-please.yml`, `release-please-config.json`, `renovate.json` written; the env-var path checked locally (prod release build with `env.properties` removed). Items stay open until the first GitHub run passes (needs the README §CI setup and a push). Owner 2026-12-03: CI slimmed to one fast `ci` job (unit tests, Detekt, debug build); device, iOS, lint and coverage stay local (pre-push `check`), so the iOS-environments item stays open until run on a Mac.
-- [ ] release-please for versioning and the changelog
+- [x] release-please for versioning and the changelog
 - [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` §Environments). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
 
 **Verify:** a PR runs every job and passes, and a failing test or lint blocks the merge.
 
 ---
 
-## Phase 11: Documentation tooling & template hand-off ⏳
+## Phase 11: Documentation tooling & template hand-off 🔄
 
-- [ ] Dokka 2 API docs (public API only, `.internal` packages suppressed, source links)
-- [ ] Module-graph task (Mermaid), kept in sync with `docs/ARCHITECTURE.md`
-- [ ] "Start a new project from this template" guide (rename package/app id, strip `articles`)
-- [ ] Final consistency review of skills, docs and code
+- [x] Dokka 2 API docs (public API only, `.internal` packages suppressed, source links): Dokka 2.3.0 in `kmp.library`, aggregated by the new `:documentation` module (`./gradlew :documentation:dokkaGenerate`, 12 shipped modules, links to `<repo>/tree/main/<module>/src`; repo URL in the catalog as `project-repository-url`). Dokka compiles `commonMain` metadata, which exposed a real bug: `core:datastore` used Okio's `FileSystem.SYSTEM` in common code (not in Okio's common API), now an `expect`/`actual` `systemFileSystem`
+- [x] Module-graph task (Mermaid), kept in sync with `docs/ARCHITECTURE.md`: `checkModuleDependencies` also writes each module's main edges; `generateModuleGraph` renders them between markers in `ARCHITECTURE.md`, `checkModuleGraph` in `check` fails on drift (verified by removing an edge). Pure renderer with `ModuleGraphTest`
+- [x] "Start a new project from this template" guide (rename package/app id, strip `articles`): `docs/NEW_PROJECT.md` + `scripts/rename-template.sh` (owner decision: guide + script). Verified on a scratch copy: rename to `com.acme.demo` / "Acme Demo", no `kmplate` left in paths or text, `ktlintFormat` + `:androidApp:assembleDebug check` green. Replacing `articles` is a checklist (it needs your first feature: Room needs an entity, the app a start route), not run end to end. Renamed iOS app pending (needs macOS)
+- [x] Final consistency review of skills, docs and code: backticked names in skills/docs checked against the code; fixed the `App…`-prefixed adaptive layouts and their package (`compose-adaptive-layouts`), the stale CI claim in `kmp-mobile-app-template`, the `kmp-build-logic` plugin map and reference layout (Dokka, `documentation`, `spec.parity`, `dependency/`, `ios/`), the `kmp-module-structure` module map, README layout/test commands and CLAUDE.md. Still untracked: `docs/adr/0001–0004` and `docs/research/` (linked from docs; the owner commits them)
 
 **Verify:** a fresh clone followed by the guide produces a renamed, building app on both platforms.

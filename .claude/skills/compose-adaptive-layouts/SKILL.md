@@ -156,22 +156,21 @@ When Figma mockups are provided, compare variant structure across **all screens 
 Adaptive layout composables always live in:
 
 ```
-core/designsystem/src/commonMain/kotlin/<package>/core/designsystem/components/layouts/
+core/designsystem/src/commonMain/kotlin/<package>/core/designsystem/component/layout/
 ```
 
 Create this package if it does not exist.
 
 ### Naming Convention
 
-1. **Detect the project prefix** — scan existing composables in the designsystem module for a common prefix (e.g., `Chirp`, `App`, `Note`). Use the same prefix.
-2. **Follow the pattern:** `<Prefix>Adaptive<Purpose>Layout`
+No prefix (`kmp-compose-components` naming rule: names describe look or function, never `App…`). The pattern is `Adaptive<Purpose>Layout`, and it is added to the design system spec (`docs/design-system`) like every other component.
 
 | Purpose | Example name |
 |---------|-------------|
-| Form (login, register, input) | `ChirpAdaptiveFormLayout` |
-| Result (success, confirmation) | `AppAdaptiveResultLayout` |
-| Detail (item detail, profile) | `NoteAdaptiveDetailLayout` |
-| Split (list + detail) | `AppAdaptiveSplitLayout` |
+| Form (login, register, input) | `AdaptiveFormLayout` |
+| Result (success, confirmation) | `AdaptiveResultLayout` |
+| Detail (item detail, profile) | `AdaptiveDetailLayout` |
+| Split (list + detail) | `AdaptiveSplitLayout` |
 
 One-off adaptive layouts (unique to a single screen) are allowed when the structure truly cannot be generalized, but they still go in the designsystem layouts package.
 
@@ -245,7 +244,7 @@ when (configuration) {
 
 ```kotlin
 @Composable
-fun AppAdaptiveFormLayout(
+fun AdaptiveFormLayout(
     headerText: String,
     errorText: String? = null,
     logo: @Composable () -> Unit,
@@ -351,7 +350,7 @@ fun AppAdaptiveFormLayout(
 
 ```kotlin
 @Composable
-fun AppAdaptiveResultLayout(
+fun AdaptiveResultLayout(
     logo: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
@@ -509,7 +508,7 @@ When reviewing Figma mockups:
 - [ ] Verify `DeviceConfiguration` exists in `core:presentation` — create if missing
 - [ ] Verify the KMP adaptive + window-core dependencies are present in `core:presentation`
 - [ ] Detect the project's naming prefix from the designsystem module
-- [ ] Create the layout in `core/designsystem/components/layouts/`
+- [ ] Create the layout in `core/designsystem/component/layout/`
 - [ ] `when(configuration)` handles **all 5 variants** (exhaustive)
 - [ ] Group variants that share the same structural pattern on the same branch
 - [ ] Slot API matches context — `ColumnScope`, `RowScope`, `BoxScope`, or plain `@Composable () -> Unit`

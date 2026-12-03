@@ -40,7 +40,12 @@ iosApp/                        Xcode project; calls the :composeApp framework (n
 
 :domain:<name>, :data:<name>   shared business domain used by 2+ features (created only when needed)
 :build-logic                   included build with the convention plugins
+:architecture-test             Konsist rules over every source file (JVM, test only)
+:coverage                      merged Kover report + the coverage floor
+:documentation                 Dokka site of every shipped library + the generated module graph in docs/ARCHITECTURE.md
 ```
+
+The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md` by `./gradlew generateModuleGraph`, and `check` fails when it's out of date.
 
 ### Why `:composeApp` + `:androidApp`
 AGP 9 doesn't allow `com.android.application` inside a Kotlin Multiplatform module. So the shared app code goes in `:composeApp`, a KMP library, and `:androidApp` is a thin application module that depends on it. iOS consumes `:composeApp` as a framework. See [ADR 0001](../../../docs/adr/0001-feature-layered-modularization.md).
