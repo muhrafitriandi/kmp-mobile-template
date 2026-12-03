@@ -16,20 +16,20 @@ permissions:
   contents: read
 
 env:
-  # Environment values (not secrets: they end up in the app) from repo Variables. Env vars win over env.properties
+  # Environment values from repo Variables (preferred: they end up in the app) or Secrets. Env vars win over env.properties
   # (kmp-build-logic §Environments), so CI writes no file.
-  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING }}
-  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
-  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
-  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  QA_CORE_NETWORK_BASE_URL_STRING: ${{ vars.QA_CORE_NETWORK_BASE_URL_STRING }}
-  QA_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.QA_CORE_NETWORK_CLIENT_ID_STRING }}
-  QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
-  QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  PROD_CORE_NETWORK_BASE_URL_STRING: ${{ vars.PROD_CORE_NETWORK_BASE_URL_STRING }}
-  PROD_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.PROD_CORE_NETWORK_CLIENT_ID_STRING }}
-  PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
-  PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
+  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
+  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  QA_CORE_NETWORK_BASE_URL_STRING: ${{ vars.QA_CORE_NETWORK_BASE_URL_STRING || secrets.QA_CORE_NETWORK_BASE_URL_STRING }}
+  QA_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.QA_CORE_NETWORK_CLIENT_ID_STRING || secrets.QA_CORE_NETWORK_CLIENT_ID_STRING }}
+  QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  PROD_CORE_NETWORK_BASE_URL_STRING: ${{ vars.PROD_CORE_NETWORK_BASE_URL_STRING || secrets.PROD_CORE_NETWORK_BASE_URL_STRING }}
+  PROD_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.PROD_CORE_NETWORK_CLIENT_ID_STRING || secrets.PROD_CORE_NETWORK_CLIENT_ID_STRING }}
+  PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
   # The daemon JVM Gradle asks for (gradle/gradle-daemon-jvm.properties), so it isn't downloaded again.
   JAVA_DISTRIBUTION: zulu
   JAVA_VERSION: "21"
@@ -48,11 +48,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      # The dev build needs every DEV_ key; an unset repo Variable arrives as an empty value.
-      - name: Check repo Variables
+      # The dev build needs every DEV_ key; an unset Variable and Secret arrives as an empty value.
+      - name: Check env values
         run: |
           missing=$(env | grep -E '^DEV_[A-Z_]+=$' | cut -d= -f1 || true)
-          for key in $missing; do echo "::error::Repo Variable $key is missing (Settings > Secrets and variables > Actions > Variables)"; done
+          for key in $missing; do echo "::error::Repo Variable or Secret $key is missing (Settings > Secrets and variables > Actions)"; done
           [ -z "$missing" ]
       # Unit (Android host) tests of every module, Detekt, and the Android debug build.
       # shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
