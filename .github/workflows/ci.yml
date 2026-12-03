@@ -48,8 +48,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # The dev build needs every DEV_ key; an unset repo Variable arrives as an empty value.
+      - name: Check repo Variables
+        run: |
+          missing=$(env | grep -E '^DEV_[A-Z_]+=$' | cut -d= -f1 || true)
+          for key in $missing; do echo "::error::Repo Variable $key is missing (Settings > Secrets and variables > Actions > Variables)"; done
+          [ -z "$missing" ]
       # Unit (Android host) tests of every module, Detekt, and the Android debug build.
-      - run: ./gradlew testAndroidHostTest detekt :androidApp:assembleDebug --continue
+      # shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
+      - shell: bash
+        run: ./gradlew testAndroidHostTest detekt :androidApp:assembleDebug --continue 2>&1 | tee gradle.log
+      # Gradle's "What went wrong" blocks as annotations, so the cause shows on the PR without opening the log.
+      - if: failure()
+        run: |
+          msg=$(grep -A12 "What went wrong" gradle.log 2>/dev/null | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          if [ -n "$msg" ]; then echo "::error title=Gradle failure::$msg"; fi
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
