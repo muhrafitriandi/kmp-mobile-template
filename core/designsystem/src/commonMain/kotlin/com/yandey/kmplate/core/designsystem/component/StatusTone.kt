@@ -1,7 +1,10 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 
 /** The meaning of a status component's colors, shared by every status component (InlineBanner, StatusTag). */
@@ -26,3 +29,13 @@ internal fun StatusTone.colors(scheme: ColorScheme, extended: ExtendedColors): T
         StatusTone.Brand -> ToneColors(primary, onPrimary, primaryContainer, onPrimaryContainer, primary)
     }
 }
+
+/** `spec.tokens.tones.<tone>.icon`: the icon a status component shows when the caller gives none. */
+internal val StatusTone.icon: Painter
+    @Composable get() = when (this) {
+        StatusTone.Neutral, StatusTone.Info -> AppIcons.Info
+        StatusTone.Success -> AppIcons.CheckCircle
+        StatusTone.Warning -> AppIcons.Warning
+        StatusTone.Error -> AppIcons.Error
+        StatusTone.Brand -> AppIcons.Star
+    }

@@ -99,6 +99,8 @@ object CoverageConfig {
      */
     val COMPONENT_FILES = listOf(
         "com.yandey.kmplate.core.designsystem.component.*Kt",
+        // Their non-composable lambdas (`ReceiptSummaryKt$ReceiptSummary$row$1`): without this Kover keeps the whole file.
+        "com.yandey.kmplate.core.designsystem.component.*Kt$*",
     )
 
     /** Test-support modules (`core:testing`, `feature:*:testing`) aren't shipped code: they're measured only through the tests using them. */

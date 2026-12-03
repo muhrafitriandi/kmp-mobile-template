@@ -1,0 +1,213 @@
+package com.yandey.kmplate.core.designsystem.component
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+
+/** Dot = a small dot, Icon = each event's icon (a check once done), Number = the event's position. */
+enum class TimelineMarker { Dot, Icon, Number }
+
+enum class ConnectorStyle { Solid, Dashed }
+
+/** Start = the time in a column before the marker, Below = under the title. */
+enum class TimePosition { Start, Below }
+
+/** One event of a Timeline; [icon] shows with [TimelineMarker.Icon]. */
+@Immutable
+data class TimelineEvent(
+    val title: String,
+    val time: String? = null,
+    val description: String? = null,
+    val icon: Painter? = null,
+)
+
+@Immutable
+data class TimelineColors(
+    val completedColor: Color = Color.Unspecified,
+    val currentColor: Color = Color.Unspecified,
+    val upcomingColor: Color = Color.Unspecified,
+)
+
+object TimelineDefaults {
+    fun colors(
+        completedColor: Color = Color.Unspecified,
+        currentColor: Color = Color.Unspecified,
+        upcomingColor: Color = Color.Unspecified,
+    ) = TimelineColors(completedColor, currentColor, upcomingColor)
+}
+
+private val DefaultMarkerSize = 24.dp
+private val TimeColumnWidth = 56.dp
+private val ConnectorWidth = 2.dp
+private val DashLength = 6.dp
+private val DashGap = 4.dp
+private val CurrentHaloWidth = 4.dp
+private const val CURRENT_HALO_ALPHA = 0.25f
+private const val DOT_FRACTION = 0.5f
+private const val GLYPH_FRACTION = 0.6f
+private const val NUMBER_FRACTION = 0.45f
+
+/**
+ * The steps of something happening over time, like an order or a trip: [events] in order, [currentIndex] the one
+ * happening now (earlier ones are done). Each event announces its state to screen readers.
+ */
+@Composable
+fun Timeline(
+    events: List<TimelineEvent>,
+    currentIndex: Int,
+    modifier: Modifier = Modifier,
+    marker: TimelineMarker = TimelineMarker.Dot,
+    connector: ConnectorStyle = ConnectorStyle.Solid,
+    timePosition: TimePosition = TimePosition.Below,
+    showDescriptions: Boolean = true,
+    colors: TimelineColors = TimelineDefaults.colors(),
+    markerSize: Dp = Dp.Unspecified,
+) {
+    if (events.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    val current = currentIndex.coerceIn(0, events.lastIndex)
+    val size = markerSize.takeOrElse { DefaultMarkerSize }
+    val completed = colors.completedColor.takeOrElse { scheme.primary }
+    val upcoming = colors.upcomingColor.takeOrElse { scheme.outlineVariant }
+    val currentColor = colors.currentColor.takeOrElse { scheme.tertiary }
+    Column(modifier) {
+        events.forEachIndexed { index, event ->
+            val state = stepState(index, current)
+            val color = when (state) {
+                StepState.Done -> completed
+                StepState.Current -> currentColor
+                StepState.Upcoming -> upcoming
+            }
+            val stateText = state.label()
+            Row(Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                if (timePosition == TimePosition.Start) EventTime(event.time, Modifier.width(TimeColumnWidth))
+                Column(Modifier.fillMaxHeight().width(size + CurrentHaloWidth * 2), horizontalAlignment = Alignment.CenterHorizontally) {
+                    EventMarker(index, event, state, marker, size, color)
+                    if (index < events.lastIndex) {
+                        Connector(if (state == StepState.Done) completed else upcoming, connector == ConnectorStyle.Dashed, Modifier.weight(1f).padding(vertical = Spacing.Xs))
+                    }
+                }
+                Column(Modifier.weight(1f).padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                    Text(
+                        event.title,
+                        color = if (state == StepState.Upcoming) scheme.onSurfaceVariant else scheme.onSurface,
+                        style = if (state == StepState.Current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                    )
+                    if (timePosition == TimePosition.Below) EventTime(event.time)
+                    if (showDescriptions) {
+                        event.description?.takeIf {
+                            it.isNotEmpty()
+                        }?.let { Text(it, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventTime(time: String?, modifier: Modifier = Modifier) {
+    Text(time.orEmpty(), modifier = modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+}
+
+@Composable
+private fun EventMarker(
+    index: Int,
+    event: TimelineEvent,
+    state: StepState,
+    marker: TimelineMarker,
+    size: Dp,
+    color: Color,
+) {
+    val filled = state != StepState.Upcoming
+    val onMarker = if (filled) MaterialTheme.colorScheme.surface else color
+    val halo = if (state == StepState.Current) Modifier.background(color.copy(alpha = CURRENT_HALO_ALPHA), CircleShape) else Modifier
+    Box(Modifier.size(size + CurrentHaloWidth * 2).then(halo), contentAlignment = Alignment.Center) {
+        StepCircle(if (marker == TimelineMarker.Dot) size * DOT_FRACTION else size, color, filled) {
+            when (marker) {
+                TimelineMarker.Dot -> Unit
+
+                TimelineMarker.Icon -> (if (state == StepState.Done) AppIcons.Check else event.icon)?.let {
+                    Icon(it, contentDescription = null, modifier = Modifier.size(size * GLYPH_FRACTION), tint = onMarker)
+                }
+
+                TimelineMarker.Number -> Text("${index + 1}", color = onMarker, fontSize = (size * NUMBER_FRACTION).fixedSp(), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Connector(
+    color: Color,
+    dashed: Boolean,
+    modifier: Modifier,
+) {
+    Canvas(modifier.width(ConnectorWidth)) {
+        val x = size.width / 2
+        val dash = if (dashed) PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())) else null
+        drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = size.width, pathEffect = dash)
+    }
+}
+
+private val SampleEvents
+    @Composable get() = listOf(
+        TimelineEvent("Order placed", "09:12", "Payment confirmed", AppIcons.ReceiptLong),
+        TimelineEvent("Packed", "11:40", "At the Jakarta warehouse", AppIcons.Inventory2),
+        TimelineEvent("Shipped", "14:05", "Courier: JNE · JX2026", AppIcons.LocalShipping),
+        TimelineEvent("Out for delivery", "—", "Expected 16:00–18:00", AppIcons.LocalShipping),
+        TimelineEvent("Delivered", "—", icon = AppIcons.CheckCircle),
+    )
+
+@Preview
+@Composable
+private fun TimelineMarkersPreview() = AppTheme(dynamicColor = false) {
+    Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        TimelineMarker.entries.forEach { Timeline(events = SampleEvents, currentIndex = 2, modifier = Modifier.weight(1f), marker = it, showDescriptions = false) }
+    }
+}
+
+@Preview
+@Composable
+private fun TimelineTimeStartDashedPreview() = AppTheme(dynamicColor = false) {
+    Timeline(
+        events = SampleEvents,
+        currentIndex = 3,
+        modifier = Modifier.padding(Spacing.L),
+        marker = TimelineMarker.Icon,
+        connector = ConnectorStyle.Dashed,
+        timePosition = TimePosition.Start,
+    )
+}

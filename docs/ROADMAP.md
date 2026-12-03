@@ -173,7 +173,7 @@ Keep the single `buildkonfig.flavor` switch (ADR 0004 addendum), make running ea
 
 ---
 
-## Phase 8: Design system ⏳
+## Phase 8: Design system ✅
 
 Goal: `core:designsystem` built from a design system spec the owner wrote and approved first (owner decision 2026-12-01).
 
@@ -222,8 +222,17 @@ Goal: `core:designsystem` built from a design system spec the owner wrote and ap
   - Parity tests cover all 40 components, the StatusTone roles (light + dark) and TopBar title styles; `ComponentColorsDefaultsTest` checks every `<Name>Defaults.colors` argument lands in its own field; unit test for the 999+ badge cap
   - `ContainmentUiTest`, `NavigationUiTest`, `CommunicationUiTest` green on the Android emulator (71 device tests in the module); iOS simulator run pending (needs macOS)
   - Known limit: a non-clickable `ListRow` can't go below M3's fixed 16 dp inset (`shortcut:` comment in `ListRow.kt`)
-- [ ] **8d** remaining custom components (18); parity test requires all 58
-- [ ] `:composeApp` switches from `MaterialTheme` to `AppTheme`
+- [x] **8d** remaining custom components (18, 2026-12-03):
+  - Identity and status: `StatusTag` (on `StatusTone`), `Avatar` (presence via `stateDescription`), `AvatarGroup` ("+N", read as one group)
+  - Input and flow: `QuantityStepper`, `StepIndicator`, `Timeline` (shared step states), `ExpandableSection`, `SwipeRevealRow` (full swipe runs the first action; every action is also a screen-reader custom action)
+  - Data: `StatCard` (sparkline), `UsageBar`, `Countdown` (stateless: the caller ticks `remaining`), `ReceiptSummary` and `StatCard` money on `MoneyFormat`
+  - Commerce and messaging: `CouponTicket` (notched ticket shape), `FileAttachment`, `ChatBubble`, `CornerBadge`, `Shimmer` + `ShimmerTemplate` (one shared sweep, `animated = false` for reduced motion)
+  - Spec (owner decisions 2026-12-03): Shimmer `cornerRadius` is Kotlin `cornerShape`; SwipeRevealRow `progress` is `previewOnly` (a playground-only control the snippet, API table and parity test skip); ReceiptSummary takes `discount` / `serviceFee` / `tax` amounts from the caller (`kotlinOnly`, no percent math); other `kotlinOnly`: Avatar `image`/`icon`/`contentDescription`, StatCard `sparkline`, SwipeRevealRow `content`
+  - Parity tests cover all 58 components and fail when the spec gains one without Kotlin; `CustomComponentTokensParityTest` checks Avatar sizes and presence colors (light + dark), StatusTag and QuantityStepper sizes, file type tints and the shared tone tables
+  - Unit tests for stepper bounds, step states, stat/delta/file-size/countdown/receipt/usage formatting, sparkline, shimmer band, bubble corners and swipe settling; `CustomInteractionUiTest` + `CustomDisplayUiTest` green on the Android emulator (105 device tests in the module); iOS simulator run pending (needs macOS)
+  - Kover: nested lambda classes of component files (`*Kt$*`) are excluded with their file, as composables already were
+  - Known limits (`shortcut:` comments): the `ChatBubble` tail is the small corner only; `ReceiptSummary` row labels are fixed ("Discount", no percentage)
+- [x] `:composeApp` switches from `MaterialTheme` to `AppTheme` (`App()` and the `HomeScreen` preview); `AppUiTest` green, the Android app renders on the emulator. iOS app run pending (needs macOS)
 
 **Verify:** every component has a preview per state, and both apps render with `AppTheme`.
 

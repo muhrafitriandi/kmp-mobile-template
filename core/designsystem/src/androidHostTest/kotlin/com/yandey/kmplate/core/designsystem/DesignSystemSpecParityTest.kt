@@ -24,7 +24,7 @@ private val ENUM_PACKAGES = listOf(
     "androidx.compose.foundation.gestures",
 )
 
-/** Grows with each Phase 8 batch; in 8d it becomes every component in the spec. */
+/** Every component in the spec, by batch; `theSpec_hasNoComponentMissingHere` keeps it complete. */
 internal val IMPLEMENTED = listOf(
     // 8a
     "PillButton", "BoxButton", "CircleIconButton", "SquareIconButton", "SegmentedControl", "FloatingButton",
@@ -36,6 +36,10 @@ internal val IMPLEMENTED = listOf(
     "ContentCard", "ListRow", "Separator", "ConfirmDialog", "BottomSheet", "TopBar", "BottomNavBar", "TabBar",
     "MessageBar", "ProgressBar", "ProgressRing", "MorphLoader", "LoadingOverlay", "CountBadge",
     "InlineBanner", "EmptyState", "SectionHeader",
+    // 8d
+    "ExpandableSection", "SwipeRevealRow", "Timeline", "CouponTicket", "ReceiptSummary", "CornerBadge",
+    "StatCard", "UsageBar", "Countdown", "FileAttachment", "ChatBubble", "StatusTag",
+    "Shimmer", "ShimmerTemplate", "Avatar", "AvatarGroup", "QuantityStepper", "StepIndicator",
 )
 
 /**
@@ -57,6 +61,11 @@ class DesignSystemSpecParityTest {
                 withClue("component.${name}Kt has no public $name(...)") { composable(name).shouldNotBeNull() }
             }
         }
+    }
+
+    @Test
+    fun theSpec_hasNoComponentMissingHere() {
+        components.map { it.string("name") }.filterNot { it in IMPLEMENTED }.shouldBeEmpty()
     }
 
     @Test
@@ -99,11 +108,12 @@ private fun JsonObject.params() = getValue("params").jsonArray.map { it.jsonObje
 
 /**
  * Grouped parameters (colors, border, modifier) are one Kotlin parameter each; range ends and list items are part of another.
- * `kotlinOnly` parameters have no playground control but are part of the API all the same.
+ * `kotlinOnly` parameters have no playground control but are part of the API all the same; `previewOnly` controls only pose
+ * the preview and aren't.
  */
 private fun expectedParameters(component: JsonObject): Set<String> {
     val groups = component["groups"]?.jsonObject
-    val parameters = component.params().filterNot { "rangePart" in it || "inItems" in it }.map { param ->
+    val parameters = component.params().filterNot { "rangePart" in it || "inItems" in it || "previewOnly" in it }.map { param ->
         val group = param["group"]?.jsonPrimitive?.contentOrNull
         if (group != null) groups!!.obj(group).string("kotlinName") else param.string("kotlinName", param.string("name"))
     }

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.yandey.kmplate.composeapp.generated.resources.Res
 import com.yandey.kmplate.composeapp.generated.resources.app_home_title
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** Placeholder start screen until the articles feature replaces it (roadmap Phase 9). */
@@ -28,4 +29,4 @@ internal fun HomeScreen(modifier: Modifier = Modifier) {
 
 @Preview
 @Composable
-private fun HomeScreenPreview() = MaterialTheme { HomeScreen() }
+private fun HomeScreenPreview() = AppTheme(dynamicColor = false) { HomeScreen() }

@@ -1,0 +1,118 @@
+package com.yandey.kmplate.core.designsystem.component
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * What the read-only 8d components show and tell screen readers, on a device and the iOS simulator. Shimmer animates
+ * forever, so that test pauses the clock: Compose would never be idle.
+ */
+@OptIn(ExperimentalTestApi::class)
+class CustomDisplayUiTest {
+    @Test
+    fun avatar_showsInitials_andAnnouncesPresence() = runComposeUiTest {
+        setContent { AppTheme(dynamicColor = false) { Avatar(initials = "al", status = PresenceStatus.Online) } }
+
+        onNodeWithText("AL").assertIsDisplayed()
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Online")).assertExists()
+    }
+
+    @Test
+    fun avatarGroup_readsAsOneGroupOfPeople() = runComposeUiTest {
+        setContent { AppTheme(dynamicColor = false) { AvatarGroup(avatars = List(6) { AvatarData("P$it") }, maxVisible = 4) } }
+
+        onNodeWithContentDescription("6 people").assertIsDisplayed()
+    }
+
+    @Test
+    fun stepIndicator_announcesEachStepsState() = runComposeUiTest {
+        setContent { AppTheme(dynamicColor = false) { StepIndicator(steps = listOf(StepItem("Cart"), StepItem("Payment"), StepItem("Review")), currentStep = 1) } }
+
+        onNodeWithText("Cart").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Completed"))
+        onNodeWithText("Payment").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Current step"))
+        onNodeWithText("Review").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Not started"))
+    }
+
+    @Test
+    fun countdown_readsTheWholeTimeAtOnce() = runComposeUiTest {
+        setContent { AppTheme(dynamicColor = false) { Countdown(remaining = 93_784.seconds) } }
+
+        onNodeWithContentDescription("1 days 2 hours 3 min 4 sec").assertIsDisplayed()
+    }
+
+    @Test
+    fun shimmerAndTemplate_announceLoadingOnce_each() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent {
+            AppTheme(dynamicColor = false) {
+                Column {
+                    Shimmer(shape = ShimmerShape.TextLines)
+                    ShimmerTemplate(layout = ShimmerLayout.Profile)
+                }
+            }
+        }
+
+        onAllNodesWithContentDescription("Loading").assertCountEquals(2)
+    }
+
+    @Test
+    fun receiptSummary_totalsWhatIsShown() = runComposeUiTest {
+        setContent {
+            AppTheme(dynamicColor = false) {
+                // Tax is switched on without an amount: no tax row.
+                ReceiptSummary(lines = listOf(ReceiptLine("Hike", 9_600), ReceiptLine("Gear", 2_450)), showDiscount = true, discount = 1_000, showTax = true)
+            }
+        }
+
+        onNodeWithText("$110.50").assertIsDisplayed()
+        onNodeWithText("-$10.00").assertIsDisplayed()
+        onNodeWithText("Tax").assertDoesNotExist()
+    }
+
+    @Test
+    fun statCardAndUsageBar_showTheirNumbers() = runComposeUiTest {
+        setContent {
+            AppTheme(dynamicColor = false) {
+                Column {
+                    StatCard(label = "Balance", value = 482_000, format = StatFormat.Money, deltaPercent = 12.4f)
+                    UsageBar(segments = listOf(UsageSegment("Photos", 0.38f, Color.Red), UsageSegment("Videos", 0.22f, Color.Blue)))
+                }
+            }
+        }
+
+        onNodeWithText("$4,820.00").assertIsDisplayed()
+        onNodeWithText("+12.4%").assertIsDisplayed()
+        onNodeWithContentDescription("Photos 38%, Videos 22%").assertIsDisplayed()
+    }
+
+    @Test
+    fun chatBubbleAndCornerBadge_showTheirText() = runComposeUiTest {
+        setContent {
+            AppTheme(dynamicColor = false) {
+                Column {
+                    ChatBubble(text = "See you there", status = MessageStatus.Read)
+                    ChatBubble(text = "Great", sender = MessageSender.Other, status = MessageStatus.Read)
+                    CornerBadge(text = "NEW") { StatusTag(text = "Glacier hike") }
+                }
+            }
+        }
+
+        // Only the sent message shows its status.
+        onAllNodesWithContentDescription("Read", useUnmergedTree = true).assertCountEquals(1)
+        onNodeWithText("NEW").assertExists()
+        onNodeWithText("Glacier hike").assertIsDisplayed()
+    }
+}

@@ -11,6 +11,38 @@
     <string name="cd_rating_value">%1$s of %2$d</string>
     <string name="cd_dismiss">Dismiss</string>
     <string name="cd_loading">Loading</string>
+    <string name="cd_increase_by">Increase by %1$d</string>
+    <string name="cd_decrease_by">Decrease by %1$d</string>
+    <string name="cd_retry_upload">Retry upload</string>
+
+    <string name="common_copy">Copy</string>
+    <string name="common_expanded">Expanded</string>
+    <string name="common_collapsed">Collapsed</string>
+    <string name="common_step_done">Completed</string>
+    <string name="common_step_current">Current step</string>
+    <string name="common_step_upcoming">Not started</string>
+    <string name="common_people_count">%1$d people</string>
+    <string name="common_more_count">+%1$d</string>
+    <string name="common_presence_online">Online</string>
+    <string name="common_presence_away">Away</string>
+    <string name="common_presence_busy">Busy</string>
+    <string name="common_presence_offline">Offline</string>
+    <string name="common_message_sending">Sending</string>
+    <string name="common_message_sent">Sent</string>
+    <string name="common_message_delivered">Delivered</string>
+    <string name="common_message_read">Read</string>
+    <string name="common_countdown_days">days</string>
+    <string name="common_countdown_hours">hours</string>
+    <string name="common_countdown_minutes">min</string>
+    <string name="common_countdown_seconds">sec</string>
+    <string name="common_upload_failed">Upload failed · tap to retry</string>
+    <string name="common_file_details">%1$s · %2$s</string>
+    <string name="common_receipt_subtotal">Subtotal</string>
+    <string name="common_receipt_discount">Discount</string>
+    <string name="common_receipt_service_fee">Service fee</string>
+    <string name="common_receipt_tax">Tax</string>
+    <string name="common_receipt_total">Total</string>
+
 
     <string name="common_password_empty">Enter a password</string>
     <string name="common_password_weak">Weak</string>

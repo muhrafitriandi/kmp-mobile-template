@@ -14,6 +14,7 @@ kotlin {
             implementation(projects.core.security)
             implementation(projects.core.navigation)
 
+            implementation(projects.core.designsystem)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
             implementation(libs.compose.components.resources)

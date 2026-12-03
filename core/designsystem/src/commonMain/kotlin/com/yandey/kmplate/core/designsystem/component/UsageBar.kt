@@ -1,0 +1,161 @@
+package com.yandey.kmplate.core.designsystem.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+import kotlin.math.roundToInt
+
+/** Where the legend goes: hidden, under the bar, or beside it. */
+enum class LegendPosition { None, Below, Inline }
+
+/** One part of a UsageBar: its share of the whole (0..1) and its color. */
+@Immutable
+data class UsageSegment(
+    val label: String,
+    val fraction: Float,
+    val color: Color,
+)
+
+/** Each segment's share, negatives and NaN as 0; scaled down to fit when they add up to more than the whole. */
+internal fun segmentFractions(segments: List<UsageSegment>): List<Float> {
+    val clean = segments.map { if (it.fraction.isNaN()) 0f else it.fraction.coerceAtLeast(0f) }
+    val total = clean.sum()
+    return if (total > 1f) clean.map { it / total } else clean
+}
+
+internal fun percentLabel(fraction: Float): String = "${(fraction * PERCENT).roundToInt()}%"
+
+private const val PERCENT = 100
+private val DefaultThickness = 12.dp
+private val DefaultGap = 2.dp
+private val DefaultShape = RoundedCornerShape(6.dp)
+private val LegendDotSize = 8.dp
+
+/**
+ * How a total splits into parts, like storage, a budget or a data plan: [segments] side by side on a track, what's
+ * left shown as the track. Screen readers hear every part with its percentage.
+ */
+@Composable
+fun UsageBar(
+    segments: List<UsageSegment>,
+    modifier: Modifier = Modifier,
+    totalLabel: String? = null,
+    legend: LegendPosition = LegendPosition.Below,
+    showPercent: Boolean = false,
+    thickness: Dp = Dp.Unspecified,
+    gap: Dp = Dp.Unspecified,
+    shape: Shape? = null,
+    trackColor: Color = Color.Unspecified,
+) {
+    val fractions = segmentFractions(segments)
+    val description = segments.zip(fractions).joinToString { (segment, fraction) -> "${segment.label} ${percentLabel(fraction)}" }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        totalLabel?.let { Text(it, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
+        val bar: @Composable (Modifier) -> Unit = { barModifier ->
+            Row(
+                barModifier.height(thickness.takeOrElse { DefaultThickness })
+                    .clip(shape ?: DefaultShape)
+                    .background(trackColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainerHighest })
+                    .clearAndSetSemantics { contentDescription = description },
+                horizontalArrangement = Arrangement.spacedBy(gap.takeOrElse { DefaultGap }),
+            ) {
+                segments.zip(fractions).forEach { (segment, fraction) ->
+                    if (fraction > 0f) Box(Modifier.weight(fraction).fillMaxHeight().background(segment.color))
+                }
+                val rest = 1f - fractions.sum()
+                if (rest > 0f) Spacer(Modifier.weight(rest))
+            }
+        }
+        when (legend) {
+            LegendPosition.Inline -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                bar(Modifier.weight(1f))
+                Legend(segments, fractions, showPercent, Modifier.weight(1f))
+            }
+
+            LegendPosition.Below -> {
+                bar(Modifier.fillMaxWidth())
+                Legend(segments, fractions, showPercent)
+            }
+
+            LegendPosition.None -> bar(Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The bar already speaks for every part, so the legend is hidden from screen readers. */
+@Composable
+private fun Legend(
+    segments: List<UsageSegment>,
+    fractions: List<Float>,
+    showPercent: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    FlowRow(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+        segments.zip(fractions).forEach { (segment, fraction) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                Box(Modifier.size(LegendDotSize).background(segment.color, CircleShape))
+                Text(
+                    buildAnnotatedString {
+                        append(segment.label)
+                        if (showPercent) withStyle(SpanStyle(color = muted)) { append(" " + percentLabel(fraction)) }
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+private val SampleSegments
+    @Composable get() = with(MaterialTheme.colorScheme) {
+        listOf(
+            UsageSegment("Photos", 0.38f, primary),
+            UsageSegment("Videos", 0.22f, tertiary),
+            UsageSegment("Apps", 0.14f, secondary),
+            UsageSegment("Music", 0.08f, AppTheme.extendedColors.info),
+            UsageSegment("Other", 0.06f, outline),
+        )
+    }
+
+@Preview
+@Composable
+private fun UsageBarLegendsPreview() = AppTheme(dynamicColor = false) {
+    Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
+        UsageBar(segments = SampleSegments, totalLabel = "88 GB of 100 GB used", showPercent = true)
+        UsageBar(segments = SampleSegments.take(3), legend = LegendPosition.Inline)
+        UsageBar(segments = SampleSegments, legend = LegendPosition.None, thickness = 24.dp, gap = 0.dp)
+    }
+}

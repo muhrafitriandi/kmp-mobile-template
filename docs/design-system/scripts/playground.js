@@ -191,7 +191,7 @@
     const grouped = {};
 
     for (const param of component.params) {
-      if (param.rangePart || param.inItems) continue;
+      if (param.rangePart || param.inItems || param.previewOnly) continue;
       if (!conditionHolds(param.appliesWhen, values)) continue;
       const value = values[param.name];
       if (param.group) {
@@ -340,7 +340,7 @@
 
   // ---------- component view ----------
   function apiTable(component) {
-    const rows = component.params.filter((p) => !p.rangePart).map((param) => {
+    const rows = component.params.filter((p) => !p.rangePart && !p.previewOnly).map((param) => {
       let options = "";
       if (param.kind === "enum") options = SPEC.enums[param.enum].join(" · ");
       else if (param.kind === "slot") options = param.options.map((o) => o.label).join(" · ");

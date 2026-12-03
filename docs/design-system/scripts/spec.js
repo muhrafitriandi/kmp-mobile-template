@@ -3683,6 +3683,7 @@ window.DS_SPEC = {
       "m3": "Custom: SwipeToDismissBox-style anchored drag revealing action buttons",
       "description": "A list row that reveals actions when swiped, like archive or delete. The preview freezes the swipe at a chosen point.",
       "callbacks": ["onActionClick"],
+      "kotlinOnly": [{"name":"content","kotlinType":"@Composable () -> Unit","default":null,"help":"The row itself, e.g. a ListRow; it slides to reveal the actions."}],
       "states": ["Enabled"],
       "groups": {},
       "tokens": {"actions":[["Delete","delete","error","onError"],["Archive","inventory_2","tertiary","onTertiary"],["Pin","bookmark","primary","onPrimary"]]},
@@ -3697,7 +3698,8 @@ window.DS_SPEC = {
           "step": 1,
           "default": 0,
           "sample": 45,
-          "help": "How far the row is swiped, % of its width (preview only)."
+          "help": "How far the row is swiped, % of its width (preview only).",
+          "previewOnly": true
         },
         {"name":"side","kind":"enum","enum":"SwipeSide","section":"Style","kotlinType":"SwipeSide","default":"End","sample":"End"},
         {
@@ -3849,6 +3851,7 @@ window.DS_SPEC = {
       "m3": "Custom: Card with a value, a trend chip and a sparkline (Canvas)",
       "description": "One number that matters, how it changed and its recent trend. For dashboards, wallets and fitness summaries.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"sparkline","kotlinType":"List<Float>","default":"emptyList()","help":"The recent values drawn with showSparkline, oldest first."}],
       "states": ["Enabled"],
       "groups": {
         "colors": {"kotlinName":"colors","call":"StatCardDefaults.colors"},
@@ -4256,6 +4259,7 @@ window.DS_SPEC = {
       "m3": "Custom: Column of label/amount rows formatted by MoneyFormat",
       "description": "The price breakdown before paying: items, discount, fees, tax and the total, in any currency.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"discount","kotlinType":"Long?","default":"null","help":"Amount taken off, in minor units (positive). Shown with showDiscount."},{"name":"serviceFee","kotlinType":"Long?","default":"null","help":"Service fee in minor units. Shown with showServiceFee."},{"name":"tax","kotlinType":"Long?","default":"null","help":"Tax in minor units. Shown with showTax. The component does no percent math."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"ReceiptSummaryDefaults.colors"}},
       "tokens": {
@@ -4535,7 +4539,7 @@ window.DS_SPEC = {
           "default": null,
           "sample": null,
           "kotlin": "RoundedCornerShape({v}.dp)",
-          "kotlinName": "shape",
+          "kotlinName": "cornerShape",
           "appliesWhen": {"in":{"shape":["Rounded"]}}
         },
         {
@@ -4819,6 +4823,7 @@ window.DS_SPEC = {
       "m3": "Custom: Surface with initials, an image or an icon; presence dot in a BadgedBox",
       "description": "A person or account: their photo, initials or a generic icon, with an optional presence status.",
       "callbacks": [],
+      "kotlinOnly": [{"name":"image","kotlinType":"Painter?","default":"null","help":"The photo for content = Image (the icon shows while it's null)."},{"name":"icon","kotlinType":"Painter?","default":"null","help":"The icon for content = Icon (a person by default)."},{"name":"contentDescription","kotlinType":"String?","default":"null","help":"What screen readers say when the avatar isn't next to the person's name."}],
       "states": ["Enabled"],
       "groups": {
         "colors": {"kotlinName":"colors","call":"AvatarDefaults.colors"},

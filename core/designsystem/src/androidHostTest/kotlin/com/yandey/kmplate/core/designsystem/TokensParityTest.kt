@@ -14,14 +14,21 @@ import com.yandey.kmplate.core.designsystem.component.FloatingButtonSize
 import com.yandey.kmplate.core.designsystem.component.IconButtonStyle
 import com.yandey.kmplate.core.designsystem.component.IconButtonWidth
 import com.yandey.kmplate.core.designsystem.component.PhoneCountry
+import com.yandey.kmplate.core.designsystem.component.PresenceStatus
 import com.yandey.kmplate.core.designsystem.component.StatusTone
 import com.yandey.kmplate.core.designsystem.component.StyleColors
+import com.yandey.kmplate.core.designsystem.component.TagSize
 import com.yandey.kmplate.core.designsystem.component.ToneColors
 import com.yandey.kmplate.core.designsystem.component.TopBarType
+import com.yandey.kmplate.core.designsystem.component.avatarSize
 import com.yandey.kmplate.core.designsystem.component.buttonTokens
+import com.yandey.kmplate.core.designsystem.component.color
 import com.yandey.kmplate.core.designsystem.component.colors
+import com.yandey.kmplate.core.designsystem.component.fileKind
 import com.yandey.kmplate.core.designsystem.component.iconButtonTokens
 import com.yandey.kmplate.core.designsystem.component.sliderTrackHeight
+import com.yandey.kmplate.core.designsystem.component.stepperTokens
+import com.yandey.kmplate.core.designsystem.component.tint
 import com.yandey.kmplate.core.designsystem.component.titleStyle
 import com.yandey.kmplate.core.designsystem.component.tokens
 import com.yandey.kmplate.core.designsystem.theme.AppTypography
@@ -36,6 +43,8 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
 /**
@@ -205,6 +214,65 @@ class StatusAndBarTokensParityTest {
         val styles = SpecFiles.component("TopBar").obj("tokens").obj("titleStyles")
         assertSoftly {
             TopBarType.entries.forEach { type -> withClue("TopBar $type") { type.titleStyle(AppTypography) shouldBe AppTypography.role(styles.string(type.name)) } }
+        }
+    }
+}
+
+/** Token tables of the Phase 8d custom components: Avatar sizes and presence colors, StatusTag and QuantityStepper sizes, file type tints, shared tones. */
+class CustomComponentTokensParityTest {
+    @Test
+    fun avatarSizesAndPresenceColors_matchTheSpec() {
+        val tokens = SpecFiles.component("Avatar").obj("tokens")
+        assertSoftly {
+            ComponentSize.entries.forEach { size -> withClue("Avatar $size") { size.avatarSize.value shouldBe tokens.obj("sizes").float(size.name) } }
+            listOf(LightColors to LightExtendedColors, DarkColors to DarkExtendedColors).forEach { (scheme, extended) ->
+                PresenceStatus.entries.forEach { status ->
+                    val expected = tokens.obj("status")[status.name].stringOrNull()?.let { scheme.role(it, extended) }
+                    withClue("presence $status") { status.color(scheme, extended) shouldBe expected }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun statusTagAndStepperSizes_matchTheSpec() {
+        val tags = SpecFiles.component("StatusTag").obj("tokens").obj("sizes")
+        val steppers = SpecFiles.component("QuantityStepper").obj("tokens").obj("sizes")
+        assertSoftly {
+            TagSize.entries.forEach { size ->
+                val spec = tags.obj(size.name)
+                withClue("StatusTag $size") {
+                    listOf(size.tokens.height, size.tokens.padding, size.tokens.iconSize).map(Dp::value) shouldBe listOf("height", "padding", "icon").map(spec::float)
+                    size.tokens.textStyle(AppTypography) shouldBe AppTypography.role(spec.string("textStyle"))
+                }
+            }
+            ComponentSize.entries.forEach { size ->
+                val spec = steppers.obj(size.name)
+                val tokens = size.stepperTokens
+                withClue("QuantityStepper $size") {
+                    listOf(tokens.height, tokens.iconSize, tokens.valueWidth).map(Dp::value) shouldBe listOf("height", "icon", "width").map(spec::float)
+                    tokens.textStyle(AppTypography) shouldBe AppTypography.role(spec.string("text"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun fileTypeTints_matchTheSpec() {
+        val types = SpecFiles.component("FileAttachment").obj("tokens").obj("types")
+        assertSoftly {
+            types.keys.forEach { extension ->
+                val role = types.getValue(extension).jsonArray[1].jsonPrimitive.content
+                withClue("FileAttachment .$extension") { fileKind("file.$extension").tint(LightColors) shouldBe LightColors.role(role) }
+            }
+        }
+    }
+
+    @Test
+    fun everyToneTable_isTheSharedStatusTone() {
+        val shared = SpecFiles.component("InlineBanner").obj("tokens").obj("tones")
+        assertSoftly {
+            listOf("StatusTag", "CouponTicket").forEach { name -> withClue("$name tones") { SpecFiles.component(name).obj("tokens").obj("tones") shouldBe shared } }
         }
     }
 }
