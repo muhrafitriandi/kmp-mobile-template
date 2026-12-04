@@ -12,7 +12,7 @@ import org.koin.compose.koinInject
 
 /**
  * Root of the shared UI: decides the theme, the start route and which screens exist. The theme follows the system until
- * a settings store passes the user's ThemeMode in (kmp-compose-components §AppTheme).
+ * a settings store passes the user's ThemeMode in (kmp-compose-components skill, "AppTheme" section).
  */
 @Composable
 fun App() {

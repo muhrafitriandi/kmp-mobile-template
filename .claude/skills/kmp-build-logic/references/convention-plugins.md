@@ -57,7 +57,7 @@ build-logic/
 | `android.application.compose` | `android.application`, compose-compiler | `buildFeatures.compose`, activity-compose, ui-tooling-preview, `debugImplementation` ui-tooling |
 | `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests) |
 | `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations |
-| `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md §Environments) |
+| `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)) |
 | `ktlint` | org.jlleitschuh.gradle.ktlint | ktlint version from the catalog, generated sources excluded |
 | `detekt` | dev.detekt | default config + `config/detekt/detekt.yml`, `src/` as source, optional `detekt-baseline.xml`, HTML + SARIF |
 
@@ -78,7 +78,7 @@ build-logic/
 
 ## Module build files
 
-A module build file only has plugin aliases and its own dependencies (SKILL.md §Module build files):
+A module build file only has plugin aliases and its own dependencies (SKILL.md [Module build files](../SKILL.md#module-build-files)):
 
 ```kotlin
 // core/database/build.gradle.kts (live code)

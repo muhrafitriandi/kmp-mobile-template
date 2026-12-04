@@ -6,7 +6,7 @@ description: |
 
 # KMP Integration Testing
 
-> For in-memory tests with fakes, see **kmp-unit-testing**; for Compose UI on a device, **kmp-ui-testing**; for the client and envelope under test, **kmp-network**; for repositories, DAOs and stores, **kmp-data-layer**; for errors, **kmp-error-handling**; for the test source sets and plugins, **kmp-build-logic** §Test source sets.
+> For in-memory tests with fakes, see **kmp-unit-testing**; for Compose UI on a device, **kmp-ui-testing**; for the client and envelope under test, **kmp-network**; for repositories, DAOs and stores, **kmp-data-layer**; for errors, **kmp-error-handling**; for the test source sets and plugins, **kmp-build-logic** [Test source sets](../kmp-build-logic/SKILL.md#test-source-sets).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -18,7 +18,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks `core:testing` and the tests of `core:*` modules (`ArticleDaoIntegrationTest`, `AppDatabaseMigrationIntegrationTest`, `SafeApiCallTest`, `JsonDataStoreIntegrationTest`, `SecureStoreContractTest`), which every project keeps (the `articles` DAO test goes with the reference feature).
-- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature.
+- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature.
 - The repository + Room + MockEngine example is written against the real `articles` classes and was **verified on an Android emulator**, but it is not checked in. Names like `AuthRemoteDataSourceImpl` are **illustrative**.
 
 Versions the template had when this skill was last checked: Ktor 3.6.2, Room 3.0.3 (`androidx.room3`), kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1, DataStore 1.3.0. Your project's `gradle/libs.versions.toml` is authoritative.
@@ -105,7 +105,7 @@ Default checklist:
 
 - Malformed network response (missing field, wrong type, partial JSON, HTML instead of JSON).
 - HTTP error status (4xx, 5xx) and how the cache reacts (it must stay).
-- An error envelope vs. a non-envelope error body (`kmp-network` §Envelope).
+- An error envelope vs. a non-envelope error body (`kmp-network` [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)).
 - Network timeout / I/O failure / cancellation (cancellation must be rethrown, never turned into an error).
 - Retries: idempotent requests retried on 5xx and I/O, never 4xx, never POST/PATCH.
 - Concurrent writer + reader on the same DAO or store.
@@ -232,9 +232,9 @@ fun aBodyThatIsNotThePage_becomesASerializationError() = runTest {
 
 - `server.requests` holds every request (URL, method, headers, body). Assert on it: it's free coverage of paths, query parameters and headers.
 - Use the API's **real** response shape, including fields the app ignores and `null`s, so the DTOs' `ignoreUnknownKeys` and nullability are tested too.
-- These tests need no `Context`, so they run on the host JVM; their class names end in `Test`, not `IntegrationTest` (§Where integration tests live and run).
+- These tests need no `Context`, so they run on the host JVM; their class names end in `Test`, not `IntegrationTest` ([Where integration tests live and run](#where-integration-tests-live-and-run)).
 
-**Error shapes.** Every remote data source on an enveloped API gets the two error shapes the backend can send (`kmp-network` §Envelope). `safeApiCall` turns an error envelope into `DataError.Api(code, message, field, correlationId)`; a non-envelope error body falls back to the HTTP status:
+**Error shapes.** Every remote data source on an enveloped API gets the two error shapes the backend can send (`kmp-network` [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)). `safeApiCall` turns an error envelope into `DataError.Api(code, message, field, correlationId)`; a non-envelope error body falls back to the HTTP status:
 
 ```kotlin
 // Illustrative data source; the same mapping is tested live in core/network SafeApiCallTest
@@ -457,5 +457,5 @@ Run on demand, only when asked.
 - [ ] Every database closed and every file deleted, per test.
 - [ ] Named `*IntegrationTest` when it needs the device (Room, files, Keystore); `*Test` when it only uses `TestServer` / `TestClock`. Method names without spaces.
 - [ ] The module applies `android.device.test` when it has an `*IntegrationTest`.
-- [ ] Failure modes from §How to enumerate, including the error shapes and retries for a remote data source, and a migration test for every schema bump.
+- [ ] Failure modes from [How to enumerate](#how-to-enumerate-the-test-cases-for-an-integration), including the error shapes and retries for a remote data source, and a migration test for every schema bump.
 - [ ] Green on the host (`testAndroidHostTest`), an Android device/emulator (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`).

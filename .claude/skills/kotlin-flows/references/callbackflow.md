@@ -1,6 +1,6 @@
 # callbackFlow: more examples and buffering in detail
 
-Detail for **kotlin-flows** §callbackFlow for listener-based APIs. The rules are in `SKILL.md`; this file holds the longer examples and the buffering reference. A `§` link points to a section of `SKILL.md`. Every class name here is **illustrative**.
+Detail for **kotlin-flows** [callbackFlow for listener-based APIs](../SKILL.md#callbackflow-for-listener-based-apis). The rules are in `SKILL.md`; this file holds the longer examples and the buffering reference. Every class name here is **illustrative**.
 
 ## A multiplatform callback API and a finite stream
 

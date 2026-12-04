@@ -22,7 +22,7 @@ sealed interface DataError : Error {
         UNKNOWN,
     }
 
-    /** The backend answered with its error envelope (`success = false` or `errors` set). See kmp-network §Envelope. */
+    /** The backend answered with its error envelope (`success = false` or `errors` set). See the kmp-network skill, "Envelope" section. */
     data class Api(
         /** Machine-readable, e.g. `VALIDATION_ERROR`. */
         val code: String,

@@ -1,6 +1,6 @@
 # DataStore: the API and a store, end to end
 
-Reference for **kmp-data-layer** §DataStore. The binding rules are in the skill; this file holds the full `core:datastore` API and a complete store to copy.
+Reference for **kmp-data-layer** [DataStore](../SKILL.md#datastore-typed-coredatastore). The binding rules are in the skill; this file holds the full `core:datastore` API and a complete store to copy.
 
 ## What `core:datastore` provides
 

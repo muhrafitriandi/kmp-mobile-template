@@ -1,6 +1,6 @@
 # Design system spec: the details
 
-Reference for **kmp-compose-components** §Building a design-system component. The binding rules are in the skill; this file holds the mechanics you need when you change `core:designsystem` or its spec.
+Reference for **kmp-compose-components** [Design System Components — Material 3 First](../SKILL.md#design-system-components--material-3-first). The binding rules are in the skill; this file holds the mechanics you need when you change `core:designsystem` or its spec.
 
 ## The spec is the API
 
@@ -31,7 +31,7 @@ Every component mirrors Material 3:
 
 ## Beyond Material 3
 
-Components outside the M3 catalog are welcome when apps need them (for example `Shimmer`, `Avatar`, `StatusTag`, `CurrencyField`, `QuantityStepper`, `SwipeRevealRow`, `ChatBubble`). The full, current list is the table in `docs/design-system/README.md` §Custom components. They follow every rule of the skill and are built from M3/Compose primitives; the spec marks them **Custom** and names their base.
+Components outside the M3 catalog are welcome when apps need them (for example `Shimmer`, `Avatar`, `StatusTag`, `CurrencyField`, `QuantityStepper`, `SwipeRevealRow`, `ChatBubble`). The full, current list is the table in `docs/design-system/README.md` [Custom components](../../../../docs/design-system/README.md#custom-components). They follow every rule of the skill and are built from M3/Compose primitives; the spec marks them **Custom** and names their base.
 
 ## Typography and colors are generated
 
@@ -53,7 +53,7 @@ They mirror the spec's `tokens.css`.
 
 ## Money
 
-**Money is a `Long` of minor units, never a `Double`.** It's formatted only by the design system's `MoneyFormat` (`money/MoneyFormat.kt`, currency presets + overrides; `docs/design-system/README.md` §Money: CurrencyField and MoneyFormat). `CurrencyField`, `ReceiptSummary` and `StatCard` use it, and so does any screen that shows a price.
+**Money is a `Long` of minor units, never a `Double`.** It's formatted only by the design system's `MoneyFormat` (`money/MoneyFormat.kt`, currency presets + overrides; `docs/design-system/README.md` [Money: CurrencyField and MoneyFormat](../../../../docs/design-system/README.md#money-currencyfield-and-moneyformat)). `CurrencyField`, `ReceiptSummary` and `StatCard` use it, and so does any screen that shows a price.
 
 ## Changing the design system
 
@@ -62,4 +62,4 @@ They mirror the spec's `tokens.css`.
 3. Change the Kotlin component (and add a new component to `IMPLEMENTED` in `DesignSystemSpecParityTest`) **in the same commit**, never one of them alone.
 4. Run `./gradlew check`: it runs `DesignSystemSpecParityTest` and `TokensParityTest`.
 
-Full steps: `docs/design-system/README.md` §Changing the design system.
+Full steps: `docs/design-system/README.md` [Changing the design system](../../../../docs/design-system/README.md#changing-the-design-system).

@@ -9,7 +9,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import org.koin.core.annotation.Factory
 
-/** The public API has no response envelope, so it uses `safeRawApiCall` (kmp-network §safeApiCall). */
+/** The public API has no response envelope, so it uses `safeRawApiCall` (kmp-network skill, "safeApiCall" section). */
 @Factory
 internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource {
     override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> = safeRawApiCall {

@@ -26,11 +26,11 @@ This skill applies to the template and to every project created from it (`docs/N
 
 ## Principles
 
-- **[Project] Rules are domain and return typed errors, never text.** No `UiText`, `StringResource` or Compose in a validator (§Rules).
+- **[Project] Rules are domain and return typed errors, never text.** No `UiText`, `StringResource` or Compose in a validator ([Rules](#rules-domain)).
 - **[Kotlin] The first failing rule wins.** A field's rules chain with `flatMap` and report one error at a time.
-- **[Kotlin] Errors appear after the first submit, then live** (§Validate on first submit, then live).
+- **[Kotlin] Errors appear after the first submit, then live** ([Validate on first submit, then live](#validate-on-first-submit-then-live)).
 - **[Project] The use case validates again.** The ViewModel's validation is for user experience; the use case's is the guarantee.
-- **[Compose] Composables never decide validity.** The state already carries each field's error (§Messages).
+- **[Compose] Composables never decide validity.** The state already carries each field's error ([Messages](#messages-presentationmapper)).
 
 ---
 
@@ -134,7 +134,7 @@ sealed interface LoginUiEvent {
 ```
 
 - **[Project] One `FieldChanged(field, value)` event** for all text inputs, keyed by a per-screen `<Screen>Field` enum. Checkbox or switch inputs get their own typed event (`TermsToggled(checked)`), because their value isn't a `String`.
-- **[Project]** Text field values that must survive process death go to `SavedStateHandle` (**kmp-presentation-mvi** §Process death). Passwords never do.
+- **[Project]** Text field values that must survive process death go to `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)). Passwords never do.
 
 ---
 
@@ -194,7 +194,7 @@ class LoginViewModel(
 
 - **[Project]** Before the first submit, `onFieldChanged` stores the value with no error; after it, every change re-validates that field.
 - **[Kotlin]** `isSubmitting` is set in the same synchronous update that validates, so a double tap can't start two requests (`canSubmit` refuses the second).
-- **[Project]** Loading while submitting is the blocking `LoadingOverlay` (**kmp-presentation-mvi** §Loading).
+- **[Project]** Loading while submitting is the blocking `LoadingOverlay` (**kmp-presentation-mvi** [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
 
 ---
 
@@ -226,7 +226,7 @@ InputField(
 )
 ```
 
-- **[Project]** One `toUiText()` per error enum, `internal`, in the feature's `presentation/mapper/`. Every case maps to a `<feature>_validation_<field>_<rule>` string (**kmp-compose-components** §String Resources).
+- **[Project]** One `toUiText()` per error enum, `internal`, in the feature's `presentation/mapper/`. Every case maps to a `<feature>_validation_<field>_<rule>` string (**kmp-compose-components** [String Resources](../kmp-compose-components/SKILL.md#string-resources)).
 - **[Project]** Limits are passed as positional arguments (`%1$d`), never written into the text.
 - **[Compose]** The Screen shows `field.error?.asString()` in `supportingText` and sets `isError = field.error != null` on the design system's `InputField` / `PasswordField`. Composables never decide *whether* a field is invalid: that is already in the state.
 
@@ -274,7 +274,7 @@ A backend can reject input the client accepted (username taken, password policy)
    }
    ```
 
-- **[Project]** `SignInError.toMessage()` is the feature's own mapper (its `Data` case delegates to `core:presentation`'s `DataError.toMessage()`), **kmp-presentation-mvi** §UI models and messages.
+- **[Project]** `SignInError.toMessage()` is the feature's own mapper (its `Data` case delegates to `core:presentation`'s `DataError.toMessage()`), **kmp-presentation-mvi** [UI models and messages](../kmp-presentation-mvi/SKILL.md#ui-models-and-messages).
 - **[Project]** `UiText.Dynamic(message)` is allowed **only** here: a backend validation message is written for users. Raw exception text never is.
 
 ---
@@ -283,14 +283,14 @@ A backend can reject input the client accepted (username taken, password policy)
 
 | Elsewhere | Here |
 | --- | --- |
-| `ValidationResult(isValid, errorMessage: String)` | `EmptyResult<<Field>Error>`, text added in presentation (§Rules) |
+| `ValidationResult(isValid, errorMessage: String)` | `EmptyResult<<Field>Error>`, text added in presentation ([Rules](#rules-domain)) |
 | A rule registry, `Map<Field, List<Validator<Any>>>`, `Validator<T>` interfaces | One typed function per field on a `<Form>Validator` |
-| Validating in the composable, `derivedStateOf { isValid }` | The state carries each field's error (§Field state) |
+| Validating in the composable, `derivedStateOf { isValid }` | The state carries each field's error ([Field state](#field-state-corepresentation)) |
 | `onUsernameChange`, `onPasswordChange` events / actions | One `FieldChanged(field, value)` with a `<Screen>Field` enum |
-| Error strings in the domain or the ViewModel | `toUiText()` in `presentation/mapper/` (§Messages) |
-| Errors shown from the first keystroke | After the first submit, then live (§Validate on first submit, then live) |
+| Error strings in the domain or the ViewModel | `toUiText()` in `presentation/mapper/` ([Messages](#messages-presentationmapper)) |
+| Errors shown from the first keystroke | After the first submit, then live ([Validate on first submit, then live](#validate-on-first-submit-then-live)) |
 | `value.length < min` | `requireMinLength`: code points of the trimmed value |
-| Showing `e.message` | `UiText.Dynamic` only for backend validation text (§Backend field errors) |
+| Showing `e.message` | `UiText.Dynamic` only for backend validation text ([Backend field errors](#backend-field-errors)) |
 | `"VALIDATION_ERROR"` / `"username"` literals in code | `<Feature>ApiCodes` / `<Feature>ApiFields` constants |
 
 ---
@@ -310,10 +310,10 @@ A backend can reject input the client accepted (username taken, password policy)
 
 ## Checklist: a new form
 
-- [ ] Per-field error enums and a `<Form>Validator` in the feature's domain, built from the `core:common` rules; limits as constants (§Rules).
+- [ ] Per-field error enums and a `<Form>Validator` in the feature's domain, built from the `core:common` rules; limits as constants ([Rules](#rules-domain)).
 - [ ] The submitting use case validates again.
-- [ ] `UiState` has a `FormField` per input, `showErrors` and `isSubmitting`. The screen has a `<Screen>Field` enum and one `FieldChanged` event (§Field state).
-- [ ] Errors appear after the first submit, then live; `isSubmitting` is set in the same update as the check (§Validate on first submit, then live).
-- [ ] Every error has a `toUiText()` with a `<feature>_validation_<field>_<rule>` string. Limits are passed as arguments, not hard-coded in text (§Messages).
-- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field, through code and field constants (§Backend field errors).
+- [ ] `UiState` has a `FormField` per input, `showErrors` and `isSubmitting`. The screen has a `<Screen>Field` enum and one `FieldChanged` event ([Field state](#field-state-corepresentation)).
+- [ ] Errors appear after the first submit, then live; `isSubmitting` is set in the same update as the check ([Validate on first submit, then live](#validate-on-first-submit-then-live)).
+- [ ] Every error has a `toUiText()` with a `<feature>_validation_<field>_<rule>` string. Limits are passed as arguments, not hard-coded in text ([Messages](#messages-presentationmapper)).
+- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field, through code and field constants ([Backend field errors](#backend-field-errors)).
 - [ ] Tests: validator rules (**kmp-unit-testing**, including unicode, emoji and whitespace-only input), ViewModel submit/live behaviour (**kmp-unit-testing**), error rendering (**kmp-ui-testing**).

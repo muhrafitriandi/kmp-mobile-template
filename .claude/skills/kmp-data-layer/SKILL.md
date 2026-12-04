@@ -8,7 +8,7 @@ description: |
 
 All data code lives in `commonMain` and runs on Android and iOS: a feature's data module (`feature:<name>:data`) plus the shared storage in `core:database`, `core:datastore` and `core:security`. The only platform pieces are the Room builder, the DataStore path and `SecureStore` (all already in the core modules), plus a feature's DataStore providers, each a few lines in **both** `androidMain` and `iosMain`. The domain the data layer implements stays pure Kotlin: no `java.*` (`kotlin.time`, `kotlin.uuid.Uuid`, kotlinx-datetime instead).
 
-> For layer rules (what data may import, the observe-vs-command contract, the three model types), see **kmp-clean-architecture**; for `Result`, `DataError`, `<Feature>Error` and who catches what, **kmp-error-handling**; for `HttpClient`, the envelope, `safeApiCall` / `safeRawApiCall`, headers and endpoints, **kmp-network**; for Koin annotations and qualifiers, **kmp-di-koin**; for module dependency rules, **kmp-module-structure**; for convention plugins, **kmp-build-logic**; for tests, **kmp-unit-testing** and **kmp-integration-testing**; for the approved libraries, **kmp-mobile-app-template** §Approved stack.
+> For layer rules (what data may import, the observe-vs-command contract, the three model types), see **kmp-clean-architecture**; for `Result`, `DataError`, `<Feature>Error` and who catches what, **kmp-error-handling**; for `HttpClient`, the envelope, `safeApiCall` / `safeRawApiCall`, headers and endpoints, **kmp-network**; for Koin annotations and qualifiers, **kmp-di-koin**; for module dependency rules, **kmp-module-structure**; for convention plugins, **kmp-build-logic**; for tests, **kmp-unit-testing** and **kmp-integration-testing**; for the approved libraries, **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -19,8 +19,8 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`, the Koin compiler plugin and `KoinGraphTest`, the `room` convention plugin, `ExportedSchemaTest` and the migration tests), otherwise checked in review |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks code in `core:database`, `core:datastore`, `core:security` and `core:network`, which every project keeps. **Abridged** blocks drop lines marked `// …`.
-- **`articles`** examples (`feature/articles/data`, the `Article*` entities in `core:database`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- **`(live code)`** marks code in `core:database`, `core:datastore`, `core:security` and `core:network`, which every project keeps. **Abridged** blocks drop lines marked `// …`. In code, `<base package>` stands for your project's root package.
+- **`articles`** examples (`feature/articles/data`, the `Article*` entities in `core:database`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
 - Every other name (the comments backend, `AppSettings`, `feature:settings`, `ApiCodes`, `KoinQualifiers.APP_SETTINGS_STORE`) is **illustrative**.
 
 Versions the template had when this skill was last checked: Room 3.0.3, androidx.sqlite 2.7.1, DataStore 1.3.0, kotlinx-serialization 1.13.0, Ktor 3.6.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -32,15 +32,15 @@ Versions the template had when this skill was last checked: Room 3.0.3, androidx
 | `@Serializable`, `@SerialName` | `kotlinx-serialization-json` | `serialization` convention plugin |
 | `HttpClient`, `safeApiCall`, `safeRawApiCall` | Ktor bundle `ktor-common`, `core:network` | `core:network` |
 | `SecureStore` | `core:security` | `core:security` |
-| Paging 3, Proto DataStore | **not available** (§Offline-first pagination, §DataStore) | — |
+| Paging 3, Proto DataStore | **not available** ([Offline-first pagination](#offline-first-pagination-offset-page-or-cursor-apis), [DataStore](#datastore-typed-coredatastore)) | — |
 
 ---
 
 ## Principles
 
-- **[Project] The data source is the error boundary.** It catches through `safeApiCall` / `safeRawApiCall` / `safeDbCall` / `safeDataStoreCall` and returns `Result`; nothing else in a feature catches (§Data source vs repository).
+- **[Project] The data source is the error boundary.** It catches through `safeApiCall` / `safeRawApiCall` / `safeDbCall` / `safeDataStoreCall` and returns `Result`; nothing else in a feature catches ([Data source vs repository](#data-source-vs-repository)).
 - **[Project] The repository coordinates, never catches.** It combines `Result`s from data sources and never touches `HttpClient`, a DAO or a `DataStore`.
-- **[Project] Room is the single source of truth.** The network fills Room; the UI observes Room (§Repository (offline-first)).
+- **[Project] Room is the single source of truth.** The network fills Room; the UI observes Room ([Repository (offline-first)](#repository-offline-first)).
 - **[Project] Observe → `Flow`, command → `Result`.** Observe streams never fail; commands are `suspend` functions returning `Result` / `EmptyResult` (**kmp-clean-architecture**).
 - **[Project] No class is named after a library or technique.** An interface plus `<Interface>Impl` ([ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md)).
 
@@ -65,7 +65,7 @@ feature/<name>/data/
     │   ├── remote/
     │   │   ├── <Noun>RemoteDataSource.kt        internal interface
     │   │   ├── <Noun>RemoteDataSourceImpl.kt    HttpClient + safeApiCall / safeRawApiCall
-    │   │   ├── <Name>Endpoints.kt               paths + query names (kmp-network §Endpoints)
+    │   │   ├── <Name>Endpoints.kt               paths + query names (kmp-network skill, "Endpoints" section)
     │   │   └── model/
     │   │       ├── request/<Action>Request.kt   (only if the feature sends a body)
     │   │       └── response/<Name>Response.kt, <Name>Dto.kt
@@ -115,7 +115,7 @@ internal data class ArticleDto(
 
 - **[Project]** All are `internal @Serializable data class`, with `@SerialName` on every property and defaults for optional fields. They never leave the data module.
 - **[Kotlin]** Keep server types raw (dates as `String`, enums as `String`): parsing happens in the mapper, with a fallback, so one bad field never fails the whole page with `SERIALIZATION`.
-- **[Project]** The envelope (`BaseResponse<T>`) is **not** declared per feature. `safeApiCall` unwraps it, so a feature only declares the payload type (**kmp-network** §Envelope).
+- **[Project]** The envelope (`BaseResponse<T>`) is **not** declared per feature. `safeApiCall` unwraps it, so a feature only declares the payload type (**kmp-network** [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)).
 - **[Project]** Domain inputs with three or more fields arrive as `<Action>Params` (domain) and map with `Params.toRequest()` in `mapper/`.
 
 ---
@@ -307,7 +307,7 @@ fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
 3. Bump `version`, add `AutoMigration(from = n, to = n + 1)` (or a manual `Migration`), and append the version to the KDoc log (`vN: …`).
 4. Add `@Single fun <noun>Dao(database: AppDatabase)` to `CoreDatabaseModule`.
 5. Build once so the new schema JSON is exported to `core/database/schemas/<AppDatabase FQN>/<version>.json`, and commit it. Migration tests write old versions from hand-written SQL; `ExportedSchemaTest` (`androidHostTest`) checks that SQL against the exported JSON, so add a check there for every old version you write by hand.
-6. Tests: a DAO integration test and a migration test (**kmp-integration-testing** §DAO + in-memory Room, §Migration tests).
+6. Tests: a DAO integration test and a migration test (**kmp-integration-testing** [DAO + in-memory Room](../kmp-integration-testing/SKILL.md#dao--in-memory-room), [Migration tests](../kmp-integration-testing/SKILL.md#migration-tests)).
 
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.
 - **[Project]** Never edit an exported schema or reuse a version number; every schema change needs a migration and its test.
@@ -346,7 +346,7 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 ```
 
 - **[Project]** Every `suspend` call goes through `safeDbCall` (`core:database`: `SQLITE_FULL` → `DISK_FULL`, anything else → `UNKNOWN`, `CancellationException` rethrown).
-- **[Project]** `Flow` reads are passed through as they are: an observe stream doesn't return `Result` (**kmp-clean-architecture** §Repositories: observe vs command).
+- **[Project]** `Flow` reads are passed through as they are: an observe stream doesn't return `Result` (**kmp-clean-architecture** [Repositories: observe vs command](../kmp-clean-architecture/SKILL.md#repositories-observe-vs-command)).
 - **[Project]** It speaks entities; mapping to the domain happens in the repository.
 - **[Project]** `@Factory`: the state is in the database, not in the class.
 
@@ -354,7 +354,7 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 ## DataStore (typed, `core:datastore`)
 
-**[Project]** Use DataStore only for **small, structured settings and metadata**: theme mode, onboarding done, a sync cursor that isn't tied to Room rows. Lists of records go to Room. Secrets go to `SecureStore` (§Token storage).
+**[Project]** Use DataStore only for **small, structured settings and metadata**: theme mode, onboarding done, a sync cursor that isn't tied to Room rows. Lists of records go to Room. Secrets go to `SecureStore` ([Token storage](#token-storage)).
 
 **[KMP]** The template uses **typed DataStore** (`DataStore<T>` with a kotlinx.serialization JSON serializer, artifact `datastore-core-okio`), not Preferences DataStore. One `@Serializable` class per file gives defaults, atomic `copy` updates and compile-checked fields instead of loose string keys. Protobuf isn't used, because protobuf-javalite doesn't run on iOS. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
 
@@ -519,7 +519,7 @@ interface SecureStore {
 ```
 
 - **[Project]** A lost Keystore key clears the store and returns `Failure(NOT_FOUND)`, so the caller signs the user out instead of crashing.
-- **[Project]** The Ktor `Auth` plugin reads tokens through `TokenProvider` (`core:network`: `current()`, single-flight `refresh()`, `null` = signed out). The template binds `SignedOutTokenProvider` in `:composeApp` (no `Authorization` header). An auth feature implements `TokenProvider` on top of `SecureStore` in its data module and deletes `SignedOutTokenProvider`. Optional token capture from the envelope: **kmp-network** §Token rotation.
+- **[Project]** The Ktor `Auth` plugin reads tokens through `TokenProvider` (`core:network`: `current()`, single-flight `refresh()`, `null` = signed out). The template binds `SignedOutTokenProvider` in `:composeApp` (no `Authorization` header). An auth feature implements `TokenProvider` on top of `SecureStore` in its data module and deletes `SignedOutTokenProvider`. Optional token capture from the envelope: **kmp-network** [Token rotation](../kmp-network/SKILL.md#token-rotation-through-the-envelope-optional).
 - **[Project]** Key names are constants in the auth data module. Tokens never go in DataStore, Room, logs or build config.
 
 ---
@@ -552,7 +552,7 @@ kotlin {
 ```kotlin
 // articles — di/ArticlesDataModule.kt
 @Module
-@ComponentScan("com.yandey.kmplate.feature.articles.data")
+@ComponentScan("<base package>.feature.articles.data")
 @Configuration
 class ArticlesDataModule
 ```
@@ -567,17 +567,17 @@ class ArticlesDataModule
 
 | Elsewhere | Here |
 | --- | --- |
-| `KtorRemoteDataSource`, `RoomLocalDataSource`, `OfflineFirstNewsRepository` | `<Noun>RemoteDataSourceImpl`, `<Noun>LocalDataSourceImpl`, `<Noun>RepositoryImpl` (§Data source vs repository) |
-| A command returning `Flow<Result<…>>` that emits once | `suspend fun …(): Result` / `EmptyResult` (§Repository (offline-first)) |
+| `KtorRemoteDataSource`, `RoomLocalDataSource`, `OfflineFirstNewsRepository` | `<Noun>RemoteDataSourceImpl`, `<Noun>LocalDataSourceImpl`, `<Noun>RepositoryImpl` ([Data source vs repository](#data-source-vs-repository)) |
+| A command returning `Flow<Result<…>>` that emits once | `suspend fun …(): Result` / `EmptyResult` ([Repository (offline-first)](#repository-offline-first)) |
 | `Result.Error`, `runCatching` in a repository | `Result.Failure` from the data source boundary (**kmp-error-handling**) |
 | `withContext(Dispatchers.IO)` | Nothing: Room and DataStore run on the injected `AppDispatchers.io` |
 | `Clock.System.now()` | The injected `kotlin.time.Clock` |
-| Preferences DataStore with string keys | A typed JSON store (§DataStore) |
+| Preferences DataStore with string keys | A typed JSON store ([DataStore](#datastore-typed-coredatastore)) |
 | Proto DataStore | A JSON serializer (protobuf-javalite doesn't run on iOS) |
-| `EncryptedSharedPreferences` | `SecureStore` (§Token storage) |
+| `EncryptedSharedPreferences` | `SecureStore` ([Token storage](#token-storage)) |
 | `Migration.migrate(SupportSQLiteDatabase)`, `allowMainThreadQueries()`, `LiveData` | `migrate(SQLiteConnection)`, `suspend` / `Flow` DAO functions |
 | A feature database module | Entities and DAOs in `core:database/<feature>/` |
-| Paging 3 `RemoteMediator` | A page-state table (§Offline-first pagination) |
+| Paging 3 `RemoteMediator` | A page-state table ([Offline-first pagination](#offline-first-pagination-offset-page-or-cursor-apis)) |
 | `@Insert(onConflict = REPLACE)` for server data | `@Upsert` |
 
 ---
@@ -604,14 +604,14 @@ class ArticlesDataModule
 ## Checklist: a feature's data layer
 
 - [ ] The domain interface, models and `<Feature>Error` exist first (**kmp-clean-architecture**, **kmp-error-handling**).
-- [ ] Request/response/DTO classes are `internal @Serializable` with `@SerialName` everywhere and defaults for optional fields (§Network models).
-- [ ] Entities and DAO are in `core:database/<feature>/`, registered in `AppDatabase` (version bump + migration + KDoc log), the DAO provided in `CoreDatabaseModule`, the schema JSON exported and committed (§Adding an entity).
-- [ ] Every DAO function is `suspend` or returns `Flow`; multi-step writes are `@Transaction` (§Entities and DAOs).
-- [ ] Every data source and repository is an interface plus `…Impl`; no class is named after a library (§Data source vs repository).
+- [ ] Request/response/DTO classes are `internal @Serializable` with `@SerialName` everywhere and defaults for optional fields ([Network models](#network-models)).
+- [ ] Entities and DAO are in `core:database/<feature>/`, registered in `AppDatabase` (version bump + migration + KDoc log), the DAO provided in `CoreDatabaseModule`, the schema JSON exported and committed ([Adding an entity](#adding-an-entity-or-a-table-to-an-existing-feature)).
+- [ ] Every DAO function is `suspend` or returns `Flow`; multi-step writes are `@Transaction` ([Entities and DAOs](#entities-and-daos)).
+- [ ] Every data source and repository is an interface plus `…Impl`; no class is named after a library ([Data source vs repository](#data-source-vs-repository)).
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
-- [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` (§Repository (offline-first)).
-- [ ] Mappers are pure, `internal`, and tolerate bad server data (§Mappers).
-- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). The template has no store yet, so confirm the first one with `./gradlew :androidApp:assembleDebug` and the iOS build (§DataStore).
+- [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
+- [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
+- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). The template has no store yet, so confirm the first one with `./gradlew :androidApp:assembleDebug` and the iOS build ([DataStore](#datastore-typed-coredatastore)).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
-- [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDebug` passes (§Wiring a data module).
+- [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).

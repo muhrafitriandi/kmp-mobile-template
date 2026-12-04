@@ -6,7 +6,7 @@ description: |
 
 # KMP Dependency Injection (Koin annotations)
 
-Koin + the Koin Compiler Plugin (see `kmp-mobile-app-template` §Approved stack). The `koin` convention plugin from `kmp-build-logic` sets it up. The graph is checked **at build time**: a missing binding fails compilation with `[Koin][KOIN-D001] Missing dependency: <type>` instead of crashing at runtime.
+Koin + the Koin Compiler Plugin (see `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack)). The `koin` convention plugin from `kmp-build-logic` sets it up. The graph is checked **at build time**: a missing binding fails compilation with `[Koin][KOIN-D001] Missing dependency: <type>` instead of crashing at runtime.
 
 > For where ViewModels are created, see **kmp-presentation-mvi** and **kmp-navigation**; for what each layer binds, **kmp-data-layer** and **kmp-network**; for modules and plugins, **kmp-module-structure** and **kmp-build-logic**.
 
@@ -19,8 +19,8 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template, often enforced by the build (the Koin Compiler Plugin's graph check, `KoinGraphTest`) |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks the `di/` files of `core:*` and `:composeApp`, which every project keeps (`core/*/…/di/*Module.kt`, `core/*/…/di/Platform*Bindings.*.kt`, `composeApp/…/di/`).
-- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature.
+- **`(live code)`** marks the `di/` files of `core:*` and `:composeApp`, which every project keeps (`core/*/…/di/*Module.kt`, `core/*/…/di/Platform*Bindings.*.kt`, `composeApp/…/di/`). In code, `<base package>` stands for your project's root package.
+- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature.
 - Every other name is **illustrative**.
 
 Versions the template had when this skill was last checked: Koin 4.2.2 (`koin` in the catalog), Koin Compiler Plugin 1.2.3 (`koin-compiler-plugin`). Your project's `gradle/libs.versions.toml` is authoritative.
@@ -31,8 +31,8 @@ Versions the template had when this skill was last checked: Koin 4.2.2 (`koin` i
 
 - **[DI] Constructor injection only.** Classes take their dependencies as constructor parameters. Production code never calls `get()`/`inject()` and never implements `KoinComponent`. Only tests call `get()` (`KoinGraphTest`).
 - **[Project] A Gradle module with bindings has exactly one Koin module class**, named `<Feature><Layer>Module` (`ArticlesDataModule`) or `Core<Name>Module` (`CoreNetworkModule`); `:composeApp`'s is `AppModule`. A module with nothing to bind (today `core:datastore`, whose factory the stores call; `core:navigation`, `core:presentation`, `core:designsystem`, `feature:*:testing`) gets no `koin` plugin and no module class: it gets both with its first binding.
-- **[Project] No hand-written `module { }` DSL.** Annotations everywhere (§Coming from the Koin DSL).
-- **[Project] Tests don't start Koin**, except the graph test in `:composeApp` (`KoinGraphTest`) and the app-level UI tests (`kmp-ui-testing` §E2E). Every other test constructs classes directly with fakes.
+- **[Project] No hand-written `module { }` DSL.** Annotations everywhere ([Coming from the Koin DSL](#coming-from-the-koin-dsl)).
+- **[Project] Tests don't start Koin**, except the graph test in `:composeApp` (`KoinGraphTest`) and the app-level UI tests (`kmp-ui-testing` [E2E](../kmp-ui-testing/SKILL.md#e2e)). Every other test constructs classes directly with fakes.
 
 ---
 
@@ -71,7 +71,7 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 ```kotlin
 // core/network — di/CoreNetworkModule.kt (live code)
 @Module
-@ComponentScan("com.yandey.kmplate.core.network") // the Gradle module's root package
+@ComponentScan("<base package>.core.network") // the Gradle module's root package
 @Configuration                                     // loaded by @KoinApplication
 class CoreNetworkModule {
     // only provider functions for bindings that need construction logic
@@ -95,12 +95,12 @@ class CoreNetworkModule {
 
 // feature/articles/data — di/ArticlesDataModule.kt (live code): nothing to construct by hand, so the class is empty
 @Module
-@ComponentScan("com.yandey.kmplate.feature.articles.data")
+@ComponentScan("<base package>.feature.articles.data")
 @Configuration
 class ArticlesDataModule
 ```
 
-**[Project]** The file is `di/<Name>Module.kt` in `commonMain`, and `@ComponentScan` names the module's root package (the one that mirrors its path; `kmp-module-structure`). `:composeApp` scans `com.yandey.kmplate.di` only, so its scan never reaches into the features.
+**[Project]** The file is `di/<Name>Module.kt` in `commonMain`, and `@ComponentScan` names the module's root package (the one that mirrors its path; `kmp-module-structure`). `:composeApp` scans `<base package>.di` only, so its scan never reaches into the features.
 
 ## Choosing an annotation
 
@@ -224,32 +224,32 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 `:composeApp` depends on every module that contributes definitions (`implementation`), because the graph is checked where Koin starts.
 
 ```kotlin
-// composeApp — di/KmplateApp.kt (live code)
+// composeApp — di/<AppName>App.kt (live code)
 /** Loads every `@Configuration` module this module can see; the compiler plugin checks the whole graph here. */
 @KoinApplication
-object KmplateApp
+object <AppName>App
 
 // di/InitKoin.kt (the file name is what Swift sees: InitKoinKt)
 fun initKoin(config: KoinAppDeclaration? = null) {
-    startKoin<KmplateApp>(config)   // org.koin.plugin.module.dsl.startKoin
+    startKoin<<AppName>App>(config)   // org.koin.plugin.module.dsl.startKoin
 }
 ```
 
-The `KmplateApp` name follows the app name; `scripts/rename-template.sh` renames it with the project.
+`<AppName>` stands for your app's class prefix (`docs/NEW_PROJECT.md`).
 
 ### Android (`:androidApp`)
 
 ```kotlin
 // (live code)
-class KmplateApplication : Application() {
+class <AppName>Application : Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin { androidContext(this@KmplateApplication) }
+        initKoin { androidContext(this@<AppName>Application) }
     }
 }
 ```
 
-Registered with `android:name=".KmplateApplication"` in the manifest. `:androidApp` depends on `koin-android` for `androidContext`.
+Registered with `android:name=".<AppName>Application"` in the manifest. `:androidApp` depends on `koin-android` for `androidContext`.
 
 ### iOS (`iosApp/iOSApp.swift`)
 
@@ -273,7 +273,7 @@ struct iOSApp: App {
 - the header provider count is `EXPECTED_HEADER_PROVIDERS` (4),
 - shared singletons (`HttpClient`, `SecureStore`) are the same instance.
 
-**[Project]** Add a line when a module adds a binding that nothing in the app resolves yet, and update the header count when you add a `HeaderProvider`. The build-time check proves the graph is complete; this test proves it starts on a device (platform functions, `Context`). Run it with `./gradlew :composeApp:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*KoinGraphTest.*"`. When the reference feature is deleted, its line goes (`docs/NEW_PROJECT.md` §3).
+**[Project]** Add a line when a module adds a binding that nothing in the app resolves yet, and update the header count when you add a `HeaderProvider`. The build-time check proves the graph is complete; this test proves it starts on a device (platform functions, `Context`). Run it with `./gradlew :composeApp:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*KoinGraphTest.*"`. When the reference feature is deleted, its line goes (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
 
 ---
 
@@ -309,7 +309,7 @@ The template uses no `module { }` DSL. Many guides (and older versions of this s
 | `val notesDataModule = module { … }` per layer | one `@Module @ComponentScan @Configuration class NotesDataModule` per Gradle module | |
 | `expect val platformModule: Module` + `includes(platformModule)` | annotated top-level functions / classes in `androidMain` / `iosMain`, found by the scan | platform bindings |
 | `single { createDataStore(androidContext()) }` | `@Provided context: Context` parameter | Android `Context` |
-| `startKoin { modules(coreModule, notesDataModule, …) }` | `startKoin<KmplateApp>(config)` with `@KoinApplication`; modules are found through `@Configuration` | app start |
+| `startKoin { modules(coreModule, notesDataModule, …) }` | `startKoin<<AppName>App>(config)` with `@KoinApplication`; modules are found through `@Configuration` | app start |
 | `koinViewModel()` as a default parameter of a `Root` composable | `koinViewModel()` inside the `Entry` body | ViewModels |
 | `io.insert-koin:koin-compose` for `koinInject()` | `koin-compose-viewmodel` (brings it) | |
 | `androidLogger()` | Kermit logs the app (`core:observability`); Koin's own logger stays off | |

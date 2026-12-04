@@ -35,7 +35,7 @@ Other skills **do not restate the stack**. They link here.
 6. **Constructor injection with Koin annotations only.** That means Koin 4.2 + the Koin Compiler Plugin, with the graph checked at build time. No `get()`/`inject()` inside classes, no hand-written `module { }` DSL, no manual singletons.
 7. **Inject time and threads.** Feature code uses the injected `Clock` and `AppDispatchers`, never `Clock.System` or `Dispatchers.*`.
 8. **No secrets in code or build config.** Tokens go to `SecureStore`.
-9. **Every change ships with tests** for the layer it touches (§5).
+9. **Every change ships with tests** for the layer it touches ([Testing requirements](#5-testing-requirements)).
 10. **Shared code is Kotlin Multiplatform.** Any library used in `commonMain` must support Android and iOS. Platform-only APIs stay in `androidMain`/`iosMain`, behind a `commonMain` interface.
 11. **Every implementation is `<Interface>Impl`.** Classes are named for what they are, never for the library inside them ([ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md)).
 
@@ -73,10 +73,10 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
    - [ ] Per screen: `<Screen>Contract.kt`, `<Screen>ViewModel.kt`, `<Screen>Entry.kt`, `<Screen>Screen.kt`.
    - [ ] `model/` UI models and `mapper/` (`toUiModel()`, `toMessage(): UiText`, field `toUiText()`).
    - [ ] `navigation/<Name>Entries.kt` (`fun EntryProviderScope<NavRoute>.<name>Entries(navigator)`), called from `App()` in `:composeApp`, and `di/<Name>PresentationModule.kt`.
-   - [ ] Strings in `composeResources/values/strings.xml`, named by the rule in `kmp-compose-components` §String Resources.
+   - [ ] Strings in `composeResources/values/strings.xml`, named by the rule in `kmp-compose-components` [String Resources](../kmp-compose-components/SKILL.md#string-resources).
 7. **App wiring** (`:composeApp`)
    - [ ] Add `implementation(projects.feature.<name>.domain)`, `.data` and `.presentation`. That's all: `@KoinApplication` loads every `@Configuration` module and the compiler plugin checks the graph.
-8. **Tests**: everything required by §5.
+8. **Tests**: everything required by [Testing requirements](#5-testing-requirements).
 
 ---
 
@@ -102,7 +102,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 | Route key | `<Destination>Route` | `ArticleDetailRoute` |
 | Mapper | `to<Target>()` extension | `toDomain()`, `toUiModel()` |
 | Fake / builder | `Fake<Interface>` / `a<Model>()` | `FakeArticleRepository`, `anArticle()` |
-| Packages | mirror the module path | `com.yandey.kmplate.feature.articles.data.remote` |
+| Packages | mirror the module path | `<base package>.feature.articles.data.remote` |
 
 ---
 
@@ -119,8 +119,8 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 - Trust all certificates or skip hostname verification, in any build type.
 - Keep navigation or screen state in a global `object`.
 - Launch coroutines in `GlobalScope`. Use `viewModelScope` or an injected app scope.
-- Import `java.*` or `android.*` in `commonMain` (or `R.string` / Android-only `androidx.*` artifacts). They don't compile for iOS. Use the multiplatform replacement (`kmp-clean-architecture` §Layer responsibilities), or an interface in `commonMain` with `actual`s in `androidMain`/`iosMain`.
-- Add a library that isn't in §7, or that doesn't support both Android and iOS, without an ADR.
+- Import `java.*` or `android.*` in `commonMain` (or `R.string` / Android-only `androidx.*` artifacts). They don't compile for iOS. Use the multiplatform replacement (`kmp-clean-architecture` [Layer responsibilities](../kmp-clean-architecture/SKILL.md#layer-responsibilities)), or an interface in `commonMain` with `actual`s in `androidMain`/`iosMain`.
+- Add a library that isn't in [Approved stack](#7-approved-stack), or that doesn't support both Android and iOS, without an ADR.
 - Disable a failing lint, Detekt, Konsist or dependency rule without an ADR.
 
 ---
@@ -148,7 +148,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 - [ ] Modules follow `kmp-module-structure`, and the dependency-rule check passes.
 - [ ] Domain has no framework imports. Data DTOs are `internal`, and entities live in `core:database`.
 - [ ] All user-visible text comes from resources, and screens use design-system components.
-- [ ] The tests from §5 exist and pass on JVM and iOS simulator.
+- [ ] The tests from [Testing requirements](#5-testing-requirements) exist and pass on JVM and iOS simulator.
 - [ ] Database changes include a migration and a migration test.
 - [ ] New route groups are registered in `RouteSerializers.kt` and covered by `RouteSerializersTest`.
 - [ ] New modules are added to `coverage/build.gradle.kts` (`kmp-kover-setup`).

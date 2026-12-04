@@ -6,9 +6,9 @@ description: |
 
 # KMP Compose Component Patterns
 
-Components are written with **Compose Multiplatform** in `commonMain` and are shared by Android and iOS: shared ones in `core:designsystem`, feature-only ones in `feature:<name>:presentation`. Code in `commonMain` must not reference Android-only APIs (`LocalContext`, `R`, `androidx.activity.*`, `android.*`). When a component truly needs a platform API, put a small `internal expect fun` in `commonMain` and the `actual`s in `androidMain` / `iosMain`, like `dynamicColorScheme()` (§AppTheme, theme mode and dynamic color).
+Components are written with **Compose Multiplatform** in `commonMain` and are shared by Android and iOS: shared ones in `core:designsystem`, feature-only ones in `feature:<name>:presentation`. Code in `commonMain` must not reference Android-only APIs (`LocalContext`, `R`, `androidx.activity.*`, `android.*`). When a component truly needs a platform API, put a small `internal expect fun` in `commonMain` and the `actual`s in `androidMain` / `iosMain`, like `dynamicColorScheme()` ([AppTheme, theme mode and dynamic color](#apptheme-theme-mode-and-dynamic-color)).
 
-> For `<Screen>Entry` / `<Screen>Screen` composables, see **kmp-presentation-mvi** (structure) and **kmp-compose-architecture** (screen anatomy, recomposition, state ownership, side effects); for structurally different layouts per window size, **compose-adaptive-layouts**; for form fields and validation, **kmp-form-validation**; for testing behaviour, **kmp-ui-testing**; for the approved libraries, **kmp-mobile-app-template** §Approved stack. The design-system spec mechanics are in [references/design-system-spec.md](references/design-system-spec.md).
+> For `<Screen>Entry` / `<Screen>Screen` composables, see **kmp-presentation-mvi** (structure) and **kmp-compose-architecture** (screen anatomy, recomposition, state ownership, side effects); for structurally different layouts per window size, **compose-adaptive-layouts**; for form fields and validation, **kmp-form-validation**; for testing behaviour, **kmp-ui-testing**; for the approved libraries, **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack). The design-system spec mechanics are in [references/design-system-spec.md](references/design-system-spec.md).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks code in `core:designsystem`, `core:presentation` and `:composeApp`, which every project keeps.
-- **`articles`** examples (`ArticleRow`, `articles_*` strings) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3).
+- **`articles`** examples (`ArticleRow`, `articles_*` strings) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
 - Every other name (`NoteItem`, `NoteFilterInput`, `TintedIconButton`, and strings such as `cd_delete`, `cd_edit_note`, `note_title_label`) is **illustrative**: those strings would live in the feature's own module.
 
 Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 1.12.0-alpha03 (Expressive). Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -32,17 +32,17 @@ Versions the template had when this skill was last checked: Compose Multiplatfor
 | `stringResource`, `painterResource`, `Res.*` | `org.jetbrains.compose.components:components-resources` | `api` of `core:designsystem`; a feature with its own resources adds it in its build file |
 | `@Preview` (`androidx.compose.ui.tooling.preview.Preview`) | `org.jetbrains.compose.ui:ui-tooling-preview`; `ui-tooling` on `androidRuntimeClasspath` only | `cmp.library` |
 | `AppTheme`, tokens, `AppIcons`, `MoneyFormat`, every component | `core:designsystem` | `cmp.feature` |
-| Material Icons (`Icons.Default.*`) | **not available**: no `material-icons-*` artifact in the catalog (§Icons — Project Icon Object First) | — |
+| Material Icons (`Icons.Default.*`) | **not available**: no `material-icons-*` artifact in the catalog ([Icons — Project Icon Object First](#icons--project-icon-object-first)) | — |
 
 ---
 
 ## Principles
 
-- **[Project] Reuse before you build.** Check `core:designsystem` and the spec (`docs/design-system/index.html`) first; extend a component through parameters or slots before creating a new one (§Design System Reuse).
-- **[Project] Material 3 is the base** of every design-system component; raw `Box`/`Row`/`Column` only when no M3 component fits (§Design System Components — Material 3 First).
-- **[Compose] State in, events out.** A component takes only the values it shows and reports what happened through named lambdas (§Parameter Design, §No Local State).
+- **[Project] Reuse before you build.** Check `core:designsystem` and the spec (`docs/design-system/index.html`) first; extend a component through parameters or slots before creating a new one ([Design System Reuse](#design-system-reuse)).
+- **[Project] Material 3 is the base** of every design-system component; raw `Box`/`Row`/`Column` only when no M3 component fits ([Design System Components — Material 3 First](#design-system-components--material-3-first)).
+- **[Compose] State in, events out.** A component takes only the values it shows and reports what happened through named lambdas ([Parameter Design](#parameter-design), [No Local State](#no-local-state)).
 - **[Project] Tokens and theme only:** `Spacing`, `Elevation`, `ShapeTokens`, `MaterialTheme.colorScheme`, `AppTheme.extendedColors`, `AppIcons`, `Res.string.*`. No raw colors, sizes or strings.
-- **[Project] Previews for every distinct state**, all in `AppTheme(dynamicColor = false)` (§Previews — Every Distinct State, Always).
+- **[Project] Previews for every distinct state**, all in `AppTheme(dynamicColor = false)` ([Previews — Every Distinct State, Always](#previews--every-distinct-state-always)).
 
 ---
 
@@ -72,7 +72,7 @@ fun NoteItem(
 
 - **[Compose]** Lambdas describe what happened (`onNoteClick`, `onQueryChange`), not what the caller should do. The Screen turns them into `UiEvent`s (live: `ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }`).
 - **[Compose]** Every component has `modifier: Modifier = Modifier`, the first optional parameter, applied once to the root.
-- **[Project]** Design-system components follow the full M3-style API shape: required content and callbacks, `modifier`, optional content/state/look, then token-defaulted overrides (`colors = <Name>Defaults.colors()`, `shape`, …) (§Design System Spec — the API contract).
+- **[Project]** Design-system components follow the full M3-style API shape: required content and callbacks, `modifier`, optional content/state/look, then token-defaulted overrides (`colors = <Name>Defaults.colors()`, `shape`, …) ([Design System Spec — the API contract](#design-system-spec--the-api-contract)).
 
 ---
 
@@ -110,7 +110,7 @@ fun NoteFilterInput(
 ```
 
 - **[Project]** For a real search box, use the design system's `SearchField`: the caller owns the query, the component owns only focus and visuals.
-- **[Project]** Text fields keep their own cursor/selection (live `rememberTextFieldValue` in `InputFieldCore.kt`) and take the text from the caller; see **kmp-compose-architecture** §Text input for why the caller must update the value immediately.
+- **[Project]** Text fields keep their own cursor/selection (live `rememberTextFieldValue` in `InputFieldCore.kt`) and take the text from the caller; see **kmp-compose-architecture** [Text input](../kmp-compose-architecture/SKILL.md#text-input) for why the caller must update the value immediately.
 
 ---
 
@@ -118,7 +118,7 @@ fun NoteFilterInput(
 
 **[Project]** `:core:designsystem` is the single source of truth for shared UI primitives: buttons, cards, text fields, bars, dialogs, loaders (all 59 are in the spec, `docs/design-system/index.html`). Before building a component, check it. If one exists, use it; if it's close, extend it through parameters or slots (spec and Kotlin together) rather than creating a near-duplicate in a feature.
 
-- **[Project]** A component used by two features moves to `core:designsystem` (and into the spec); a component used by one feature stays `internal` in that feature (§Component Decomposition & Visibility).
+- **[Project]** A component used by two features moves to `core:designsystem` (and into the spec); a component used by one feature stays `internal` in that feature ([Component Decomposition & Visibility](#component-decomposition--visibility)).
 
 ---
 
@@ -259,7 +259,7 @@ Row(modifier = Modifier.width(360.dp)) {
 }
 ```
 
-- **[Project]** A size that is a true design constant of one component (an indicator's diameter) is a named `private val` in that component's file (live: `ThumbnailSize`, `ReplyBarWidth`), not a literal at the call site. Spacing, elevation and corners are tokens (§Tokens).
+- **[Project]** A size that is a true design constant of one component (an indicator's diameter) is a named `private val` in that component's file (live: `ThumbnailSize`, `ReplyBarWidth`), not a literal at the call site. Spacing, elevation and corners are tokens ([Tokens](#tokens)).
 
 ---
 
@@ -327,9 +327,9 @@ internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
 ```
 
 - **[Project]** The theme is **Material 3 Expressive** (`MaterialExpressiveTheme`, expressive motion), on the Material 3 version in the catalog.
-- **[Project]** `:composeApp`'s `App()` wraps everything in `AppTheme { … }` with the defaults (system mode, dynamic color). When the app gets a settings store (`kmp-data-layer` §DataStore), `App()` reads the user's `ThemeMode` from it and passes it in. Components never read settings themselves.
+- **[Project]** `:composeApp`'s `App()` wraps everything in `AppTheme { … }` with the defaults (system mode, dynamic color). When the app gets a settings store (`kmp-data-layer` [DataStore](../kmp-data-layer/SKILL.md#datastore-typed-coredatastore)), `App()` reads the user's `ThemeMode` from it and passes it in. Components never read settings themselves.
 - **[KMP]** Dynamic color exists only on Android 12+; iOS always gets the generated scheme. Never assume dynamic colors in a design decision.
-- **[Project]** Previews use `AppTheme(dynamicColor = false)`, so they show the spec's colors on every machine (§Previews — Every Distinct State, Always).
+- **[Project]** Previews use `AppTheme(dynamicColor = false)`, so they show the spec's colors on every machine ([Previews — Every Distinct State, Always](#previews--every-distinct-state-always)).
 
 ### Tokens
 
@@ -346,7 +346,7 @@ internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
 Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { /* … */ }
 ```
 
-The values of every token are in [references/design-system-spec.md](references/design-system-spec.md) §Tokens.
+The values of every token are in [references/design-system-spec.md](references/design-system-spec.md) [Tokens](references/design-system-spec.md#tokens-themetokenskt-themeshapetokenskt).
 
 ---
 
@@ -420,7 +420,7 @@ fun Modifier.roundedBackground(color: Color) = composed { background(color, Roun
 
 ## String Resources
 
-**[Project]** All user-facing text comes from string resources, never hardcoded strings in composables (previews excepted, §Previews — Every Distinct State, Always). This enables localization and keeps text in one place.
+**[Project]** All user-facing text comes from string resources, never hardcoded strings in composables (previews excepted, [Previews — Every Distinct State, Always](#previews--every-distinct-state-always)). This enables localization and keeps text in one place.
 
 ```kotlin
 // import org.jetbrains.compose.resources.stringResource
@@ -433,7 +433,7 @@ Text(text = stringResource(Res.string.articles_list_title))   // articles: live 
 - **[Project]** Resources are owned per module: `<module>/src/commonMain/composeResources/{values,values-<lang>,drawable}/`. Each module gets its own generated, `internal` `Res` (package `<module package>.generated.resources`) and reads only its own resources.
 - **[Project]** Strings and drawables used by more than one feature live in `core:presentation` / `core:designsystem` and are exposed through public API: composables that read their own strings (`LoadingOverlay`'s "Loading"), the icon object (`AppIcons`), or `UiText` mappers (`DataError.toMessage()` uses `core:presentation`'s `error_*`). No module sets `compose.resources { publicResClass = true }`; keep `Res` internal.
 - **[KMP]** Never put strings or drawables for shared UI into `androidMain/res`: iOS can't see them.
-- **[Project]** Messages that carry values use positional arguments (`%1$d`) and `UiText.Resource(res, args)` (**kmp-presentation-mvi** §UiText), never string concatenation.
+- **[Project]** Messages that carry values use positional arguments (`%1$d`) and `UiText.Resource(res, args)` (**kmp-presentation-mvi** [UiText](../kmp-presentation-mvi/SKILL.md#uitext-corepresentation)), never string concatenation.
 
 String names follow one pattern, so a key tells you where it's used:
 
@@ -467,7 +467,7 @@ fun LoadingOverlay(
 )
 ```
 
-- `Blocking` fills its parent with a scrim (`colorScheme.scrim`, default opacity 0.32), shows a contained `MorphLoader` (plus `message`, if given) and consumes touches. Use it while `isSubmitting` is true (**kmp-presentation-mvi** §Loading).
+- `Blocking` fills its parent with a scrim (`colorScheme.scrim`, default opacity 0.32), shows a contained `MorphLoader` (plus `message`, if given) and consumes touches. Use it while `isSubmitting` is true (**kmp-presentation-mvi** [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
 - `Inline` draws only the indicator, centered in its parent, for a region that is loading (a card, a list footer).
 - **[Project]** It is drawn **inside** the screen's layout (a `Box` on top of the content), not as a platform `Dialog`: a dialog window can't be tested reliably with `runComposeUiTest` and steals accessibility focus.
 - **[Compose]** It announces `message`, or the design system's "Loading" (`cd_loading`), via `clearAndSetSemantics { contentDescription = … }`, so the touch-swallowing layer isn't announced as a button.
@@ -550,13 +550,13 @@ val alpha by animateFloatAsState(if (visible) 1f else 0f)
 Box(Modifier.alpha(alpha))
 ```
 
-Live: `ExpandableSection` rotates its arrow with `graphicsLayer { rotationZ = rotation.value }`. Deferred reads for fast-changing parameters (`() -> T`) and screen-level animation: **kmp-compose-architecture** §Animations & deferred reads.
+Live: `ExpandableSection` rotates its arrow with `graphicsLayer { rotationZ = rotation.value }`. Deferred reads for fast-changing parameters (`() -> T`) and screen-level animation: **kmp-compose-architecture** [Animations & deferred reads](../kmp-compose-architecture/SKILL.md#animations--deferred-reads).
 
 ---
 
 ## Effect Handlers
 
-**[Compose]** Avoid `LaunchedEffect`, `SideEffect` and `DisposableEffect` in components. If a component needs to react to a value change, that reaction almost always belongs in the caller or the ViewModel. The rare exceptions are Compose-internal concerns: requesting focus on first composition, cleaning up a callback registration. Screen-level effects: **kmp-compose-architecture** §Side effects.
+**[Compose]** Avoid `LaunchedEffect`, `SideEffect` and `DisposableEffect` in components. If a component needs to react to a value change, that reaction almost always belongs in the caller or the ViewModel. The rare exceptions are Compose-internal concerns: requesting focus on first composition, cleaning up a callback registration. Screen-level effects: **kmp-compose-architecture** [Side effects](../kmp-compose-architecture/SKILL.md#side-effects).
 
 ---
 
@@ -586,7 +586,7 @@ Row {
 | Elsewhere | Here |
 | --- | --- |
 | `<Feature>Root` / `<Feature>Screen` with `onAction`, `NoteUi` | `<Screen>Entry` / `<Screen>Screen` with `onEvent`, `NoteUiModel` (**kmp-presentation-mvi**); components get named lambdas, not `onEvent` |
-| `Icons.Default.*`, `Icons.AutoMirrored.*` | `AppIcons.*`; a missing icon is added as `ic_<name>.xml` (§Icons — Project Icon Object First) |
+| `Icons.Default.*`, `Icons.AutoMirrored.*` | `AppIcons.*`; a missing icon is added as `ic_<name>.xml` ([Icons — Project Icon Object First](#icons--project-icon-object-first)) |
 | "Import the vector with a Figma-to-vector skill" | Android Studio *Vector Asset* → `ic_<name>.xml` in `core:designsystem` + an `AppIcons` entry |
 | `R.string.*`, `stringResource(R.string.x)`, `androidMain/res` | `Res.string.*` from the module's `commonMain/composeResources` |
 | `Modifier.composed { … }`, `@Composable fun Modifier.x()` | A plain modifier chain, or `Modifier.Node` |
@@ -610,15 +610,15 @@ Row {
 | Style / size enums | `<Thing>Style`, shared `ComponentSize`, `StatusTone` | `CardStyle`, `IconButtonStyle` |
 | Previews | `private fun <Component><State>Preview()` | `ContentCardDisabledPreview` |
 | Icons | `ic_<name>.xml` → `AppIcons.<Name>` | `ic_visibility_off.xml` → `AppIcons.VisibilityOff` |
-| Strings | see §String Resources | `articles_list_empty_title`, `cd_loading` |
+| Strings | see [String Resources](#string-resources) | `articles_list_empty_title`, `cd_loading` |
 | Callbacks | `on<What happened>` | `onNoteClick`, `onQueryChange`, `onVisibilityChange` |
 
 ---
 
 ## Checklist: building a new component
 
-- [ ] Checked `core:designsystem` and the spec (`docs/design-system/index.html`) for a component to reuse or extend (§Design System Reuse).
-- [ ] Design-system component: built on the right Material 3 variant; raw `Box`/`Column`/`Row` only as a fallback (§Design System Components — Material 3 First).
+- [ ] Checked `core:designsystem` and the spec (`docs/design-system/index.html`) for a component to reuse or extend ([Design System Reuse](#design-system-reuse)).
+- [ ] Design-system component: built on the right Material 3 variant; raw `Box`/`Column`/`Row` only as a fallback ([Design System Components — Material 3 First](#design-system-components--material-3-first)).
 - [ ] Design-system component: named by look or function (no `App` prefix, no M3 name), own `component/<Name>.kt`, spec (`spec.js`) and Kotlin changed in the same commit, `./gradlew check` passes (`DesignSystemSpecParityTest`, `TokensParityTest`).
 - [ ] Takes only the values it needs (not the screen state); actions are named lambdas (`onXClick`, `onXChange`); `modifier: Modifier = Modifier` applied once to the root.
 - [ ] No local state unless purely Compose-internal.
@@ -626,7 +626,7 @@ Row {
 - [ ] Icons only from `AppIcons`; a missing icon is added there (no Material Icons artifact).
 - [ ] Relative sizing; spacing, elevation and corners from `Spacing`, `Elevation`, `ShapeTokens`; component constants as named `private val`s.
 - [ ] Colors from `MaterialTheme.colorScheme` / `AppTheme.extendedColors`; nothing from `Color.kt` directly.
-- [ ] All user-facing strings via `stringResource(Res.string.*)` from the module's `composeResources`, keys named by the pattern in §String Resources.
+- [ ] All user-facing strings via `stringResource(Res.string.*)` from the module's `composeResources`, keys named by the pattern in [String Resources](#string-resources).
 - [ ] No Android-only APIs (`R`, `LocalContext`, `android.*`) in `commonMain`; platform needs go behind `expect`/`actual`.
 - [ ] Modifier extensions are plain chains or `Modifier.Node`, never `@Composable` or `composed {}`.
 - [ ] Animations read in `graphicsLayer {}` / `offset {}`; no effect handlers unless Compose-internal.

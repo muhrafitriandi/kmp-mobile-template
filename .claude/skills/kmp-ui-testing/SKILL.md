@@ -18,7 +18,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks tests that exist in the template's `core:*` modules or `:composeApp` (`ButtonsUiTest` and the other design-system `*UiTest`s, `AppUiTest`), which every project keeps.
-- **`feature/articles`** examples (`ArticleListUiTest`, `ArticleDetailUiTest`, `FakeArticleRepository`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The patterns hold for every feature; the names are the reference feature's.
+- **`feature/articles`** examples (`ArticleListUiTest`, `ArticleDetailUiTest`, `FakeArticleRepository`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The patterns hold for every feature; the names are the reference feature's.
 - Every other name (`LoginScreen`, `LoginViewModel`, `FakeAuthRepository`, `Res.string.login_*`, …) is **illustrative**.
 
 Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2 (its Android test runtime is androidx Compose UI test 1.12.1), Espresso 3.7.0, AndroidX test runner 1.7.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -27,12 +27,12 @@ Versions the template had when this skill was last checked: Compose Multiplatfor
 
 A UI test:
 
-- Exercises Compose Multiplatform UI on a **real device, emulator, or iOS simulator** via `runComposeUiTest { }`, written once in `commonTest` (one exception: an E2E that needs the Android `Context`, §E2E).
+- Exercises Compose Multiplatform UI on a **real device, emulator, or iOS simulator** via `runComposeUiTest { }`, written once in `commonTest` (one exception: an E2E that needs the Android `Context`, [E2E](#e2e)).
 - Tests **behavior**, not the existence of components.
 - Comes in three flavors:
-  - **Stateless Screen**: the `<Screen>Screen` rendered with a hand-built `UiState`; the test checks what is shown and which `UiEvent`s are sent. The most common kind (§Stateless screen).
-  - **UI + real ViewModel**: UI-layer integration. The screen is wired to its real ViewModel and real use cases; the repository is a fake (§UI + real ViewModel).
-  - **E2E**: the whole app on the real Koin graph, with only the device boundary replaced (a fake repository, or `MockEngine` + in-memory Room). Drives a complete user flow (§E2E).
+  - **Stateless Screen**: the `<Screen>Screen` rendered with a hand-built `UiState`; the test checks what is shown and which `UiEvent`s are sent. The most common kind ([Stateless screen](#stateless-screen-one-test-per-meaningful-state)).
+  - **UI + real ViewModel**: UI-layer integration. The screen is wired to its real ViewModel and real use cases; the repository is a fake ([UI + real ViewModel](#ui--real-viewmodel)).
+  - **E2E**: the whole app on the real Koin graph, with only the device boundary replaced (a fake repository, or `MockEngine` + in-memory Room). Drives a complete user flow ([E2E](#e2e)).
 
 ### When to switch to a different skill
 
@@ -43,7 +43,7 @@ A UI test:
 
 ## Tools
 
-Which libraries are allowed is decided in `kmp-mobile-app-template` §Approved stack. This table only shows how they are used for UI tests.
+Which libraries are allowed is decided in `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack). This table only shows how they are used for UI tests.
 
 | Concern | Library |
 |---|---|
@@ -51,7 +51,7 @@ Which libraries are allowed is decided in `kmp-mobile-app-template` §Approved s
 | Compose UI test | `org.jetbrains.compose.ui:ui-test` in `commonTest` |
 | Test entry point | `androidx.compose.ui.test.v2.runComposeUiTest { }` (`@OptIn(ExperimentalTestApi::class)`; the v1 `androidx.compose.ui.test.runComposeUiTest` is deprecated): replaces `createAndroidComposeRule`. Its block is `suspend`. |
 | Assertions | Compose semantics assertions (`assertIsDisplayed`, `assertIsNotEnabled`, `assertIsOn`, `assertCountEquals`, …); Kotest assertions (`shouldBe`) for non-UI values such as captured events |
-| Fakes and builders | `Fake<Noun>Repository`, `a<Model>(…)` from `:feature:<name>:testing` (**kmp-unit-testing** §Fakes, not mocks) |
+| Fakes and builders | `Fake<Noun>Repository`, `a<Model>(…)` from `:feature:<name>:testing` (**kmp-unit-testing** [Fakes, not mocks](../kmp-unit-testing/SKILL.md#fakes-not-mocks)) |
 | Network boundary (E2E) | Ktor `MockEngine` (from `core:testing`), bound in place of the app's `HttpClientEngine` |
 | Storage boundary (E2E) | In-memory Room: `inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(…)` from `core:testing` |
 | Runner | iOS simulator (`iosSimulatorArm64Test`) + Android device test (`connectedAndroidDeviceTest`, `AndroidJUnitRunner`) |
@@ -67,7 +67,7 @@ iOS needs no extra setup. Test-only modules (`core:testing`, `:feature:<name>:te
 
 ## Device and simulator only — no Robolectric, no host-JVM Compose
 
-UI tests live in `commonTest` (except the Android half of a deeper E2E, §E2E) and run **on a real Android device/emulator and on the iOS simulator**. Two things are explicitly off the table:
+UI tests live in `commonTest` (except the Android half of a deeper E2E, [E2E](#e2e)) and run **on a real Android device/emulator and on the iOS simulator**. Two things are explicitly off the table:
 
 - **Robolectric**: simulates the framework just well enough to mislead. Off-device behavior diverges from on-device behavior in subtle ways that matter for UI.
 - **Running UI tests on the host JVM** (`testAndroidHostTest`, or a desktop JVM target): runs the Compose runtime with no real Android or iOS. Skips real layout, real input dispatch, and real lifecycle. Don't use it.
@@ -176,7 +176,7 @@ Compose Multiplatform below 1.11 and the deprecated v1 `runComposeUiTest` use `U
 
 ## How to enumerate UI test cases
 
-Same discipline as **kmp-unit-testing** §Core methodology. For every screen or flow ask:
+Same discipline as **kmp-unit-testing** [Core methodology](../kmp-unit-testing/SKILL.md#core-methodology--test-as-someone-who-wants-to-break-the-code). For every screen or flow ask:
 
 > **"How could this user flow break?"**
 
@@ -187,7 +187,7 @@ Default checklist:
 - Rapid double-clicks (debouncing / disabled state on submit buttons).
 - Back navigation mid-flow.
 - Configuration change (rotation) preserves state: Android-only behavior; cover it in an Android-only test in `androidDeviceTest` when it matters.
-- Process death restoration via `SavedStateHandle`: Android-only at runtime; the restoration logic itself is unit-tested in `commonTest` (**kmp-unit-testing** §SavedStateHandle in tests).
+- Process death restoration via `SavedStateHandle`: Android-only at runtime; the restoration logic itself is unit-tested in `commonTest` (**kmp-unit-testing** [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
 - iOS-specific: content is not hidden behind the notch / home indicator (safe area insets), and every non-root screen has a visible back button.
 - Accessibility (every interactive node has `contentDescription` or visible text).
 - RTL layout, but only when the screen has directional layout that matters.
@@ -213,7 +213,7 @@ Why this order: text and content description are real product attributes: they s
 
 ### Use string resources, never hardcoded text
 
-If the displayed text comes from `stringResource(Res.string.…)` in production, the **test must read the same resource**, not duplicate the literal. There is no `activity.getString(...)` in shared tests: resolve Compose Multiplatform resources with the suspending `getString` (`org.jetbrains.compose.resources.getString`; `getString(res, arg1, …)` for formatted strings). The `runComposeUiTest` block is `suspend`, so call it directly, as `ArticleListUiTest` does. A Robot in the screen's own module makes its string-reading methods `suspend fun` for the same reason (§Robot pattern). Don't add a non-suspend `runBlocking { getString(…) }` helper: it blocks the thread the Compose test runs on, and nothing needs it.
+If the displayed text comes from `stringResource(Res.string.…)` in production, the **test must read the same resource**, not duplicate the literal. There is no `activity.getString(...)` in shared tests: resolve Compose Multiplatform resources with the suspending `getString` (`org.jetbrains.compose.resources.getString`; `getString(res, arg1, …)` for formatted strings). The `runComposeUiTest` block is `suspend`, so call it directly, as `ArticleListUiTest` does. A Robot in the screen's own module makes its string-reading methods `suspend fun` for the same reason ([Robot pattern](#robot-pattern-e2e-only)). Don't add a non-suspend `runBlocking { getString(…) }` helper: it blocks the thread the Compose test runs on, and nothing needs it.
 
 ```kotlin
 // ❌ Bad — string drifts on translation/copy edits.
@@ -267,7 +267,7 @@ class ArticleListUiTest {
 }
 ```
 
-The error is a `UiText.Dynamic` because the shared `error_*` strings belong to `core:presentation`, whose `Res` is `internal` to it. Which message a `DataError` maps to is the mapper's job, already covered by its own test; the screen test only checks that whatever message is in state is shown. `events` is asserted right after `performClick()` because the click handler sends the event synchronously; an event sent from a `LaunchedEffect` needs `waitForIdle()` first (§Synchronization).
+The error is a `UiText.Dynamic` because the shared `error_*` strings belong to `core:presentation`, whose `Res` is `internal` to it. Which message a `DataError` maps to is the mapper's job, already covered by its own test; the screen test only checks that whatever message is in state is shown. `events` is asserted right after `performClick()` because the click handler sends the event synchronously; an event sent from a `LaunchedEffect` needs `waitForIdle()` first ([Synchronization](#synchronization--the-v2-dispatcher-rules)).
 
 These replace screenshot tests: one test per state the screen can be in. The live suite has content + click (`articles_areListed_andAClickOpensOne`), loading (`theFirstLoad_showsPlaceholders`), error + retry, empty (`nothingToShow_saysSo`) and paging (`aShortList_asksForMore`). The Screen is `internal`, so its test lives in the same module.
 
@@ -326,8 +326,8 @@ class LoginScreenUiTest {
 
 - The ViewModel and use cases are real, the repository is a fake from `:feature:<name>:testing`, and the screen is exercised through real input dispatch: the identical test runs on an Android device and on the iOS simulator.
 - `collectAsState()` is enough in the test host. The Entry uses `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`, added by `cmp.feature`), but lifecycle-aware collection is the Entry's concern, not what this test checks.
-- The ViewModel runs on the real `Dispatchers.Main.immediate`; a fake that answers at once keeps the test inside Compose's idling. With a gated or slow fake, wait for the visible result with `waitUntil` (§Synchronization).
-- One-off effects (`UiEffect`) are collected by the Entry's `ObserveEffects`, which this test doesn't render; test them in the ViewModel unit test (**kmp-unit-testing** §Testing effects) or through E2E.
+- The ViewModel runs on the real `Dispatchers.Main.immediate`; a fake that answers at once keeps the test inside Compose's idling. With a gated or slow fake, wait for the visible result with `waitUntil` ([Synchronization](#synchronization--the-v2-dispatcher-rules)).
+- One-off effects (`UiEffect`) are collected by the Entry's `ObserveEffects`, which this test doesn't render; test them in the ViewModel unit test (**kmp-unit-testing** [Testing effects](../kmp-unit-testing/SKILL.md#testing-effects)) or through E2E.
 
 ---
 
@@ -404,7 +404,7 @@ fun app_loadsFromTheNetwork_andOpensTheArticle() = runComposeUiTest {
 }
 ```
 
-`ARTICLES_JSON` is a response body in the API's shape (`{"next":null,"results":[{"id":7,"title":"Mocked launch","summary":"Mocked summary",…}]}`). `core:testing`'s `TestServer` needs a `TestScope`, which `runComposeUiTest` doesn't give; build the `MockEngine` directly as above. Assert on what the user sees. The response is fetched and stored on background dispatchers, which Compose's idling doesn't track, so wait for it with `waitUntil` (§Synchronization). On the emulator the test also passed without it, but that depends on timing. Keep one happy path per feature plus the realistic failure paths (a `500`, no connection). E2E tests are slow: don't redo unit-level coverage at this level.
+`ARTICLES_JSON` is a response body in the API's shape (`{"next":null,"results":[{"id":7,"title":"Mocked launch","summary":"Mocked summary",…}]}`). `core:testing`'s `TestServer` needs a `TestScope`, which `runComposeUiTest` doesn't give; build the `MockEngine` directly as above. Assert on what the user sees. The response is fetched and stored on background dispatchers, which Compose's idling doesn't track, so wait for it with `waitUntil` ([Synchronization](#synchronization--the-v2-dispatcher-rules)). On the emulator the test also passed without it, but that depends on timing. Keep one happy path per feature plus the realistic failure paths (a `500`, no connection). E2E tests are slow: don't redo unit-level coverage at this level.
 
 ---
 
@@ -439,7 +439,7 @@ class LoginRobot(private val composeUiTest: ComposeUiTest) {
     }
 
     private companion object {
-        // Copies of the feature's English strings: the one place an E2E duplicates them (§Robot pattern, note below).
+        // Copies of the feature's English strings: the one place an E2E duplicates them (see "Robot pattern", note below).
         const val EMAIL_LABEL = "Email"
         const val PASSWORD_LABEL = "Password"
         const val SIGN_IN = "Sign in"
@@ -501,7 +501,7 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | A screen with a shimmer or indeterminate progress, and a test that hangs | `mainClock.autoAdvance = false` before `setContent`. |
 | `Thread.sleep(...)` | `waitForIdle()`, `waitUntil`, or `mainClock.advanceTimeBy(...)` with `autoAdvance = false`. |
 | Reaching for `onNodeWithTag(...)` first | Use `onNodeWithText(...)` or `onNodeWithContentDescription(...)` first. Test tags are the last resort. |
-| Hardcoded literals when the production text comes from `stringResource(Res.string.x)` | Read the same resource via `getString(Res.string.x)`. One source of truth. Only exception: an E2E in `:composeApp`, which can't see a feature's `internal` `Res` (§Robot pattern). |
+| Hardcoded literals when the production text comes from `stringResource(Res.string.x)` | Read the same resource via `getString(Res.string.x)`. One source of truth. Only exception: an E2E in `:composeApp`, which can't see a feature's `internal` `Res` ([Robot pattern](#robot-pattern-e2e-only)). |
 | Adding `Modifier.testTag(...)` to production "just in case" tests need it later | Only add a tag when text/contentDescription genuinely cannot identify the node. |
 | Snapshot-testing every visual variant of a stateless component | Move to previews; UI tests are for behavior. |
 | Single mega-test that drives the whole feature | One test per behavior; E2E covers happy path + realistic failures. |
@@ -520,10 +520,10 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 
 ## Checklist: a new UI test
 
-- [ ] It tests screen behavior (one test per meaningful state, the events its controls send) or an E2E path; it doesn't re-test ViewModel logic or snapshot stateless components (§What to test (and what NOT to test)).
-- [ ] `commonTest` with `androidx.compose.ui.test.v2.runComposeUiTest`; the class ends in `UiTest`, method names have no spaces, and the module has `convention.compose.ui.test` (§Tools).
+- [ ] It tests screen behavior (one test per meaningful state, the events its controls send) or an E2E path; it doesn't re-test ViewModel logic or snapshot stateless components ([What to test (and what NOT to test)](#what-to-test-and-what-not-to-test)).
+- [ ] `commonTest` with `androidx.compose.ui.test.v2.runComposeUiTest`; the class ends in `UiTest`, method names have no spaces, and the module has `convention.compose.ui.test` ([Tools](#tools)).
 - [ ] Content wrapped in `AppTheme(dynamicColor = false)`.
-- [ ] Nodes found by text, then content description, test tag only as a last resort; strings read with `getString(Res.string.x)` (§Selecting nodes — text > content description > test tag).
-- [ ] Synchronization by the v2 rules: `waitForIdle()` before non-UI assertions, `waitUntil` for work outside Compose, `mainClock.autoAdvance = false` only for endless animations or controlled time; no fixed sleeps (§Synchronization — the v2 dispatcher rules).
-- [ ] E2E: the real Koin graph with only the device boundary replaced through `loadKoinModules`, `stopKoin()` in `@AfterTest`, the Robot pattern for suites (§E2E, §Robot pattern (E2E only)).
+- [ ] Nodes found by text, then content description, test tag only as a last resort; strings read with `getString(Res.string.x)` ([Selecting nodes — text > content description > test tag](#selecting-nodes--text--content-description--test-tag)).
+- [ ] Synchronization by the v2 rules: `waitForIdle()` before non-UI assertions, `waitUntil` for work outside Compose, `mainClock.autoAdvance = false` only for endless animations or controlled time; no fixed sleeps ([Synchronization — the v2 dispatcher rules](#synchronization--the-v2-dispatcher-rules)).
+- [ ] E2E: the real Koin graph with only the device boundary replaced through `loadKoinModules`, `stopKoin()` in `@AfterTest`, the Robot pattern for suites ([E2E](#e2e), [Robot pattern (E2E only)](#robot-pattern-e2e-only)).
 - [ ] Green on an Android device (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`): CI runs neither.

@@ -6,9 +6,9 @@ description: |
 
 # KMP Navigation (Navigation 3)
 
-Navigation 3 using the JetBrains KMP artifacts (see `kmp-mobile-app-template` §Approved stack). In Navigation 3 **the app owns the back stack**, a plain list of routes, and `NavDisplay` renders whatever is on top of it.
+Navigation 3 using the JetBrains KMP artifacts (see `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack)). In Navigation 3 **the app owns the back stack**, a plain list of routes, and `NavDisplay` renders whatever is on top of it.
 
-> For how an `Entry` turns effects into navigation, see **kmp-presentation-mvi**; for `koinViewModel` and parameters, **kmp-di-koin**; for which module may depend on which, **kmp-module-structure**; for UI tests that navigate through the whole app, **kmp-ui-testing** §E2E.
+> For how an `Entry` turns effects into navigation, see **kmp-presentation-mvi**; for `koinViewModel` and parameters, **kmp-di-koin**; for which module may depend on which, **kmp-module-structure**; for UI tests that navigate through the whole app, **kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks code in `core/navigation` and `:composeApp`, which every project keeps.
-- **`articles`** examples (`ArticlesRoute`, `articlesEntries`, `ArticleListEntry`, `ArticleDetailEntry`) come from the template's reference feature. A new project copies it into its first feature and then deletes it, together with `route/ArticlesRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt` (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`ArticlesRoute`, `articlesEntries`, `ArticleListEntry`, `ArticleDetailEntry`) come from the template's reference feature. A new project copies it into its first feature and then deletes it, together with `route/ArticlesRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt` (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
 - Every other name (`settingsEntries`, `SettingsRoute`, sign-in and checkout flows, …) is **illustrative**.
 
 Versions the template had when this skill was last checked: `org.jetbrains.androidx.navigation3:navigation3-ui` 1.2.0 and `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` 2.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -221,9 +221,9 @@ Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuil
 ## Checklist: adding a screen
 
 - [ ] Add the route to its feature's sealed group in `core:navigation/route/` (`data object` without arguments, `data class` with IDs/primitives only).
-- [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `RouteSerializersTest` (`docs/NEW_PROJECT.md` §3). With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
+- [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `RouteSerializersTest` (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
 - [ ] Add an `entry<…> { … }` in the feature's `<feature>Entries`. A new feature also gets one `<feature>Entries(navigator = it)` line in `App()`; otherwise every `goTo` to it is refused and logged as "No entry for …".
 - [ ] The `Entry` creates the ViewModel with `koinViewModel` (with `parametersOf(route.…)` for arguments) and maps effects to `Navigator` calls in `ObserveEffects`.
 - [ ] Non-root screens have a visible back button that ends in `navigator.goBack()`.
 - [ ] Multi-step flows share data through a flow-scoped store, not a global object.
-- [ ] A navigating UI test, if the screen is reachable from the start route, goes through `App()` (**kmp-ui-testing** §E2E); `Navigator` logic itself is covered by `BackStackNavigatorTest`.
+- [ ] A navigating UI test, if the screen is reachable from the start route, goes through `App()` (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)); `Navigator` logic itself is covered by `BackStackNavigatorTest`.

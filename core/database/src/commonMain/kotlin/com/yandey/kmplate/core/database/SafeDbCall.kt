@@ -5,7 +5,7 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import kotlinx.coroutines.CancellationException
 
-/** The error boundary of every local data source on Room (kmp-error-handling §Who catches what). */
+/** The error boundary of every local data source on Room (kmp-error-handling skill, "Who catches what" section). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // the boundary: anything Room or SQLite throws becomes a DataError.Local
 suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())

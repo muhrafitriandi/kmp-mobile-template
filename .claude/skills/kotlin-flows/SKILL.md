@@ -19,7 +19,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks code that exists in the template's `core:*` modules, which every project keeps.
-- **`feature/articles`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- **`feature/articles`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
 - Every other class name (`ArticleSearchViewModel`, `ChatSocket`, `PlayerClient`, `Downloader`, `ArticleArchiveReader`, `SyncStatusObserverImpl`, `ProfileEntry`, …) is **illustrative**: it shows the pattern, it doesn't exist in the repo.
 
 Versions the template had when this skill was last checked: Kotlin 2.4.21, kotlinx-coroutines 1.11.0, JetBrains Lifecycle 2.11.0, Room 3.0.3 (`androidx.room3`), DataStore 1.3.0, Turbine 1.2.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text. After a **major** upgrade of coroutines, Lifecycle, Room or Turbine, re-check the statements that depend on library behavior (the `BUFFERED` default, opt-in annotations, Turbine's collector dispatcher, Room's query context).
@@ -28,7 +28,7 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, kotli
 
 - **[Project] Dispatchers are injected.** Production code uses `AppDispatchers` (`core:common`: `main`, `io`, `default`), e.g. `flowOn(dispatchers.io)`, never `Dispatchers.IO`/`Default`/`Main`. `kmp-mobile-app-template` golden rule 7. Konsist enforces it (`CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`): `Dispatchers.` is allowed only in the files `AppDispatchers.kt` (which holds the `AppDispatchersImpl` binding) and `ObserveEffects.kt` (the check exempts them by file name), the latter because it needs `Dispatchers.Main.immediate` (`AppDispatchers` has no `immediate`). Tests may call `Dispatchers.setMain(...)`.
 - **[Project] Observing never fails.** Observation is `Flow<T>`, never `Flow<Result<…>>`. Commands are `suspend` functions returning `Result`/`EmptyResult` (`kmp-error-handling`).
-- **[Project] Screens collect in exactly two ways:** `collectAsStateWithLifecycle()` for state and `ObserveEffects(...)` for effects. A screen never writes its own `LaunchedEffect { flow.collect { } }` or `repeatOnLifecycle`; a case neither covers gets a rare, tested helper in `core:presentation` (§repeatOnLifecycle).
+- **[Project] Screens collect in exactly two ways:** `collectAsStateWithLifecycle()` for state and `ObserveEffects(...)` for effects. A screen never writes its own `LaunchedEffect { flow.collect { } }` or `repeatOnLifecycle`; a case neither covers gets a rare, tested helper in `core:presentation` ([repeatOnLifecycle](#repeatonlifecycle)).
 - **[Project] ViewModels extend `MviViewModel`.** State changes go through `updateState { }`, effects through `sendEffect(...)`. Screens never create their own `MutableStateFlow`, `Channel` or `SharedFlow` for this.
 - **[KMP] Platform callback APIs** (Android `ConnectivityManager`, iOS `nw_path_monitor`, sensors, location) are wrapped in `androidMain`/`iosMain` and exposed to shared code through a `commonMain` interface. `callbackFlow` itself is common API: use it in `commonMain` when the callback API you wrap is multiplatform.
 - **[KMP]** Everything in this skill is from `kotlinx-coroutines-core` and works on both platforms, except where a section says otherwise. There are no `LiveData`, `Activity`/`Fragment` or `lifecycleScope` APIs in shared code.
@@ -43,10 +43,10 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, kotli
 |---|---|---|---|---|---|
 | Cold / hot | **Cold**: runs once per collector, only while collected | **Hot**: exists without collectors | **Hot** | **Hot** (the channel exists; elements wait in it) | **Cold** builder backed by a channel: registers per collector, unregisters on cancel |
 | Holds a current value | No | **Yes**, always (`.value`) | Only the replay cache | No | No |
-| New collector receives | Everything, from the start | The current value, then changes | The last `replay` values, then new ones | The elements still in the buffer, then new ones | Values emitted during its own registration, subject to buffer capacity and overflow policy (§callbackFlow, buffering rules) |
+| New collector receives | Everything, from the start | The current value, then changes | The last `replay` values, then new ones | The elements still in the buffer, then new ones | Values emitted during its own registration, subject to buffer capacity and overflow policy ([callbackFlow](#callbackflow-for-listener-based-apis), buffering rules) |
 | Fan-out | Each collector gets its own run | Broadcast | Broadcast: every active collector gets every value | **Competing consumers**: each element goes to one collector only | Each collector gets its own run |
 | No collector | Nothing runs | Value is still updated | Values dropped (kept only in the replay cache) | Elements are **kept** in the buffer (under `SUSPEND` the sender suspends when it's full; `CONFLATED`/`DROP_*` replace or drop instead) | Nothing registered |
-| Buffer / overflow | None (collector speed, see §Backpressure) | Conflated: slow collectors see only the latest | `replay` + `extraBufferCapacity`, `BufferOverflow` | Capacity (`RENDEZVOUS`, `BUFFERED`, `CONFLATED`, `UNLIMITED`) | `BUFFERED` by default, change with `.buffer(...)`/`.conflate()` |
+| Buffer / overflow | None (collector speed, see [Backpressure](#backpressure)) | Conflated: slow collectors see only the latest | `replay` + `extraBufferCapacity`, `BufferOverflow` | Capacity (`RENDEZVOUS`, `BUFFERED`, `CONFLATED`, `UNLIMITED`) | `BUFFERED` by default, change with `.buffer(...)`/`.conflate()` |
 | Duplicates | Emitted as is | Equal values are skipped (`equals`) | Emitted as is | Sent as is | Sent as is |
 | Completes | When the block ends | Never | Never | When closed | When its channel is closed; cancelled with the collector |
 
@@ -103,8 +103,8 @@ val messages: SharedFlow<ChatMessage> = mutableMessages.asSharedFlow()
   - `DROP_OLDEST` / `DROP_LATEST`: never wait, lose a value. Allowed **only** when `replay` or `extraBufferCapacity` is > 0 (otherwise the constructor throws `IllegalArgumentException`).
 - **[Kotlin] No subscribers:** `emit` never suspends and `tryEmit` always returns `true`. Each value goes into the replay cache if `replay > 0` (displacing the oldest), otherwise it is **dropped**. `extraBufferCapacity` and `onBufferOverflow` only matter while there are subscribers that are slower than the emitter: a bigger `extraBufferCapacity` never keeps events for a collector that subscribes later. Only `replay` does, and replayed values go to *every* new subscriber, again. `subscriptionCount` (a `StateFlow<Int>`) tells you whether anyone is listening.
 - This is why one-off UI effects are not a `SharedFlow`: an effect sent while the screen is between collections (rotation, back stack) would be gone, and `replay` would re-deliver old effects. `MviViewModel` uses a buffered `Channel` for that reason (see the comment in `core/presentation/.../mvi/MviViewModel.kt`).
-- **[Kotlin] `tryEmit`** (non-suspending), with subscribers present: under `SUSPEND` it returns `false` and the value is **not emitted** whenever the buffer is full. With the default `MutableSharedFlow()` (no buffer) that is every time. Under `DROP_OLDEST`/`DROP_LATEST` it always returns `true` (a `MutableSharedFlow` is never closed, unlike a channel behind `trySend`, §callbackFlow), and a value (the oldest buffered one, or the new one) is lost instead. Use `emit` from a coroutine when the emitter may wait. Otherwise give the flow buffer capacity and a drop strategy the use case allows, and check `tryEmit`'s result when a lost value matters.
-- **[Kotlin]** A `SharedFlow` is for events; if new subscribers need "the current value", it is state: use a `StateFlow` (§StateFlow).
+- **[Kotlin] `tryEmit`** (non-suspending), with subscribers present: under `SUSPEND` it returns `false` and the value is **not emitted** whenever the buffer is full. With the default `MutableSharedFlow()` (no buffer) that is every time. Under `DROP_OLDEST`/`DROP_LATEST` it always returns `true` (a `MutableSharedFlow` is never closed, unlike a channel behind `trySend`, [callbackFlow](#callbackflow-for-listener-based-apis)), and a value (the oldest buffered one, or the new one) is lost instead. Use `emit` from a coroutine when the emitter may wait. Otherwise give the flow buffer capacity and a drop strategy the use case allows, and check `tryEmit`'s result when a lost value matters.
+- **[Kotlin]** A `SharedFlow` is for events; if new subscribers need "the current value", it is state: use a `StateFlow` ([StateFlow](#stateflow-for-held-state)).
 
 ### Channel for one-off effects (the template's effect pipe)
 
@@ -116,7 +116,7 @@ val messages: SharedFlow<ChatMessage> = mutableMessages.asSharedFlow()
 
     /**
      * Suspends instead of dropping when the buffer is full. Not "never lost": pending sends die with [viewModelScope], and an
-     * effect received just as the collector is cancelled is gone (kotlin-flows §Channel).
+     * effect received just as the collector is cancelled is gone (kotlin-flows skill, "Channel" section).
      */
     protected fun sendEffect(effect: F) {
         viewModelScope.launch { effectChannel.send(effect) }
@@ -126,7 +126,7 @@ val messages: SharedFlow<ChatMessage> = mutableMessages.asSharedFlow()
 - **[Kotlin]** `Channel.BUFFERED` is the library's default capacity; elements wait in it while nobody collects.
 
 - **[Project]** Screens call `sendEffect(...)` and collect with `ObserveEffects`. They never declare their own `Channel`.
-- **[Kotlin]** Capacities: `RENDEZVOUS` (0; `send` waits for a receiver, as in `Channel<Event>()`), `BUFFERED` (library default, §Flow Types), `CONFLATED` (keeps only the latest: wrong for effects), `UNLIMITED` (never suspends, grows without bound).
+- **[Kotlin]** Capacities: `RENDEZVOUS` (0; `send` waits for a receiver, as in `Channel<Event>()`), `BUFFERED` (library default, [Flow Types](#flow-types-what-they-actually-guarantee)), `CONFLATED` (keeps only the latest: wrong for effects), `UNLIMITED` (never suspends, grows without bound).
 - **[Kotlin]** `receiveAsFlow()` allows re-collection (a new collector continues where the last one stopped). `consumeAsFlow()` may be collected only once and cancels the channel when that collector stops; don't use it for effects.
 
 What this implementation actually guarantees, and what it doesn't:
@@ -182,7 +182,7 @@ class ConnectivityObserverImpl(
 }
 ```
 
-`awaitClose` runs when the collector is cancelled or the channel is closed. `.conflate()` is there because a status is state: only the latest matters, and a full buffer can then never fail `trySend`. Ignoring `trySend`'s result is correct here: `.conflate()` removes buffer-full failures, and a failure after close only means nobody collects the status any more (§callbackFlow, buffering rules).
+`awaitClose` runs when the collector is cancelled or the channel is closed. `.conflate()` is there because a status is state: only the latest matters, and a full buffer can then never fail `trySend`. Ignoring `trySend`'s result is correct here: `.conflate()` removes buffer-full failures, and a failure after close only means nobody collects the status any more ([callbackFlow](#callbackflow-for-listener-based-apis), buffering rules).
 
 The iOS implementation (`iosMain/…/ConnectivityObserverImpl.kt`, a separate class behind the same interface, not `expect`/`actual`) is the same shape: `nw_path_monitor_create()` + `nw_path_monitor_set_update_handler { trySend(...) }` on a background dispatch queue, `nw_path_monitor_start`, `awaitClose { nw_path_monitor_cancel(monitor) }`, then `.conflate()`. Shared code only sees `ConnectivityObserver.status: StateFlow<ConnectivityStatus>`.
 
@@ -191,7 +191,7 @@ More shapes (a multiplatform callback API in `commonMain`, a finite download str
 Rules (lifecycle):
 - **[Kotlin] The block must not return while the channel is still open.** `callbackFlow` checks this when the block ends and throws `IllegalStateException` ("'awaitClose { yourCallbackOrListener.cancel() }' should be used in the end of callbackFlow block…"). The flow doesn't silently complete.
 - **[Kotlin] A registration that stays active must be released in `awaitClose { release }`.** `awaitClose` suspends until the channel is closed (by your `close()`, or because the collector was cancelled or its scope destroyed), then runs the block. It is the standard lifecycle-safe cleanup for long-lived callback registrations in `callbackFlow`. Without it, the listener leaks and keeps firing after the screen or class is gone. Register, then `awaitClose`; release exactly what you registered (keep the listener or task in a local `val`).
-- **[Kotlin] Finite streams close the channel** with `close()` on completion or `close(exception)` on a terminal error (§Error handling), usually from the callback, while `awaitClose` waits. A block that has *already* closed the channel before returning (everything delivered synchronously) may return without `awaitClose`. That is legal but rare; such a producer is usually a plain `flow { }` or `channelFlow { }`.
+- **[Kotlin] Finite streams close the channel** with `close()` on completion or `close(exception)` on a terminal error ([Error handling](#error-handling-in-streams)), usually from the callback, while `awaitClose` waits. A block that has *already* closed the channel before returning (everything delivered synchronously) may return without `awaitClose`. That is legal but rare; such a producer is usually a plain `flow { }` or `channelFlow { }`.
 - **[Kotlin] Other producers clean up structurally.** `awaitClose` is the right tool for a callback registration, not the only cleanup mechanism there is. A `flow { }` or `channelFlow { }` that acquires a resource in its own code releases it with `try { … } finally { release }` (or `use { }`); `finally` also runs on cancellation.
 - **[Kotlin] One-shot callbacks** (a single `onResult`/`onError`) are not streams: wrap them with `suspendCancellableCoroutine` (kotlin-coroutines), not `callbackFlow`.
 - **[Kotlin] `callbackFlow` is cold:** every collector registers its own listener. Share one registration with `stateIn`/`shareIn`, as `ConnectivityObserverImpl` does.
@@ -306,7 +306,7 @@ override val status: StateFlow<ConnectivityStatus> = callbackFlow { /* … */ }
     .stateIn(appScope, SharingStarted.Eagerly, ConnectivityStatus.UNKNOWN)
 ```
 
-- `Eagerly` when the value must be current at all times (connectivity, settings stores in `kmp-data-layer` §DataStore: synchronous reads after startup).
+- `Eagerly` when the value must be current at all times (connectivity, settings stores in `kmp-data-layer` [DataStore](../kmp-data-layer/SKILL.md#datastore-typed-coredatastore): synchronous reads after startup).
 - `Lazily` when the first collection is the right moment to start (an expensive subscription nobody may ever need), and it should then stay current.
 - `WhileSubscribed` when nobody needs it while nothing observes it.
 
@@ -358,13 +358,13 @@ val messages: SharedFlow<ChatMessage> = socket.incoming()          // cold: one 
 | Side effect per value, keep the value | `onEach` | Pairs with `launchIn(scope)` |
 | Emit something before upstream starts | `onStart { emit(x) }` | Also runs on every re-collection |
 | Run when the flow ends (completion, error **or cancellation**) | `onCompletion { cause -> }` | `cause == null` only on normal completion |
-| Handle an upstream exception | `catch { e -> }` | Upstream only (§Error handling) |
+| Handle an upstream exception | `catch { e -> }` | Upstream only ([Error handling](#error-handling-in-streams)) |
 | Re-collect upstream after an exception | `retry(n) { e -> }` / `retryWhen { e, attempt -> }` | Predicate must select expected failures |
-| Decouple producer and consumer speed | `buffer`, `conflate`, `collectLatest` | §Backpressure |
+| Decouple producer and consumer speed | `buffer`, `conflate`, `collectLatest` | [Backpressure](#backpressure) |
 
 **[Kotlin]** Some operators carry opt-in annotations: `debounce` and `sample` are `@FlowPreview`; others (`flatMapLatest`, `mapLatest`, `flatMapConcat`, `flatMapMerge`) may need `@OptIn(ExperimentalCoroutinesApi::class)` depending on the coroutines version. Follow the compiler's message and opt in at the narrowest declaration.
 
-**[Kotlin]** Every `…Latest` operator (`mapLatest`, `flatMapLatest`, `collectLatest`) **cancels** the work for the previous value. That work must be cancellable (suspend calls, no blocking loops: kotlin-coroutines §Cancellation) and must not leave half-written state.
+**[Kotlin]** Every `…Latest` operator (`mapLatest`, `flatMapLatest`, `collectLatest`) **cancels** the work for the previous value. That work must be cancellable (suspend calls, no blocking loops: kotlin-coroutines [Cancellation](../kotlin-coroutines/SKILL.md#cancellation-safety)) and must not leave half-written state.
 
 ### Search pipeline (MVI)
 
@@ -373,7 +373,7 @@ The query lives in state; the ViewModel derives the results from it. The full `A
 - **[Kotlin]** The shape, in `init`: `state.map { it.query.trim() }` → `distinctUntilChanged()` → `debounce(300)` → `mapLatest { query -> search(query) }` → `onEach { updateState { … } }.launchIn(viewModelScope)`. `debounce` and `mapLatest` need `@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)`.
 - `mapLatest` when the search is a `suspend` command (template default: commands return `Result`). Use `flatMapLatest { query -> repository.observeSearch(query) }` when the search result is itself an observed `Flow` (a local search over Room).
 - `distinctUntilChanged` **before** `debounce` drops non-query state changes; the first value (the initial empty query) passes through the debounce after 300 ms.
-- **Test with virtual time** (§Testing): `advanceTimeBy(300)`, never a real delay.
+- **Test with virtual time** ([Testing](#testing)): `advanceTimeBy(300)`, never a real delay.
 
 ### combine: latest from several flows
 
@@ -401,7 +401,7 @@ repository.observeArticles()
 
 **[Project]** Loading in this template is **state around commands**, not around observation:
 - A command sets its flag before and clears it after the suspend call, whatever the result: `updateState { copy(isRefreshing = true) }`, `refreshArticles()`, `updateState { copy(isRefreshing = false) }` (`ArticleListViewModel`).
-- "Nothing to show yet" is derived: `val isInitialLoading get() = isRefreshing && articles.isEmpty()` (`kmp-presentation-mvi` §Loading).
+- "Nothing to show yet" is derived: `val isInitialLoading get() = isRefreshing && articles.isEmpty()` (`kmp-presentation-mvi` [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
 
 Legitimate uses:
 - `onStart { emit(initial) }`: give a flow a first value (for `combine`, or to show a placeholder until a slow source answers).
@@ -412,9 +412,9 @@ Legitimate uses:
 
 ## Error handling in streams
 
-- **[Project]** Observation flows (Room, DataStore, `StateFlow`s) don't model failure: no `Flow<Result<…>>`, no `catch` that turns a DAO error into an empty list. A failing local read is a bug and should crash to `CrashReporter` (`kmp-error-handling` §Who catches what).
+- **[Project]** Observation flows (Room, DataStore, `StateFlow`s) don't model failure: no `Flow<Result<…>>`, no `catch` that turns a DAO error into an empty list. A failing local read is a bug and should crash to `CrashReporter` (`kmp-error-handling` [Who catches what](../kmp-error-handling/SKILL.md#who-catches-what)).
 - **[Kotlin] `catch { e -> }` handles exceptions from upstream only.** It is transparent to downstream: an exception thrown in `collect`/`onEach` *after* the `catch` is not caught. It also does not intercept the cancellation of the collecting coroutine. Put it right after the operators whose failures you expect. Inside `catch` you may `emit(fallback)`, rethrow, or map to a domain value.
-- **[Kotlin] Never swallow `CancellationException`.** Don't wrap a `collect` in `try { } catch (e: Exception) { }` or `runCatching { }` without rethrowing it, and don't catch `Throwable` in a flow builder: a swallowed cancellation keeps a cancelled screen's work running (kotlin-coroutines §Cancellation Safety). The `catch` operator and `onCompletion` are the cancellation-safe tools.
+- **[Kotlin] Never swallow `CancellationException`.** Don't wrap a `collect` in `try { } catch (e: Exception) { }` or `runCatching { }` without rethrowing it, and don't catch `Throwable` in a flow builder: a swallowed cancellation keeps a cancelled screen's work running (kotlin-coroutines [Cancellation Safety](../kotlin-coroutines/SKILL.md#cancellation-safety)). The `catch` operator and `onCompletion` are the cancellation-safe tools.
 - **[Kotlin] A failure terminates the flow.** After `catch` emits a fallback, the upstream is gone; a long-lived stream that should survive errors needs `retry`/`retryWhen` (re-collects upstream), placed before `catch`.
 - **[Kotlin] `retry`/`retryWhen`**: count carefully. The first collection is the *initial attempt*; each `true` from the predicate is one *retry*. `retry(5)` or `attempt < 5` means up to 5 retries, so **up to 6 attempts** in total (`attempt` is `0` for the first failure). The predicate must select **expected, transient** failure types, never `true` or `cause is Exception` (that retries programming errors forever and could treat a `CancellationException` thrown upstream as an ordinary failure). Cancellation of the collecting coroutine itself is rethrown by `retry`/`retryWhen`/`catch`, never passed to the predicate. Back off with `delay` inside `retryWhen` (it suspends, so it is cancellable and testable with virtual time):
 
@@ -428,7 +428,7 @@ Legitimate uses:
   ```
 
 - **[Project] HTTP retries are not done with `Flow.retry`.** Requests are `suspend` calls, and retries (with backoff, idempotent methods only) are configured once in the Ktor client (`HttpRequestRetry`, `kmp-network`). Flow retries are for long-lived streams only.
-- **[Kotlin]** An exception thrown inside a `callbackFlow` callback doesn't reach the collector; call `close(exception)` instead (§callbackFlow).
+- **[Kotlin]** An exception thrown inside a `callbackFlow` callback doesn't reach the collector; call `close(exception)` instead ([callbackFlow](#callbackflow-for-listener-based-apis)).
 
 ---
 
@@ -460,7 +460,7 @@ Common wrong placements (after `collect`, above the operator it should move, one
 - **[Kotlin] Never `withContext` around `emit`** inside `flow { }`: emitting from another context throws `IllegalStateException` ("Flow invariant is violated"). Use `flowOn`. `withContext` inside a `map { }` lambda is allowed but is usually a sign that `flowOn` belongs there.
 - **[Project] Don't add `flowOn` where the source already handles threading.** Room 3 runs DAO queries on its query context (`dispatchers.io`, set by `buildAppDatabase`). DataStore reads and writes on its own scope (`dispatchers.io`, `createDataStore`). Ktor's engines do their own I/O. A redundant `flowOn` only adds a buffer and a thread hop.
 - **[Kotlin] Choose by workload:** `io` for blocking calls (file system, a blocking SDK), `default` for CPU-heavy transforms (parsing a large payload, sorting, diffing big lists), nothing for cheap mapping. The ViewModel never switches dispatchers itself (`kmp-presentation-mvi` rules); the class that owns the blocking or heavy work does.
-- **[KMP]** On iOS, `Dispatchers.Main` is the main queue, and `io`/`default` are Kotlin/Native worker pools. The same rules apply. The current Kotlin/Native memory manager has no freezing: objects may be shared across threads as on the JVM, with the same data-race risks. Emit immutable snapshots (§StateFlow), never objects another thread keeps mutating.
+- **[KMP]** On iOS, `Dispatchers.Main` is the main queue, and `io`/`default` are Kotlin/Native worker pools. The same rules apply. The current Kotlin/Native memory manager has no freezing: objects may be shared across threads as on the JVM, with the same data-race risks. Emit immutable snapshots ([StateFlow](#stateflow-for-held-state)), never objects another thread keeps mutating.
 
 ---
 
@@ -493,7 +493,7 @@ uploadQueue
 ```
 
 - **[Kotlin]** Without any of these, a `Flow` is sequential: the producer waits while the collector processes each value. That is often fine.
-- **[Kotlin]** `StateFlow` is already conflated; `conflate()` on it is redundant. A `callbackFlow` has a `BUFFERED` channel by default; choose its strategy explicitly (§callbackFlow, Rules (buffering)).
+- **[Kotlin]** `StateFlow` is already conflated; `conflate()` on it is redundant. A `callbackFlow` has a `BUFFERED` channel by default; choose its strategy explicitly ([callbackFlow](#callbackflow-for-listener-based-apis), Rules (buffering)).
 - **[Kotlin]** `conflate` vs `collectLatest`: `conflate` lets the current item finish and skips to the newest; `collectLatest` abandons the current item. Pick `collectLatest` only if partial work may be thrown away.
 - **[Project]** In ViewModels, prefer `mapLatest`/`flatMapLatest` + `launchIn` into `updateState` over `collectLatest` in a `launch`; the chain stays one readable pipeline.
 
@@ -519,7 +519,7 @@ internal fun ProfileEntry(navigator: Navigator) {
 }
 ```
 
-- **[KMP]** The import is the AndroidX package, the artifact is JetBrains' `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose`, added by the `cmp.feature` plugin (`kmp-presentation-mvi` §artifacts). The Android-only `androidx.lifecycle:lifecycle-runtime-compose` coordinate never goes in `commonMain`.
+- **[KMP]** The import is the AndroidX package, the artifact is JetBrains' `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose`, added by the `cmp.feature` plugin (the artifact table in [kmp-presentation-mvi](../kmp-presentation-mvi/SKILL.md)). The Android-only `androidx.lifecycle:lifecycle-runtime-compose` coordinate never goes in `commonMain`.
 - **[Kotlin]** It collects only while the lifecycle is at least `STARTED` (the `minActiveState` parameter), and stops in the background. For a `StateFlow` it returns the current `.value` immediately, so there's no first-frame flicker. Plain `collectAsState()` keeps collecting in the background; don't use it in screens.
 
 ### Effects: `ObserveEffects` (a project API)
@@ -530,7 +530,7 @@ internal fun ProfileEntry(navigator: Navigator) {
 /**
  * Collects a ViewModel's effects while the screen is at least STARTED; effects sent meanwhile wait in the ViewModel's channel.
  * `Main.immediate` runs the handler without an extra main-queue dispatch, narrowing (not closing) the window in which a lifecycle
- * stop can cancel it after the effect was received (kotlin-flows §ObserveEffects).
+ * stop can cancel it after the effect was received (kotlin-flows skill, "ObserveEffects" section).
  */
 @Composable
 fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {
@@ -546,7 +546,7 @@ fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {
 }
 ```
 
-- Effects sent while the screen is stopped wait in `MviViewModel`'s buffered `Channel` and are received once when it starts again, provided the ViewModel still exists (§Channel, guarantees table). `onEffect` is `suspend`, so it can `showSnackbar(...)` directly.
+- Effects sent while the screen is stopped wait in `MviViewModel`'s buffered `Channel` and are received once when it starts again, provided the ViewModel still exists ([Channel](#channel-for-one-off-effects-the-templates-effect-pipe), guarantees table). `onEffect` is `suspend`, so it can `showSnackbar(...)` directly.
 - **Why `Main.immediate`:** when a coroutine resumes and is already on the main thread, `Main.immediate` runs it in place instead of posting a new task to the main queue (Android `Handler` / iOS main dispatch queue). That narrows the window between receiving an effect and running `onEffect`, and so the chance that a lifecycle stop in between cancels the handler after the effect left the channel. It is **not** frame synchronization: it doesn't promise the effect is handled in a particular frame or before the next one is drawn, and it doesn't close the at-most-once window completely.
 - **[Project]** This is one of the two Konsist-allowed `Dispatchers.` references (`AppDispatchers` has no `immediate`). It stays inside `ObserveEffects`; screens and ViewModels never copy it.
 
@@ -578,7 +578,7 @@ Worked examples (a cold flow, `StateFlow`, `SharedFlow`, effects through the `Ch
 | Elsewhere | Here |
 |---|---|
 | `LiveData` / `MutableLiveData` | `StateFlow` in `MviViewModel` (`updateState { }`) |
-| `SingleLiveEvent`, or a `SharedFlow` for one-off events | `sendEffect(...)` + `ObserveEffects` (§Channel) |
+| `SingleLiveEvent`, or a `SharedFlow` for one-off events | `sendEffect(...)` + `ObserveEffects` ([Channel](#channel-for-one-off-effects-the-templates-effect-pipe)) |
 | RxJava `Observable` / `subscribeOn` / `observeOn` | `Flow` / `flowOn(dispatchers.io)` with injected `AppDispatchers` |
 | `lifecycleScope.launchWhenStarted` / `repeatOnLifecycle` in a screen | `collectAsStateWithLifecycle()` for state, `ObserveEffects` for effects |
 | `collectAsState()` | `collectAsStateWithLifecycle()` |

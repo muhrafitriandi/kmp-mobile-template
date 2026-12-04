@@ -1,6 +1,6 @@
 # Testing flows: examples
 
-Detail for **kotlin-flows** §Testing. The ground rules (`runTest`, `TestAppDispatchers`, `backgroundScope`, Turbine, readiness signals) are in `SKILL.md`; this file holds one worked example per kind of flow. A `§` link points to a section of `SKILL.md`. Names outside `feature/articles` and `core:*` are **illustrative**.
+Detail for **kotlin-flows** [Testing](../SKILL.md#testing). The ground rules (`runTest`, `TestAppDispatchers`, `backgroundScope`, Turbine, readiness signals) are in `SKILL.md`; this file holds one worked example per kind of flow. Names outside `feature/articles` and `core:*` are **illustrative**.
 
 ## A cold flow emits, then completes
 
@@ -37,7 +37,7 @@ fun statusStartsIdle_thenFollowsTheListener() = runTest {
 
 Without the readiness line, `fire` can run before the sharing coroutine in `backgroundScope` has been scheduled. The callback then has no listener, and `awaitItem()` times out.
 
-`StateFlow` conflates: if the code sets two values before the collector runs, only the last arrives. Assert the states your test makes distinct (hold work with a fake's `gate`, `kmp-unit-testing` §Intermediate states), or read the end state with `expectMostRecentItem()`.
+`StateFlow` conflates: if the code sets two values before the collector runs, only the last arrives. Assert the states your test makes distinct (hold work with a fake's `gate`, `kmp-unit-testing` [Intermediate states](../../kmp-unit-testing/SKILL.md#intermediate-states-loading-before-the-result)), or read the end state with `expectMostRecentItem()`.
 
 ## SharedFlow: subscribe before emitting
 
@@ -79,7 +79,7 @@ fun aDeliveredEffect_isNotReplayedToTheNextCollector() = runTest {
 }
 ```
 
-For a screen's own effects, use Turbine: `vm.effects.test { vm.onEvent(ArticleClicked(42L)); awaitItem() shouldBe OpenArticle(42L) }` (`kmp-unit-testing` §Testing effects).
+For a screen's own effects, use Turbine: `vm.effects.test { vm.onEvent(ArticleClicked(42L)); awaitItem() shouldBe OpenArticle(42L) }` (`kmp-unit-testing` [Testing effects](../../kmp-unit-testing/SKILL.md#testing-effects)).
 
 ## callbackFlow: the listener is removed on cancellation
 
@@ -109,7 +109,7 @@ Platform implementations that need a real platform service (`ConnectivityManager
 fun reconnectsAfterADisconnect_thenGivesUp() = runTest {
     val socket = FakeChatSocket(failuresBeforeSuccess = 6)   // every attempt fails with SocketDisconnectedException
 
-    socket.incomingWithRetry().test {             // §Error handling: up to 5 retries = 6 attempts
+    socket.incomingWithRetry().test {             // see "Error handling": up to 5 retries = 6 attempts
         awaitItem() shouldBe ChatEvent.Disconnected // runTest skips the backoff delays while the test waits here
         awaitComplete()
     }
@@ -146,7 +146,7 @@ fun readsAndParsesTheArchive_onTheTestScheduler() = runTest {
 }
 ```
 
-It reads a real file, so it is an integration test (`kmp-integration-testing`), not a unit test. `TestAppDispatchers` maps `io`, `default` and `main` to the **same** test dispatcher. The test therefore proves the pipeline works under virtual time with no real threads; it does **not** prove which dispatcher each segment uses. That choice is checked in review against §flowOn. The point is that code taking `AppDispatchers` is testable at all, where code naming `Dispatchers.IO` would run on real threads.
+It reads a real file, so it is an integration test (`kmp-integration-testing`), not a unit test. `TestAppDispatchers` maps `io`, `default` and `main` to the **same** test dispatcher. The test therefore proves the pipeline works under virtual time with no real threads; it does **not** prove which dispatcher each segment uses. That choice is checked in review against [flowOn](../SKILL.md#flowon-placement-and-threading). The point is that code taking `AppDispatchers` is testable at all, where code naming `Dispatchers.IO` would run on real threads.
 
 ## Common testing mistakes
 

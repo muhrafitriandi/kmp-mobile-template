@@ -19,14 +19,14 @@ Rules carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks code in `core:presentation` (`DeviceConfiguration`, `currentDeviceConfiguration()`, `DeviceConfigurationTest`), which every project keeps.
+- **`(live code)`** marks code in `core:presentation` (`DeviceConfiguration`, `currentDeviceConfiguration()`, `DeviceConfigurationTest`), which every project keeps. In code, `<base package>` stands for your project's root package.
 - The template ships **no adaptive layout yet**. `AdaptiveFormLayout`, `AdaptiveResultLayout`, `LoginScreen`, `SettingsScreen` and their strings are **illustrative**: they show the shape the first real layout must have.
 
 Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 adaptive 1.3.0, JetBrains window-core 1.5.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
-| `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:presentation` | `cmp.feature` (features); `core:designsystem` adds it by hand with its first layout (§Placement) |
+| `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:presentation` | `cmp.feature` (features); `core:designsystem` adds it by hand with its first layout ([Placement](#placement-and-naming)) |
 | `currentWindowAdaptiveInfoV2()` | `org.jetbrains.compose.material3.adaptive:adaptive` (`libs.compose.material3.adaptive`) | `api` of `core:presentation` |
 | `WindowSizeClass` and its `*_LOWER_BOUND` constants | `org.jetbrains.androidx.window:window-core` (`libs.jetbrains.window.core`) | `api` of `core:presentation` |
 | `Spacing`, `ShapeTokens`, `AppTheme`, components | `core:designsystem` | `cmp.feature` |
@@ -189,7 +189,7 @@ package <base package>.core.designsystem.layout
   ```
 
   `checkModuleDependencies` allows it: the UI cores (`navigation`, `presentation`, `designsystem`) may use each other (`kmp-module-structure`). `core:presentation` must never depend back on `core:designsystem` (that would be a cycle).
-- **[Project]** Adaptive layouts are **not** design-system spec components: they are not in `docs/design-system/scripts/spec.js`, not in `DesignSystemSpecParityTest`'s `IMPLEMENTED` list, and not in the `component` package. The playground can't simulate a window size, and the parity test looks components up as `component.<Name>Kt`. They are checked by previews and UI tests per configuration instead (§Previews and tests). The visual pieces *inside* a layout (buttons, fields, cards) are spec components as usual.
+- **[Project]** Adaptive layouts are **not** design-system spec components: they are not in `docs/design-system/scripts/spec.js`, not in `DesignSystemSpecParityTest`'s `IMPLEMENTED` list, and not in the `component` package. The playground can't simulate a window size, and the parity test looks components up as `component.<Name>Kt`. They are checked by previews and UI tests per configuration instead ([Previews and tests](#previews-and-tests)). The visual pieces *inside* a layout (buttons, fields, cards) are spec components as usual.
 - **[Project]** Name: `Adaptive<Purpose>Layout`, no project prefix (`kmp-compose-components` naming rule: names describe look or function, never `App…`).
 
 | Purpose | Name |
@@ -225,7 +225,7 @@ fun Adaptive<Purpose>Layout(
 
 Rules:
 
-1. **[Project] `configuration` is a parameter** defaulting to `currentDeviceConfiguration()`. Screens never pass it; previews and UI tests do, so every branch can be rendered on any device (§Previews and tests).
+1. **[Project] `configuration` is a parameter** defaulting to `currentDeviceConfiguration()`. Screens never pass it; previews and UI tests do, so every branch can be rendered on any device ([Previews and tests](#previews-and-tests)).
 2. **[Project] The `when` is exhaustive, with no `else`**, so a new `DeviceConfiguration` entry fails the build everywhere it matters. Group configurations that share a structure:
 
    ```kotlin
@@ -258,14 +258,14 @@ Rules:
    - `@Composable () -> Unit` when branches use different directions
 
 5. **[Compose] `modifier` goes on the root of every branch**, exactly once, so callers' padding, insets and test tags apply whatever branch is shown.
-6. **[Project] Layouts own no screen state.** They are structural containers: data and events come from the Screen, which gets them from the ViewModel (**kmp-compose-architecture** §State ownership). The only state a layout may hold is a Compose-owned holder for its own structure (a `ScrollState`), see rule 7.
+6. **[Project] Layouts own no screen state.** They are structural containers: data and events come from the Screen, which gets them from the ViewModel (**kmp-compose-architecture** [State ownership](../kmp-compose-architecture/SKILL.md#state-ownership)). The only state a layout may hold is a Compose-owned holder for its own structure (a `ScrollState`), see rule 7.
 7. **[Compose] Keep state across a switch.** Rotation, folding or resizing a window swaps the branch, and everything `remember`ed **inside** the old branch is disposed. Screen state is safe (it's in the ViewModel); a scroll position is not. Create holders that must survive the switch **above** the `when` and pass them into each branch (`val scrollState = rememberScrollState()` in the example below). On Android a rotation also recreates the activity; the ViewModel and `rememberSaveable` survive it, plain `remember` doesn't.
 8. **[Project] Tokens, not numbers:** `Spacing.*`, `ShapeTokens.*`, `MaterialTheme.colorScheme.*`. A size with no token (a max width) is a named `private val` in the layout file.
 
 ### Full example: `AdaptiveFormLayout` (illustrative)
 
 ```kotlin
-package com.yandey.kmplate.core.designsystem.layout
+package <base package>.core.designsystem.layout
 
 /** A form's maximum width on tablets and larger windows. */
 private val FormMaxWidth = 480.dp

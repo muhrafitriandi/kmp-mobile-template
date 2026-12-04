@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 /**
  * Collects a ViewModel's effects while the screen is at least STARTED; effects sent meanwhile wait in the ViewModel's channel.
  * `Main.immediate` runs the handler without an extra main-queue dispatch, narrowing (not closing) the window in which a lifecycle
- * stop can cancel it after the effect was received (kotlin-flows §ObserveEffects).
+ * stop can cancel it after the effect was received (kotlin-flows skill, "ObserveEffects" section).
  */
 @Composable
 fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {

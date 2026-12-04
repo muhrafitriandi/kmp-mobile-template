@@ -6,7 +6,7 @@ description: |
 
 # KMP Compose Screen Architecture
 
-All screens are written with **Compose Multiplatform** in `commonMain` of `feature:<name>:presentation` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the Maven artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`). Allowed libraries are in **kmp-mobile-app-template** §Approved stack; anything else needs an ADR (`docs/adr/`).
+All screens are written with **Compose Multiplatform** in `commonMain` of `feature:<name>:presentation` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the Maven artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`). Allowed libraries are in **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack); anything else needs an ADR (`docs/adr/`).
 
 > For the Contract, ViewModel and Entry/Screen split, see **kmp-presentation-mvi**; for building individual components, previews per component and animations inside components, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes, back handling and the `Navigator`, **kmp-navigation**; for structurally different layouts per window size, **compose-adaptive-layouts**; for flows and `ObserveEffects` internals, **kotlin-flows**; for screen tests, **kmp-ui-testing**.
 
@@ -20,7 +20,7 @@ Rules carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks code in `core:presentation` / `core:designsystem` / `core:navigation`, which every project keeps.
-- **`articles`** examples (`ArticleListScreen`, `ArticleListUiState`, `ArticleUiModel`, …) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`ArticleListScreen`, `ArticleListUiState`, `ArticleUiModel`, …) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
 - Every other name (`LoginUiState`, `ProfileHeader`, …) is **illustrative**.
 
 Versions the template had when this skill was last checked: Kotlin 2.4.21, Compose Multiplatform 1.12.2, JetBrains Lifecycle 2.11.0, JetBrains Navigation 3 1.2.0, Coil 3.6.3. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -48,7 +48,7 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, Compo
 What a composable *may* do:
 - Choose what to draw from state (`when` over derived flags).
 - Resolve text: `stringResource(Res.string.*)`, `UiText.asString()`, a string resource with format arguments built from UI-model fields.
-- Hold Compose-owned UI state (scroll, focus, snackbar host; §State ownership).
+- Hold Compose-owned UI state (scroll, focus, snackbar host; [State ownership](#state-ownership)).
 
 What it may not do: format dates, amounts or numbers, filter or sort lists, decide where to navigate, call a use case. Formatting happens in `mapper/` (`toUiModel()`), decisions in the ViewModel (**kmp-presentation-mvi**).
 
@@ -56,7 +56,7 @@ What it may not do: format dates, amounts or numbers, filter or sort lists, deci
 
 ## Screen anatomy
 
-Each screen is an `internal` stateful `<Screen>Entry` (ViewModel, `Navigator`, effects) and an `internal` stateless `<Screen>Screen` (**kmp-presentation-mvi** §Entry and Screen). Inside the Screen:
+Each screen is an `internal` stateful `<Screen>Entry` (ViewModel, `Navigator`, effects) and an `internal` stateless `<Screen>Screen` (**kmp-presentation-mvi** [Entry](../kmp-presentation-mvi/SKILL.md#entry-stateful-and-screen-stateless) and Screen). Inside the Screen:
 
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code)
@@ -99,7 +99,7 @@ internal fun ArticleListScreen(
 - **[Project]** One `when` over **derived** state flags picks the branch (loading → error → empty → content). The flags are computed properties on the UiState (`isInitialLoading`, `isEmpty`), so the branch order is the only logic in the Screen.
 - **[Compose]** Split the screen into `private` sub-composables in the same file (`FullScreenMessage`, `ArticleList`, `ArticleRow`, `ArticleContent`). Each takes the narrowest parameters it needs (`article: ArticleUiModel`, `onClick: () -> Unit`), not the whole state, unless it really reads most of it.
 - **[Project]** No magic numbers: file-level `private const val` / `private val` (live: `LOAD_MORE_THRESHOLD`, `SHIMMER_ROWS`, `ThumbnailSize = 56.dp`, `IMAGE_ASPECT_RATIO`), or design tokens.
-- **[Compose]** Every screen-level root takes the full size it is given (`fillMaxSize()`); sizes inside follow **kmp-compose-components** §Sizing.
+- **[Compose]** Every screen-level root takes the full size it is given (`fillMaxSize()`); sizes inside follow **kmp-compose-components** [Sizing](../kmp-compose-components/SKILL.md#sizing).
 
 ---
 
@@ -122,7 +122,7 @@ internal fun ArticleListScreen(
 
 - **[Compose]** Never put `@Stable` or `@Immutable` on a class that is actually mutated outside the snapshot system: Compose would skip and show stale UI.
 - **[Compose]** `List`, `Set`, `Map` stay plain Kotlin collections in UI models and state. **[Project]** `kotlinx.collections.immutable` is **not** in the approved stack; adding it needs an ADR. A `List` parameter is compared by instance, and `copy()` keeps the same list instance unless that field changed, so skipping still works.
-- **[Compose]** Read state as late and as low as possible: a value read in the Screen recomposes the whole Screen; read inside the child that needs it, or inside a lambda (§Animations & deferred reads).
+- **[Compose]** Read state as late and as low as possible: a value read in the Screen recomposes the whole Screen; read inside the child that needs it, or inside a lambda ([Animations & deferred reads](#animations--deferred-reads)).
 - **[Project]** Diagnose with Android Studio's Layout Inspector (recomposition counts) on a debug build. Compose compiler stability reports are not configured in `build-logic`; enabling them is a build-logic change (**kmp-build-logic**), not a line in a feature's build file.
 
 ---
@@ -132,10 +132,10 @@ internal fun ArticleListScreen(
 | State | Owner | How |
 | --- | --- | --- |
 | Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
-| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** §Process death) |
+| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
 | Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
 | `SnackbarHostState` | the Entry | `remember { SnackbarHostState() }`, passed to the Screen (live `ArticleListEntry`) |
-| Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** §No Local State |
+| Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** [No Local State](../kmp-compose-components/SKILL.md#no-local-state) |
 
 ```kotlin
 // Acceptable — Compose-owned UI state (live: ArticleList, ArticleContent)
@@ -238,7 +238,7 @@ Back handling inside a screen (unsaved changes) and system back: **kmp-navigatio
 
 ### CompositionLocal
 
-**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The two sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** §Sharing a ViewModel between screens). Reading built-in locals (`MaterialTheme`, `LocalUriHandler`, `LocalDensity`, …) is fine.
+**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The two sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalUriHandler`, `LocalDensity`, …) is fine.
 
 ---
 
@@ -269,7 +269,7 @@ private fun ArticleList(state: ArticleListUiState, onEvent: (ArticleListUiEvent)
 - **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
 - **[Compose]** Never nest a vertically scrolling lazy list inside `verticalScroll`; use one `LazyColumn` with `item { }` sections. A short, fixed detail screen uses `Column(Modifier.verticalScroll(rememberScrollState()))` (live `ArticleContent`).
-- Pagination state and the load-more guard: **kmp-data-layer** §Offline-first pagination and **kmp-presentation-mvi** (`canLoadMore`).
+- Pagination state and the load-more guard: **kmp-data-layer** [Offline-first pagination](../kmp-data-layer/SKILL.md#offline-first-pagination-offset-page-or-cursor-apis) and **kmp-presentation-mvi** (`canLoadMore`).
 
 ---
 
@@ -307,7 +307,7 @@ Box(Modifier.slideBy(with(LocalDensity.current) { swipeOffset.value.toDp() }))
 
 - **[Compose]** Visibility and size changes that are part of the layout (`AnimatedVisibility`, `animateContentSize`, `Crossfade`, `AnimatedContent`) are fine; their state is the UiState flag (`AnimatedVisibility(visible = state.isLoadingMore)`).
 - **[Project]** Endless animations (shimmer, spinners) live in `core:designsystem` components; screens don't hand-roll them. UI tests pause them with `mainClock.autoAdvance = false` (**kmp-ui-testing**).
-- Component-level animation rules: **kmp-compose-components** §Animations.
+- Component-level animation rules: **kmp-compose-components** [Animations](../kmp-compose-components/SKILL.md#animations).
 
 ---
 
@@ -329,14 +329,14 @@ InputField(
 - **[Project]** Update the field's value **immediately and unconditionally**: `onEvent` → `updateState { copy(…) }` right away, on the main thread. `collectAsStateWithLifecycle` delivers the new value through a main-thread dispatch, normally before the next frame, so the cursor and IME composition stay stable. Never update the value after a `delay`, inside a `launch`, or after a use-case call, and never reject or rewrite keystrokes asynchronously: that is what makes the cursor jump or characters disappear. Debounce side work (search requests) in the ViewModel while the value itself updates at once.
 - **[Project]** How the design-system fields cope (live `rememberTextFieldValue` in `InputFieldCore.kt`): each field keeps its own `TextFieldValue` (cursor and selection) and uses it while the `value` from state equals its text. When the state text differs (a reset, or a value the ViewModel rewrote), the field takes the new text and moves the cursor to the end. So a ViewModel that rewrites input (trimming, masking) moves the cursor; do that formatting in a design-system field (as `PhoneField`, `CurrencyField` do), not in `onEvent`.
 - **[Compose]** Known limit of the `value` / `onValueChange` + `StateFlow` pattern: under heavy main-thread load the dispatch can land after a frame, and fast typing can lose a character. If a field shows that, the fix is a design-system change (a `TextFieldState`-based field), not `remember` state in the screen; propose it through **kmp-compose-components**.
-- The ViewModel optionally saves the value to `SavedStateHandle` (**kmp-presentation-mvi** §Process death). Passwords never.
+- The ViewModel optionally saves the value to `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)). Passwords never.
 
 ---
 
 ## Navigation & adaptive layouts
 
 - **[Project]** Screens run inside `NavigationHost` (`core:navigation`, live). Each back-stack entry gets its own `ViewModelStore` (`rememberViewModelStoreNavEntryDecorator`): `koinViewModel()` in the Entry returns a ViewModel scoped to that entry, cleared when it is popped. Each entry also gets its own saveable state (`rememberSaveableStateHolderNavEntryDecorator`).
-- **[Project]** The Screen never navigates. Every navigation goes `UiEvent` → ViewModel → `UiEffect` → `Navigator` in the Entry (**kmp-presentation-mvi** §When to use an effect, **kmp-navigation**).
+- **[Project]** The Screen never navigates. Every navigation goes `UiEvent` → ViewModel → `UiEffect` → `Navigator` in the Entry (**kmp-presentation-mvi** [When to use an effect](../kmp-presentation-mvi/SKILL.md#when-to-use-an-effect-and-when-not), **kmp-navigation**).
 - **[Compose]** Responsive sizing (`fillMaxWidth()`, `widthIn(max = …)`, `weight`) stays in the screen. When the **structure** must change per window size (list + detail side by side, a centered card on tablets), branch on `currentDeviceConfiguration()` / `DeviceConfiguration` (`core:presentation`, live) as **compose-adaptive-layouts** describes. Never read the screen size from a platform API.
 
 ---
@@ -369,7 +369,7 @@ private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
 
 - **[KMP]** `import androidx.compose.ui.tooling.preview.Preview`. Android Studio renders previews through the Android target; iOS ships nothing extra (`cmp.library`, **kmp-build-logic**).
 - Previews render the **Screen**, never the Entry (no ViewModel, no Koin). Sample UI models shared by several screens of a feature are an `internal val` in one file (live `SampleArticles`, reused by `ArticleDetailScreen`'s previews).
-- The same states are what the Screen's UI tests render (**kmp-ui-testing** §Stateless screen). Component previews: **kmp-compose-components** §Previews — Every Distinct State, Always.
+- The same states are what the Screen's UI tests render (**kmp-ui-testing** [Stateless screen](../kmp-ui-testing/SKILL.md#stateless-screen-one-test-per-meaningful-state)). Component previews: **kmp-compose-components** [Previews — Every Distinct State, Always](../kmp-compose-components/SKILL.md#previews--every-distinct-state-always).
 
 ---
 

@@ -8,7 +8,7 @@ description: |
 
 `core:network` owns **how the app talks HTTP**, on Android and iOS. All of it is `commonMain` except the engine, the platform exception mapping, device/locale info, connectivity and pinning, each a few lines in `androidMain` / `iosMain`. `core:network` may depend only on `core:common`. Decisions: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
 
-> For `Result`, `DataError` (incl. `DataError.Remote` / `DataError.Api`) and feature errors, see **kmp-error-handling**; for remote data sources, DTOs and repositories that call the helpers defined here, **kmp-data-layer**; for where base URLs, log levels and pins come from, **kmp-build-logic** §Environments; for bindings and qualifiers, **kmp-di-koin**; for `TestServer` / `testHttpClient`, **kmp-integration-testing**; for where a shared connectivity use case lives, **kmp-module-structure**; for Ktor and its plugins, **kmp-mobile-app-template** §Approved stack.
+> For `Result`, `DataError` (incl. `DataError.Remote` / `DataError.Api`) and feature errors, see **kmp-error-handling**; for remote data sources, DTOs and repositories that call the helpers defined here, **kmp-data-layer**; for where base URLs, log levels and pins come from, **kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod); for bindings and qualifiers, **kmp-di-koin**; for `TestServer` / `testHttpClient`, **kmp-integration-testing**; for where a shared connectivity use case lives, **kmp-module-structure**; for Ktor and its plugins, **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -20,8 +20,8 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template, often enforced by the build (`SafeApiCallTest`, `HttpClientFactoryTest`, `HeaderProvidersTest`, `PlatformNetworkErrorTest`, `checkModuleDependencies`, `parseLogLevel` failing fast, Detekt), otherwise checked in review |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks code in `core:network`, which every project keeps. **Abridged** blocks drop KDoc or lines marked `// …`.
-- **`articles`** examples (`ArticlesEndpoints`, `ArticleRemoteDataSourceImpl`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3).
+- **`(live code)`** marks code in `core:network`, which every project keeps. **Abridged** blocks drop KDoc or lines marked `// …`. In code, `<base package>` stands for your project's root package.
+- **`articles`** examples (`ArticlesEndpoints`, `ArticleRemoteDataSourceImpl`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
 - Every other name (`CommentsEndpoints`, `CreateCommentRequest`, `KoinQualifiers.AUTH_HTTP_CLIENT`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
 
 Versions the template had when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotlinx-serialization 1.13.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -38,11 +38,11 @@ Versions the template had when this skill was last checked: Ktor 3.6.2, Kermit 2
 
 ## Principles
 
-- **[Project] One client per host, built by `createHttpClient`.** Features never create an `HttpClient` (§HttpClient factory).
-- **[Project] The envelope is unwrapped once,** in `safeApiCall`. Feature code never sees `BaseResponse` (§Envelope).
-- **[Project] Every call goes through `safeApiCall` / `safeRawApiCall`,** which turn every outcome into `Result<T, DataError.Remote>` (§safeApiCall).
+- **[Project] One client per host, built by `createHttpClient`.** Features never create an `HttpClient` ([HttpClient factory](#httpclient-factory)).
+- **[Project] The envelope is unwrapped once,** in `safeApiCall`. Feature code never sees `BaseResponse` ([Envelope](#envelope-baseresponset)).
+- **[Project] Every call goes through `safeApiCall` / `safeRawApiCall`,** which turn every outcome into `Result<T, DataError.Remote>` ([safeApiCall](#safeapicall)).
 - **[Project] BuildKonfig is read once,** in `NetworkConfig.fromBuildKonfig()`, called from the Koin provider.
-- **[Project] Never gate a request on connectivity.** The request itself is the check (§Connectivity).
+- **[Project] Never gate a request on connectivity.** The request itself is the check ([Connectivity](#connectivity)).
 
 ---
 
@@ -144,7 +144,7 @@ internal object HttpClientDefaults {
 ```
 
 - **[Ktor]** `logger` is Kermit's `Logger`; `KtorLogger` is the import alias for `io.ktor.client.plugins.logging.Logger`. HTTP traffic is logged through Kermit with the tag `Network`.
-- **[Project]** `level` comes from the environment: dev `BODY`, qa `HEADERS`, prod `NONE` (**kmp-build-logic** §Environments). `Authorization` and `X-Client-Id` are always sanitized.
+- **[Project]** `level` comes from the environment: dev `BODY`, qa `HEADERS`, prod `NONE` (**kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod)). `Authorization` and `X-Client-Id` are always sanitized.
 - **[Ktor]** Retries only for idempotent methods and only on 5xx or I/O failures, with exponential back-off. Never on 4xx, never on POST/PATCH, never on cancellation.
 - **[Project]** The `Auth` plugin owns `Authorization`, including refresh after a 401; the single-flight refresh lives in `TokenProvider`.
 
@@ -153,7 +153,7 @@ Wiring:
 ```kotlin
 // core/network — di/CoreNetworkModule.kt (live code, abridged: class KDoc)
 @Module
-@ComponentScan("com.yandey.kmplate.core.network")
+@ComponentScan("<base package>.core.network")
 @Configuration
 class CoreNetworkModule {
     /** The only place BuildKonfig is read for networking. */
@@ -204,7 +204,7 @@ internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNu
 ```
 
 - **[KMP] The engine is the only platform part:** `createPlatformEngine(config)` (OkHttp on Android, Darwin on iOS), bound by `httpClientEngine` above.
-- **[Project]** Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (**kmp-integration-testing** §Remote data source + TestServer).
+- **[Project]** Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (**kmp-integration-testing** [Remote data source + TestServer](../kmp-integration-testing/SKILL.md#remote-data-source--testserver)).
 - **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
 - **[Project]** `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING` and `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`; an unknown log level fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
 - **[Project]** No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both were tried in the reference Android project and caused more harm than good ([research](../../../docs/research/advanced-multi-modular-architecture.md), [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md)).
@@ -294,7 +294,7 @@ internal fun BaseResponse<*>.toApiError(fallbackCode: String): DataError.Api = D
 
 ```kotlin
 // core/network — SafeApiCall.kt (live code)
-/** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network §safeApiCall). */
+/** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network skill, "safeApiCall" section). */
 suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
     safeRawApiCall<BaseResponse<T>> { request() }.flatMap { envelope ->
         val payload = envelope.payload ?: (Unit as? T)
@@ -475,7 +475,7 @@ Built-in providers live in `core:network` (`header/HeaderProviders.kt`):
 | `RequestIdHeaderProvider` | `X-Request-Id` | `Uuid.random()` per request, to match client and server logs |
 | `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, encoded once |
 
-- **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `CoreNetworkModule` (**kmp-di-koin** §When `binds` is needed). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
+- **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `CoreNetworkModule` (**kmp-di-koin** [When `binds` is needed](../kmp-di-koin/SKILL.md#when-binds-is-needed)). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
 - **[KMP]** `DeviceInfo` is a platform binding (`deviceInfo()` in `di/PlatformNetworkBindings.{android,ios}.kt`): the app version comes from the package manager (Android) or `CFBundleShortVersionString` (iOS), never from config.
 - **[Project]** A header already set on the request (by a data source) is never overridden, and blank values are skipped.
 - **[Project] `Authorization` is never a header provider.** The `Auth` plugin owns it, including refresh.
@@ -589,16 +589,16 @@ actual fun createPlatformEngine(config: NetworkConfig): HttpClientEngine = OkHtt
 
 | Elsewhere | Here |
 | --- | --- |
-| Retrofit interface + OkHttp interceptors | A Ktor `HttpClient` from `createHttpClient` + client plugins (§HttpClient factory) |
+| Retrofit interface + OkHttp interceptors | A Ktor `HttpClient` from `createHttpClient` + client plugins ([HttpClient factory](#httpclient-factory)) |
 | OkHttp `Authenticator` / an auth interceptor | The `Auth` plugin + `TokenProvider` |
-| A header interceptor | One `HeaderProvider` per header (§Headers) |
-| A global `ApiRoutes` / `HttpRoutes` object | Per-feature `internal <Feature>Endpoints` (§Endpoints) |
-| `NetworkResult`, `runCatching`, `Result.Error` | `safeApiCall` / `safeRawApiCall` → `Result<T, DataError.Remote>` (§safeApiCall) |
-| Checking `isConnected` before a request | Send it; `safeApiCall` reports `NO_INTERNET` (§Connectivity) |
+| A header interceptor | One `HeaderProvider` per header ([Headers](#headers)) |
+| A global `ApiRoutes` / `HttpRoutes` object | Per-feature `internal <Feature>Endpoints` ([Endpoints](#endpoints)) |
+| `NetworkResult`, `runCatching`, `Result.Error` | `safeApiCall` / `safeRawApiCall` → `Result<T, DataError.Remote>` ([safeApiCall](#safeapicall)) |
+| Checking `isConnected` before a request | Send it; `safeApiCall` reports `NO_INTERNET` ([Connectivity](#connectivity)) |
 | `HttpLoggingInterceptor` | The `Logging` plugin with `sanitizeHeader`, level per environment |
-| A trust-all `TrustManager` in debug builds | A real certificate, or `network_security_config` debug overrides (§Certificate pinning) |
+| A trust-all `TrustManager` in debug builds | A real certificate, or `network_security_config` debug overrides ([Certificate pinning](#certificate-pinning-optional-per-app)) |
 | `baseUrl + path` string concatenation | A relative path + `defaultRequest { url(config.baseUrl) }` |
-| Catching only `UnresolvedAddressException` on iOS | `NSURLErrorDomain` codes in the iOS `platformNetworkError` (§Platform actuals) |
+| Catching only `UnresolvedAddressException` on iOS | `NSURLErrorDomain` codes in the iOS `platformNetworkError` ([Platform actuals](#platform-actuals)) |
 
 ---
 
@@ -617,10 +617,10 @@ actual fun createPlatformEngine(config: NetworkConfig): HttpClientEngine = OkHtt
 
 ## Checklist: a new endpoint
 
-- [ ] Request body `<Action>Request` and response `<Name>Response` (+ nested `<Name>Dto`) are `internal @Serializable` with `@SerialName` everywhere (**kmp-data-layer** §Network models).
-- [ ] The path is a constant in `<Feature>Endpoints`; query names in its `Query` object (§Endpoints).
-- [ ] The remote data source impl calls `safeApiCall` (envelope) or `safeRawApiCall` (no envelope) and returns `Result<…, DataError.Remote>` (§safeApiCall).
-- [ ] Non-idempotent calls (POST/PATCH) are not retried. If the backend supports an idempotency key, send it as a header from the request builder (§HttpClient factory).
-- [ ] Known backend error codes the feature reacts to are mapped in the repository (**kmp-error-handling** §Feature errors).
+- [ ] Request body `<Action>Request` and response `<Name>Response` (+ nested `<Name>Dto`) are `internal @Serializable` with `@SerialName` everywhere (**kmp-data-layer** [Network models](../kmp-data-layer/SKILL.md#network-models)).
+- [ ] The path is a constant in `<Feature>Endpoints`; query names in its `Query` object ([Endpoints](#endpoints)).
+- [ ] The remote data source impl calls `safeApiCall` (envelope) or `safeRawApiCall` (no envelope) and returns `Result<…, DataError.Remote>` ([safeApiCall](#safeapicall)).
+- [ ] Non-idempotent calls (POST/PATCH) are not retried. If the backend supports an idempotency key, send it as a header from the request builder ([HttpClient factory](#httpclient-factory)).
+- [ ] Known backend error codes the feature reacts to are mapped in the repository (**kmp-error-handling** [Feature errors](../kmp-error-handling/SKILL.md#feature-errors-featurexdomain-business-failures-plus-wrapped-technical-ones)).
 - [ ] A `TestServer` + `testHttpClient` test covers success, an error envelope (or the API's own error body), and a non-JSON error body, like `ArticleRemoteDataSourceImplTest` (**kmp-integration-testing**).
-- [ ] A new header, base URL or env key: a `HeaderProvider`, a `NetworkConfig` field read in `fromBuildKonfig()`, a value per environment in `env.properties` and a GitHub Variable or Secret for CI; secret headers added to `sanitizeHeader` (§Headers).
+- [ ] A new header, base URL or env key: a `HeaderProvider`, a `NetworkConfig` field read in `fromBuildKonfig()`, a value per environment in `env.properties` and a GitHub Variable or Secret for CI; secret headers added to `sanitizeHeader` ([Headers](#headers)).

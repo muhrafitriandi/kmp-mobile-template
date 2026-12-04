@@ -9,7 +9,7 @@ description: |
 This skill owns **which Gradle modules exist and who may depend on whom**. Related skills:
 - `kmp-clean-architecture`: what goes *inside* each layer
 - `kmp-build-logic`: how modules are built (the convention plugins, the version catalog, source sets, previews)
-- `kmp-mobile-app-template`: approved stack and the feature checklist (§2)
+- `kmp-mobile-app-template`: approved stack and the feature checklist ([Adding a new feature: checklist](../kmp-mobile-app-template/SKILL.md#2-adding-a-new-feature-checklist))
 - `kmp-navigation`: routes and `<feature>Entries`; `kmp-data-layer`: entities, DAOs and stores; `kmp-di-koin`: one Koin module per Gradle module
 
 Rules in this skill carry a level, so you know which ones are negotiable:
@@ -20,9 +20,9 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[KMP]** | What changes because of Kotlin Multiplatform, AGP 9 and Gradle 9 |
 | **[Project]** | A mandatory rule of this template, enforced by the build (`checkModuleDependencies`, Konsist in `:architecture-test`) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). The `articles` modules are the template's **reference feature**: a new project copies them into its first feature, then deletes them (`docs/NEW_PROJECT.md` §3). Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
+This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). The `articles` modules are the template's **reference feature**: a new project copies them into its first feature, then deletes them (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
 
-**Root package:** `com.yandey.kmplate` in the template. `scripts/rename-template.sh` rewrites it everywhere, this skill included, so in your project read it as your own root package. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `com.yandey.kmplate.feature.articles.data`, `:core:network` uses `com.yandey.kmplate.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
+**Root package:** `<base package>` stands for your project's root package (`docs/NEW_PROJECT.md`); every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
 
 **Platforms:** Android and iOS. There is no desktop or web target; adding one needs an ADR.
 
@@ -174,7 +174,7 @@ Older versions of this skill and many KMP guides use a different module set. Non
 | --- | --- |
 | `:core:domain` (Result, errors, shared models) | `:core:common` for `Result`/`Error`/`DataError`/rules; shared business models in a `:domain:<name>` |
 | `:core:data` (HttpClient, DataStore, shared data logic) | `:core:network`, `:core:datastore`, `:core:database`, `:core:security`; shared repositories in a `:data:<name>` |
-| `:feature:<name>:database` (feature-owned Room DB) | the feature's package in `:core:database` (§Why there is no `feature:<name>:database`) |
+| `:feature:<name>:database` (feature-owned Room DB) | the feature's package in `:core:database` ([Why there is no `feature:<name>:database`](#why-there-is-no-featurenamedatabase)) |
 | Cross-feature UI in `core:presentation` | shared components in `core:designsystem`; MVI and text helpers in `core:presentation` |
 | `ObserveAsEvents`, `State`/`Action`/`Event` | `ObserveEffects`, `UiState`/`UiEvent`/`UiEffect` (`kmp-presentation-mvi`) |
 | Navigation routes owned by each feature | every route in `core:navigation` (`kmp-navigation`) |
@@ -185,9 +185,9 @@ Older versions of this skill and many KMP guides use a different module set. Non
 
 ## Checklist: adding a feature's modules
 
-Copy `feature/articles/{domain,data,presentation,testing}` as the starting point (`docs/NEW_PROJECT.md` §3), then:
+Copy `feature/articles/{domain,data,presentation,testing}` as the starting point (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)), then:
 
-- [ ] Create `feature/<name>/{domain,data,presentation,testing}` with the plugins from §Which convention plugins each module applies; rename packages so they mirror the new paths.
+- [ ] Create `feature/<name>/{domain,data,presentation,testing}` with the plugins from [Which convention plugins each module applies](#which-convention-plugins-each-module-applies); rename packages so they mirror the new paths.
 - [ ] `include(...)` them in `settings.gradle.kts`.
 - [ ] Declare only the dependencies the matrix allows: `domain` `api(projects.core.common)`, `data` and `presentation` → own `domain`, `testing` `api(own domain)`, tests → `core:testing` + own `testing`. No dependency on another feature.
 - [ ] Add `domain`, `data` and `presentation` to `:composeApp` `commonMain` (Koin finds their `@Configuration` modules there) and the feature's `testing` to its `commonTest` if the app tests need the fakes.
@@ -195,4 +195,4 @@ Copy `feature/articles/{domain,data,presentation,testing}` as the starting point
 - [ ] Put the route group in `core:navigation` (`route/`, registered in `RouteSerializers.kt`), and entities and DAOs in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration).
 - [ ] Call `<feature>Entries(navigator)` from `App()` in `:composeApp`.
 - [ ] Run `./gradlew generateModuleGraph`, then `./gradlew check` (dependency check, Konsist, module graph).
-- [ ] Then follow the feature checklist in `kmp-mobile-app-template` §2.
+- [ ] Then follow the feature checklist in `kmp-mobile-app-template` [Adding a new feature: checklist](../kmp-mobile-app-template/SKILL.md#2-adding-a-new-feature-checklist).

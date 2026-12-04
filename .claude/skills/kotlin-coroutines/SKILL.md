@@ -18,8 +18,8 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | *depends on use case* | A choice; the text says what decides it |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks code that exists in the template's `core:*` modules, which every project keeps.
-- **`feature/articles`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- **`(live code)`** marks code that exists in the template's `core:*` modules, which every project keeps. In code, `<base package>` stands for your project's root package.
+- **`feature/articles`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
 - Every other class name (`UploadRepositoryImpl`, `ArticleSorter`, `LocationClient`, `DashboardUseCase`, …) is **illustrative**: it shows the pattern, it doesn't exist in the repo.
 
 Versions the template had when this skill was last checked: Kotlin 2.4.21, kotlinx-coroutines 1.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text. After a **major** coroutines upgrade, re-check the statements about library behavior (opt-in annotations, `limitedParallelism`, `viewModelScope`'s dispatcher).
@@ -27,8 +27,8 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, kotli
 ## Project rules at a glance
 
 - **[Project] Dispatchers are injected.** Production code uses `AppDispatchers` (`core:common`: `main`, `io`, `default`), e.g. `withContext(dispatchers.io)`, never `Dispatchers.IO`/`Default`/`Main`. `kmp-mobile-app-template` golden rule 7. Konsist enforces it (`CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`): `Dispatchers.` is allowed only in the files `AppDispatchers.kt` (which holds the `AppDispatchersImpl` binding) and `ObserveEffects.kt` (it needs `Dispatchers.Main.immediate`). Tests may call `Dispatchers.setMain(...)`. Library docs that say `Dispatchers.IO` mean `dispatchers.io` here.
-- **[Project] No `GlobalScope`, no `runCatching`** in production code (Konsist: `noGlobalScope`, `noRunCatching_errorsAreTypedResults`). Work that must outlive a screen runs in the injected app scope (§Scopes).
-- **[Project] Exceptions are caught only at the error boundary**: data sources, through `safeApiCall`/`safeRawApiCall` (`core:network`), `safeDbCall` (`core:database`), `safeDataStoreCall` (`core:datastore`), or a store's own boundary (`SecureStoreImpl`). Each one rethrows `CancellationException` first. Repositories, use cases and ViewModels never `try`/`catch`; they combine `Result`s (`kmp-error-handling` §Who catches what). Bugs are not caught: they crash and reach `CrashReporter`.
+- **[Project] No `GlobalScope`, no `runCatching`** in production code (Konsist: `noGlobalScope`, `noRunCatching_errorsAreTypedResults`). Work that must outlive a screen runs in the injected app scope ([Scopes](#scopes-and-the-app-scope)).
+- **[Project] Exceptions are caught only at the error boundary**: data sources, through `safeApiCall`/`safeRawApiCall` (`core:network`), `safeDbCall` (`core:database`), `safeDataStoreCall` (`core:datastore`), or a store's own boundary (`SecureStoreImpl`). Each one rethrows `CancellationException` first. Repositories, use cases and ViewModels never `try`/`catch`; they combine `Result`s (`kmp-error-handling` [Who catches what](../kmp-error-handling/SKILL.md#who-catches-what)). Bugs are not caught: they crash and reach `CrashReporter`.
 - **[Project] Room, DataStore and Ktor are already main-safe.** Room runs DAO calls on its query context (`dispatchers.io`, `buildAppDatabase`), DataStore on its own scope (`dispatchers.io`, `createDataStore`), Ktor engines do their own I/O. Don't wrap them in `withContext`. Only code that **blocks** or does **heavy CPU work** switches dispatchers, in the class that owns that work.
 - **[Project] Detekt** runs on its default rule set (`buildUponDefaultConfig`; `config/detekt/detekt.yml` overrides no coroutine rule), as part of `./gradlew check`. Active coroutine-related defaults (Detekt 2.0.0-alpha.7):
   - `InjectDispatcher` (`IO`, `Default`, `Unconfined`); the Konsist rule above is stricter.
@@ -93,7 +93,7 @@ override suspend fun refresh(): EmptyResult<ArticlesError> = mutex.withLock {
 }
 ```
 
-It is weaker than the explicit rethrow. It only rethrows when the **current** coroutine is cancelled. A `CancellationException` from somewhere else, such as `await()` on a `Deferred` that was cancelled, or a `withTimeout` that fired inside the `try`, is then handled as an ordinary failure. **[Project]** Use the explicit `catch (e: CancellationException) { throw e }` at the boundary. Use `ensureActive()` for cooperative cancellation in loops (§Cooperative Cancellation).
+It is weaker than the explicit rethrow. It only rethrows when the **current** coroutine is cancelled. A `CancellationException` from somewhere else, such as `await()` on a `Deferred` that was cancelled, or a `withTimeout` that fired inside the `try`, is then handled as an ordinary failure. **[Project]** Use the explicit `catch (e: CancellationException) { throw e }` at the boundary. Use `ensureActive()` for cooperative cancellation in loops ([Cooperative Cancellation](#cooperative-cancellation)).
 
 - **[Kotlin]** It applies whenever the `try` contains **any** suspension point, not only "several sequential suspend calls".
 - **[Kotlin]** `runCatching { suspendCall() }` catches `CancellationException` too: that is why the template bans it (Konsist).
@@ -107,7 +107,7 @@ It is weaker than the explicit rethrow. It only rethrows when the **current** co
 |---|---|
 | Short suspend cleanup that must run even after cancellation (close a session, send a goodbye frame) | `withContext(NonCancellable) { … }` inside `finally` |
 | Several database writes that must succeed or fail together | **[Project]** A `@Transaction` DAO method (`ArticleDao.replaceAll`) |
-| A multi-step command that must finish even if the screen that started it goes away | **[Project]** Run it in the injected app scope (§Scopes) |
+| A multi-step command that must finish even if the screen that started it goes away | **[Project]** Run it in the injected app scope ([Scopes](#scopes-and-the-app-scope)) |
 
 **Cleanup: `NonCancellable` in `finally`**
 
@@ -149,7 +149,7 @@ A transaction is the only thing on this list that is **atomic** (all writes or n
 |---|---|
 | Blocking I/O: a blocking file API, a blocking SDK call | `dispatchers.io` |
 | CPU-heavy: parsing a large payload, sorting or diffing big lists, image processing | `dispatchers.default` |
-| Room, DataStore, Ktor | Nothing: already main-safe (§Project rules) |
+| Room, DataStore, Ktor | Nothing: already main-safe ([Project rules](#project-rules-at-a-glance)) |
 | Cheap mapping | Nothing |
 
 ```kotlin
@@ -227,7 +227,7 @@ viewModelScope.launch {
 |---|---|
 | A critical section that contains **suspend** calls (one command at a time, read-modify-write across suspension) | `Mutex` + `withLock` |
 | Non-thread-safe, non-suspending state or API that must be used by one task at a time | A serial dispatcher: `dispatchers.io.limitedParallelism(1)` (or `default` for CPU work) |
-| A single value updated atomically | `MutableStateFlow.update { }` (kotlin-flows §StateFlow) |
+| A single value updated atomically | `MutableStateFlow.update { }` (kotlin-flows [StateFlow](../kotlin-flows/SKILL.md#stateflow-for-held-state)) |
 
 ### `Mutex`
 
@@ -282,7 +282,7 @@ class LegacyIndex(private val index: NonThreadSafeIndex, dispatchers: AppDispatc
 
 ```kotlin
 @Module
-@ComponentScan("com.yandey.kmplate.core.common")
+@ComponentScan("<base package>.core.common")
 @Configuration
 class CoreCommonModule {
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
@@ -357,7 +357,7 @@ suspend fun reindex(entries: List<Entry>) = withContext(dispatchers.default) {
 
 ### `suspendCancellableCoroutine` for a single callback
 
-**[Kotlin]** An API that answers **once** (`onResult`/`onError`) becomes a `suspend fun` with `suspendCancellableCoroutine`. An API that emits many times is a `callbackFlow` (kotlin-flows §callbackFlow).
+**[Kotlin]** An API that answers **once** (`onResult`/`onError`) becomes a `suspend fun` with `suspendCancellableCoroutine`. An API that emits many times is a `callbackFlow` (kotlin-flows [callbackFlow](../kotlin-flows/SKILL.md#callbackflow-for-listener-based-apis)).
 
 ```kotlin
 // Illustrative: a multiplatform SDK with a one-shot callback. A platform-only SDK lives in androidMain/iosMain behind a common interface.
@@ -372,7 +372,7 @@ suspend fun LocationClient.currentLocation(): Location = suspendCancellableCorou
 
 - **[Kotlin]** Resume **exactly once**. A second `resume` on a continuation that has already resumed throws `IllegalStateException`. A resume after cancellation is ignored, so a late callback is harmless.
 - **[Kotlin]** `invokeOnCancellation` releases what the request holds. Use `suspendCancellableCoroutine`, not `suspendCoroutine`, which can't be cancelled.
-- **[Project]** The wrapper belongs in a data source, inside its error boundary: an SDK exception becomes a `Result.Failure` there, and `CancellationException` is rethrown (§Cancellation Safety).
+- **[Project]** The wrapper belongs in a data source, inside its error boundary: an SDK exception becomes a `Result.Failure` there, and `CancellationException` is rethrown ([Cancellation Safety](#cancellation-safety)).
 
 ### Timeouts
 
@@ -416,7 +416,7 @@ fun sortsByRelevance_onTheTestScheduler() = runTest {
 }
 ```
 
-`TestAppDispatchers` maps `io`, `default` and `main` to the same test dispatcher. The test proves the logic runs on virtual time with no real threads; it doesn't prove which dispatcher was chosen. That is checked in review against §Blocking Code.
+`TestAppDispatchers` maps `io`, `default` and `main` to the same test dispatcher. The test proves the logic runs on virtual time with no real threads; it doesn't prove which dispatcher was chosen. That is checked in review against [Blocking Code](#blocking-code-and-main-safety).
 
 ---
 

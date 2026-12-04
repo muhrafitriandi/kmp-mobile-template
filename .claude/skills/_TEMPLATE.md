@@ -3,7 +3,7 @@ SKILL TEMPLATE
 How to use: copy this file to `.claude/skills/<skill-name>/SKILL.md`, fill every <placeholder>, delete every
 HTML guidance comment (including this one: the finished file must start with the `---` frontmatter line), and
 delete the optional sections you don't need (never leave one empty).
-The rules behind this template are in `.claude/skills/README.md` §Adding or changing a skill.
+The rules behind this template are in `.claude/skills/README.md` [Adding or changing a skill](README.md#adding-or-changing-a-skill).
 There are two variants: the KNOWLEDGE SKILL (most skills, below) and the WORKFLOW SKILL (at the end of this file).
 This file is not a skill: Claude Code loads only `<folder>/SKILL.md`.
 -->
@@ -25,7 +25,7 @@ description: says WHEN to load the skill, not how to do the work. 1 paragraph.
 
 > For <neighbour topic>, see **<owner-skill>**; for <topic>, **<owner-skill>**; for <topic>, **<owner-skill>**.
 
-<!-- Link to the owner of every neighbouring topic instead of copying it (skills/README.md §Ownership rules). -->
+<!-- Link to the owner of every neighbouring topic instead of copying it ([Ownership rules](README.md#ownership-rules)). -->
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -39,7 +39,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (<new-project doc, e.g. `docs/NEW_PROJECT.md`>). How to read its examples:
 - **`(live code)`** marks code in <modules every project keeps>, which every project keeps.
-- **`<reference feature>`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it (<doc §>). The pattern holds for every feature; the names are the reference feature's.
+- **`<reference feature>`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it ([<doc section>](<doc path>#<anchor>)). The pattern holds for every feature; the names are the reference feature's.
 - Every other name (<a few example names>) is **illustrative**.
 
 Versions the template had when this skill was last checked: <Library x.y.z, Library x.y.z>. Your project's `<version catalog path>` is authoritative; never trust a version number from this text.
@@ -97,7 +97,7 @@ Example rules:
 
 | Elsewhere | Here |
 | --- | --- |
-| `<their name or pattern>` | `<this project's name or pattern>` (§<section>) |
+| `<their name or pattern>` | `<this project's name or pattern>` ([<section>](#<anchor>)) |
 
 ---
 
@@ -117,7 +117,7 @@ Example rules:
 
 | Don't | Do instead | Why |
 | --- | --- | --- |
-| <mistake> | <fix> (§<section>) | <consequence> |
+| <mistake> | <fix> ([<section>](#<anchor>)) | <consequence> |
 
 ---
 
@@ -125,7 +125,7 @@ Example rules:
 
 <!-- Every item verifiable by reading the change; in the order the work is done; one line each; link the section. -->
 
-- [ ] <Verifiable step> (§<section>).
+- [ ] <Verifiable step> ([<section>](#<anchor>)).
 - [ ] <Verifiable step>.
 - [ ] Tests: <which tests, where they run> (**<testing skill>**).
 

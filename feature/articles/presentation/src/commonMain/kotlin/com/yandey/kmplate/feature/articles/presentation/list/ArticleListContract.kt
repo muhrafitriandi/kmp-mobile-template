@@ -13,7 +13,7 @@ data class ArticleListUiState(
     val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()
     val isEmpty: Boolean get() = !isRefreshing && articles.isEmpty() && fullScreenError == null
 
-    /** LoadMore is ignored while refreshing or already loading, with nothing listed, and at the end (kmp-data-layer §pagination). */
+    /** LoadMore is ignored while refreshing or already loading, with nothing listed, and at the end (kmp-data-layer skill, "pagination" section). */
     val canLoadMore: Boolean get() = !isRefreshing && !isLoadingMore && articles.isNotEmpty() && !endReached
 }
 

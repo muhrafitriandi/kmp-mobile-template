@@ -6,7 +6,7 @@ description: |
 
 # KMP Error Handling
 
-How errors move through the layers is decided in `kmp-clean-architecture` §Errors across layers. This skill defines the **types, helpers and error boundaries**. `Result`, `Error` and `DataError` are pure Kotlin in `commonMain` of `core:common` (`result/Result.kt`, `result/DataError.kt`). The exception-to-`DataError` wrappers live next to the thing they wrap: `safeApiCall` / `safeRawApiCall` in `core:network` (owned by `kmp-network`), `safeDbCall` in `core:database`, `safeDataStoreCall` in `core:datastore`. Decision record: [ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md).
+How errors move through the layers is decided in `kmp-clean-architecture` [Errors across layers](../kmp-clean-architecture/SKILL.md#errors-across-layers). This skill defines the **types, helpers and error boundaries**. `Result`, `Error` and `DataError` are pure Kotlin in `commonMain` of `core:common` (`result/Result.kt`, `result/DataError.kt`). The exception-to-`DataError` wrappers live next to the thing they wrap: `safeApiCall` / `safeRawApiCall` in `core:network` (owned by `kmp-network`), `safeDbCall` in `core:database`, `safeDataStoreCall` in `core:datastore`. Decision record: [ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md).
 
 > For the envelope and HTTP mapping, see **kmp-network**; for data sources and repositories, **kmp-data-layer**; for showing errors (`UiText`, full-screen vs. snackbar), **kmp-presentation-mvi**; for validators and field errors, **kmp-form-validation**; for cancellation, **kotlin-coroutines**; for testing each mapping, **kmp-unit-testing** / **kmp-integration-testing**.
 
@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
 - **`(live code)`** marks code in `core:*` modules (`Result`, `DataError`, `safeDbCall`, `safeDataStoreCall`, `safeRawApiCall`, `DataError.toMessage()`), which every project keeps.
-- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` §3). `ArticlesError` has only technical errors (`Data`), because its public API has no business error codes.
+- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). `ArticlesError` has only technical errors (`Data`), because its public API has no business error codes.
 - Every other name (`SubscriptionRequired`, `SignInError`, `InvalidCredentials`, `EmailError`, …) is **illustrative**.
 
 ---
@@ -114,7 +114,7 @@ sealed interface DataError : Error {
         NO_INTERNET, SERIALIZATION, UNKNOWN,
     }
 
-    /** The backend answered with its error envelope (`success = false` or `errors` set). See kmp-network §Envelope. */
+    /** The backend answered with its error envelope (`success = false` or `errors` set). See the kmp-network skill, "Envelope" section. */
     data class Api(
         val code: String,                  // machine-readable, e.g. "VALIDATION_ERROR", "INVALID_CREDENTIALS"
         val message: String? = null,       // backend text; shown only through a feature mapper, never by default
@@ -167,7 +167,7 @@ sealed interface ArticlesError : Error {
 
 | Origin | Caught in | Becomes |
 | --- | --- | --- |
-| HTTP status, network exception, error envelope, bad JSON | `safeApiCall` / `safeRawApiCall` inside `<Noun>RemoteDataSourceImpl` | `DataError.Remote` (`Network.*` or `Api`); full mapping in `kmp-network` §safeApiCall |
+| HTTP status, network exception, error envelope, bad JSON | `safeApiCall` / `safeRawApiCall` inside `<Noun>RemoteDataSourceImpl` | `DataError.Remote` (`Network.*` or `Api`); full mapping in `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall) |
 | Room / SQLite exception | `safeDbCall` inside `<Noun>LocalDataSourceImpl` | `DataError.Local.*` |
 | DataStore I/O (`okio.IOException`) | `safeDataStoreCall` inside the store | `DataError.Local.*` |
 | Keystore / Keychain failure | `SecureStoreImpl` (per platform, `core:security`) | `DataError.Local.*` |
@@ -189,7 +189,7 @@ sealed interface ArticlesError : Error {
 
 ```kotlin
 // core/database — SafeDbCall.kt (live code)
-/** The error boundary of every local data source on Room (kmp-error-handling §Who catches what). */
+/** The error boundary of every local data source on Room (kmp-error-handling skill, "Who catches what" section). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // the boundary: anything Room or SQLite throws becomes a DataError.Local
 suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
@@ -230,7 +230,7 @@ A corrupt file is not an error here: the store's serializer resets it to default
 
 ### safeApiCall (`core:network`)
 
-`safeRawApiCall` (endpoints without the envelope) catches, in order: `CancellationException` (rethrown), `ResponseException` (3xx/4xx/5xx, because `expectSuccess = true`: a readable error envelope becomes `Api`, otherwise the status becomes `Network.<status>`), `HttpRequestTimeoutException` → `REQUEST_TIMEOUT`, `ContentConvertException` / `SerializationException` → `SERIALIZATION`, and any other `Exception` → `platformNetworkError()`. `safeApiCall` (envelope endpoints) builds on it and unwraps `payload`, turning `success = false` into `Api` and a missing payload into `SERIALIZATION`. Full code, status table and tests: `kmp-network` §safeApiCall.
+`safeRawApiCall` (endpoints without the envelope) catches, in order: `CancellationException` (rethrown), `ResponseException` (3xx/4xx/5xx, because `expectSuccess = true`: a readable error envelope becomes `Api`, otherwise the status becomes `Network.<status>`), `HttpRequestTimeoutException` → `REQUEST_TIMEOUT`, `ContentConvertException` / `SerializationException` → `SERIALIZATION`, and any other `Exception` → `platformNetworkError()`. `safeApiCall` (envelope endpoints) builds on it and unwraps `payload`, turning `success = false` into `Api` and a missing payload into `SERIALIZATION`. Full code, status table and tests: `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall).
 
 ---
 

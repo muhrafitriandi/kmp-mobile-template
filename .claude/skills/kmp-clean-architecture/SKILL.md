@@ -19,18 +19,18 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist `LayerTest` / `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`), otherwise checked in review |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`articles`** examples (`ArticleRepository`, `ObserveArticleFeedUseCase`, `ArticlesError`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3).
+- **`articles`** examples (`ArticleRepository`, `ObserveArticleFeedUseCase`, `ArticlesError`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
 - Every other name (`SignInParams`, `CommentsError.SubscriptionRequired`, an `auth` feature) is **illustrative**.
 
 ---
 
 ## Principles
 
-- **[Architecture] Dependencies point inward.** Presentation and data depend on domain; domain depends on neither (§The dependency rule).
-- **[KMP] Domain is pure Kotlin.** No framework, storage, network, UI or `java.*` types (§Layer responsibilities).
-- **[Architecture] One model per layer, mapped at two points.** Data maps to domain, presentation maps domain to UI (§Models).
-- **[Project] Observe → `Flow<T>`, command → `Result`** (§Repositories: observe vs command).
-- **[Project] Errors stay typed until presentation** turns them into `UiText` (§Errors across layers).
+- **[Architecture] Dependencies point inward.** Presentation and data depend on domain; domain depends on neither ([The dependency rule](#the-dependency-rule)).
+- **[KMP] Domain is pure Kotlin.** No framework, storage, network, UI or `java.*` types ([Layer responsibilities](#layer-responsibilities)).
+- **[Architecture] One model per layer, mapped at two points.** Data maps to domain, presentation maps domain to UI ([Models](#models-three-types-two-mapping-points)).
+- **[Project] Observe → `Flow<T>`, command → `Result`** ([Repositories: observe vs command](#repositories-observe-vs-command)).
+- **[Project] Errors stay typed until presentation** turns them into `UiText` ([Errors across layers](#errors-across-layers)).
 
 ---
 
@@ -214,19 +214,19 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 
 | Don't | Do instead | Why |
 | --- | --- | --- |
-| A repository that returns DTOs or entities | Return domain models (§Models) | Storage and API formats stay changeable |
-| A use case that caches data or holds mutable state | Cache in the repository (§Use cases) | Use cases are `@Factory` and stateless |
-| Formatting in a composable or a domain model | Format in the UI-model mapper (§Models) | Testable, and the domain stays free of display concerns |
+| A repository that returns DTOs or entities | Return domain models ([Models](#models-three-types-two-mapping-points)) | Storage and API formats stay changeable |
+| A use case that caches data or holds mutable state | Cache in the repository ([Use cases](#use-cases)) | Use cases are `@Factory` and stateless |
+| Formatting in a composable or a domain model | Format in the UI-model mapper ([Models](#models-three-types-two-mapping-points)) | Testable, and the domain stays free of display concerns |
 
 ---
 
 ## Checklist: a new feature's layers
 
-- [ ] Domain imports no framework, storage, network, UI or `java.*` type (§Layer responsibilities).
-- [ ] The repository interface is in domain; `<Noun>RepositoryImpl` is in data and depends only on interfaces (§Repositories: observe vs command).
+- [ ] Domain imports no framework, storage, network, UI or `java.*` type ([Layer responsibilities](#layer-responsibilities)).
+- [ ] The repository interface is in domain; `<Noun>RepositoryImpl` is in data and depends only on interfaces ([Repositories: observe vs command](#repositories-observe-vs-command)).
 - [ ] Observe functions return `Flow<T>`; commands are `suspend` and return `Result` / `EmptyResult` with the feature's error.
-- [ ] Any logic (combining, filtering, validation, rules) is in a `<Verb><Noun>UseCase`; ViewModels never touch a repository implementation (§Use cases).
-- [ ] DTO, entity, domain and UI models are separate, mapped by `to<Target>()` functions in `mapper/` (§Models).
-- [ ] `<Feature>Error` has `Data(DataError)` plus a case per business failure; presentation maps it to `UiText` (§Errors across layers).
-- [ ] No feature imports another; shared concepts live in `domain:` / `data:` modules (§Shared domain / data modules).
+- [ ] Any logic (combining, filtering, validation, rules) is in a `<Verb><Noun>UseCase`; ViewModels never touch a repository implementation ([Use cases](#use-cases)).
+- [ ] DTO, entity, domain and UI models are separate, mapped by `to<Target>()` functions in `mapper/` ([Models](#models-three-types-two-mapping-points)).
+- [ ] `<Feature>Error` has `Data(DataError)` plus a case per business failure; presentation maps it to `UiText` ([Errors across layers](#errors-across-layers)).
+- [ ] No feature imports another; shared concepts live in `domain:` / `data:` modules ([Shared domain / data modules](#shared-domain--data-modules)).
 - [ ] `./gradlew check` passes (`LayerTest`, `checkModuleDependencies`).

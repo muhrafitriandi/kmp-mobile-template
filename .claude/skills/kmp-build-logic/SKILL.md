@@ -8,7 +8,7 @@ description: |
 
 This skill owns **how modules are built**: the `build-logic/` included build with its convention plugins, `gradle/libs.versions.toml`, `settings.gradle.kts`, the environment setup (`env.properties`, `.run/`, `iosApp/Configuration/`), and the style tools (`.editorconfig`, `config/detekt/`, `lefthook.yml`). The targets are `android` plus `iosArm64` and `iosSimulatorArm64`; there is no desktop or web target.
 
-> For which libraries are allowed, see **kmp-mobile-app-template** §Approved stack; for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads `BuildKonfig`, **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
+> For which libraries are allowed, see **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack); for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads `BuildKonfig`, **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -19,9 +19,9 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template, often enforced by the build (the catalog failing an unknown alias on sync, `EnvironmentConfigResolver` failing configuration, `checkIosEnvironmentConfigs` and `checkModuleDependencies` in `check`, ktlint, Detekt, Lefthook, `FAIL_ON_PROJECT_REPOS`), otherwise checked in review |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks `build-logic/`, module build files and config files that every project keeps.
-- **`articles`** modules (`feature/articles/*`) are the template's reference feature. A new project copies them into its first feature and then deletes them (`docs/NEW_PROJECT.md` §3).
-- Every other name (a `staging` environment, `CORE_NETWORK_DB_VERSION_INT`, `…_PINNING_ENABLED_BOOLEAN`, `:core:network:mock`) is **illustrative**. The app id `com.yandey.kmplate` and name "KMPlate" are the template's; `scripts/rename-template.sh` changes them.
+- **`(live code)`** marks `build-logic/`, module build files and config files that every project keeps. In code, `<base package>` stands for your project's root package.
+- **`articles`** modules (`feature/articles/*`) are the template's reference feature. A new project copies them into its first feature and then deletes them (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
+- Every other name (a `staging` environment, `CORE_NETWORK_DB_VERSION_INT`, `…_PINNING_ENABLED_BOOLEAN`, `:core:network:mock`) is **illustrative**. `<base package>` (also the app id) and `<App name>` stand for your project's root package and display name (`docs/NEW_PROJECT.md`).
 
 Versions the template had when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, BuildKonfig 0.24.1, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
 
@@ -29,12 +29,12 @@ Versions the template had when this skill was last checked: Gradle 9.9.3, AGP 9.
 
 ## Principles
 
-- **[Project] Module build files stay tiny.** A module applies one base convention plugin plus the opt-in capability plugins it uses, and declares only its own `project(...)` dependencies and the libraries that belong to that module (§Module build files).
+- **[Project] Module build files stay tiny.** A module applies one base convention plugin plus the opt-in capability plugins it uses, and declares only its own `project(...)` dependencies and the libraries that belong to that module ([Module build files](#module-build-files)).
 - **[Project] Shared only when truly common.** A base plugin (`kmp.library`, `cmp.library`) only contains what *every* module of that kind needs (targets, tests, ktlint, Detekt). Everything else is an opt-in plugin (`serialization`, `android.device.test`, `room`, `koin`, `buildkonfig`) or a dependency the module declares itself. No module gets a plugin, dependency or config value it doesn't use.
 - **[Project] One place for versions.** Every version is declared in `gradle/libs.versions.toml`. Build files and convention plugins never hard-code a version or coordinate (plugins read the catalog through `libs.findLibrary(...)`).
-- **[Project] No hardcoded values in build logic** (§No hardcoded values in build logic).
+- **[Project] No hardcoded values in build logic** ([No hardcoded values in build logic](#no-hardcoded-values-in-build-logic)).
 - **[KMP] Android + iOS only.** The targets are `android` plus `iosArm64` and `iosSimulatorArm64`.
-- **[KMP] Gradle 9 / AGP 9 rules.** KMP modules use `com.android.kotlin.multiplatform.library`: the old `com.android.library` plugin no longer works together with `kotlin-multiplatform` in AGP 9. Its Android config is the `KotlinMultiplatformAndroidLibraryTarget` extension on the `kotlin` extension (build-logic's `androidLibraryTarget { }` helper), not a `LibraryExtension` `android { }` block, and it is single-variant (no build types or flavors; §Compose previews, §Environments). Android-only Gradle plugins (`com.android.application`, Google Services, Firebase Crashlytics, …) are only allowed in `:androidApp`, which is why `:composeApp` and `:androidApp` are separate modules.
+- **[KMP] Gradle 9 / AGP 9 rules.** KMP modules use `com.android.kotlin.multiplatform.library`: the old `com.android.library` plugin no longer works together with `kotlin-multiplatform` in AGP 9. Its Android config is the `KotlinMultiplatformAndroidLibraryTarget` extension on the `kotlin` extension (build-logic's `androidLibraryTarget { }` helper), not a `LibraryExtension` `android { }` block, and it is single-variant (no build types or flavors; [Compose previews](#compose-previews-in-kmp-modules), [Environments](#environments-dev--qa--prod)). Android-only Gradle plugins (`com.android.application`, Google Services, Firebase Crashlytics, …) are only allowed in `:androidApp`, which is why `:composeApp` and `:androidApp` are separate modules.
 
 ---
 
@@ -59,7 +59,7 @@ android.device.test    androidDeviceTest compilation + runner (integration / UI 
 compose.ui.test        android.device.test + Compose ui-test in commonTest + ui-test-junit4/manifest/Espresso on the device
 room                   Room 3 + KSP2 + bundled SQLite (only core:database)
 koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions)
-buildkonfig            BuildKonfig with only this module's keys (§Environments)
+buildkonfig            BuildKonfig with only this module's keys (see "Environments")
 spec.parity            parameter names in bytecode + JSON parser for the design-system parity tests (only core:designsystem)
 
 Quality modules (one each):
@@ -73,14 +73,14 @@ Applied by the base plugins:
 ktlint, detekt         code style and static analysis (every module)
 ```
 
-- **[Project]** Plugin ids are `com.yandey.kmplate.convention.<name>`; catalog aliases are `convention-<name>` with `version = "unspecified"`. The id is declared **only** in the catalog: `build-logic/convention/build.gradle.kts` registers each plugin with `libs.plugins.convention.<name>`, and plugins apply each other through `applyPlugins(CatalogAliases.Plugins.…)`.
-- **[Gradle]** build-logic has the external plugins as `compileOnly`, so the root `build.gradle.kts` declares each one with `apply false` (references §API facts).
+- **[Project]** Plugin ids are `<base package>.convention.<name>`; catalog aliases are `convention-<name>` with `version = "unspecified"`. The id is declared **only** in the catalog: `build-logic/convention/build.gradle.kts` registers each plugin with `libs.plugins.convention.<name>`, and plugins apply each other through `applyPlugins(CatalogAliases.Plugins.…)`.
+- **[Gradle]** build-logic has the external plugins as `compileOnly`, so the root `build.gradle.kts` declares each one with `apply false` (references [API facts](references/convention-plugins.md#api-facts-the-real-build-forced)).
 
 ---
 
 ## No hardcoded values in build logic
 
-**[Project]** Plugin bodies contain no string, number or id literals. Every value has one named home in `com.yandey.kmplate.convention.model`, grouped by domain:
+**[Project]** Plugin bodies contain no string, number or id literals. Every value has one named home in `<base package>.convention.model`, grouped by domain:
 
 | Kind of value | Home | Example |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ ktlint, detekt         code style and static analysis (every module)
 | `:documentation` | `documentation` (no module list: it finds the modules from their paths) |
 
 - **[Project]** This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied only to a module that binds something (**kmp-di-koin**).
-- **[Project]** `cmp.library` sets each module's Compose resources package from its path (`:core:presentation` → `com.yandey.kmplate.core.presentation.generated.resources`), so imports never depend on the root project name.
+- **[Project]** `cmp.library` sets each module's Compose resources package from its path (`:core:presentation` → `<base package>.core.presentation.generated.resources`), so imports never depend on the root project name.
 
 ---
 
@@ -205,11 +205,11 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
    ├── each KMP module with `buildkonfig` → BuildKonfig with that module's keys for <key>
    ├── :androidApp (android.application)  → applicationIdSuffix + app_name
    └── generateIosEnvironmentConfigs      → iosApp/Configuration/{Dev,QA,Prod}.xcconfig (committed)
-            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Pbuildkonfig.flavor=$(KMPLATE_ENVIRONMENT)
+            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)
 ```
 
 - **[Project]** Every module sees the same value because it's one Gradle build with one property. An unknown or wrongly cased value (`staging`, `QA`) fails configuration with the allowed keys and where to set them (`AppEnvironment.parse`).
-- **[Project]** Same identity on both platforms: `com.yandey.kmplate.dev` / "KMPlate Dev", `com.yandey.kmplate.qa` / "KMPlate QA", `com.yandey.kmplate` / "KMPlate", so dev, qa and prod can be installed side by side. The base id and name come from the catalog (`project-application-id`, `project-app-name`). The iOS xcconfigs are generated from the same values, and `checkIosEnvironmentConfigs` (in `check`) fails if a committed file differs, so iOS can't drift from Android.
+- **[Project]** Same identity on both platforms: `<base package>.dev` / "<App name> Dev", `<base package>.qa` / "<App name> QA", `<base package>` / "<App name>", so dev, qa and prod can be installed side by side. The base id and name come from the catalog (`project-application-id`, `project-app-name`). The iOS xcconfigs are generated from the same values, and `checkIosEnvironmentConfigs` (in `check`) fails if a committed file differs, so iOS can't drift from Android.
 - **[Gradle]** Switching environments is always a full, consistent rebuild: the property is an input of BuildKonfig generation and of the Android app config, so no module keeps stale values.
 
 ### Running an environment
@@ -218,14 +218,14 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | --- | --- | --- | --- |
 | Android Studio | run config **androidApp DEV**, or the normal app run config (uses `gradle.properties`) | run config **androidApp QA** | run config **androidApp PROD** |
 | Terminal | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… -Pbuildkonfig.flavor=qa` | `… -Pbuildkonfig.flavor=prod` |
-| Xcode | scheme **KMPlate Dev** | scheme **KMPlate QA** | scheme **KMPlate Prod** |
-| CI / release | `-Pbuildkonfig.flavor=<env>` on every Gradle call; Xcode: `-scheme "KMPlate <Env>"` |  |  |
+| Xcode | scheme **<App name> Dev** | scheme **<App name> QA** | scheme **<App name> Prod** |
+| CI / release | `-Pbuildkonfig.flavor=<env>` on every Gradle call; Xcode: `-scheme "<App name> <Env>"` |  |  |
 
 - **[Project] CI** (`.github/workflows/ci.yml`) writes no `env.properties`: every key comes from a GitHub repo Variable (or, failing that, a Secret) of the same name, mapped into the workflow's `env` (env vars win over the file). A new env key is added there and as a repo Variable or Secret, or the build fails with the error below. One lightweight job, `ci` (owner decision): `testAndroidHostTest detekt :androidApp:assembleDebug --continue` (dev flavor). The full gate (ktlint, Lint, Konsist, Kover, device, iOS and prod release builds) runs locally: `check` on pre-push, the rest by hand. Versions: release-please bumps `project-version-name` and `MARKETING_VERSION` (the `x-release-please-version` markers); version codes stay manual.
 - **[Project] Android Studio:** the shared Gradle run configurations in `.run/` (folder "Environments") run `:androidApp:runDebug -Pbuildkonfig.flavor=<env>`: build, install, launch. `gradle.properties` is never edited. `runDebug` (registered by `android.application`) launches with the SDK's adb; with several devices, set `ANDROID_SERIAL`. To debug QA or PROD, start the config, then use *Attach Debugger to Android Process*. The standard *app* run configuration keeps working with the `gradle.properties` environment (DEV) and the debugger attached. Build Variants still only switches debug/release; that's expected.
-- **[KMP] Xcode:** each scheme uses `Debug-<Env>` for Run/Test/Analyze and `Release-<Env>` for Profile/Archive. Each configuration's base file is the generated `<Env>.xcconfig` (includes `Config.xcconfig`), which sets `KMPLATE_ENVIRONMENT`, `APP_BUNDLE_ID` and `APP_DISPLAY_NAME`. `KOTLIN_FRAMEWORK_BUILD_TYPE` (debug/release) is set per configuration because the Kotlin task can't infer it from custom configuration names. The "Compile Kotlin Framework" build phase refuses to build without `KMPLATE_ENVIRONMENT`.
+- **[KMP] Xcode:** each scheme uses `Debug-<Env>` for Run/Test/Analyze and `Release-<Env>` for Profile/Archive. Each configuration's base file is the generated `<Env>.xcconfig` (includes `Config.xcconfig`), which sets `<APP_NAME>_ENVIRONMENT`, `APP_BUNDLE_ID` and `APP_DISPLAY_NAME`. `KOTLIN_FRAMEWORK_BUILD_TYPE` (debug/release) is set per configuration because the Kotlin task can't infer it from custom configuration names. The "Compile Kotlin Framework" build phase refuses to build without `<APP_NAME>_ENVIRONMENT`.
 - **[Project] Changing an app id, name or suffix:** edit the catalog or `AppEnvironment`, run `./gradlew generateIosEnvironmentConfigs`, commit the regenerated xcconfigs.
-- **[Project] Adding an environment** (e.g. `staging`): add it to `AppEnvironment`, run `generateIosEnvironmentConfigs`, add its keys to `env.properties` for every module that uses `buildkonfig` (the build lists the missing ones), add `Debug-<Env>`/`Release-<Env>` in Xcode (duplicate an existing pair and set the base xcconfig) plus a `KMPlate <Env>` scheme, and a `.run/androidApp <ENV>.run.xml`.
+- **[Project] Adding an environment** (e.g. `staging`): add it to `AppEnvironment`, run `generateIosEnvironmentConfigs`, add its keys to `env.properties` for every module that uses `buildkonfig` (the build lists the missing ones), add `Debug-<Env>`/`Release-<Env>` in Xcode (duplicate an existing pair and set the base xcconfig) plus a `<App name> <Env>` scheme, and a `.run/androidApp <ENV>.run.xml`.
 
 ### Keys are scoped to one module
 
@@ -280,7 +280,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | --- | --- | --- |
 | App id | base id from the catalog + `applicationIdSuffix` `.dev` / `.qa` / none | `PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_ID)` in `Config.xcconfig`; the full id comes from the generated `<Env>.xcconfig` |
 | App name | `resValue("string", "app_name", …)` with " Dev" / " QA" | `INFOPLIST_KEY_CFBundleDisplayName = $(APP_DISPLAY_NAME)`, from the generated `<Env>.xcconfig` (`PRODUCT_NAME` stays the fixed target name) |
-| Selecting the env | `-Pbuildkonfig.flavor=…` (the `.run/` configs, or `gradle.properties` for the default) | the Xcode configuration (`Debug-QA`, `Release-Prod`, …) sets `KMPLATE_ENVIRONMENT`; the build phase passes `-Pbuildkonfig.flavor=$(KMPLATE_ENVIRONMENT)` |
+| Selecting the env | `-Pbuildkonfig.flavor=…` (the `.run/` configs, or `gradle.properties` for the default) | the Xcode configuration (`Debug-QA`, `Release-Prod`, …) sets `<APP_NAME>_ENVIRONMENT`; the build phase passes `-Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)` |
 
 ### Android release build
 
@@ -336,7 +336,7 @@ dependencyResolutionManagement {
 
 ## Version catalog rules
 
-Names follow §Naming.
+Names follow [Naming](#naming).
 
 - **[Gradle]** Never put a version inline in `[libraries]` or `[plugins]`; always use `version.ref`.
 - **[Gradle]** Build files use typed accessors: `libs.<alias>`, `libs.bundles.<alias>`, `libs.plugins.<alias>`, and `projects.<path>` (type-safe project accessors).
@@ -351,7 +351,7 @@ Names follow §Naming.
 2. **Confirm it supports KMP** for Android and iOS. An Android-only or iOS-only artifact is allowed only in `androidMain`/`iosMain`, behind a `commonMain` interface.
 3. **Look up the latest stable version** on Maven Central. Never trust version numbers from memory or from skill examples.
 4. **Check related toolchain versions**: KSP must match Kotlin, the Compose compiler is tied to Kotlin, the Koin compiler plugin is verified per Kotlin version, and Room needs KSP2.
-5. Add the version key, the library alias and, if needed, a bundle and a plugin entry (§Naming).
+5. Add the version key, the library alias and, if needed, a bundle and a plugin entry ([Naming](#naming)).
 6. **Needs real Gradle config** (KSP, a compiler plugin, per-target setup, or config copied into 2+ modules)? Put that config in a convention plugin, not in module build files.
 7. Sync and build the affected module.
 
@@ -363,19 +363,19 @@ Names follow §Naming.
 | --- | --- |
 | `buildSrc` with `implementationNetwork()`, `implementationDI()` … helpers | Version-catalog bundles (`libs.bundles.ktor.common`): native Gradle, typed accessor, Renovate understands it |
 | `implementationAuthModule()` hiding `project(...)` deps | `project` deps written in each module, visible and checked by `checkModuleDependencies` |
-| One `MainGradlePlugin` applied to every module | Layered base plugins + opt-in capability plugins (§Convention plugins) |
+| One `MainGradlePlugin` applied to every module | Layered base plugins + opt-in capability plugins ([Convention plugins](#convention-plugins)) |
 | `namespace = "…"` in each module | Namespace derived from the module path |
 | Plugin ids as constants in `buildSrc` | Plugin ids only in the catalog |
 | `com.android.library` + `kotlin-multiplatform` | `com.android.kotlin.multiplatform.library` |
 | `android { }` / `LibraryExtension` in a KMP module | `androidLibraryTarget { }` inside the base plugin; nothing in the module |
-| `debugImplementation(ui-tooling)` in a KMP module | `androidRuntimeClasspath` from `cmp.library` (§Compose previews) |
-| `productFlavors` for dev/qa/prod | `-Pbuildkonfig.flavor=<env>` (§Environments) |
+| `debugImplementation(ui-tooling)` in a KMP module | `androidRuntimeClasspath` from `cmp.library` ([Compose previews](#compose-previews-in-kmp-modules)) |
+| `productFlavors` for dev/qa/prod | `-Pbuildkonfig.flavor=<env>` ([Environments](#environments-dev--qa--prod)) |
 | `buildConfigField` per flavor | Module-scoped, typed `env.properties` keys → `BuildKonfig` |
 | `allprojects {}` / `subprojects {}` config | Convention plugins |
 | ktlint / Detekt wired into `preBuild` | `./gradlew check` + Lefthook |
 | A versions plugin | Renovate |
 | Detekt 1.23 (`io.gitlab.arturbosch.detekt`) | Detekt 2 (`dev.detekt`), the K2 line |
-| Room `androidx.room` | Room 3: `androidx.room3` (references §API facts) |
+| Room `androidx.room` | Room 3: `androidx.room3` (references [API facts](references/convention-plugins.md#api-facts-the-real-build-forced)) |
 | Custom Detekt rules for architecture | Konsist tests in `:architecture-test` |
 | `includeGroupByRegex(...)` content filters | `includeGroupAndSubgroups(...)` |
 
@@ -390,7 +390,7 @@ Names follow §Naming.
 | Bundle | named dependency group | `ktor-common`, `compose-ui` |
 | External plugin | kebab-case plugin name, `version.ref` | `kotlin-serialization`, `ksp` |
 | Convention plugin alias | `convention-<name>`, `version = "unspecified"` | `convention-cmp-feature` |
-| Convention plugin id / class | `com.yandey.kmplate.convention.<name>` / `<Name>ConventionPlugin` | `CmpFeatureConventionPlugin` |
+| Convention plugin id / class | `<base package>.convention.<name>` / `<Name>ConventionPlugin` | `CmpFeatureConventionPlugin` |
 | Project config | `project-*` version keys | `project-min-sdk`, `project-compile-sdk` |
 | Gradle plugin artifact (compileOnly in build-logic) | `<name>-gradle-plugin` | `android-gradle-plugin` |
 | Env key | `[<ENV>_]<MODULE_SCOPE>_<NAME>_<TYPE>` | `DEV_CORE_NETWORK_BASE_URL_STRING` |
@@ -401,10 +401,10 @@ Names follow §Naming.
 
 ## Checklist: new convention plugin
 
-- [ ] The class `<Name>ConventionPlugin` implements `Plugin<Project>` and pulls every dependency and value from the catalog or the `model` package (§No hardcoded values in build logic).
-- [ ] It is registered in `build-logic/convention/build.gradle.kts` under the `com.yandey.kmplate.convention.*` id, with a `convention-<name>` alias and `version = "unspecified"` (§Naming).
-- [ ] It builds on the existing layer (apply `kmp.library` / `cmp.library`) instead of copying config (§Convention plugins).
-- [ ] A base plugin only gets the change if **every** module of that kind needs it; otherwise it's an opt-in plugin (§Principles).
+- [ ] The class `<Name>ConventionPlugin` implements `Plugin<Project>` and pulls every dependency and value from the catalog or the `model` package ([No hardcoded values in build logic](#no-hardcoded-values-in-build-logic)).
+- [ ] It is registered in `build-logic/convention/build.gradle.kts` under the `<base package>.convention.*` id, with a `convention-<name>` alias and `version = "unspecified"` ([Naming](#naming)).
+- [ ] It builds on the existing layer (apply `kmp.library` / `cmp.library`) instead of copying config ([Convention plugins](#convention-plugins)).
+- [ ] A base plugin only gets the change if **every** module of that kind needs it; otherwise it's an opt-in plugin ([Principles](#principles)).
 - [ ] An external Gradle plugin it applies is `compileOnly` in build-logic and declared `apply false` in the root `build.gradle.kts`.
 - [ ] Non-trivial logic (parsing, validation) is a pure class with unit tests in `build-logic/convention/src/test`.
-- [ ] §Which plugin per module and `references/convention-plugins.md` are updated; `./gradlew check` passes.
+- [ ] [Which plugin per module](#which-plugin-per-module) and `references/convention-plugins.md` are updated; `./gradlew check` passes.

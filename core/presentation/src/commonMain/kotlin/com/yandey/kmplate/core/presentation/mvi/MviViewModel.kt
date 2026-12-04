@@ -32,7 +32,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /**
      * Suspends instead of dropping when the buffer is full. Not "never lost": pending sends die with [viewModelScope], and an
-     * effect received just as the collector is cancelled is gone (kotlin-flows §Channel).
+     * effect received just as the collector is cancelled is gone (kotlin-flows skill, "Channel" section).
      */
     protected fun sendEffect(effect: F) {
         viewModelScope.launch { effectChannel.send(effect) }

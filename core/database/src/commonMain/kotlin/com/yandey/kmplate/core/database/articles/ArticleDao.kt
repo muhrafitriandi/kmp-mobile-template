@@ -6,7 +6,7 @@ import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
-/** Reads for the UI are Flows; writes are suspend, and multi-step writes are one transaction (kmp-data-layer §Room). */
+/** Reads for the UI are Flows; writes are suspend, and multi-step writes are one transaction (kmp-data-layer skill, "Room" section). */
 @Dao
 interface ArticleDao {
     @Query("SELECT * FROM articles ORDER BY position")

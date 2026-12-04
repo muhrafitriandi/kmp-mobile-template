@@ -4,7 +4,7 @@ Project skills for the KMP mobile template (Android + iOS). Each skill owns **on
 
 ## Ownership rules
 
-- **The tech stack is listed only in `kmp-mobile-app-template` §7 Approved stack.** Other skills link there instead of listing libraries or versions.
+- **The tech stack is listed only in `kmp-mobile-app-template` [Approved stack](kmp-mobile-app-template/SKILL.md#7-approved-stack).** Other skills link there instead of listing libraries or versions.
 - **Layer rules** (what goes in domain/data/presentation) are listed only in `kmp-clean-architecture`.
 - **Module layout and the dependency matrix** are listed only in `kmp-module-structure`.
 - **Gradle/catalog mechanics** are listed only in `kmp-build-logic`.
@@ -56,7 +56,7 @@ Copy [`_TEMPLATE.md`](_TEMPLATE.md) to `<skill-name>/SKILL.md`. It has two varia
 
 ### Writing rules
 
-- **One owner per topic.** A rule lives in exactly one skill; the others link to it (§Ownership rules).
+- **One owner per topic.** A rule lives in exactly one skill; the others link to it ([Ownership rules](#ownership-rules)).
 - **Every rule is tagged and justified.** `[Project]` for this template's mandatory rules (name what enforces it: a Konsist test, a convention plugin, a parity test, or "not enforced"), plus one or two general tags (`[KMP]`, `[Compose]`, `[Kotlin]`, …). Each rule says *why*.
 - **Examples are marked.** `(live code)` with its path, copied word for word; the reference feature's code by its feature name; everything else **illustrative**. Illustrative code still follows every project rule: naming, tokens, error types, the right source set (`commonMain` vs `androidMain`/`iosMain`).
 - **Names are real.** Every name in backticks exists in the code, the catalog or a library on the classpath, or is marked illustrative.
@@ -72,4 +72,6 @@ About 150–600 lines. Above that, move long reference material (full file listi
 
 - Every live excerpt matches the code word for word, and every backticked name exists.
 - Every link to another skill or section resolves; no rule contradicts the owner skill.
+- Sections are linked with Markdown anchors (`[Heading](#heading)`, `[Heading](../<skill>/SKILL.md#heading)`), never with `§`.
+- No project identity: the root package is written `<base package>` and the app class prefix `<AppName>`; only the reference feature (`articles`) is named, as the example to copy.
 - The frontmatter `name` matches the folder, and this index's row describes what the skill owns.

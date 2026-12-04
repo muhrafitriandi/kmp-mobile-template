@@ -8,7 +8,7 @@ description: |
 
 Coverage here answers one question: **how much shipped logic do the tests run?** It's one number for the whole app, plus per-module numbers that show where tests are thin. It measures the Android host tests of every shipped KMP module. The setup lives in `build-logic` (`CoverageConfig` in `model/GradleNames.kt`, `Coverage.kt`, the `coverage` convention plugin) and in `coverage/build.gradle.kts`.
 
-> For which tests each layer needs (coverage doesn't replace that list), see **kmp-mobile-app-template** §5. Testing requirements; for where the Kover plugins are applied, **kmp-build-logic**; for how to write the tests, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**; for which modules are shipped, **kmp-module-structure**.
+> For which tests each layer needs (coverage doesn't replace that list), see **kmp-mobile-app-template** [Testing requirements](../kmp-mobile-app-template/SKILL.md#5-testing-requirements); for where the Kover plugins are applied, **kmp-build-logic**; for how to write the tests, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**; for which modules are shipped, **kmp-module-structure**.
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -19,7 +19,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this template, enforced by `:coverage:koverVerify` in `./gradlew check` and by `CoverageConfig` being the only place exclusions live, otherwise checked in review |
 
 This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks `CoverageConfig` and `coverage/build.gradle.kts`, which every project keeps (`com.yandey.kmplate` is renamed by `scripts/rename-template.sh`).
+- **`(live code)`** marks `CoverageConfig` and `coverage/build.gradle.kts`, which every project keeps; `<base package>` stands for your project's root package.
 - The `kover(projects.feature.articles.*)` lines belong to the template's reference feature (`articles`); a new project replaces them with its own features.
 
 Versions the template had when this skill was last checked: Kover 0.9.11. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -28,10 +28,10 @@ Versions the template had when this skill was last checked: Kover 0.9.11. Your p
 
 ## Principles
 
-- **[Project] One merged floor; per-module numbers are for monitoring only** (§Global enforcement vs per-module reporting).
-- **[Kover] Only Android host tests count** (§What is measured).
-- **[Project] Exclude only what can't run on the host,** never to reach the floor (§Exclusions).
-- **[Project] Changing the floor is an owner decision** (§When the floor fails).
+- **[Project] One merged floor; per-module numbers are for monitoring only** ([Global enforcement vs per-module reporting](#global-enforcement-vs-per-module-reporting)).
+- **[Kover] Only Android host tests count** ([What is measured](#what-is-measured)).
+- **[Project] Exclude only what can't run on the host,** never to reach the floor ([Exclusions](#exclusions)).
+- **[Project] Changing the floor is an owner decision** ([When the floor fails](#when-the-floor-fails)).
 
 ---
 
@@ -71,17 +71,17 @@ Versions the template had when this skill was last checked: Kover 0.9.11. Your p
 // build-logic — model/GradleNames.kt, CoverageConfig (live code, abridged: the other lists)
 val DEVICE_ONLY_CLASSES = listOf(
     // Android Keystore + SharedPreferences: SecureStoreTest on a device.
-    "com.yandey.kmplate.core.security.KeystoreCipher*",
-    "com.yandey.kmplate.core.security.KeystoreConfig",
-    "com.yandey.kmplate.core.security.SecureStoreImpl*",
+    "<base package>.core.security.KeystoreCipher*",
+    "<base package>.core.security.KeystoreConfig",
+    "<base package>.core.security.SecureStoreImpl*",
     // ConnectivityManager callbacks.
-    "com.yandey.kmplate.core.network.connectivity.ConnectivityObserverImpl*",
+    "<base package>.core.network.connectivity.ConnectivityObserverImpl*",
     // android.os.Build fields are null on the host.
-    "com.yandey.kmplate.core.network.header.PlatformInfo_androidKt",
+    "<base package>.core.network.header.PlatformInfo_androidKt",
     // Context-based paths and bindings.
-    "com.yandey.kmplate.core.network.di.PlatformNetworkBindings_androidKt",
-    "com.yandey.kmplate.core.database.DatabaseBuilder_androidKt",
-    "com.yandey.kmplate.core.datastore.DataStorePath_androidKt",
+    "<base package>.core.network.di.PlatformNetworkBindings_androidKt",
+    "<base package>.core.database.DatabaseBuilder_androidKt",
+    "<base package>.core.datastore.DataStorePath_androidKt",
 )
 ```
 
@@ -134,11 +134,11 @@ dependencies {
 | Elsewhere | Here |
 | --- | --- |
 | JaCoCo | Kover, applied by `kmp.library` and `coverage` |
-| A coverage floor per module | One merged floor in `:coverage` (§Global enforcement vs per-module reporting) |
+| A coverage floor per module | One merged floor in `:coverage` ([Global enforcement vs per-module reporting](#global-enforcement-vs-per-module-reporting)) |
 | `koverVerify` configured in every module | Only `:coverage:koverVerify`, inside `check` |
 | Kover applied in the root build file | The `:coverage` module (root classpath problem) |
-| Excluding a whole module or package to pass | Named device-only classes only, each with a reason (§Exclusions) |
-| Counting iOS or device tests | Host tests only (§What is measured) |
+| Excluding a whole module or package to pass | Named device-only classes only, each with a reason ([Exclusions](#exclusions)) |
+| Counting iOS or device tests | Host tests only ([What is measured](#what-is-measured)) |
 | Exclusion annotations sprinkled over the code | All rules in `CoverageConfig` |
 
 ---
@@ -155,7 +155,7 @@ dependencies {
 
 ## Checklist: adding a module or an exclusion
 
-- [ ] A new shipped module has a `kover(projects.…)` line in `coverage/build.gradle.kts`; a test-support module doesn't (§Adding a module).
-- [ ] Any new exclusion is a named class in `CoverageConfig` with a one-line reason, and truly can't run on the host (§Exclusions).
+- [ ] A new shipped module has a `kover(projects.…)` line in `coverage/build.gradle.kts`; a test-support module doesn't ([Adding a module](#adding-a-module)).
+- [ ] Any new exclusion is a named class in `CoverageConfig` with a one-line reason, and truly can't run on the host ([Exclusions](#exclusions)).
 - [ ] No exclusion was added to get over the floor; missing tests were written instead.
 - [ ] `./gradlew check` passes (`:coverage:koverVerify`).

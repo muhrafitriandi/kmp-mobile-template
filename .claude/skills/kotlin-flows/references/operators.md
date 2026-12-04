@@ -1,6 +1,6 @@
 # Flow operators: longer examples
 
-Detail for **kotlin-flows** §Search pipeline (MVI) and §flowOn placement and threading. The rules are in `SKILL.md`; this file holds the longer code. A `§` link points to a section of `SKILL.md`. Every class name here is **illustrative**.
+Detail for **kotlin-flows** [Search pipeline (MVI)](../SKILL.md#search-pipeline-mvi) and [flowOn placement and threading](../SKILL.md#flowon-placement-and-threading). The rules are in `SKILL.md`; this file holds the longer code. Every class name here is **illustrative**.
 
 ## Search pipeline (MVI)
 
