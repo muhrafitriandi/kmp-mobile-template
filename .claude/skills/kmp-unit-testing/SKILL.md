@@ -472,3 +472,16 @@ If a mutation survives because the production behavior it changes is not observa
 | Several tests that would all fail for the same one-line production change | Keep one; spend the others on angles from [Step 4 — Distinct angles only](#step-4--distinct-angles-only). |
 | Only ASCII, only positive numbers, only mid-range values | Every text input gets a unicode/emoji case; every number gets its boundary and overflow case. |
 | Writing tests straight from the implementation you just read | Enumerate break vectors from the *contract* first — reading the implementation makes you test what it does, not what it should do. |
+
+---
+
+## Checklist: a new unit test suite
+
+- [ ] It touches no disk, network, database, real clock or real concurrency; otherwise it's an integration test (§What is a unit test (sharp definition)).
+- [ ] Break vectors were listed from the contract before writing (Steps 1–5): unicode/emoji, boundaries and overflow, ordering and races; only distinct angles are kept.
+- [ ] `commonTest` with `kotlin.test`, Kotest assertions and Turbine; no MockK, Mockito, JUnit or `java.*`; names like `thing_doesSomething_whenCondition` (§Tools).
+- [ ] Hand-written fakes (from `:feature:<name>:testing`) with a settable failure result (`nextResult`); assertions on state or emissions, never on calls (§Fakes, not mocks).
+- [ ] `TestAppDispatchers`, `TestClock`, and `Dispatchers.setMain`/`resetMain` for ViewModels; no real waits (§Dispatchers and time).
+- [ ] Effects collected with Turbine, the event sent inside `test { }` (§Testing effects).
+- [ ] Green on the Android host **and** the iOS simulator (`allTests` on a Mac): CI runs only the host (§Where unit tests live and how they run).
+- [ ] A new module is listed in `coverage/build.gradle.kts` (**kmp-kover-setup**).

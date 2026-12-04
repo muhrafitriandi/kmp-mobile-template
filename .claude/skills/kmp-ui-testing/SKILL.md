@@ -515,3 +515,15 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | Only running UI tests on Android, or trusting CI for them | Run `connectedAndroidDeviceTest` and `iosSimulatorArm64Test` (Mac) yourself: CI runs neither, and text input, insets, and back navigation behave differently on iOS. |
 | Asserting on intermediate UI states without controlling the clock | `autoAdvance = false`, advance to the moment, assert. |
 | Re-testing ViewModel logic through UI | Move to `kmp-unit-testing`. UI tests verify the UI reflects the state. |
+
+---
+
+## Checklist: a new UI test
+
+- [ ] It tests screen behavior (one test per meaningful state, the events its controls send) or an E2E path; it doesn't re-test ViewModel logic or snapshot stateless components (§What to test (and what NOT to test)).
+- [ ] `commonTest` with `androidx.compose.ui.test.v2.runComposeUiTest`; the class ends in `UiTest`, method names have no spaces, and the module has `convention.compose.ui.test` (§Tools).
+- [ ] Content wrapped in `AppTheme(dynamicColor = false)`.
+- [ ] Nodes found by text, then content description, test tag only as a last resort; strings read with `getString(Res.string.x)` (§Selecting nodes — text > content description > test tag).
+- [ ] Synchronization by the v2 rules: `waitForIdle()` before non-UI assertions, `waitUntil` for work outside Compose, `mainClock.autoAdvance = false` only for endless animations or controlled time; no fixed sleeps (§Synchronization — the v2 dispatcher rules).
+- [ ] E2E: the real Koin graph with only the device boundary replaced through `loadKoinModules`, `stopKoin()` in `@AfterTest`, the Robot pattern for suites (§E2E, §Robot pattern (E2E only)).
+- [ ] Green on an Android device (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`): CI runs neither.
