@@ -202,6 +202,9 @@ suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T,
 }
 
 /** SQLite reports a full disk as SQLITE_FULL ("database or disk is full"); everything else can't be acted on by the user. */
+@PublishedApi
+internal fun SQLiteException.toLocalError(): DataError.Local = localErrorFor(message)
+
 internal fun localErrorFor(message: String?): DataError.Local =
     if (SqliteMessages.DISK_FULL.any { message.orEmpty().contains(it) }) DataError.Local.DISK_FULL else DataError.Local.UNKNOWN
 // SqliteMessages.DISK_FULL = listOf("SQLITE_FULL", "disk is full")

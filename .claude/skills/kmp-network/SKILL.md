@@ -28,8 +28,15 @@ core/network/src/commonMain/kotlin/com/yandey/kmplate/core/network/
 ├── engine/PlatformEngine.kt    expect createPlatformEngine(config): OkHttp / Darwin, pinning when certificatePins is set
 ├── header/HeaderProvider.kt    fun interface HeaderProvider, CommonHeaders plugin, HttpHeaderNames
 ├── header/HeaderProviders.kt   built-in providers, DeviceInfo, expect currentLanguageTag() / currentDeviceInfo()
-├── connectivity/               ConnectivityObserver, ConnectivityStatus (+ actuals)
-└── di/CoreNetworkModule.kt     (Phase 5)
+├── connectivity/               ConnectivityObserver, ConnectivityStatus
+└── di/CoreNetworkModule.kt     NetworkConfig, engine, the two config-based header providers, HttpClient
+
+core/network/src/{androidMain,iosMain}/kotlin/com/yandey/kmplate/core/network/
+├── PlatformNetworkError.*.kt   actual platformNetworkError()
+├── engine/PlatformEngine.*.kt  OkHttp / Darwin (+ pinning)
+├── header/PlatformInfo.*.kt    actual currentLanguageTag() / currentDeviceInfo()
+├── connectivity/ConnectivityObserverImpl.kt   one class per platform
+└── di/PlatformNetworkBindings.*.kt            deviceInfo(): app version from the package manager / Info.plist
 ```
 
 ---
@@ -49,15 +56,19 @@ fun createHttpClient(
 
     install(ContentNegotiation) { json(NetworkJson) }
     install(HttpTimeout) {
-        connectTimeoutMillis = CONNECT_TIMEOUT_MS
-        socketTimeoutMillis = SOCKET_TIMEOUT_MS
-        requestTimeoutMillis = REQUEST_TIMEOUT_MS
+        connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
+        socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
+        requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
     }
     install(HttpRequestRetry) {
-        // Retry only "system failures" (5xx, timeouts, I/O) and only idempotent requests. Never 4xx, never POST/PATCH.
-        retryIf(maxRetries = MAX_RETRIES) { request, response -> request.method in IDEMPOTENT && response.status.value >= 500 }
-        retryOnExceptionIf(maxRetries = MAX_RETRIES) { request, cause -> request.method in IDEMPOTENT && cause !is CancellationException }
-        exponentialDelay(maxDelayMs = MAX_RETRY_DELAY_MS)
+        // Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH.
+        retryIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, response ->
+            request.method in HttpClientDefaults.IDEMPOTENT_METHODS && response.status.value >= HttpClientDefaults.FIRST_SERVER_ERROR
+        }
+        retryOnExceptionIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, cause ->
+            request.method in HttpClientDefaults.IDEMPOTENT_METHODS && cause !is CancellationException
+        }
+        exponentialDelay(maxDelayMs = HttpClientDefaults.MAX_RETRY_DELAY_MS)
     }
     install(Auth) {
         bearer {
@@ -67,7 +78,10 @@ fun createHttpClient(
     }
     install(CommonHeaders) { providers = headerProviders }
     install(Logging) {
-        this.logger = logger.asKtorLogger()
+        val networkLogger = logger.withTag(HttpClientDefaults.LOG_TAG)
+        this.logger = object : KtorLogger {           // import io.ktor.client.plugins.logging.Logger as KtorLogger
+            override fun log(message: String) = networkLogger.d { message }
+        }
         level = config.logLevel                       // dev: BODY, qa: HEADERS, prod: NONE (kmp-build-logic §Environments)
         sanitizeHeader { it == HttpHeaders.Authorization || it == HttpHeaderNames.CLIENT_ID }
     }
@@ -78,32 +92,71 @@ fun createHttpClient(
     }
 }
 
+/** Lenient on purpose: new or missing backend fields must not break older app versions. */
 internal val NetworkJson = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
 
-private val IDEMPOTENT = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Put, HttpMethod.Delete, HttpMethod.Options)
-private const val CONNECT_TIMEOUT_MS = 15_000L
-private const val SOCKET_TIMEOUT_MS = 30_000L
-private const val REQUEST_TIMEOUT_MS = 30_000L
-private const val MAX_RETRIES = 2
-private const val MAX_RETRY_DELAY_MS = 5_000L
+internal object HttpClientDefaults {
+    const val LOG_TAG = "Network"
+    const val CONNECT_TIMEOUT_MS = 15_000L
+    const val SOCKET_TIMEOUT_MS = 30_000L
+    const val REQUEST_TIMEOUT_MS = 30_000L
+    const val MAX_RETRIES = 2
+    const val MAX_RETRY_DELAY_MS = 5_000L
+    const val FIRST_SERVER_ERROR = 500
+    val IDEMPOTENT_METHODS = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Put, HttpMethod.Delete, HttpMethod.Options)
+}
 ```
 
-- **The engine is the only platform part:** `createPlatformEngine(config)` (OkHttp on Android, Darwin on iOS), bound in Phase 5 wiring. Tests pass `MockEngine`; give it the test dispatcher (`MockEngineConfig.dispatcher`) so retry back-off runs in virtual time.
-- `TokenProvider { suspend fun current(): BearerTokens?; suspend fun refresh(): BearerTokens? }` lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`.
-- `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig.
-- No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both were tried in the reference Android project and caused more harm than good (see the research doc).
+Wiring (live code):
+
+```kotlin
+// commonMain — di/CoreNetworkModule.kt
+@Module
+@ComponentScan("com.yandey.kmplate.core.network")
+@Configuration
+class CoreNetworkModule {
+    @Single fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()      // the only BuildKonfig reader
+    @Single fun httpClientEngine(config: NetworkConfig): HttpClientEngine = createPlatformEngine(config)
+
+    @Single(binds = [HeaderProvider::class])
+    fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
+
+    @Single(binds = [HeaderProvider::class])
+    fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
+
+    @Single
+    fun httpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): HttpClient =
+        createHttpClient(engine, config, headerProviders, tokens, logger)
+}
+
+// NetworkConfig.kt: baseUrl (absolute, ends with "/"), clientId, logLevel, certificatePins (default empty)
+internal fun NetworkConfig.Companion.fromBuildKonfig(): NetworkConfig = NetworkConfig(
+    baseUrl = BuildKonfig.BASE_URL,                         // <ENV>_CORE_NETWORK_BASE_URL_STRING
+    clientId = BuildKonfig.CLIENT_ID,                       // <ENV>_CORE_NETWORK_CLIENT_ID_STRING
+    logLevel = parseLogLevel(BuildKonfig.HTTP_LOG_LEVEL),   // <ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING; unknown value fails fast
+)
+```
+
+- **The engine is the only platform part:** `createPlatformEngine(config)` (OkHttp on Android, Darwin on iOS), bound by `httpClientEngine` above.
+- Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (`kmp-integration-testing` §Remote data source + TestServer).
+- `TokenProvider { suspend fun current(): BearerTokens?; suspend fun refresh(): BearerTokens? }` lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
+- `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
+- No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both were tried in the reference Android project and caused more harm than good ([research](../../../docs/research/advanced-multi-modular-architecture.md), [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md)).
 
 ### More than one backend host
 
-One client per host. The default client is unqualified. Another host gets its own `@Named` client built by the same factory with a different `baseUrl`:
+One client per host. The default client is unqualified. Another host gets its own `@Named` client built by the same factory with a different `baseUrl` (illustrative, not in the template):
 
 ```kotlin
-@Single @Named("auth")
-fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, /* … */) =
-    createHttpClient(engine, config.copy(baseUrl = config.authBaseUrl), /* … */)
+// 1. NetworkConfig gets `val authBaseUrl: String`, read in fromBuildKonfig() from <ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING
+// 2. KoinQualifiers (core:common) gets `const val AUTH_HTTP_CLIENT = "auth_http_client"`
+@Single
+@Named(KoinQualifiers.AUTH_HTTP_CLIENT)
+fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): HttpClient =
+    createHttpClient(engine, config.copy(baseUrl = config.authBaseUrl), headerProviders, tokens, logger)
 ```
 
-The remote data source that needs it asks for `@Named("auth") HttpClient`. Never build absolute URLs by string concatenation in a data source.
+The remote data source that needs it asks for `@Named(KoinQualifiers.AUTH_HTTP_CLIENT) client: HttpClient`. Qualifiers are constants, never literals (`kmp-di-koin`). Pinning applies to the base URL host only, so a pinned second host needs its own engine. Never build absolute URLs by string concatenation in a data source.
 
 ---
 
@@ -148,9 +201,12 @@ data class TokenResponse(
     @SerialName("refreshTokenExp") val refreshTokenExp: Long? = null,
 )
 
+private const val DETAIL_SEPARATOR = "\n"
+
+@PublishedApi   // called from the inline safeApiCall
 internal fun BaseResponse<*>.toApiError(fallbackCode: String): DataError.Api = DataError.Api(
     code = errors?.code ?: fallbackCode,
-    message = errors?.details?.mapNotNull { it.message }?.joinToString("\n")?.ifBlank { null },
+    message = errors?.details?.mapNotNull { it.message }?.joinToString(DETAIL_SEPARATOR)?.ifBlank { null },
     field = errors?.details?.firstNotNullOfOrNull { it.type },
     correlationId = correlationId,
 )
@@ -174,7 +230,7 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
         when {
             envelope.success && envelope.errors == null && payload != null -> Result.Success(payload)
             envelope.success && envelope.errors == null -> Result.Failure(DataError.Network.SERIALIZATION)
-            else -> Result.Failure(envelope.toApiError(fallbackCode = "UNSUCCESSFUL"))
+            else -> Result.Failure(envelope.toApiError(fallbackCode = ApiErrorCodes.UNSUCCESSFUL))
         }
     }
 
@@ -197,7 +253,7 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
     }
 
 suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
-    body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = "HTTP_${status.value}")
+    body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
@@ -205,27 +261,55 @@ suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
 }
 
 fun Int.toNetworkError(): DataError.Network = when (this) {
-    400 -> DataError.Network.BAD_REQUEST
-    401 -> DataError.Network.UNAUTHORIZED
-    403 -> DataError.Network.FORBIDDEN
-    404 -> DataError.Network.NOT_FOUND
-    408 -> DataError.Network.REQUEST_TIMEOUT
-    409 -> DataError.Network.CONFLICT
-    413 -> DataError.Network.PAYLOAD_TOO_LARGE
-    429 -> DataError.Network.TOO_MANY_REQUESTS
-    503 -> DataError.Network.SERVICE_UNAVAILABLE
-    in 500..599 -> DataError.Network.SERVER_ERROR
+    HttpStatus.BAD_REQUEST -> DataError.Network.BAD_REQUEST
+    HttpStatus.UNAUTHORIZED -> DataError.Network.UNAUTHORIZED
+    HttpStatus.FORBIDDEN -> DataError.Network.FORBIDDEN
+    HttpStatus.NOT_FOUND -> DataError.Network.NOT_FOUND
+    HttpStatus.REQUEST_TIMEOUT -> DataError.Network.REQUEST_TIMEOUT
+    HttpStatus.CONFLICT -> DataError.Network.CONFLICT
+    HttpStatus.PAYLOAD_TOO_LARGE -> DataError.Network.PAYLOAD_TOO_LARGE
+    HttpStatus.TOO_MANY_REQUESTS -> DataError.Network.TOO_MANY_REQUESTS
+    HttpStatus.SERVICE_UNAVAILABLE -> DataError.Network.SERVICE_UNAVAILABLE
+    in HttpStatus.SERVER_ERRORS -> DataError.Network.SERVER_ERROR
     else -> DataError.Network.UNKNOWN
 }
 
 expect fun Exception.platformNetworkError(): DataError.Network
+
+/** Codes this client invents when the backend gave none. */
+object ApiErrorCodes {
+    const val UNSUCCESSFUL = "UNSUCCESSFUL"
+    const val HTTP_PREFIX = "HTTP_"
+}
+
+internal object HttpStatus {
+    const val BAD_REQUEST = 400
+    const val UNAUTHORIZED = 401
+    const val FORBIDDEN = 403
+    const val NOT_FOUND = 404
+    const val REQUEST_TIMEOUT = 408
+    const val CONFLICT = 409
+    const val PAYLOAD_TOO_LARGE = 413
+    const val TOO_MANY_REQUESTS = 429
+    const val SERVICE_UNAVAILABLE = 503
+    val SERVER_ERRORS = 500..599
+}
 ```
 
 Usage, inside a data source implementation:
 
 ```kotlin
-override suspend fun fetchPage(page: Int): Result<ArticlePageResponse, DataError.Remote> =
-    safeApiCall { client.get(ArticlesEndpoints.ARTICLES) { parameter(ArticlesEndpoints.Query.PAGE, page) } }
+// No envelope: feature/articles/data/.../remote/ArticleRemoteDataSourceImpl.kt (live code)
+override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> = safeRawApiCall {
+    client.get(ArticlesEndpoints.ARTICLES) {
+        parameter(ArticlesEndpoints.Query.LIMIT, limit)
+        parameter(ArticlesEndpoints.Query.OFFSET, offset)
+    }
+}
+
+// Envelope endpoint without a payload (illustrative): EmptyResult<DataError.Remote>
+override suspend fun createComment(request: CreateCommentRequest): EmptyResult<DataError.Remote> =
+    safeApiCall<Unit> { client.post(CommentsEndpoints.COMMENTS) { setBody(request) } }
 ```
 
 ### Platform actuals
@@ -233,27 +317,33 @@ override suspend fun fetchPage(page: Int): Result<ArticlePageResponse, DataError
 On Android (OkHttp engine), connectivity failures are `java.net` exceptions. On iOS (Darwin engine) they are `DarwinHttpRequestException` wrapping an `NSError`. If iOS only checked `UnresolvedAddressException`, a lost connection would show up as "unknown" instead of "no internet".
 
 ```kotlin
-// androidMain
+// androidMain (live code)
 actual fun Exception.platformNetworkError(): DataError.Network = when (this) {
-    is UnknownHostException, is UnresolvedAddressException, is ConnectException -> DataError.Network.NO_INTERNET
+    is UnknownHostException, is UnresolvedAddressException, is ConnectException, is NoRouteToHostException -> DataError.Network.NO_INTERNET
     is SocketTimeoutException -> DataError.Network.REQUEST_TIMEOUT
     else -> DataError.Network.UNKNOWN
 }
 
-// iosMain
+// iosMain (live code)
+private val noInternetCodes = setOf(
+    NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorCannotFindHost,
+    NSURLErrorDNSLookupFailed, NSURLErrorCannotConnectToHost,
+)
+
 actual fun Exception.platformNetworkError(): DataError.Network {
-    val nsError = (this as? DarwinHttpRequestException)?.origin ?: return DataError.Network.UNKNOWN
-    if (nsError.domain != NSURLErrorDomain) return DataError.Network.UNKNOWN
-    return when (nsError.code) {
-        NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorCannotFindHost,
-        NSURLErrorDNSLookupFailed, NSURLErrorCannotConnectToHost -> DataError.Network.NO_INTERNET
-        NSURLErrorTimedOut -> DataError.Network.REQUEST_TIMEOUT
+    val nsError = (this as? DarwinHttpRequestException)?.origin
+    return when {
+        nsError == null || nsError.domain != NSURLErrorDomain -> DataError.Network.UNKNOWN
+        nsError.code in noInternetCodes -> DataError.Network.NO_INTERNET
+        nsError.code == NSURLErrorTimedOut -> DataError.Network.REQUEST_TIMEOUT
         else -> DataError.Network.UNKNOWN
     }
 }
 ```
 
-`UNKNOWN` failures and every `DataError.Api` are logged through Kermit with the `correlationId` (`core:observability`), never with `printStackTrace()`.
+Both actuals have host / simulator tests (`PlatformNetworkErrorTest` in `androidHostTest` and `iosTest`).
+
+**Not built yet:** logging of `UNKNOWN` failures and `DataError.Api` errors. When a project adds it, log through Kermit (`core:observability`) with the `correlationId`, never with `printStackTrace()`, and never log tokens or request bodies outside the `Logging` plugin's level.
 
 ---
 
@@ -280,7 +370,7 @@ val CommonHeaders = createClientPlugin("CommonHeaders", ::CommonHeadersConfig) {
 }
 ```
 
-Built-in providers (plain `@Single` classes, or `binds = [HeaderProvider::class]` on the two provider functions that need a config value; see `kmp-di-koin` §When `binds` is needed) in `core:network`, collected by the `List<HeaderProvider>` parameter of the `httpClient` provider, see `kmp-di-koin`):
+Built-in providers live in `core:network` (`header/HeaderProviders.kt`). `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `CoreNetworkModule` (`kmp-di-koin` §When `binds` is needed); `DeviceInfo` itself comes from `deviceInfo()` in `di/PlatformNetworkBindings.{android,ios}.kt`. The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
 
 | Provider | Header | Value |
 | --- | --- | --- |
@@ -296,11 +386,16 @@ Built-in providers (plain `@Single` classes, or `binds = [HeaderProvider::class]
 
 ### Token rotation through the envelope (optional)
 
-Some backends return a fresh `token` inside any envelope (sliding sessions). When yours does, a second client plugin reads it in `onResponse` and stores it through `TokenProvider` → `SecureStore` (never DataStore):
+Some backends return a fresh `token` inside any envelope (sliding sessions). When yours does, a second client plugin reads it in `onResponse` and hands it to the auth owner, which writes it to `SecureStore` (never DataStore). `TokenProvider` has no write method, so the plugin takes a callback:
 
 ```kotlin
+class EnvelopeTokenCaptureConfig {
+    /** Set by the auth owner when the client is built: saves the new tokens in SecureStore. */
+    var onToken: suspend (TokenResponse) -> Unit = {}
+}
+
 val EnvelopeTokenCapture = createClientPlugin("EnvelopeTokenCapture", ::EnvelopeTokenCaptureConfig) {
-    val tokens = pluginConfig.tokens
+    val onToken = pluginConfig.onToken
     onResponse { response ->
         val token = try {
             response.body<BaseResponse<JsonElement>>().token
@@ -309,12 +404,12 @@ val EnvelopeTokenCapture = createClientPlugin("EnvelopeTokenCapture", ::Envelope
         } catch (e: Exception) {
             null                                    // not an envelope: nothing to capture
         } ?: return@onResponse
-        tokens.save(token)
+        onToken(token)
     }
 }
 ```
 
-**Recipe, not built:** it depends on the backend. Phase 4 confirmed that a failed response body can be read again (`envelopeErrorOrNull` does it after `ResponseException`), so the data source still sees the body after this plugin. Delete the recipe if the backend doesn't rotate tokens this way.
+**Recipe, not built:** it depends on the backend. Install it in `createHttpClient` (with `onToken` passed in) only when the backend rotates tokens this way. A response body can be read more than once (`envelopeErrorOrNull` reads it again after `ResponseException`, covered by `SafeApiCallTest`), so the data source still gets the body after this plugin. Add a `TestServer` test that the token is captured and the payload still arrives.
 
 ---
 
@@ -323,20 +418,24 @@ val EnvelopeTokenCapture = createClientPlugin("EnvelopeTokenCapture", ::Envelope
 Paths and query parameter names are `internal` constants **per feature**, in the feature's data module. There is no global routes object that every feature depends on.
 
 ```kotlin
-// feature/articles/data/.../remote/ArticlesEndpoints.kt
+// feature/articles/data/.../remote/ArticlesEndpoints.kt (live code)
 internal object ArticlesEndpoints {
-    const val ARTICLES = "articles"
-    const val COMMENTS = "comments"
-    fun article(id: String) = "articles/$id"
+    const val ARTICLES = "v4/articles/"
 
     object Query {
-        const val PAGE = "page"
         const val LIMIT = "limit"
+        const val OFFSET = "offset"
     }
+}
+
+// A path with a parameter is a function in the same object (illustrative)
+internal object CommentsEndpoints {
+    const val COMMENTS = "comments"
+    fun articleComments(articleId: Long) = "articles/$articleId/comments"
 }
 ```
 
-Paths are relative (no leading `/`), so `defaultRequest`'s base URL applies.
+Paths are relative (no leading `/`) and `NetworkConfig.baseUrl` is absolute and ends with `/`, so `defaultRequest`'s base URL applies. A path parameter is a function in the endpoints object; a query parameter goes through `parameter(Query.X, value)`, never string concatenation.
 
 ---
 
@@ -350,10 +449,10 @@ interface ConnectivityObserver {
 }
 ```
 
-- Android implementation (`androidMain`): `ConnectivityManager.registerDefaultNetworkCallback`, `AVAILABLE` only with `NET_CAPABILITY_VALIDATED`. iOS implementation (`iosMain`): `nw_path_monitor` on a background dispatch queue. Each is a separate class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters), and become a `StateFlow` with `stateIn(appScope, SharingStarted.Eagerly, UNKNOWN)`. One `@Single` per app.
+- Android implementation (`androidMain`): `ConnectivityManager.registerDefaultNetworkCallback`, `AVAILABLE` only with `NET_CAPABILITY_INTERNET` **and** `NET_CAPABILITY_VALIDATED`, `UNAVAILABLE` on `onLost` / `onUnavailable`. iOS implementation (`iosMain`): `nw_path_monitor` on a background dispatch queue, `AVAILABLE` when the path is `satisfied`. Each is a separate `ConnectivityObserverImpl` class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters) and `.distinctUntilChanged()`, and become a `StateFlow` with `stateIn(@Named(KoinQualifiers.APP_SCOPE) appScope, SharingStarted.Eagerly, UNKNOWN)`. One `@Single` per app.
 - **Use it for UI and scheduling only:** an offline banner, or triggering a refresh when the status goes back to `AVAILABLE`.
 - **Never gate a request on it.** The status lags behind reality, and "connected" doesn't mean the API is reachable (captive portals, VPNs). The request itself is the only reliable check, and `safeApiCall` reports `NO_INTERNET` correctly.
-- ViewModels reach it through a use case (`ObserveConnectivityUseCase` in the shared domain), never directly.
+- ViewModels reach it through a use case, never directly: presentation may not depend on `core:network`. Nothing uses it yet; the first feature that needs it adds an `ObserveConnectivityUseCase` in a shared `domain:<name>` module, with the `ConnectivityObserver` adapter in a shared `data:<name>` module (`kmp-module-structure`).
 
 ---
 
@@ -376,4 +475,5 @@ Off by default. Turn it on when the app's threat model asks for it, and only for
 - [ ] The remote data source impl calls `safeApiCall` (envelope) or `safeRawApiCall` (no envelope) and returns `Result<…, DataError.Remote>`.
 - [ ] Non-idempotent calls (POST/PATCH) are not retried. If the backend supports an idempotency key, send it as a header from the request builder.
 - [ ] Known backend error codes the feature reacts to are mapped in the repository (`kmp-error-handling` §Feature errors).
-- [ ] A `MockEngine` test covers success, an error envelope, and a non-envelope error body (`kmp-integration-testing`).
+- [ ] A `TestServer` + `testHttpClient` test covers success, an error envelope (or the API's own error body), and a non-JSON error body, like `ArticleRemoteDataSourceImplTest` (`kmp-integration-testing`).
+- [ ] A new header, base URL or env key: a `HeaderProvider`, a `NetworkConfig` field read in `fromBuildKonfig()`, a value per environment in `env.properties` and a GitHub Variable or Secret for CI; secret headers added to `sanitizeHeader`.
