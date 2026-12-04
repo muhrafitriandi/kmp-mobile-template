@@ -7,7 +7,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class TestClockTest {
     @Test
-    fun `stands still until the test moves it`() {
+    fun now_standsStill_untilTheTestMovesIt() {
         val clock = TestClock()
 
         clock.now() shouldBe TestClock.DEFAULT_INSTANT
@@ -15,7 +15,7 @@ class TestClockTest {
     }
 
     @Test
-    fun `advanceBy adds up every step`() {
+    fun advanceBy_addsUpEveryStep() {
         val clock = TestClock()
 
         clock.advanceBy(1.minutes)
@@ -25,7 +25,7 @@ class TestClockTest {
     }
 
     @Test
-    fun `can go backwards like an NTP correction`() {
+    fun now_canGoBackwards_likeAnNtpCorrection() {
         val clock = TestClock()
 
         clock.advanceBy((-5).seconds)
