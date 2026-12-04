@@ -1,52 +1,97 @@
 ---
 name: kmp-integration-testing
 description: |
-  Integration testing for Kotlin Multiplatform (Android + iOS) - wire real production classes together (real repositories, real DAOs, real data sources) and only swap test doubles at the boundaries that leave the device: Ktor MockEngine for HTTP, in-memory Room (bundled SQLite driver) for storage, fake Clock. Tests live in commonTest and run on the iOS simulator and as Android device tests (no Robolectric). An integration test crosses at least one I/O / process / external-state boundary. Use this skill whenever writing or reviewing tests that touch a database, network, file system, or system clock. Trigger on phrases like "integration test", "test the repository with Room", "in-memory Room", "Room.inMemoryDatabaseBuilder", "MockEngine", "test sync", "test offline-first", "test the data layer", "test the DAO", or "test with a real database".
+  Integration testing for this Kotlin Multiplatform (Android + iOS) template - wire real production classes together (real repositories, real DAOs, real data sources, the production HttpClient) and only swap test doubles at the boundaries that leave the device: TestServer + testHttpClient (Ktor MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildAppDatabase (bundled SQLite) for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule and which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests against exported schemas, contract tests for platform implementations, and the failure modes worth testing. An integration test crosses at least one I/O / process / external-state boundary. Use this skill whenever writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore, or system clock. Trigger on phrases like "integration test", "IntegrationTest", "test the repository with Room", "in-memory Room", "inMemoryDatabaseBuilder", "migration test", "MockEngine", "TestServer", "testHttpClient", "test sync", "test offline-first", "test the data layer", "test the DAO", "test DataStore", "contract test", or "test with a real database".
 ---
 
 # KMP Integration Testing
+
+> For in-memory tests with fakes, see **kmp-unit-testing**; for Compose UI on a device, **kmp-ui-testing**; for the client and envelope under test, **kmp-network**; for repositories, DAOs and stores, **kmp-data-layer**; for errors, **kmp-error-handling**; for the test source sets and plugins, **kmp-build-logic** §Test source sets.
+
+Rules in this skill carry a level, so you know which ones are negotiable:
+
+| Tag | Meaning |
+|---|---|
+| **[Testing]** | General integration-testing practice: true in any codebase |
+| **[KMP]** | What changes because the tests must run on Android **and** iOS |
+| **[Project]** | A mandatory rule of this template, often enforced by the build (the host test filter, the convention plugins, `checkModuleDependencies`) |
+
+This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+- **`(live code)`** marks `core:testing` and the tests of `core:*` modules (`ArticleDaoIntegrationTest`, `AppDatabaseMigrationIntegrationTest`, `SafeApiCallTest`, `JsonDataStoreIntegrationTest`, `SecureStoreContractTest`), which every project keeps (the `articles` DAO test goes with the reference feature).
+- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature.
+- The repository + Room + MockEngine example is written against the real `articles` classes and was **verified on an Android emulator**, but it is not checked in. Names like `AuthRemoteDataSourceImpl` are **illustrative**.
+
+Versions the template had when this skill was last checked: Ktor 3.6.2, Room 3.0.3 (`androidx.room3`), kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1, DataStore 1.3.0. Your project's `gradle/libs.versions.toml` is authoritative.
+
+---
 
 ## What is an integration test (sharp definition)
 
 An integration test:
 
 - Crosses **at least one** I/O / process / external-state boundary.
-- Wires **real** production classes together inside the device — real repositories, real DAOs, real data sources, real mappers, real domain logic.
-- Swaps test doubles **only at the boundaries that leave the device**: Ktor `MockEngine` for HTTP, in-memory Room for storage (a real engine but acceptable as the persistence boundary), fake `Clock`.
+- Wires **real** production classes together inside the device: real repositories, real DAOs, real data sources, the real `HttpClient` setup, real mappers, real domain logic.
+- Swaps test doubles **only at the boundaries that leave the device**: `MockEngine` for HTTP, an in-memory (or temp-file) Room database for storage (a real SQLite engine, acceptable as the persistence boundary), a temp file for DataStore, `TestClock` for time.
 
 Examples:
 
-- ✅ `ArticleRepositoryImpl` + real `ArticleRemoteDataSourceImpl` + real `ArticleLocalDataSourceImpl` + in-memory Room + `MockEngine` → integration.
-- ✅ `ArticleDao` + in-memory Room → integration (real SQLite engine even if data lives in RAM).
-- ✅ A migration test on `AppDatabase` → integration.
-- ✅ `SignInViewModel` + real `SignInUseCase` + real `AuthRepositoryImpl` + real `AuthRemoteDataSourceImpl` + `TestServer` → integration (the network boundary is crossed, even though the test starts at the ViewModel).
-- ❌ `ArticleRepositoryImpl` + fake remote + fake local → unit (no I/O boundary crossed).
+- ✅ `ArticleRepositoryImpl` + real `ArticleRemoteDataSourceImpl` (on `testHttpClient`) + real `ArticleLocalDataSourceImpl` + in-memory `AppDatabase` → integration.
+- ✅ `ArticleDao` + in-memory `AppDatabase` → integration (a real SQLite engine, even though the data lives in RAM). Live: `ArticleDaoIntegrationTest`.
+- ✅ A migration test on `AppDatabase` → integration. Live: `AppDatabaseMigrationIntegrationTest`.
+- ✅ `ArticleRemoteDataSourceImpl` on the production client with `TestServer` → integration (the HTTP boundary). Live: `ArticleRemoteDataSourceImplTest`, `SafeApiCallTest`, `HttpClientFactoryTest`.
+- ✅ `SecureStoreImpl` on the real Keystore / Keychain → integration. Live: `SecureStoreTest` (per platform).
+- ✅ `SignInViewModel` + real `SignInUseCase` + real `AuthRepositoryImpl` + real `AuthRemoteDataSourceImpl` + `TestServer` → integration (illustrative: the network boundary is crossed, even though the test starts at the ViewModel).
+- ❌ `ArticleRepositoryImpl` + `FakeArticleRemoteDataSource` + `FakeArticleLocalDataSource` → unit (no I/O boundary crossed). Live: `ArticleRepositoryImplTest` (**kmp-unit-testing**).
 
 ### When to switch to a different skill
 
-- The test runs entirely in-memory with no I/O → use **kmp-unit-testing**.
-- The test exercises Compose UI on a device or simulator → use **kmp-ui-testing**.
+- The test runs entirely in memory with no I/O → **kmp-unit-testing**.
+- The test exercises Compose UI on a device or simulator → **kmp-ui-testing**.
 
 ---
 
 ## Tools
 
-The libraries are listed in `kmp-mobile-app-template` §Approved stack. Here that means `kotlin.test`, Kotest assertions, Turbine, Ktor `MockEngine` for the network boundary, in-memory Room with `BundledSQLiteDriver` for storage, and a fake `Clock` + test `AppDispatchers` from `core:testing`. Tests run on the iOS simulator (`iosSimulatorArm64Test`) and as Android device tests (`connectedAndroidDeviceTest`).
+**[Project]** Everything comes from `core:testing` (test-only, `kmp-module-structure`), which exports its libraries with `api`, so a module's tests need one line:
+
+```kotlin
+// <module>/build.gradle.kts
+commonTest.dependencies {
+    implementation(projects.core.testing)
+    implementation(projects.feature.<name>.testing)   // the feature's fakes and builders, if needed
+}
+```
+
+| Concern | Library / helper (live code) |
+|---|---|
+| Test framework | `kotlin.test` (`@Test`, `@BeforeTest`, `@AfterTest`; never JUnit annotations in shared tests), added by `kmp.library` |
+| Assertions | Kotest assertions (`shouldBe`, `shouldBeNull`, `shouldBeEmpty`, …); never AssertK |
+| Coroutines | `kotlinx-coroutines-test` (`runTest`, `TestScope`, `StandardTestDispatcher`, `UnconfinedTestDispatcher`) |
+| Flows | Turbine (`flow.test { awaitItem() }`) |
+| Network boundary | `TestServer`, `testHttpClient(server, this)`, `respondJson(...)`, `TEST_BASE_URL`, `NoTokens`, `RecordingLogWriter` (`core.testing.network`; Ktor `ktor-client-mock` underneath) |
+| Storage boundary | `inMemoryDatabaseBuilder<T>()`, `testDatabasePath(name)`, `fileDatabaseBuilder<T>(path)` (`core.testing.database`), finished with `buildAppDatabase(...)` from `core:database` |
+| Dispatchers | `TestAppDispatchers(dispatcher)` (`core.testing.coroutines`) |
+| Time | `TestClock` (`core.testing.time`; starts at 2026-01-01, moves only with `advanceBy` / `now = …`) |
+| Runners | Android host JVM (`testAndroidHostTest`), Android device (`connectedAndroidDeviceTest`), iOS simulator (`iosSimulatorArm64Test`) |
 
 ---
 
-## What "boundary" means — the rule
+## What "boundary" means: the rule
 
-Inside the device, **everything is real**. At the device boundary, **everything is faked**.
+**[Testing]** Inside the device, **everything is real**. At the device boundary, **everything is faked**.
 
 | Boundary | Replacement |
 |---|---|
-| Network (HTTP) | `TestServer` + `testHttpClient(server, this)` from `core:testing`: Ktor `MockEngine` under the real `createHttpClient` |
-| Storage (DB) | `inMemoryDatabaseBuilder<AppDatabase>()` from `core:testing` — an in-memory Room database built per platform (see below) |
-| Time | Inject `TestClock` from `core:testing`, never read `Clock.System.now()` directly in production |
-| File system | A temp directory under okio's `FileSystem.SYSTEM_TEMPORARY_DIRECTORY`, created in `@BeforeTest` and deleted in `@AfterTest` |
+| Network (HTTP) | `TestServer` + `testHttpClient(server, this)`: Ktor `MockEngine` under the **production** `createHttpClient` (same plugins, envelope handling, headers and retries; no tokens; base URL `TEST_BASE_URL`) |
+| Storage (Room) | `inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(...)`: an in-memory Room database built per platform, finished like production (bundled driver, query dispatcher) |
+| Storage that must be reopened (migrations) | `testDatabasePath(name)` + `fileDatabaseBuilder<AppDatabase>(path)` |
+| DataStore / files | a uniquely named file under okio's `FileSystem.SYSTEM_TEMPORARY_DIRECTORY`, deleted in `@AfterTest` (okio comes with `core:datastore`) |
+| Keychain / Keystore | the real platform store on the device / simulator, cleared before and after each test |
+| Time | `TestClock`, injected wherever production takes a `kotlin.time.Clock` (**[Project]** production never reads `Clock.System`; Konsist `CodingRulesTest`) |
 
-If you find yourself faking a *repository* in an integration test, the test is actually a unit test — move it.
+If you find yourself faking a *repository* or *data source* in an integration test, the test is actually a unit test: move it.
+
+**[KMP]** Background work (WorkManager, `BGTaskScheduler`) has no shared test harness: they are platform APIs. Test the common logic a worker delegates to here; test the platform wiring in a platform-only device test.
 
 ---
 
@@ -58,88 +103,143 @@ Same discipline as unit tests, framed for collaboration:
 
 Default checklist:
 
-- Malformed network response (missing field, wrong type, partial JSON).
-- HTTP error status (4xx, 5xx) and how the cache reacts.
-- Network timeout / `IOException`.
-- Concurrent writer + reader on the same DAO.
-- Partial DB write (e.g., parent insert succeeds, child insert fails — does rollback work?).
-- Transient failure → retry succeeds (if the production code retries).
-- Cache-vs-source-of-truth divergence: stale local row, fresh remote row, which wins?
-- Time-driven behavior (token expiry, debounce window) using a fake `Clock`.
-- Schema migration paths (every DB version bump gets a migration test against the exported schema).
-- Unknown enum / unknown discriminator in DTOs.
+- Malformed network response (missing field, wrong type, partial JSON, HTML instead of JSON).
+- HTTP error status (4xx, 5xx) and how the cache reacts (it must stay).
+- An error envelope vs. a non-envelope error body (`kmp-network` §Envelope).
+- Network timeout / I/O failure / cancellation (cancellation must be rethrown, never turned into an error).
+- Retries: idempotent requests retried on 5xx and I/O, never 4xx, never POST/PATCH.
+- Concurrent writer + reader on the same DAO or store.
+- Partial DB write (several tables in one `@Transaction`: does the rollback work?).
+- Transient failure → retry succeeds.
+- Cache vs. source of truth: stale local row, fresh remote row, which wins? A refresh replaces; a page append updates a moved item in place.
+- Time-driven behavior (cache lifetime, token expiry, a clock that goes backwards) with `TestClock`.
+- Schema migration paths (every `AppDatabase` version bump gets a migration test).
+- Unknown enum values, unknown fields, null fields in DTOs.
+- Unicode and emoji round-tripping through storage (`"👩‍🚀 Launch"`).
 
 Stop when you cannot name another collaboration failure mode without changing the contract.
 
 ---
 
-## Repository + in-memory Room
+## DAO + in-memory Room
 
-The in-memory builder is the only platform-specific part (Android needs a `Context`, iOS does not), and it already lives in `core:testing` as `expect inline fun <reified T : RoomDatabase> inMemoryDatabaseBuilder()`. Finish it exactly like production, with `buildAppDatabase(…)` from `core:database` (bundled driver + query dispatcher), passing test dispatchers:
-
-```kotlin
-// commonTest of the module under test; commonTest { implementation(projects.core.testing) }
-private fun TestScope.createDatabase(): AppDatabase =
-    inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
-```
-
-`allowMainThreadQueries()` does not exist with the bundled driver and is not needed — all DAO functions are `suspend`.
-
-**Migration tests** need a database that is written by the old schema and then reopened, so they use a file instead: `testDatabasePath(fileName)` (deletes any old file) and `fileDatabaseBuilder<AppDatabase>(path)`, both in `core:testing`. Write the old version with the bundled driver (`BundledSQLiteDriver().open(path)`, the old `createSql` from `schemas/…/<n>.json`, some rows, `PRAGMA user_version = <n>`), then open `AppDatabase` and assert the rows survived. Keep the old SQL as a constant and check it against the exported JSON in a host test (`AppDatabaseMigrationIntegrationTest` + `ExportedSchemaTest` in `core:database` show the pattern). `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
+The in-memory builder is the only platform-specific part (Android needs a `Context`, iOS does not), and it already lives in `core:testing` as `expect inline fun <reified T : RoomDatabase> inMemoryDatabaseBuilder()`. **[Project]** Finish it exactly like production, with `buildAppDatabase(dispatchers)` from `core:database` (bundled driver + query dispatcher), passing test dispatchers:
 
 ```kotlin
+// core/database — commonTest/.../articles/ArticleDaoIntegrationTest.kt (live code)
+@OptIn(ExperimentalCoroutinesApi::class)
 class ArticleDaoIntegrationTest {
-    @Test
-    fun replaceAll_swapsTheCachedPageAtomically() = runTest {
-        val db = createDatabase()
+    private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = runTest {
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            val dao = db.articleDao()
-            dao.observeArticles().test {
-                awaitItem().shouldBeEmpty()
-                dao.replaceAll(listOf(anArticleEntity("1"), anArticleEntity("2")), nextPage = 2)
-                awaitItem().map { it.id } shouldContainExactly listOf("1", "2")
-            }
+            block(db.articleDao())
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun replaceAll_dropsTheOldCache_andStoresThePageState() = withDao { dao ->
+        dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
+
+        dao.replaceAll(listOf(article(3, position = 0)), state(nextOffset = 1, refreshedAt = 9))
+
+        dao.observeAll().first().map { it.id } shouldBe listOf(3L)
+        dao.pageState() shouldBe state(nextOffset = 1, refreshedAt = 9)
+    }
+
+    @Test
+    fun observers_seeEveryWrite() = withDao { dao ->
+        dao.observeById(1).test {
+            awaitItem().shouldBeNull()
+            dao.replaceAll(listOf(article(1, position = 0, title = "👩‍🚀 Launch")), state(nextOffset = 1))
+            awaitItem()?.title shouldBe "👩‍🚀 Launch"
         }
     }
 }
 ```
 
-Always `db.close()` when the test ends. In-memory does not mean leak-free. Test names without spaces: these run as Android device tests. A test-only `@Database` in `commonTest` works too (the `room` plugin runs KSP on test compilations); `core/database/src/commonTest/…/InMemoryDatabaseIntegrationTest.kt` is the reference.
+- **[Project]** Always `close()` the database, in `finally` (or `@AfterTest`). In-memory does not mean leak-free.
+- **[KMP]** `allowMainThreadQueries()` does not exist with the bundled driver and is not needed: every DAO function is `suspend` or returns a `Flow`.
+- A `withX { }` helper that builds, runs and closes per test keeps each test independent; a fresh database per test, never one shared across tests.
+- Entity builders (`article(id, position)`) live next to the tests that need them; a feature's domain builders live in `feature:<name>:testing`.
+- A test-only `@Database` in `commonTest` works too: the `room` plugin runs KSP on the test compilations (`kspAndroidDeviceTest`, `kspIosSimulatorArm64Test`, …). The `room` plugin is applied only in `core:database`.
 
----
+### Migration tests
 
-## Repository + Ktor MockEngine
-
-`core:testing` provides the network boundary: `TestServer(vararg responses)` records every request and answers in order (the last response repeats), and `testHttpClient(server, this)` builds the **production** `createHttpClient` on top of it (no tokens, test base URL, virtual-time retries). `respondJson(body, status)` sends a JSON response.
+**[Project]** Migration tests need a database that is written by the old schema and then reopened, so they use a file: `testDatabasePath(fileName)` (deletes any old file, and on iOS its `-wal`/`-shm`/`-journal` side files) and `fileDatabaseBuilder<AppDatabase>(path)`. Write the old version with the bundled driver, then open the current `AppDatabase` and assert the rows survived:
 
 ```kotlin
+// core/database — commonTest/.../AppDatabaseMigrationIntegrationTest.kt (live code)
 @Test
-fun refresh_parsesTheResponse_andStoresItLocally() = runTest {
-    val server = TestServer({ respondJson("""{"success":true,"payload":{"items":[{"id":"1","title":"Hello"}],"next":2}}""") })
-    val db = createDatabase()
-    val repository = ArticleRepositoryImpl(
-        remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this)),
-        local = ArticleLocalDataSourceImpl(db.articleDao()),
-        cache = FakeArticleCacheStore(),
-        clock = TestClock(),
-    )
+fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
+    val path = testDatabasePath("migration_1_2.db")
+    BundledSQLiteDriver().open(path).run {
+        execSQL(SchemaV1.CREATE_ARTICLES)                   // the old createSql from schemas/…/1.json
+        execSQL("INSERT INTO articles (id, title, …) VALUES (7, 'Starship', …)")
+        execSQL("PRAGMA user_version = 1")
+        close()
+    }
 
-    repository.refresh() shouldBe Result.Success(Unit)
-    repository.observeArticles().first().map { it.id } shouldContainExactly listOf("1")
-    server.requests.single().url.encodedPath shouldBe "/articles"
-    db.close()
+    val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+    try {
+        db.articleDao().observeAll().first().map { it.id to it.title } shouldBe listOf(7L to "Starship")
+        db.articleDao().pageState().shouldBeNull()
+    } finally {
+        db.close()
+    }
 }
 ```
 
-`server.requests` holds every request (URL, method, headers, body). Assert on it — it's free coverage.
+- Keep the old SQL as a constant (`SchemaV1`) and check it against the exported JSON in a host test (`ExportedSchemaTest` in `core/database/src/androidHostTest` reads `core/database/schemas/`), so a typo in the constant can't make the migration test pass against the wrong schema.
+- One test per version bump: copy the test, add `SchemaV<n>`.
+- `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
 
-Every remote data source impl also gets the two error shapes the backend can send (`kmp-network` §Envelope):
+---
+
+## Remote data source + TestServer
+
+**[Project]** `TestServer(vararg responses)` records every request and answers in order (the last response repeats). `testHttpClient(server, this)` builds the **production** `createHttpClient` on top of it: no tokens (`NoTokens`), `TEST_BASE_URL`, logs to a `RecordingLogWriter`, and retry back-off on the test's virtual time (`server.engine(scope)` uses `StandardTestDispatcher(testScheduler)`), so retries don't slow the test down. `respondJson(body, status)` sends a JSON response; `respond(...)` / `respondError(status)` come from Ktor. Optional parameters: `headerProviders`, `tokens`, `logWriter`, `logLevel`.
 
 ```kotlin
+// feature/articles/data — commonTest/.../remote/ArticleRemoteDataSourceImplTest.kt (live code)
 @Test
-fun `an error envelope becomes DataError Api with its code and field`() = runTest {
+fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
+    val server = TestServer({ respondJson(PAGE) })
+    val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+
+    val page = source.fetchPage(offset = 40, limit = 20)
+
+    server.requests.single().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/?limit=20&offset=40"
+    page.shouldBeInstanceOf<Result.Success<*>>()
+    (page as Result.Success).data.results.single().title shouldBe "Starship"
+}
+
+@Test
+fun aServerError_becomesANetworkError() = runTest {
+    val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }), this))
+
+    source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERVER_ERROR)
+}
+
+@Test
+fun aBodyThatIsNotThePage_becomesASerializationError() = runTest {
+    val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("<html>maintenance</html>") }), this))
+
+    source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERIALIZATION)
+}
+```
+
+- `server.requests` holds every request (URL, method, headers, body). Assert on it: it's free coverage of paths, query parameters and headers.
+- Use the API's **real** response shape, including fields the app ignores and `null`s, so the DTOs' `ignoreUnknownKeys` and nullability are tested too.
+- These tests need no `Context`, so they run on the host JVM; their class names end in `Test`, not `IntegrationTest` (§Where integration tests live and run).
+
+**Error shapes.** Every remote data source on an enveloped API gets the two error shapes the backend can send (`kmp-network` §Envelope). `safeApiCall` turns an error envelope into `DataError.Api(code, message, field, correlationId)`; a non-envelope error body falls back to the HTTP status:
+
+```kotlin
+// Illustrative data source; the same mapping is tested live in core/network SafeApiCallTest
+@Test
+fun anErrorEnvelope_becomesAnApiError_withCodeFieldAndCorrelationId() = runTest {
     val server = TestServer({
         respondJson(
             """{"success":false,"correlationId":"c-1","errors":{"code":"VALIDATION_ERROR","details":[{"message":"Taken","type":"username"}]}}""",
@@ -148,92 +248,185 @@ fun `an error envelope becomes DataError Api with its code and field`() = runTes
     })
     val remote = AuthRemoteDataSourceImpl(testHttpClient(server, this))
 
-    remote.signIn(aSignInRequest()) shouldBe Result.Failure(DataError.Api("VALIDATION_ERROR", "Taken", field = "username", correlationId = "c-1"))
+    remote.signIn(aSignInRequest()) shouldBe Result.Failure(DataError.Api(code = "VALIDATION_ERROR", message = "Taken", field = "username", correlationId = "c-1"))
 }
 
 @Test
-fun `a non-envelope error body falls back to the HTTP status`() = runTest {
+fun aNonEnvelopeErrorBody_fallsBackToTheHttpStatus() = runTest {
     val server = TestServer({ respond("<html>Bad gateway</html>", HttpStatusCode.BadGateway) })
-    val remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+    val remote = AuthRemoteDataSourceImpl(testHttpClient(server, this))
 
-    remote.fetchPage(page = 1) shouldBe Result.Failure(DataError.Network.SERVER_ERROR)
+    remote.signIn(aSignInRequest()) shouldBe Result.Failure(DataError.Network.SERVER_ERROR)
 }
 ```
 
-Retries are part of the client. Assert on `server.requests.size` that a failing POST is sent exactly once (POST is never retried).
+With several `details`, `message` joins their messages with a newline and `field` is the first detail's `type` (live: `SafeApiCallTest.errorEnvelopeOn4xx_keepsCodeMessagesFieldAndCorrelationId`).
+
+An API without the envelope (like the Spaceflight News API behind `articles`) uses `safeRawApiCall`; then only the HTTP status matters (live: `aNotFound_withANonEnvelopeBody_keepsItsStatus`).
+
+**Retries** are part of the client: idempotent methods are retried on 5xx and I/O failures, up to the limit; 4xx, POST and PATCH never are. Pass several responses to see a retry succeed (`TestServer({ respondError(BadGateway) }, { respondJson(...) })`), and assert on `server.requests.size` that a failing POST is sent exactly once (live: `HttpClientFactoryTest.post_isNeverRetried`).
 
 ---
 
-## Multi-layer integration
+## Multi-layer: repository + Room + TestServer
 
-Wire the full data layer to test offline-first behavior end-to-end:
+Wire the full data layer to test offline-first behavior end-to-end. Only `MockEngine` and the in-memory Room are stand-ins:
 
 ```kotlin
-@Test
-fun `cached rows are served first, then replaced by the refresh`() = runTest {
-    db.articleDao().replaceAll(listOf(anArticleEntity("1", title = "Local")), nextPage = null)
-    engine.respondWith("""{"items":[{"id":"1","title":"Remote"}],"next":null}""")
+// feature/<name>/data — commonTest/.../repository/ArticleRepositoryIntegrationTest.kt
+// (verified on an Android emulator with the articles classes; needs the android.device.test plugin, see below)
+@OptIn(ExperimentalCoroutinesApi::class)
+class ArticleRepositoryIntegrationTest {
+    private fun withRepository(server: TestServer, block: suspend TestScope.(ArticleRepositoryImpl, AppDatabase) -> Unit) = runTest {
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            val repository = ArticleRepositoryImpl(
+                remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this)),
+                local = ArticleLocalDataSourceImpl(db.articleDao()),
+                clock = TestClock(),
+            )
+            block(repository, db)
+        } finally {
+            db.close()
+        }
+    }
 
-    repository.observeArticles().test {
-        awaitItem().single().title shouldBe "Local"
-        repository.refresh()
-        awaitItem().single().title shouldBe "Remote"
+    @Test
+    fun cachedArticles_areServedFirst_thenReplacedByTheRefresh() = withRepository(TestServer({ respondJson(PAGE) })) { repository, db ->
+        db.articleDao().replaceAll(listOf(cached(id = 1, title = "Local")), ArticlePageStateEntity(nextOffset = 1, refreshedAtMillis = 0))
+
+        repository.observeArticles().test {
+            awaitItem().single().title shouldBe "Local"
+            repository.refresh() shouldBe Result.Success(Unit)
+            awaitItem().single().title shouldBe "Starship"
+        }
+    }
+
+    @Test
+    fun aFailedRefresh_keepsTheCache() = withRepository(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) })) { repository, db ->
+        db.articleDao().replaceAll(listOf(cached(id = 1, title = "Local")), ArticlePageStateEntity(nextOffset = 1, refreshedAtMillis = 0))
+
+        repository.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.SERVER_ERROR))
+        repository.observeArticles().first().single().title shouldBe "Local"
     }
 }
 ```
 
-Real `RemoteDataSource` + real `LocalDataSource` + real `Repository`. Only `MockEngine` and the in-memory Room are stand-ins.
+- Data-layer classes are `internal`; the test lives in the same module's `commonTest`, so it sees them.
+- The feature's `data` module already depends on `core:database` and `core:network`; its tests get the helpers from `core:testing`.
+
+---
+
+## Contract tests for platform implementations
+
+**[KMP]** When one interface has an `actual` implementation per platform (`SecureStore`: Keystore on Android, Keychain on iOS), write the behavior once as an `abstract` contract test in `commonTest` and subclass it in each platform test source set:
+
+```kotlin
+// core/security — commonTest/.../SecureStoreContractTest.kt (live code)
+abstract class SecureStoreContractTest {
+    protected abstract fun createStore(): SecureStore
+    protected lateinit var store: SecureStore
+
+    @BeforeTest
+    fun setUp() = runTest { store = createStore(); store.clear() }
+
+    @AfterTest
+    fun tearDown() = runTest { store.clear() }
+
+    @Test
+    fun aMissingKey_isNull_notAnError() = runTest { store.get("missing") shouldBe Result.Success(null) }
+}
+
+// androidDeviceTest/.../SecureStoreTest.kt: the real Android Keystore
+class SecureStoreTest : SecureStoreContractTest() {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val dispatchers = object : AppDispatchers { /* main, io, default: the real ones, the Keystore is real I/O */ }
+    override fun createStore(): SecureStore = SecureStoreImpl(context, dispatchers)
+}
+// iosTest/.../SecureStoreTest.kt: the real Keychain, same contract
+```
+
+Platform test source sets may use platform APIs (`InstrumentationRegistry`, Foundation); `commonTest` never does.
+
+---
+
+## DataStore + a temp file
+
+```kotlin
+// core/datastore — commonTest/.../JsonDataStoreIntegrationTest.kt (live code)
+class JsonDataStoreIntegrationTest {
+    private val file: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "datastore_test_${Random.nextLong()}${DataStoreFiles.EXTENSION}"
+
+    @AfterTest
+    fun deleteFile() = FileSystem.SYSTEM.delete(file, mustExist = false)
+
+    @Test
+    fun aCorruptFile_resetsToDefaults() = runTest {
+        FileSystem.SYSTEM.write(file) { writeUtf8("{ corrupt") }
+        val dispatchers = TestAppDispatchers(StandardTestDispatcher(testScheduler))
+
+        createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first() shouldBe TestSettings()
+    }
+}
+```
+
+- A unique file name per test instance, deleted afterwards.
+- **[Project]** Only one `DataStore` may be active per file in a process: to check what was persisted, read the file itself (or close the first store's scope), never open a second store on the same file.
 
 ---
 
 ## Where integration tests live and run
 
-Integration tests are written once in **`commonTest`** and run on both platforms:
+**[Project]** Integration tests are written once in **`commonTest`** and run on both platforms:
 
-| Test touches | Android | iOS |
-|---|---|---|
-| Only `MockEngine` and/or a fake `Clock` | Host JVM — `testAndroidHostTest` | `iosSimulatorArm64Test` |
-| Room (in-memory) | **Device test** — `connectedAndroidDeviceTest` | `iosSimulatorArm64Test` |
+| Test touches | Class name | Android | iOS |
+|---|---|---|---|
+| Only `TestServer` and/or `TestClock` | `*Test` | Host JVM: `testAndroidHostTest` (CI and `check` run it) | `iosSimulatorArm64Test` |
+| Room, DataStore files, Keystore, anything needing a `Context` or the device | `*IntegrationTest` | **Device**: `connectedAndroidDeviceTest` | `iosSimulatorArm64Test` |
 
 Room on the Android target needs a real `Context`, so Room-touching tests cannot run on the Android host JVM (that would require Robolectric). Two conventions keep them out of the host run:
 
-1. **Name the class `*IntegrationTest`.** The `kmp.library` convention plugin excludes that pattern from host test tasks (see **kmp-build-logic**):
+1. **Name the class `*IntegrationTest`.** The `kmp.library` convention plugin excludes `*IntegrationTest` and `*UiTest` from the host test tasks (`HOST_EXCLUDED_TEST_PATTERNS`, `kmp-build-logic`):
    ```kotlin
    tasks.withType<Test>().configureEach {
        filter {
-           excludeTestsMatching("*IntegrationTest")
+           HOST_EXCLUDED_TEST_PATTERNS.forEach(::excludeTestsMatching)   // "*UiTest", "*IntegrationTest"
            isFailOnNoMatchingTests = false
        }
    }
    ```
-   `Test` tasks are only the JVM host tests — device tests and iOS tests are unaffected.
-2. **Apply `android.device.test`** to the module, so the test also runs as `connectedAndroidDeviceTest`. On the host JVM, `inMemoryDatabaseBuilder()` would fail (no instrumentation), which is why rule 1 matters.
+   `Test` tasks are only the JVM host tests: device tests and iOS tests are unaffected. On the host JVM, `inMemoryDatabaseBuilder()` would fail (no instrumentation), which is why this rule matters.
+2. **Apply `android.device.test`** (`alias(libs.plugins.convention.android.device.test)`) to the module, so its `commonTest` also runs as `connectedAndroidDeviceTest`. `core:database`, `core:datastore` and `core:security` apply it; `compose.ui.test` (and so `cmp.feature`) applies it too. **A feature `data` module does not by default**: add the plugin when you add its first `*IntegrationTest`, or that test runs only on iOS.
 
-An integration test is done when it is green on the iOS simulator **and** on an Android device/emulator.
+Run one class on a device: `./gradlew :<module>:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*ArticleDaoIntegrationTest.*"` (Gradle's `--tests` doesn't work on device tests).
+
+**[Project]** CI (`.github/workflows/ci.yml`) and the pre-push `./gradlew check` run only the host tests. Device and iOS runs are manual: an integration test is done when it is green on the iOS simulator **and** on an Android device/emulator. Kover counts host tests only, so `*IntegrationTest` classes don't add coverage; keep the logic they exercise covered by unit tests too.
+
+Test names have no spaces or backticks (`replaceAll_dropsTheOldCache_andStoresThePageState`): they run as Android device tests, and the template names all tests `thing_doesSomething_whenCondition`.
 
 ---
 
 ## No Robolectric
 
-Do not use Robolectric in this project. If you reach for it, the test is either:
+**[Project]** Robolectric is not in the stack. If you reach for it, the test is either:
 
 - A unit test (move it to `kmp-unit-testing` and replace Android dependencies with fakes), or
 - An integration test that must run on a real device/emulator (Android) and the simulator (iOS).
 
-Robolectric simulates the framework just well enough to mislead — failures don't reproduce on device, and passing tests can mask real-device bugs.
+Robolectric simulates the framework just well enough to mislead: failures don't reproduce on device, and passing tests can mask real-device bugs.
 
 ---
 
 ## Mutation testing here is opt-in
 
-`kotlin-mutation-testing` works on integration tests too, but the per-test cost is high (Room boots, MockEngine spins up). Don't auto-apply it the way the unit-testing skill does.
+`kotlin-mutation-testing` works on integration tests too, but the per-test cost is high (Room boots, the client starts). Don't apply it by default.
 
 Reach for it when:
 
 - An integration suite covers a high-value flow (auth, payments, sync correctness).
 - You suspect specific tests are passing without exercising the contract.
 
-Run on demand, not as a default step.
+Run on demand, only when asked.
 
 ---
 
@@ -241,12 +434,28 @@ Run on demand, not as a default step.
 
 | Anti-pattern | What to do instead |
 |---|---|
-| Real network hitting a real server | Always replace with `MockEngine`. |
-| `MockWebServer`, `AndroidJUnit4`, `ApplicationProvider`, or `java.*` in `commonTest` | JVM/Android-only — they don't compile for iOS. Platform bits live in `core:testing` (`inMemoryDatabaseBuilder()`). |
-| Reusing the same in-memory DB across tests without `close()` | Build and close per test in `@BeforeTest` / `@AfterTest`. |
-| Asserting `MockEngine` request order when production code parallelizes | Assert on the *set* of requests, not the order. |
-| Letting production code use `Dispatchers.IO` directly | Production code uses injected `AppDispatchers`; tests pass the test ones from `core:testing`. |
-| Faking the repository in an integration test | That's a unit test — move it. |
-| Reading `Clock.System.now()` (or `System.currentTimeMillis()`) in production | Inject a `kotlin.time.Clock`; use a fake in tests. |
+| Real network hitting a real server | `TestServer` + `testHttpClient`. |
+| A hand-built `HttpClient(MockEngine) { install(ContentNegotiation) }` | `testHttpClient(server, this)`: the production client, so envelope handling, headers and retries are tested too. |
+| A hand-built Room builder (`setDriver(...)`, `setQueryCoroutineContext(...)`) | `inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(...))`, finished like production. |
+| A new `expect fun testDatabaseBuilder()` per module | The one in `core:testing`. |
+| `MockWebServer`, `AndroidJUnit4`, `ApplicationProvider`, `InstrumentationRegistry` or `java.*` in `commonTest` | JVM/Android-only: they don't compile for iOS. Platform bits live in `core:testing` or in a platform test source set. |
+| A Room or file test named `*Test` | `*IntegrationTest`, or it breaks the host run (CI). |
+| A `*IntegrationTest` in a module without `android.device.test` | Apply the plugin, or it never runs on Android. |
+| Reusing one database across tests, or not closing it | Build and close per test (`withDao { }`, or `@BeforeTest` / `@AfterTest`). |
+| Asserting request order when production code sends in parallel | Assert on the *set* of requests, not the order. |
+| `Dispatchers.IO` in production code, `Dispatchers.setMain` games in data tests | Production takes `AppDispatchers`; tests pass `TestAppDispatchers(...)`. |
+| Faking the repository or data source in an integration test | That's a unit test: move it. |
+| `Clock.System.now()` (or `System.currentTimeMillis()`) in production | Inject `kotlin.time.Clock`; use `TestClock`. |
 | Reaching for Robolectric to "speed things up" | Move to unit (with fakes) or run on device/simulator. |
-| Only running the suite on one platform | Run both `connectedAndroidDeviceTest` and `iosSimulatorArm64Test` — the SQLite driver, HTTP engine, and threading differ. |
+| Only running the suite on one platform | Run both `connectedAndroidDeviceTest` and `iosSimulatorArm64Test`: the SQLite build, HTTP engine (OkHttp / Darwin) and threading differ. |
+
+## Checklist: a new integration test
+
+- [ ] It crosses a real boundary and fakes nothing inside the device; otherwise it's a unit test.
+- [ ] `commonTest`, with `implementation(projects.core.testing)`.
+- [ ] HTTP through `TestServer` + `testHttpClient(server, this)`; Room through `inMemoryDatabaseBuilder` / `fileDatabaseBuilder` + `buildAppDatabase`; files in a unique temp path; time through `TestClock`.
+- [ ] Every database closed and every file deleted, per test.
+- [ ] Named `*IntegrationTest` when it needs the device (Room, files, Keystore); `*Test` when it only uses `TestServer` / `TestClock`. Method names without spaces.
+- [ ] The module applies `android.device.test` when it has an `*IntegrationTest`.
+- [ ] Failure modes from §How to enumerate, including the error shapes and retries for a remote data source, and a migration test for every schema bump.
+- [ ] Green on the host (`testAndroidHostTest`), an Android device/emulator (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`).
