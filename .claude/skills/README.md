@@ -49,3 +49,27 @@ Project skills for the KMP mobile template (Android + iOS). Each skill owns **on
 2. The frontmatter needs `name` (same as the folder) and a `description` that says when to trigger it.
 3. Link to the owner skills for the stack, layers and modules. Don't copy them.
 4. Update this index in the same change.
+
+### Start from the template
+
+Copy [`_TEMPLATE.md`](_TEMPLATE.md) to `<skill-name>/SKILL.md`. It has two variants: a **knowledge skill** (how code is written: most skills) and a **workflow skill** (a procedure such as `git-commit`). Keep its section order. Delete the optional sections you don't need instead of leaving them empty, and delete every guidance comment.
+
+### Writing rules
+
+- **One owner per topic.** A rule lives in exactly one skill; the others link to it (§Ownership rules).
+- **Every rule is tagged and justified.** `[Project]` for this template's mandatory rules (name what enforces it: a Konsist test, a convention plugin, a parity test, or "not enforced"), plus one or two general tags (`[KMP]`, `[Compose]`, `[Kotlin]`, …). Each rule says *why*.
+- **Examples are marked.** `(live code)` with its path, copied word for word; the reference feature's code by its feature name; everything else **illustrative**. Illustrative code still follows every project rule: naming, tokens, error types, the right source set (`commonMain` vs `androidMain`/`iosMain`).
+- **Names are real.** Every name in backticks exists in the code, the catalog or a library on the classpath, or is marked illustrative.
+- **No version numbers** outside the "Versions … last checked" line; the version catalog is authoritative.
+- **No project prefix** in component or class names (`kmp-compose-components` naming rule).
+- **Reusable as is.** A skill must work unchanged in every project created from the template (`docs/NEW_PROJECT.md`): reference-feature names are marked, app names and ids never appear in rules.
+
+### Size
+
+About 150–600 lines. Above that, move long reference material (full file listings, option tables) to `<skill>/references/*.md`, as `kmp-build-logic` does, and link it from the skill.
+
+### Done means
+
+- Every live excerpt matches the code word for word, and every backticked name exists.
+- Every link to another skill or section resolves; no rule contradicts the owner skill.
+- The frontmatter `name` matches the folder, and this index's row describes what the skill owns.
