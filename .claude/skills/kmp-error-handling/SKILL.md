@@ -1,7 +1,7 @@
 ---
 name: kmp-error-handling
 description: |
-  Typed error handling for this Kotlin Multiplatform (Android + iOS) template - Result<D, E> with Success/Failure and EmptyResult, the Error marker interface, DataError (Network / Api / Local), per-feature sealed <Feature>Error types, the map/mapError/flatMap/fold/onSuccess/onFailure/getOrNull/asEmptyResult helpers, who catches which exception (the error boundaries safeApiCall / safeRawApiCall, safeDbCall, safeDataStoreCall, SecureStore), platform exception mapping in actuals, CancellationException rules, crashes for bugs, and mapping errors to UiText with toMessage(). Use this skill whenever defining an error type, returning success/failure from a data source, repository command, use case or validator, catching an exception, or showing an error to the user. Trigger on phrases like "Result", "Result.Success", "Result.Failure", "Result.Error", "EmptyResult", "error handling", "DataError", "Error interface", "typed errors", "onSuccess", "onFailure", "mapError", "flatMap", "fold", "validation error", "catch exception", "try/catch", "runCatching", "CancellationException", "safeApiCall", "safeDbCall", "server error code", "toUiText", or "error message".
+  Typed error handling for this KMP (Android + iOS) template - Result<D, E> with Success/Failure and EmptyResult, the Error marker, DataError (Network / Api / Local), per-feature sealed <Feature>Error types, the map/mapError/flatMap/fold/onSuccess/onFailure helpers, who catches which exception (safeApiCall / safeRawApiCall, safeDbCall, safeDataStoreCall, SecureStore), platform exception mapping, CancellationException rules, crashes for bugs, and mapping errors to UiText with toMessage(). Use it when defining an error type, returning success or failure from a data source, repository, use case or validator, catching an exception, or showing an error to the user. Trigger on "Result", "Result.Success", "Result.Failure", "Result.Error", "EmptyResult", "error handling", "DataError", "typed errors", "onFailure", "mapError", "flatMap", "fold", "catch exception", "try/catch", "runCatching", "CancellationException", "safeApiCall", "server error code", "toUiText", or "error message".
 ---
 
 # KMP Error Handling
@@ -81,14 +81,17 @@ fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
 Every helper returns a `Result` (except `fold` and `getOrNull`), so calls chain. The live repository combines a remote and a local call:
 
 ```kotlin
-// feature/articles/data — ArticleRepositoryImpl.kt (live code)
-private suspend fun loadFirstPage(): EmptyResult<ArticlesError> = remote.fetchPage(offset = 0, limit = PAGE_SIZE)   // Result<…, DataError.Remote>
-    .flatMap { page ->
-        local.replaceAll(page.toEntities(0), ArticlePageStateEntity(nextOffset = page.nextOffset(0), refreshedAtMillis = clock.now().toEpochMilliseconds()))   // EmptyResult<DataError.Local>
-    }
-    .mapError(::toArticlesError)                                                                                     // DataError → ArticlesError.Data
+// feature/articles/data — ArticleRepositoryImpl.kt (live code, abridged)
+    private suspend fun loadFirstPage(): EmptyResult<ArticlesError> = remote.fetchPage(offset = 0, limit = PAGE_SIZE)
+        .flatMap { page ->
+            local.replaceAll(page.toEntities(0), ArticlePageStateEntity(nextOffset = page.nextOffset(0), refreshedAtMillis = clock.now().toEpochMilliseconds()))
+        }
+        .mapError(::toArticlesError)
+
+    private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 ```
 
+- `fetchPage` returns `Result<…, DataError.Remote>`, `replaceAll` returns `EmptyResult<DataError.Local>`, and `toArticlesError` turns the `DataError` into `ArticlesError.Data`.
 - **[Kotlin]** Because `E` is `out`, a `flatMap` from `DataError.Remote` into `DataError.Local` widens to their common supertype `DataError`; one `mapError` at the end turns it into the feature error. No need to map each step.
 - **[Project]** Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. **Never throw for an expected failure** (no connection, wrong password, invalid input, a full disk): return `Result.Failure`, so the caller must handle it and an exhaustive `when` over the error is checked by the compiler. Exceptions are left for bugs.
 - `getOrNull()` drops the error: use it only where the error was already handled or truly doesn't matter (live: `refreshIfStale` treats an unreadable page state as stale).
@@ -102,27 +105,45 @@ private suspend fun loadFirstPage(): EmptyResult<ArticlesError> = remote.fetchPa
 
 ```kotlin
 // core/common — result/DataError.kt (live code)
-/** Technical failures. Feature errors wrap them (`<Feature>Error.Data`). */
+/** Technical failures. Feature errors wrap them (`<Feature>Error.Data`); see kmp-error-handling. */
 sealed interface DataError : Error {
     /** Anything a remote call can produce: what the client observed, or what the server decided. */
     sealed interface Remote : DataError
 
     /** What the client observed (HTTP status without a readable envelope, no connection, bad payload). */
     enum class Network : Remote {
-        BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, REQUEST_TIMEOUT,
-        TOO_MANY_REQUESTS, PAYLOAD_TOO_LARGE, SERVER_ERROR, SERVICE_UNAVAILABLE,
-        NO_INTERNET, SERIALIZATION, UNKNOWN,
+        BAD_REQUEST,
+        UNAUTHORIZED,
+        FORBIDDEN,
+        NOT_FOUND,
+        CONFLICT,
+        REQUEST_TIMEOUT,
+        TOO_MANY_REQUESTS,
+        PAYLOAD_TOO_LARGE,
+        SERVER_ERROR,
+        SERVICE_UNAVAILABLE,
+        NO_INTERNET,
+        SERIALIZATION,
+        UNKNOWN,
     }
 
     /** The backend answered with its error envelope (`success = false` or `errors` set). See the kmp-network skill, "Envelope" section. */
     data class Api(
-        val code: String,                  // machine-readable, e.g. "VALIDATION_ERROR", "INVALID_CREDENTIALS"
-        val message: String? = null,       // backend text; shown only through a feature mapper, never by default
-        val field: String? = null,         // `details[].type` when the backend points at an input field
-        val correlationId: String? = null, // for logs and support tickets, never for the UI
+        /** Machine-readable, e.g. `VALIDATION_ERROR`. */
+        val code: String,
+        /** Backend text. Shown only through a feature mapper, never by default. */
+        val message: String? = null,
+        /** `details[].type` when the backend points at an input field. */
+        val field: String? = null,
+        /** For logs and support tickets, never for the UI. */
+        val correlationId: String? = null,
     ) : Remote
 
-    enum class Local : DataError { DISK_FULL, NOT_FOUND, UNKNOWN }
+    enum class Local : DataError {
+        DISK_FULL,
+        NOT_FOUND,
+        UNKNOWN,
+    }
 }
 ```
 
@@ -140,11 +161,13 @@ sealed interface DataError : Error {
 sealed interface ArticlesError : Error {
     data class Data(val error: DataError) : ArticlesError
 }
+```
 
+```kotlin
 // Illustrative: a feature whose backend has business codes adds them as their own cases
-sealed interface ArticlesError : Error {
-    data object SubscriptionRequired : ArticlesError        // business rule
-    data class Data(val error: DataError) : ArticlesError   // anything technical
+sealed interface CommentsError : Error {
+    data object SubscriptionRequired : CommentsError        // business rule
+    data class Data(val error: DataError) : CommentsError   // anything technical
 }
 ```
 
@@ -154,8 +177,8 @@ sealed interface ArticlesError : Error {
 
   ```kotlin
   // Illustrative
-  private fun toArticlesError(error: DataError): ArticlesError =
-      if (error is DataError.Api && error.code == SUBSCRIPTION_REQUIRED) ArticlesError.SubscriptionRequired else ArticlesError.Data(error)
+  private fun toCommentsError(error: DataError): CommentsError =
+      if (error is DataError.Api && error.code == ApiCodes.SUBSCRIPTION_REQUIRED) CommentsError.SubscriptionRequired else CommentsError.Data(error)
   ```
   The code is a constant, not a repeated literal.
 - Validators use their own enum per field: `enum class UsernameError : Error { REQUIRED, TOO_SHORT }` (`kmp-form-validation`), built from the generic rules in `core:common` (`requireNotBlank`, `requireMinLength`, `requireMatches`, `requireChecked`, chained with `flatMap`: the first failing rule wins).
@@ -207,10 +230,9 @@ internal fun SQLiteException.toLocalError(): DataError.Local = localErrorFor(mes
 
 internal fun localErrorFor(message: String?): DataError.Local =
     if (SqliteMessages.DISK_FULL.any { message.orEmpty().contains(it) }) DataError.Local.DISK_FULL else DataError.Local.UNKNOWN
-// SqliteMessages.DISK_FULL = listOf("SQLITE_FULL", "disk is full")
 ```
 
-The message logic is a separate function because on Android `SQLiteException` is a framework class: host tests (`SafeDbCallTest`) check the messages, device tests the real exception.
+`SqliteMessages.DISK_FULL` is `listOf("SQLITE_FULL", "disk is full")`. The message logic is a separate function because on Android `SQLiteException` is a framework class: host tests (`SafeDbCallTest`) check the messages, device tests the real exception.
 
 ### safeDataStoreCall (`core:datastore`)
 
@@ -222,11 +244,11 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
-    Result.Failure(localErrorFor(e.message))   // "No space left" (ENOSPC) → DISK_FULL, else UNKNOWN
+    Result.Failure(localErrorFor(e.message))
 }
 ```
 
-A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). The template ships the factory and this boundary but no store yet; the first typed store (settings, for example) wraps its `updateData` in `safeDataStoreCall`.
+`localErrorFor` turns "No space left" (ENOSPC) into `DISK_FULL` and anything else into `UNKNOWN`. A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). The template ships the factory and this boundary but no store yet; the first typed store (settings, for example) wraps its `updateData` in `safeDataStoreCall`.
 
 ### safeApiCall (`core:network`)
 
@@ -242,10 +264,10 @@ Every error that users can see has a `toMessage(): UiText` mapper (`UiText` is d
 - Validation errors use `toUiText()` (field errors on a form, `kmp-form-validation`); field-level backend errors (`DataError.Api.field`) are mapped onto the matching form field there.
 
 ```kotlin
-// core/presentation — error/DataErrorMapper.kt (live code, abridged: the live file maps every case)
+// core/presentation — error/DataErrorMapper.kt (live code, abridged: KDoc, the Local mapper and some Network cases left out)
 fun DataError.toMessage(): UiText = UiText.Resource(
     when (this) {
-        is DataError.Api -> Res.string.error_unknown          // backend text is never shown by default
+        is DataError.Api -> Res.string.error_unknown
         is DataError.Local -> messageRes()
         is DataError.Network -> messageRes()
     },
@@ -253,9 +275,11 @@ fun DataError.toMessage(): UiText = UiText.Resource(
 
 private fun DataError.Network.messageRes(): StringResource = when (this) {
     DataError.Network.NO_INTERNET -> Res.string.error_no_internet
+
     DataError.Network.REQUEST_TIMEOUT -> Res.string.error_timeout
+
     DataError.Network.SERVER_ERROR, DataError.Network.SERVICE_UNAVAILABLE -> Res.string.error_server
-    // … UNAUTHORIZED, FORBIDDEN, NOT_FOUND, TOO_MANY_REQUESTS, PAYLOAD_TOO_LARGE each have their own string
+    // …
     // The user can't act on these; the details go to logs, not to the screen.
     DataError.Network.BAD_REQUEST, DataError.Network.CONFLICT, DataError.Network.SERIALIZATION, DataError.Network.UNKNOWN -> Res.string.error_unknown
 }

@@ -177,6 +177,6 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Security | own `SecureStore` (Keychain / Android Keystore), optional certificate pinning through the Ktor engines (OkHttp `CertificatePinner`, Darwin `CertificatePinner`) |
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |
 | Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`), Kover, Konsist, own Gradle dependency-rule check |
-| Quality | ktlint, Detekt (+ custom rules), Android Lint, Lefthook, Conventional Commits |
+| Quality | ktlint, Detekt, Konsist architecture tests, Android Lint, Lefthook, Conventional Commits |
 | CI/CD | GitHub Actions, Renovate, release-please |
 | Docs | Dokka 2, MADR ADRs, Mermaid, own module-graph task |

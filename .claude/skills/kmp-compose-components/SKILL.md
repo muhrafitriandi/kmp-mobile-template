@@ -1,7 +1,7 @@
 ---
 name: kmp-compose-components
 description: |
-  Building individual Compose Multiplatform UI components for this Kotlin Multiplatform (Android + iOS) template - parameter design (state in, named lambdas out), no local state, reusing core:designsystem first, Material 3 as the base for design-system components, the design system spec in docs/design-system as the API contract and the component naming rule (PillButton, BoxButton; no App prefix), the AppIcons object (no Material Icons artifact), IconButton wrapping and contentDescription, sizing with relative modifiers, theme colors and extended colors, AppTheme with theme mode and dynamic color, tokens (Spacing, Elevation, ShapeTokens, StateOpacity), slot composables, decomposition and visibility, modifier extensions (plain chains or Modifier.Node, never composed), Compose resources and the string naming rule, the LoadingOverlay, previews for every distinct state, animations in graphicsLayer, effect handlers and accessibility. Use this skill whenever writing or modifying a composable function that is NOT an Entry/Screen-level composable: buttons, cards, list items, toolbars, input fields, bottom sheets, dialogs, any extracted sub-composable, or a core:designsystem component. This skill applies every time you write raw Compose UI code for a component — even small ones. For Entry/Screen composables, use kmp-presentation-mvi and kmp-compose-architecture instead. Trigger on phrases like "create a component", "composable function", "IconButton", "Icon composable", "AppIcons", "Icons.Default", "preview", "PreviewParameter", "modifier extension", "composed", "Modifier.Node", "slot API", "design system component", "design system spec", "spec.js", "shared button", "custom icon button", "design-system icon button", "wrap Material 3", "FilledTonalIconButton", "TabRow", "top app bar component", "text field component", "tab layout component", "segmented control", "dropdown menu component", "confirmation dialog component", "contentDescription", "fillMaxWidth", "MaterialTheme.colorScheme", "Spacing", "tokens", "extract composable", "reusable composable", "string resource in composable", "R.string", "string naming", "AppTheme", "dark mode", "dynamic color", "loading overlay", "Root composable", "onAction", "component", or "Compose UI".
+  Individual Compose Multiplatform UI components for this KMP (Android + iOS) template - parameter design (state in, named lambdas out), no local state, reusing core:designsystem first, Material 3 as the base, the design system spec in docs/design-system as the API contract, naming by look or function (PillButton, no App prefix), AppIcons instead of Material Icons, AppTheme, tokens (Spacing, Elevation, ShapeTokens), slots, modifier extensions (never composed), string resources, previews per state, and accessibility. Use it whenever writing or changing a composable that is not an Entry/Screen: buttons, cards, list items, fields, dialogs, sheets, any extracted sub-composable or design-system component. Trigger on "create a component", "composable function", "IconButton", "AppIcons", "Icons.Default", "preview", "modifier extension", "Modifier.Node", "slot API", "design system component", "spec.js", "contentDescription", "MaterialTheme.colorScheme", "string resource", "R.string", "AppTheme", or "dark mode".
 ---
 
 # KMP Compose Component Patterns
@@ -197,7 +197,9 @@ object AppIcons {
     val VisibilityOff: Painter @Composable get() = painterResource(Res.drawable.ic_visibility_off)
     // …
 }
+```
 
+```kotlin
 // Usage (illustrative string)
 Icon(painter = AppIcons.Edit, contentDescription = stringResource(Res.string.cd_edit_note))
 ```
@@ -222,7 +224,9 @@ IconButton(onClick = { onVisibilityChange(!visible) }, enabled = enabled) {
         contentDescription = stringResource(if (visible) Res.string.cd_hide_password else Res.string.cd_show_password),
     )
 }
+```
 
+```kotlin
 // Illustrative — Bad: bare icon with clickable: no touch target, no ripple, no description
 Icon(painter = AppIcons.Visibility, contentDescription = null, modifier = Modifier.clickable { onToggleVisibility() })
 
@@ -322,9 +326,9 @@ object AppTheme {
 
 @Composable
 internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
-// androidMain: API 31+ → dynamicDarkColorScheme / dynamicLightColorScheme(LocalContext.current), else null
-// iosMain:     null (iOS has no wallpaper-based colors)
 ```
+
+- **[KMP]** `dynamicColorScheme`'s `actual`s: on Android, API 31+ returns `dynamicDarkColorScheme` / `dynamicLightColorScheme(LocalContext.current)`, older versions `null`; on iOS it is always `null` (no wallpaper-based colors).
 
 - **[Project]** The theme is **Material 3 Expressive** (`MaterialExpressiveTheme`, expressive motion), on the Material 3 version in the catalog.
 - **[Project]** `:composeApp`'s `App()` wraps everything in `AppTheme { … }` with the defaults (system mode, dynamic color). When the app gets a settings store (`kmp-data-layer` [DataStore](../kmp-data-layer/SKILL.md#datastore-typed-coredatastore)), `App()` reads the user's `ThemeMode` from it and passes it in. Components never read settings themselves.
@@ -406,7 +410,9 @@ private fun Modifier.replyBar(color: Color): Modifier = drawBehind {
     val x = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
     drawRect(color, Offset(x, 0f), Size(width, size.height))
 }
+```
 
+```kotlin
 // Illustrative — Good: a factory over existing modifiers
 fun Modifier.roundedBackground(color: Color, shape: Shape = ShapeTokens.Medium) = background(color, shape)
 

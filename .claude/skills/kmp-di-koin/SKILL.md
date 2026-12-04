@@ -1,7 +1,7 @@
 ---
 name: kmp-di-koin
 description: |
-  Koin dependency injection for this Kotlin Multiplatform (Android + iOS) template - Koin annotations with the Koin Compiler Plugin (compile-time checked graph): one @Module @ComponentScan @Configuration class per Gradle module that binds something, @Single/@Factory/@KoinViewModel on classes, provider functions for construction logic, platform bindings in androidMain/iosMain (classes and top-level functions), @Provided Context, @InjectedParam navigation arguments, qualifier constants, list injection of multibindings, @KoinApplication + startKoin<T> in :composeApp, starting Koin once per platform, the KoinGraphTest, and porting a Koin DSL setup (module { }, singleOf, viewModelOf, expect val platformModule) to annotations. Use this skill whenever setting up Koin, adding a binding, creating a module's DI class, injecting a ViewModel, providing a platform-specific dependency, fixing a missing-binding build error, or starting Koin from Android or iOS. Trigger on phrases like "Koin", "DI", "dependency injection", "inject", "@Single", "@Factory", "@KoinViewModel", "@Module", "@ComponentScan", "@Configuration", "@KoinApplication", "koinViewModel", "koinInject", "startKoin", "initKoin", "binding", "KOIN-D001", "singleOf", "viewModelOf", "module {", or "qualifier".
+  Koin dependency injection for this KMP (Android + iOS) template - Koin annotations with the Koin Compiler Plugin (compile-time checked graph): one @Module @ComponentScan @Configuration class per module that binds something, @Single/@Factory/@KoinViewModel, provider functions, platform bindings in androidMain/iosMain, @Provided Context, @InjectedParam arguments, qualifiers, list injection, @KoinApplication + startKoin<T> in :composeApp, starting Koin once per platform, KoinGraphTest, and porting a Koin DSL setup to annotations. Use it when setting up Koin, adding a binding or a module's DI class, injecting a ViewModel, providing a platform dependency, fixing a missing-binding build error, or starting Koin on Android or iOS. Trigger on "Koin", "DI", "dependency injection", "inject", "@Single", "@Factory", "@KoinViewModel", "@Module", "@ComponentScan", "@KoinApplication", "koinViewModel", "koinInject", "startKoin", "initKoin", "KOIN-D001", "singleOf", "viewModelOf", "module {", or "qualifier".
 ---
 
 # KMP Dependency Injection (Koin annotations)
@@ -69,36 +69,29 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 ## The module class
 
 ```kotlin
-// core/network — di/CoreNetworkModule.kt (live code)
+// core/network — di/CoreNetworkModule.kt (live code, abridged: KDoc and the other providers left out)
 @Module
-@ComponentScan("<base package>.core.network") // the Gradle module's root package
-@Configuration                                     // loaded by @KoinApplication
+@ComponentScan("<base package>.core.network")
+@Configuration
 class CoreNetworkModule {
-    // only provider functions for bindings that need construction logic
     /** The only place BuildKonfig is read for networking. */
     @Single
     fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
 
-    @Single
-    fun httpClientEngine(config: NetworkConfig): HttpClientEngine = createPlatformEngine(config)   // expect fun: OkHttp / Darwin
-
     @Single(binds = [HeaderProvider::class])
     fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
-
-    @Single(binds = [HeaderProvider::class])
-    fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
-
-    @Single
-    fun httpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): HttpClient =
-        createHttpClient(engine, config, headerProviders, tokens, logger)
+    // …
 }
 
-// feature/articles/data — di/ArticlesDataModule.kt (live code): nothing to construct by hand, so the class is empty
+// feature/articles/data — di/ArticlesDataModule.kt (live code)
 @Module
 @ComponentScan("<base package>.feature.articles.data")
 @Configuration
 class ArticlesDataModule
 ```
+
+- **[Project]** `@ComponentScan` names the Gradle module's root package, and `@Configuration` makes `@KoinApplication` load the module.
+- **[Project]** The class holds only provider functions for bindings that need construction logic (the full `CoreNetworkModule`, with `httpClientEngine` and `httpClient`, is in **kmp-network**). When nothing needs constructing by hand, the class is empty, like `ArticlesDataModule`.
 
 **[Project]** The file is `di/<Name>Module.kt` in `commonMain`, and `@ComponentScan` names the module's root package (the one that mirrors its path; `kmp-module-structure`). `:composeApp` scans `<base package>.di` only, so its scan never reaches into the features.
 
@@ -131,41 +124,55 @@ On a class with one interface, `binds` changes nothing: leave it out. `binds` ne
 ### Examples
 
 ```kotlin
-// feature/articles/data (live code)
-@Single // owns the Mutex: one instance; ArticleRepository is bound automatically
+// feature/articles/data (live code, abridged: class bodies left out)
+@Single // owns the Mutex: one instance
 internal class ArticleRepositoryImpl(
     private val remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,
     private val clock: Clock,
-) : ArticleRepository
+) : ArticleRepository {
+    // …
+}
 
 @Factory
-internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource
+internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource {
+    // …
+}
 
-// feature/articles/domain (live code)
+// feature/articles/domain (live code, abridged)
 @Factory
-class RefreshArticlesUseCase(private val repository: ArticleRepository)
+class RefreshArticlesUseCase(private val repository: ArticleRepository) {
+    // …
+}
 
-// feature/articles/presentation (live code)
+// feature/articles/presentation (live code, abridged)
 @KoinViewModel
 class ArticleDetailViewModel(
     @InjectedParam articleId: Long,
     observeArticle: ObserveArticleUseCase,
-) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState())
+) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {
+    // …
+}
 
-// core/common — di/CoreCommonModule.kt (live code)
-@Single
-@Named(KoinQualifiers.APP_SCOPE)
-fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+// core/common — di/CoreCommonModule.kt (live code, abridged)
+    /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
+    @Single
+    @Named(KoinQualifiers.APP_SCOPE)
+    fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
+/** Qualifier names, so a definition and its injection point can't drift apart. */
 object KoinQualifiers {
     const val APP_SCOPE = "app_scope"
 }
 
-// core/network — iosMain/.../connectivity/ConnectivityObserverImpl.kt (live code)
+// core/network — iosMain/.../connectivity/ConnectivityObserverImpl.kt (live code, abridged)
 @Single
-class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver
+class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver {
+    // …
+}
 ```
+
+- `ArticleRepositoryImpl` implements one interface, so `ArticleRepository` is bound automatically.
 
 ### Platform bindings
 
@@ -181,23 +188,36 @@ fun deviceInfo(@Provided context: Context): DeviceInfo {
 }
 
 // core/network — iosMain/.../di/PlatformNetworkBindings.ios.kt (live code)
+/** The app's marketing version from Info.plist, so it is never duplicated in config. */
 @Single
 fun deviceInfo(): DeviceInfo = currentDeviceInfo(appVersion = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "")
 
-// core/database — PlatformDatabaseBindings.android.kt / .ios.kt (live code)
+// core/database — androidMain/.../di/PlatformDatabaseBindings.android.kt (live code)
 @Single
 fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+
+// core/database — iosMain/.../di/PlatformDatabaseBindings.ios.kt (live code)
 @Single
 fun appDatabase(dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>().buildAppDatabase(dispatchers)
 
-// core/security — androidMain (live code; SecureStore is bound automatically)
+// core/security — androidMain/.../SecureStoreImpl.kt (live code, abridged)
 @Single
-class SecureStoreImpl(@Provided context: Context, private val dispatchers: AppDispatchers) : SecureStore
+class SecureStoreImpl(
+    @Provided context: Context,
+    private val dispatchers: AppDispatchers,
+) : SecureStore {
+    // …
+}
 
-// core/security — iosMain (live code): same interface, different constructor; the default is not injected (skipDefaultValues)
+// core/security — iosMain/.../SecureStoreImpl.kt (live code, abridged)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Single
-class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore
+class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
+    // …
+}
 ```
+
+- `SecureStoreImpl` is bound to `SecureStore` automatically on both platforms. The iOS constructor differs; its default value is not injected (`skipDefaultValues`).
 
 Common code depends on the `commonMain` type only. **[Project]** Both platforms must bind it, or that platform's compilation fails (the graph check runs per target). `@Provided` is for types Koin can't build and that exist only at start-up; today only Android's `Context`.
 
@@ -229,18 +249,20 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 @KoinApplication
 object <AppName>App
 
-// di/InitKoin.kt (the file name is what Swift sees: InitKoinKt)
+// composeApp — di/InitKoin.kt (live code, abridged: KDoc left out)
 fun initKoin(config: KoinAppDeclaration? = null) {
-    startKoin<<AppName>App>(config)   // org.koin.plugin.module.dsl.startKoin
+    startKoin<<AppName>App>(config)
 }
 ```
 
-`<AppName>` stands for your app's class prefix (`docs/NEW_PROJECT.md`).
+- `<AppName>` stands for your app's class prefix (`docs/NEW_PROJECT.md`).
+- `startKoin<T>` is `org.koin.plugin.module.dsl.startKoin`. The file name is what Swift sees: `InitKoinKt`.
 
 ### Android (`:androidApp`)
 
 ```kotlin
-// (live code)
+// androidApp — <AppName>Application.kt (live code)
+/** Starts Koin once per process, before any Activity exists. */
 class <AppName>Application : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -254,11 +276,18 @@ Registered with `android:name=".<AppName>Application"` in the manifest. `:androi
 ### iOS (`iosApp/iOSApp.swift`)
 
 ```swift
-// (live code)
+// iosApp — iOSApp.swift (live code)
 @main
 struct iOSApp: App {
-    init() { InitKoinKt.doInitKoin(config: nil) }
-    var body: some Scene { WindowGroup { ContentView() } }
+    // Koin starts once per process, before the first view (kmp-di-koin).
+    init() {
+        InitKoinKt.doInitKoin(config: nil)
+    }
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+    }
 }
 ```
 

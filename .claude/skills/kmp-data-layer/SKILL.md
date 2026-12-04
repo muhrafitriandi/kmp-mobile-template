@@ -1,7 +1,7 @@
 ---
 name: kmp-data-layer
 description: |
-  Data layer for this Kotlin Multiplatform (Android + iOS) template - data sources vs repositories, offline-first repositories with Room as the single source of truth, remote data sources (<Noun>RemoteDataSourceImpl, safeApiCall / safeRawApiCall) and local data sources (<Noun>LocalDataSourceImpl, safeDbCall) that return Result, request/response DTOs, Room 3 entities/DAOs/migrations in core:database, typed DataStore stores (kotlinx.serialization JSON, corruption handling, StateFlow cache, platform providers, safeDataStoreCall), mappers, offline-first pagination with a page-state table, caching policy (refreshIfStale, TTL, injected Clock), token storage in SecureStore, the platform builders (Room, DataStore path), and how a data module is wired (Gradle, Koin). Use this skill whenever writing or reviewing a repository, data source, request/response model, DTO, Room entity, DAO, migration, DataStore store, settings, mapper, or token storage. Do NOT use it for HTTP client plumbing (kmp-network) or the Result type itself (kmp-error-handling). Trigger on phrases like "create a repository", "data source", "RepositoryImpl", "DataSourceImpl", "KtorDataSource", "OfflineFirstRepository", "DTO", "request model", "response model", "Room", "entity", "DAO", "migration", "SupportSQLiteDatabase", "DataStore", "Preferences DataStore", "settings store", "preferences", "mapper", "offline-first", "pagination", "Paging 3", "page state", "load more", "cache", "refreshIfStale", "TTL", "Dispatchers.IO", "safeDbCall", "SecureStore", "EncryptedSharedPreferences", or "token storage".
+  Data layer for this KMP (Android + iOS) template - data sources vs repositories, offline-first repositories with Room as the single source of truth, remote data sources (safeApiCall / safeRawApiCall) and local data sources (safeDbCall) returning Result, request/response DTOs, Room 3 entities, DAOs and migrations in core:database, typed DataStore stores, mappers, offline-first pagination, caching (refreshIfStale, TTL, injected Clock), token storage in SecureStore, and wiring a data module. Use it when writing or reviewing a repository, data source, DTO, entity, DAO, migration, DataStore store or mapper. Not for HTTP client plumbing (kmp-network) or the Result type (kmp-error-handling). Trigger on "create a repository", "data source", "RepositoryImpl", "DTO", "request model", "response model", "Room", "entity", "DAO", "migration", "DataStore", "Preferences DataStore", "mapper", "offline-first", "pagination", "Paging 3", "cache", "refreshIfStale", "safeDbCall", "EncryptedSharedPreferences", or "token storage".
 ---
 
 # KMP Data Layer
@@ -273,7 +273,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 ```
 
 ```kotlin
-// core/database — DatabaseBuilder.kt, DatabaseBuilder.{android,ios}.kt, di/ (live code, abridged: signatures and KDoc removed)
+// core/database — commonMain/DatabaseBuilder.kt (live code, abridged: KDoc left out)
 fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: AppDispatchers): T = setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(dispatchers.io)
     .build()
@@ -282,19 +282,28 @@ object DatabaseFiles {
     const val APP_DATABASE = "app.db"
 }
 
-// androidMain: the app's private database directory
-inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T>
-// iosMain: the app's Documents directory
-inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T>
+// androidMain — DatabaseBuilder.android.kt (live code, abridged)
+inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> {
+    // …
+}
 
-// di/PlatformDatabaseBindings.android.kt (iOS: the same without the context)
+// iosMain — DatabaseBuilder.ios.kt (live code, abridged)
+inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> =
+    Room.databaseBuilder<T>(name = documentDirectoryPath() + "/" + fileName)
+
+// androidMain — di/PlatformDatabaseBindings.android.kt (live code)
 @Single
 fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
 
-// di/CoreDatabaseModule.kt: one provider per DAO
-@Single
-fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+// commonMain — di/CoreDatabaseModule.kt (live code, abridged)
+class CoreDatabaseModule {
+    @Single
+    fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+}
 ```
+
+- Android puts the file in the app's private database directory; iOS in the app's Documents directory (backed up, kept across updates).
+- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `CoreDatabaseModule` has one provider per DAO.
 
 - **[KMP]** `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them, which is why the `expect` carries `@Suppress("KotlinNoActualForExpect")`.
 - **[Project]** `buildAppDatabase` is generic, so tests build their own `@Database` the same way (**kmp-integration-testing**).

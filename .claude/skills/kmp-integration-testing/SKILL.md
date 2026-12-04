@@ -1,7 +1,7 @@
 ---
 name: kmp-integration-testing
 description: |
-  Integration testing for this Kotlin Multiplatform (Android + iOS) template - wire real production classes together (real repositories, real DAOs, real data sources, the production HttpClient) and only swap test doubles at the boundaries that leave the device: TestServer + testHttpClient (Ktor MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildAppDatabase (bundled SQLite) for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule and which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests against exported schemas, contract tests for platform implementations, and the failure modes worth testing. An integration test crosses at least one I/O / process / external-state boundary. Use this skill whenever writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore, or system clock. Trigger on phrases like "integration test", "IntegrationTest", "test the repository with Room", "in-memory Room", "inMemoryDatabaseBuilder", "migration test", "MockEngine", "TestServer", "testHttpClient", "test sync", "test offline-first", "test the data layer", "test the DAO", "test DataStore", "contract test", or "test with a real database".
+  Integration testing for this KMP (Android + iOS) template - real production classes wired together, with test doubles only at the boundaries that leave the device: TestServer + testHttpClient (MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildAppDatabase for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule, which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests, contract tests for platform implementations, and the failure modes worth testing. Use it when writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore or the clock. Trigger on "integration test", "IntegrationTest", "in-memory Room", "migration test", "MockEngine", "TestServer", "test offline-first", "test the DAO", "test DataStore", "contract test", or "test with a real database".
 ---
 
 # KMP Integration Testing
@@ -175,8 +175,11 @@ class ArticleDaoIntegrationTest {
 fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
     val path = testDatabasePath("migration_1_2.db")
     BundledSQLiteDriver().open(path).run {
-        execSQL(SchemaV1.CREATE_ARTICLES)                   // the old createSql from schemas/…/1.json
-        execSQL("INSERT INTO articles (id, title, …) VALUES (7, 'Starship', …)")
+        execSQL(SchemaV1.CREATE_ARTICLES)
+        execSQL(
+            "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position) " +
+                "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0)",
+        )
         execSQL("PRAGMA user_version = 1")
         close()
     }
@@ -191,7 +194,7 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 }
 ```
 
-- Keep the old SQL as a constant (`SchemaV1`) and check it against the exported JSON in a host test (`ExportedSchemaTest` in `core/database/src/androidHostTest` reads `core/database/schemas/`), so a typo in the constant can't make the migration test pass against the wrong schema.
+- Keep the old SQL as a constant (`SchemaV1`, the `createSql` from `schemas/…/1.json`) and check it against the exported JSON in a host test (`ExportedSchemaTest` in `core/database/src/androidHostTest` reads `core/database/schemas/`), so a typo in the constant can't make the migration test pass against the wrong schema.
 - One test per version bump: copy the test, add `SchemaV<n>`.
 - `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
 
@@ -202,7 +205,7 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 **[Project]** `TestServer(vararg responses)` records every request and answers in order (the last response repeats). `testHttpClient(server, this)` builds the **production** `createHttpClient` on top of it: no tokens (`NoTokens`), `TEST_BASE_URL`, logs to a `RecordingLogWriter`, and retry back-off on the test's virtual time (`server.engine(scope)` uses `StandardTestDispatcher(testScheduler)`), so retries don't slow the test down. `respondJson(body, status)` sends a JSON response; `respond(...)` / `respondError(status)` come from Ktor. Optional parameters: `headerProviders`, `tokens`, `logWriter`, `logLevel`.
 
 ```kotlin
-// feature/articles/data — commonTest/.../remote/ArticleRemoteDataSourceImplTest.kt (live code)
+// feature/articles/data — commonTest/.../remote/ArticleRemoteDataSourceImplTest.kt (live code, abridged)
 @Test
 fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
     val server = TestServer({ respondJson(PAGE) })
@@ -212,7 +215,9 @@ fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
 
     server.requests.single().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/?limit=20&offset=40"
     page.shouldBeInstanceOf<Result.Success<*>>()
-    (page as Result.Success).data.results.single().title shouldBe "Starship"
+    val data = (page as Result.Success).data
+    data.next shouldBe "https://api.test.local/v4/articles/?limit=20&offset=60"
+    data.results.single().title shouldBe "Starship"
 }
 
 @Test
@@ -322,31 +327,50 @@ class ArticleRepositoryIntegrationTest {
 **[KMP]** When one interface has an `actual` implementation per platform (`SecureStore`: Keystore on Android, Keychain on iOS), write the behavior once as an `abstract` contract test in `commonTest` and subclass it in each platform test source set:
 
 ```kotlin
-// core/security — commonTest/.../SecureStoreContractTest.kt (live code)
+// core/security — commonTest/.../SecureStoreContractTest.kt (live code, abridged: KDoc and most tests left out)
 abstract class SecureStoreContractTest {
     protected abstract fun createStore(): SecureStore
+
     protected lateinit var store: SecureStore
 
     @BeforeTest
-    fun setUp() = runTest { store = createStore(); store.clear() }
+    fun setUp() = runTest {
+        store = createStore()
+        store.clear()
+    }
 
     @AfterTest
     fun tearDown() = runTest { store.clear() }
 
     @Test
-    fun aMissingKey_isNull_notAnError() = runTest { store.get("missing") shouldBe Result.Success(null) }
+    fun aMissingKey_isNull_notAnError() = runTest {
+        store.get("missing") shouldBe Result.Success(null)
+    }
+    // …
 }
 
-// androidDeviceTest/.../SecureStoreTest.kt: the real Android Keystore
+// androidDeviceTest/.../SecureStoreTest.kt (live code, abridged): the real Android Keystore
 class SecureStoreTest : SecureStoreContractTest() {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val dispatchers = object : AppDispatchers { /* main, io, default: the real ones, the Keystore is real I/O */ }
+
+    private val dispatchers = object : AppDispatchers {
+        override val main = Dispatchers.Main
+        override val io = Dispatchers.IO
+        override val default = Dispatchers.Default
+    }
+
     override fun createStore(): SecureStore = SecureStoreImpl(context, dispatchers)
+    // …
 }
-// iosTest/.../SecureStoreTest.kt: the real Keychain, same contract
+
+// iosTest/.../SecureStoreTest.kt (live code, abridged): the real Keychain, same contract
+class SecureStoreTest : SecureStoreContractTest() {
+    override fun createStore(): SecureStore = SecureStoreImpl(service = TEST_SERVICE)
+    // …
+}
 ```
 
-Platform test source sets may use platform APIs (`InstrumentationRegistry`, Foundation); `commonTest` never does.
+The Android test uses the real dispatchers because the Keystore is real I/O. Platform test source sets may use platform APIs (`InstrumentationRegistry`, Foundation); `commonTest` never does.
 
 ---
 

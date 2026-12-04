@@ -1,7 +1,7 @@
 ---
 name: kmp-unit-testing
 description: |
-  Unit testing for Kotlin Multiplatform (Android + iOS) - an adversarial "how would I break this?" methodology first, then kotlin.test in commonTest, Kotest assertions, Turbine, hand-written fakes (from feature testing modules), StandardTestDispatcher / UnconfinedTestDispatcher, SavedStateHandle, dispatcher injection, and an optional kotlin-mutation-testing pass (run only when explicitly requested). Every suite starts by enumerating break vectors - unicode and emoji input, numeric overflow, boundary conditions, ordering and state-machine races - and keeps only distinct, non-overlapping test angles. A unit test runs entirely in-process, in memory, with NO I/O - no disk, no network, no database, no real clock, no real concurrency. It can wire many real classes together as long as none of them cross those boundaries. Use this skill whenever writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters, reducers, or any pure-logic unit. Trigger on phrases like "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "TestClock", "TestAppDispatchers", "fake", "gate", "test the validator", "test the mapper", or "test the use case".
+  Unit testing for this KMP (Android + iOS) template - an adversarial "how would I break this?" method first (unicode and emoji input, overflow, boundaries, ordering and races, distinct angles only), then kotlin.test in commonTest, Kotest assertions, Turbine, hand-written fakes from feature testing modules, test dispatchers, TestClock, SavedStateHandle, and an optional mutation-testing pass only when asked. A unit test has no I/O: no disk, network, database, real clock or real concurrency. Use it when writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters or any pure logic. Trigger on "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "TestClock", "TestAppDispatchers", "test the validator", "test the mapper", or "test the use case".
 ---
 
 # KMP Unit Testing
@@ -229,7 +229,8 @@ A unit test is done only when it passes on **both** Android and iOS. Host tests 
 // feature/articles — ArticleListViewModelTest (live code, abridged)
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArticleListViewModelTest {
-    private val repository = FakeArticleRepository()          // from :feature:articles:testing
+    private val repository = FakeArticleRepository()
+    private val noInternet = ArticlesError.Data(DataError.Network.NO_INTERNET)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -238,12 +239,15 @@ class ArticleListViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = ArticleListViewModel(
-        observeFeed = ObserveArticleFeedUseCase(repository),     // real use cases: pure logic
-        refreshArticles = RefreshArticlesUseCase(repository),
-        loadMoreArticles = LoadMoreArticlesUseCase(repository),
+        ObserveArticleFeedUseCase(repository),
+        RefreshArticlesUseCase(repository),
+        LoadMoreArticlesUseCase(repository),
     )
+    // …
 }
 ```
+
+- `FakeArticleRepository` comes from `:feature:articles:testing`. The use cases are the real ones: they are pure logic, so faking them would only hide bugs.
 
 - **[Kotlin]** `UnconfinedTestDispatcher` as Main runs `viewModelScope` work eagerly, so after `onEvent(...)` returns, everything that didn't suspend on a collaborator has already happened. No `advanceUntilIdle()` after every event. `runTest` picks up Main's scheduler, so virtual time is shared.
 - **[Kotlin]** Use `StandardTestDispatcher` (plus `runCurrent()`/`advanceTimeBy()`) only when the waiting happens **inside the class under test**: a `delay`, a `debounce`, a retry backoff (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)). To see a state *between* a command's start and its result, gate the fake instead ([Intermediate states](#intermediate-states-loading-before-the-result)).
@@ -259,10 +263,10 @@ class ArticleListViewModelTest {
 ```kotlin
 @Test
 fun aFailureWithNothingCached_fillsTheScreen_andRetryClearsIt() = runTest {
-    repository.nextResult = Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+    repository.nextResult = Result.Failure(noInternet)
     val vm = viewModel()
 
-    vm.state.value.fullScreenError shouldBe DataError.Network.NO_INTERNET.toMessage()   // a UiText, compared by value
+    vm.state.value.fullScreenError shouldBe DataError.Network.NO_INTERNET.toMessage()
 
     repository.nextResult = Result.Success(Unit)
     repository.articles.value = listOf(anArticle(id = 1))
@@ -273,17 +277,17 @@ fun aFailureWithNothingCached_fillsTheScreen_andRetryClearsIt() = runTest {
 }
 ```
 
-Use **Turbine** (`vm.state.test { … }`) when the *sequence* of states is the behavior, and for effects ([Testing effects](#testing-effects)) and flows of non-ViewModel classes. `StateFlow` conflates: a collector sees only the states it was scheduled for. To read the latest state inside `test { }`, use `expectMostRecentItem()`. For a state that exists only between two steps, gate the fake (next section).
+`fullScreenError` is a `UiText`, compared by value. Use **Turbine** (`vm.state.test { … }`) when the *sequence* of states is the behavior, and for effects ([Testing effects](#testing-effects)) and flows of non-ViewModel classes. `StateFlow` conflates: a collector sees only the states it was scheduled for. To read the latest state inside `test { }`, use `expectMostRecentItem()`. For a state that exists only between two steps, gate the fake (next section).
 
 ### Intermediate states (loading before the result)
 
-A fake that answers at once never shows "loading": the flag goes up and down before anyone looks, and `StateFlow` conflates the two emissions. Make the in-between state exist by **holding the command in the fake** with a `gate`, then release it (this is how `FakeArticleRepository` and `ArticleListViewModelTest` work):
+A fake that answers at once never shows "loading": the flag goes up and down before anyone looks, and `StateFlow` conflates the two emissions. Make the in-between state exist by **holding the command in the fake** with a `gate`, then release it: while the gate is set, every command suspends until it is completed (this is how `FakeArticleRepository` and `ArticleListViewModelTest` work):
 
 ```kotlin
 // live code
 @Test
 fun whileTheFirstLoadRuns_theScreenShowsLoading() = runTest {
-    repository.gate = CompletableDeferred()          // every command now suspends until completed
+    repository.gate = CompletableDeferred()
     val vm = viewModel()
 
     vm.state.value.isInitialLoading shouldBe true
@@ -307,7 +311,7 @@ Effects go through `MviViewModel`'s buffered `Channel` (`kotlin-flows` [Channel]
 fun aFailureWithACachedList_isAMessage_andTheListStays() = runTest {
     repository.articles.value = listOf(anArticle(id = 1))
     val vm = viewModel()
-    repository.nextResult = Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+    repository.nextResult = Result.Failure(noInternet)
 
     vm.effects.test {
         vm.onEvent(ArticleListUiEvent.Refresh)
@@ -327,35 +331,42 @@ A short one: `vm.effects.test { vm.onEvent(ArticleListUiEvent.ArticleClicked(42L
 Every repository, data source and service collaborator is replaced with a **hand-written fake**: a working in-memory implementation of the real interface. A feature's domain fakes and builders live in `:feature:<name>:testing`, and cross-cutting ones live in `:core:testing`, so many test modules can reuse them.
 
 ```kotlin
-// :feature:articles:testing (live code, abridged from FakeArticleRepository)
+// :feature:articles:testing — FakeArticleRepository.kt (live code, abridged: KDoc and some overrides left out)
 class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepository {
-    val articles = MutableStateFlow(initial)                       // drive observers
+    val articles = MutableStateFlow(initial)
     val endReached = MutableStateFlow(false)
-    var nextResult: EmptyResult<ArticlesError> = Result.Success(Unit)  // make commands fail
-    var nextPage: List<Article> = emptyList()                      // what a successful loadNextPage appends
-    var gate: CompletableDeferred<Unit>? = null                    // hold commands (see "Intermediate states")
-    val calls = mutableListOf<String>()                            // what was asked, for guard tests
+    var nextResult: EmptyResult<ArticlesError> = Result.Success(Unit)
+    var nextPage: List<Article> = emptyList()
+    var gate: CompletableDeferred<Unit>? = null
+    val calls = mutableListOf<String>()
 
     override fun observeArticles(): Flow<List<Article>> = articles
+    // …
     override suspend fun refresh() = command(REFRESH)
-    // … refreshIfStale, loadNextPage, observeArticle, observeEndReached
-
+    // …
     private suspend fun command(name: String): EmptyResult<ArticlesError> {
         calls += name
         gate?.await()
         return nextResult
     }
 
-    companion object {                                             // call names as constants, not literals in tests
+    companion object {
         const val REFRESH = "refresh"
         const val REFRESH_IF_STALE = "refreshIfStale"
         const val LOAD_NEXT_PAGE = "loadNextPage"
     }
 }
 
-// Builder with readable defaults: override only what the test is about (live: anArticle in the same module)
-fun anArticle(id: Long = 1, title: String = "Article $id", /* summary, imageUrl, siteName, url, publishedAt */) = Article(/* … */)
+// ArticleBuilders.kt (live code, abridged)
+fun anArticle(
+    id: Long = 1,
+    title: String = "Article $id",
+    // … summary, imageUrl, siteName, url, publishedAt
+) = Article(id, title, summary, imageUrl, siteName, url, publishedAt)
 ```
+
+- `articles` and `endReached` drive observers; `nextResult` makes commands fail; `nextPage` is what a successful `loadNextPage` appends; `gate` holds commands ([Intermediate states](#intermediate-states-loading-before-the-result)); `calls` records what was asked, for guard tests. Call names are constants, not literals in tests.
+- `anArticle` is a builder with readable defaults: a test overrides only what it is about.
 
 **[Project]** A fake for a feature's repository lives in that feature's `:testing` module (`commonMain` of a test-only module), next to the builders, so the presentation tests, the composeApp UI test and other features can reuse it. Its shape is the template's: observed values as `MutableStateFlow`s, `nextResult` for every command, a `gate`, a `calls` log with constant names.
 

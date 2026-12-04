@@ -1,7 +1,7 @@
 ---
 name: kmp-ui-testing
 description: |
-  Compose Multiplatform UI testing for Kotlin Multiplatform (Android + iOS) - shared tests in commonTest via runComposeUiTest (the v2 API, androidx.compose.ui.test.v2), executed on the iOS simulator and as Android device tests (no Robolectric, no host-JVM Compose runtime). Covers stateless Screen tests per UI state, UI+real ViewModel tests, full-app E2E tests on the real Koin graph with only the device boundary replaced (loadKoinModules: fake repository, MockEngine, in-memory Room), the Robot pattern for E2E suites, the compose.ui.test convention plugin and the *UiTest host filter, and synchronization under the v2 StandardTestDispatcher (automatic idling before finders and assertions, waitForIdle before asserting non-UI values, mainClock.autoAdvance = false for endless animations or controlled time, waitUntil for work outside Compose). Use this skill whenever writing or reviewing tests that exercise Compose UI on a real device, emulator, or iOS simulator. Trigger on phrases like "UI test", "Compose test", "runComposeUiTest", "ComposeUiTest", "UiTest", "test the screen", "E2E test", "feature test", "Robot pattern", "test the navigation flow", "instrumented UI test", "device test", "connectedAndroidDeviceTest", "mainClock", "waitForIdle", or "test the LaunchedEffect".
+  Compose Multiplatform UI testing for this KMP (Android + iOS) template - shared commonTest tests with the v2 runComposeUiTest, run on the iOS simulator and as Android device tests (no Robolectric, no host-JVM Compose). Covers stateless Screen tests per state, UI + real ViewModel tests, full-app E2E tests on the real Koin graph with only the device boundary replaced, the Robot pattern, the compose.ui.test plugin and the *UiTest host filter, and v2 synchronization (waitForIdle, waitUntil, mainClock.autoAdvance). Use it when writing or reviewing tests that drive Compose UI on a device, emulator or simulator. Trigger on "UI test", "Compose test", "runComposeUiTest", "UiTest", "test the screen", "E2E test", "Robot pattern", "test the navigation flow", "instrumented UI test", "device test", "connectedAndroidDeviceTest", "mainClock", "waitForIdle", or "test the LaunchedEffect".
 ---
 
 # KMP UI Testing
@@ -138,7 +138,7 @@ fun aShortList_asksForMore() = runComposeUiTest {
     val events = mutableListOf<ArticleListUiEvent>()
     setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1))), onEvent = { events += it }) } }
 
-    waitForIdle()   // the LaunchedEffect that asks for more is queued, and no finder ran yet
+    waitForIdle()
 
     events shouldBe listOf(ArticleListUiEvent.LoadMore)
 }
@@ -246,24 +246,23 @@ The same rule applies to `onNodeWithContentDescription(...)`: read the resource,
 Every `<Screen>Screen` is stateless (`kmp-presentation-mvi`). Render it with a hand-built `UiState` and capture the events it sends:
 
 ```kotlin
-// feature/articles — ArticleListUiTest (live code)
+// feature/articles — ArticleListUiTest (live code, abridged)
 @OptIn(ExperimentalTestApi::class)
 class ArticleListUiTest {
+    // …
     @Test
     fun anError_fillsTheScreen_andRetryRefreshes() = runComposeUiTest {
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
-            AppTheme(dynamicColor = false) {
-                ArticleListScreen(
-                    state = ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")),
-                    onEvent = { events += it },
-                )
-            }
+            AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
         }
+
         onNodeWithText("No internet connection").assertIsDisplayed()
         onNodeWithText(getString(Res.string.articles_list_retry)).performClick()
+
         events shouldBe listOf(ArticleListUiEvent.Refresh)
     }
+    // …
 }
 ```
 

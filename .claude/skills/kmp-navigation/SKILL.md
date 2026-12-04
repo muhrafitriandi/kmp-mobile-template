@@ -1,7 +1,7 @@
 ---
 name: kmp-navigation
 description: |
-  Navigation 3 for this Kotlin Multiplatform (Android + iOS) template - the NavRoute interface, every route in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration for state restoration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries extension functions wired explicitly in :composeApp, the NavigationHost in core:navigation, refusal of routes without an entry (reported through onRefusedRoute and logged by the app), ViewModel scoping per entry and shared flow ViewModels, back handling at the root and in screens, and deep-link entry points. Use this skill whenever adding a screen or route, navigating between screens or features, wiring a feature's entries into the app, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on phrases like "navigation", "navigate to", "add a route", "route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "replaceAll", "entries", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "back button", "NavController", or "NavHost".
+  Navigation 3 for this KMP (Android + iOS) template - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "back button", "NavController", or "NavHost".
 ---
 
 # KMP Navigation (Navigation 3)
@@ -43,40 +43,55 @@ Versions the template had when this skill was last checked: `org.jetbrains.andro
 ## Pieces in `core:navigation`
 
 ```kotlin
-// (live code) NavRoute.kt
+// core/navigation — NavRoute.kt (live code, abridged: KDoc left out)
 interface NavRoute : NavKey
 
-// route/ArticlesRoute.kt: one sealed group per feature. @Serializable on the group too (subclassesOfSealed needs it).
-@Serializable
+// route/ArticlesRoute.kt (live code)
+/** The articles feature's destinations. Routes carry ids, never domain models (kmp-navigation). */
+@Serializable // on the group too: subclassesOfSealed needs the sealed serializer
 sealed interface ArticlesRoute : NavRoute {
-    @Serializable data object List : ArticlesRoute
-    @Serializable data class Detail(val articleId: Long) : ArticlesRoute
+    @Serializable
+    data object List : ArticlesRoute
+
+    @Serializable
+    data class Detail(val articleId: Long) : ArticlesRoute
 }
 
-// RouteSerializers.kt: one line per feature group; a new route inside a group needs nothing here
-@OptIn(ExperimentalSerializationApi::class) // subclassesOfSealed
+// RouteSerializers.kt (live code, abridged: KDoc left out)
+@OptIn(ExperimentalSerializationApi::class)
 internal val routeSerializersModule = SerializersModule {
     polymorphic(NavRoute::class) {
         subclassesOfSealed<ArticlesRoute>()
     }
 }
 
-// Navigator.kt: what screens use
+// Navigator.kt (live code)
+/** What screens use to move around. Only the back-stack owner in [NavigationHost] implements it (kmp-navigation). */
 interface Navigator {
-    fun goTo(route: NavRoute)          // ignored when the route is already on top; refused when it has no entry
-    fun goBack(): Boolean              // false at the root: the platform handles it
-    fun replaceAll(route: NavRoute)    // e.g. after sign-in; refused when the route has no entry
+    /** Ignored when [route] has no entry or is already on top. */
+    fun goTo(route: NavRoute)
+
+    /** `false` at the root: nothing is popped and the platform handles back. */
+    fun goBack(): Boolean
+
+    /** Clears the back stack and shows [route], e.g. after sign-in. Ignored when [route] has no entry. */
+    fun replaceAll(route: NavRoute)
 }
 
-// NavigationHost.kt: the whole host; the app passes only its decisions
+// NavigationHost.kt (live code, abridged: the body)
 @Composable
 fun NavigationHost(
     startRoute: NavRoute,
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
-)
+) {
+    // …
+}
 ```
+
+- **[Project]** One sealed route group per feature. `RouteSerializers.kt` has one line per group; a new route inside an existing group needs nothing there.
+- `NavigationHost` is the whole host: the app passes only its decisions (start route, entries, what to do with a refused route).
 
 Internal:
 

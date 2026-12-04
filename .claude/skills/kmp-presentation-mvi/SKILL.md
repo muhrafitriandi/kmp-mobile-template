@@ -1,7 +1,7 @@
 ---
 name: kmp-presentation-mvi
 description: |
-  MVI presentation layer for this Kotlin Multiplatform (Android + iOS) template - per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen composable split, ObserveEffects, every navigation through an effect, UI models and mappers, UiText and mapping errors with toMessage(), loading states and the blocking overlay, previews per state, saving input across process death with SavedStateHandle, and porting other MVI styles (State/Action/Event, Root composables, NoteUi) to the template's names. Use this skill whenever creating or reviewing a ViewModel, a screen, its state, events or effects, mapping domain data or errors for display, or deciding between state and an effect. Trigger on phrases like "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "Screen composable", "Root composable", "ObserveEffects", "ObserveAsEvents", "UI model", "toMessage", "UiText", "loading state", "snackbar message", or "SavedStateHandle".
+  MVI presentation layer for this KMP (Android + iOS) template - a per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen split, ObserveEffects, navigation through effects, UI models and mappers, UiText and toMessage(), loading states and the blocking overlay, previews per state, SavedStateHandle for process death, and porting other MVI styles (State/Action/Event, Root composables) to the template's names. Use it when creating or reviewing a ViewModel or a screen, its state, events or effects, mapping domain data or errors for display, or choosing between state and an effect. Trigger on "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "Root composable", "ObserveEffects", "ObserveAsEvents", "UI model", "toMessage", "UiText", "loading state", "snackbar", or "SavedStateHandle".
 ---
 
 # KMP Presentation Layer (MVI)
@@ -66,21 +66,24 @@ data class ArticleListUiState(
     val endReached: Boolean = false,
     val fullScreenError: UiText? = null,
 ) {
-    val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()   // derived, never stored
+    val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()
     val isEmpty: Boolean get() = !isRefreshing && articles.isEmpty() && fullScreenError == null
 
-    /** LoadMore is ignored while refreshing or already loading, with nothing listed, and at the end. */
+    /** LoadMore is ignored while refreshing or already loading, with nothing listed, and at the end (kmp-data-layer skill, "pagination" section). */
     val canLoadMore: Boolean get() = !isRefreshing && !isLoadingMore && articles.isNotEmpty() && !endReached
 }
 
-sealed interface ArticleListUiEvent {               // user intentions, not UI mechanics
+sealed interface ArticleListUiEvent {
     data object Refresh : ArticleListUiEvent
+
     data object LoadMore : ArticleListUiEvent
+
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
 }
 
-sealed interface ArticleListUiEffect {              // one-off: navigation and messages
+sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
+
     data class ShowMessage(val message: UiText) : ArticleListUiEffect
 }
 ```
@@ -104,9 +107,10 @@ sealed interface ArticleListUiEffect {              // one-off: navigation and m
 
 ## ViewModel
 
-`MviViewModel` (`core:presentation`, live code) owns the `StateFlow<UiState>`, the `onEvent` entry point and the effect channel:
+`MviViewModel` (`core:presentation`) owns the `StateFlow<UiState>`, the `onEvent` entry point and the effect channel. Its public surface, as a sketch (the live effect code is in **kotlin-flows** [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-the-templates-effect-pipe)):
 
 ```kotlin
+// Sketch of core/presentation — mvi/MviViewModel.kt (signatures only)
 abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     val state: StateFlow<S>                          // MutableStateFlow behind it
     val effects: Flow<F>                             // Channel(BUFFERED).receiveAsFlow()
@@ -205,21 +209,25 @@ internal fun ArticleListEntry(navigator: Navigator) {
     ArticleListScreen(state = state, onEvent = viewModel::onEvent, snackbarHostState = snackbarHostState)
 }
 
-// list/ArticleListScreen.kt
+// list/ArticleListScreen.kt (live code, abridged: the body and the other previews)
 @Composable
 internal fun ArticleListScreen(
     state: ArticleListUiState,
     onEvent: (ArticleListUiEvent) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-) { /* design-system components only; no ViewModel, no Navigator */ }
+) {
+    // …
+}
 
-// One @Preview per meaningful state (live: content, loading, error, empty)
 @Preview
 @Composable
 private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
     ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
 }
 ```
+
+- The Screen body uses design-system components only; it never sees a ViewModel or the `Navigator`.
+- `ArticleListScreen.kt` has one `@Preview` per meaningful state: content, loading, empty and error.
 
 - **[Project]** `ObserveEffects` (`core:presentation`, live code) collects effects while the screen is at least `STARTED` (`repeatOnLifecycle`), on `Dispatchers.Main.immediate`, with the latest handler (`rememberUpdatedState`). Effects sent while the screen is stopped or rotating wait in the ViewModel's channel and arrive when it is started again. `Main.immediate` narrows, but does not close, the window in which a lifecycle stop can cancel the handler right after the effect was received (`kotlin-flows` [ObserveEffects](../kotlin-flows/SKILL.md#effects-observeeffects-a-project-api)). `ObserveEffects.kt` is one of the two files allowed to name `Dispatchers` (the Konsist rule's exception).
 - **[Project]** `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`), not `collectAsState`, in the Entry: collection pauses while the screen isn't visible.
@@ -236,6 +244,7 @@ private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
 
 ```kotlin
 // feature/articles — model/ArticleUiModel.kt (live code)
+/** An article as the screens show it: everything already formatted. */
 @Immutable
 data class ArticleUiModel(
     val id: Long,
@@ -243,14 +252,18 @@ data class ArticleUiModel(
     val summary: String,
     val imageUrl: String?,
     val siteName: String,
-    val publishedLabel: String,   // already formatted: "3 Dec 2026"
+    val publishedLabel: String,
     val url: String,
 )
 
 // mapper/ArticleUiMapper.kt (live code)
 // shortcut: English month names ("3 Dec 2026"); use a platform date formatter when the app gets a second language.
 private val PublishedFormat = LocalDate.Format {
-    day(Padding.NONE); chars(" "); monthName(MonthNames.ENGLISH_ABBREVIATED); chars(" "); year()
+    day(Padding.NONE)
+    chars(" ")
+    monthName(MonthNames.ENGLISH_ABBREVIATED)
+    chars(" ")
+    year()
 }
 
 /** The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar. */
@@ -266,15 +279,19 @@ internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefaul
 
 // mapper/ArticlesErrorMapper.kt (live code: articles has only technical errors)
 internal fun ArticlesError.toMessage(): UiText = when (this) {
-    is ArticlesError.Data -> error.toMessage()          // shared DataError mapping from core:presentation
-}
-
-// Illustrative: a feature with a business error adds a branch with its own string
-internal fun ArticlesError.toMessage(): UiText = when (this) {
     is ArticlesError.Data -> error.toMessage()
-    ArticlesError.SubscriptionRequired -> UiText.Resource(Res.string.articles_error_subscription)
 }
 ```
+
+```kotlin
+// Illustrative: a feature with a business error adds a branch with its own string
+internal fun CommentsError.toMessage(): UiText = when (this) {
+    is CommentsError.Data -> error.toMessage()
+    CommentsError.SubscriptionRequired -> UiText.Resource(Res.string.comments_error_subscription)
+}
+```
+
+- `publishedLabel` is already formatted ("3 Dec 2026"). `ArticlesError.Data` delegates to the shared `DataError` mapping in `core:presentation`.
 
 - **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are formatted for display in `mapper/`, never inside composables.
 - **[KMP]** Format dates with kotlinx-datetime (`LocalDate.Format`, `toLocalDateTime(timeZone)`), because `java.time` and `SimpleDateFormat` don't exist in `commonMain`. Take the `TimeZone` as a parameter with the device's as default, so a test can pin it.
@@ -287,10 +304,14 @@ internal fun ArticlesError.toMessage(): UiText = when (this) {
 Messages that travel through state or effects (errors, field errors, snackbars) are `UiText`, not a bare `StringResource`. It carries format arguments and, in the few cases that allow it, text the backend wrote for users:
 
 ```kotlin
-// (live code)
+// core/presentation — text/UiText.kt (live code)
+/** A message that travels through state or effects. Resolved in the UI, never in the ViewModel, so a language change applies. */
 @Immutable
 sealed interface UiText {
-    data class Resource(val res: StringResource, val args: List<Any> = emptyList()) : UiText {
+    data class Resource(
+        val res: StringResource,
+        val args: List<Any> = emptyList(),
+    ) : UiText {
         constructor(res: StringResource, vararg args: Any) : this(res, args.toList())
     }
 
@@ -304,7 +325,8 @@ fun UiText.asString(): String = when (this) {
     is UiText.Dynamic -> value
 }
 
-suspend fun UiText.asStringAsync(): String = when (this) {   // outside composition, e.g. showSnackbar
+/** For use outside composition, e.g. right before `showSnackbar`. */
+suspend fun UiText.asStringAsync(): String = when (this) {
     is UiText.Resource -> getString(res, *args.toTypedArray())
     is UiText.Dynamic -> value
 }
