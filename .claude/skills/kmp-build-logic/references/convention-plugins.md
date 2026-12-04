@@ -1,6 +1,6 @@
 # Convention plugins: map of the live code
 
-The code lives in `build-logic/` and was verified in roadmap Phase 1 (Gradle 9.9, AGP 9.5, Kotlin 2.4). **Read the code, not a copy of it.** This file only says where things are and records the API facts that aren't obvious from the code.
+The code lives in `build-logic/`; the toolchain versions are in the skill's versions line (the catalog is authoritative). **Read the code, not a copy of it.** This file only says where things are and records the API facts that aren't obvious from the code.
 
 ## Layout
 
@@ -78,10 +78,10 @@ build-logic/
 
 ## Module build files
 
-Once Phase 2 and later phases apply the plugins, a module build file only has plugin aliases and its own dependencies:
+A module build file only has plugin aliases and its own dependencies (SKILL.md §Module build files):
 
 ```kotlin
-// core/database/build.gradle.kts
+// core/database/build.gradle.kts (live code)
 plugins {
     alias(libs.plugins.convention.kmp.library)
     alias(libs.plugins.convention.room)
@@ -90,8 +90,13 @@ plugins {
 }
 
 kotlin {
-    sourceSets.commonMain.dependencies {
-        implementation(projects.core.common)
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.core.common)
+        }
+        commonTest.dependencies {
+            implementation(projects.core.testing)
+        }
     }
 }
 ```
