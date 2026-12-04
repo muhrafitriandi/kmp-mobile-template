@@ -10,7 +10,7 @@ build-logic/
 ├── gradle.properties
 └── convention/
     ├── build.gradle.kts           # kotlin-dsl, compileOnly *-gradle-plugin artifacts, plugin registrations, ktlint, JUnit 5 tests
-    ├── src/main/kotlin/com/yandey/kmplate/convention/
+    ├── src/main/kotlin/<base package>/convention/
     │   ├── VersionCatalog.kt      # Project.libs, library(), bundle(), version(), intVersion(), pluginId(), applyPlugins()
     │   ├── ProjectNaming.kt       # pathToPackageName(), pathToEnvScope(), pathToFrameworkName()
     │   ├── KotlinMultiplatform.kt # kotlinMultiplatform {}, androidLibraryTarget {}, configureKotlinMultiplatform()
