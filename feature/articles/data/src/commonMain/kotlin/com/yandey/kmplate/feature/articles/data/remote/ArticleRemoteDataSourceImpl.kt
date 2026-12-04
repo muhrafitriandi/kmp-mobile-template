@@ -7,10 +7,10 @@ import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticlePag
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import org.koin.core.annotation.Single
+import org.koin.core.annotation.Factory
 
 /** The public API has no response envelope, so it uses `safeRawApiCall` (kmp-network §safeApiCall). */
-@Single
+@Factory
 internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource {
     override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> = safeRawApiCall {
         client.get(ArticlesEndpoints.ARTICLES) {

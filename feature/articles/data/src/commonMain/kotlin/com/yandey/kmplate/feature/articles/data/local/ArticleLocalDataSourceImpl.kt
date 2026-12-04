@@ -4,9 +4,9 @@ import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.articles.ArticleEntity
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
 import com.yandey.kmplate.core.database.safeDbCall
-import org.koin.core.annotation.Single
+import org.koin.core.annotation.Factory
 
-@Single
+@Factory
 internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : ArticleLocalDataSource {
     override fun observeArticles() = dao.observeAll()
 
