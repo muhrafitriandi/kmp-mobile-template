@@ -6,6 +6,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import org.koin.core.annotation.Named
@@ -34,6 +35,7 @@ class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: Corout
         nw_path_monitor_start(monitor)
         awaitClose { nw_path_monitor_cancel(monitor) }
     }
+        .conflate() // a status: only the latest matters, and a full buffer can never fail trySend
         .distinctUntilChanged()
         .stateIn(appScope, SharingStarted.Eagerly, ConnectivityStatus.UNKNOWN)
 }
