@@ -43,7 +43,7 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, kotli
 |---|---|---|---|---|---|
 | Cold / hot | **Cold**: runs once per collector, only while collected | **Hot**: exists without collectors | **Hot** | **Hot** (the channel exists; elements wait in it) | **Cold** builder backed by a channel: registers per collector, unregisters on cancel |
 | Holds a current value | No | **Yes**, always (`.value`) | Only the replay cache | No | No |
-| New collector receives | Everything, from the start | The current value, then changes | The last `replay` values, then new ones | The elements still in the buffer, then new ones | Values emitted during its own registration, subject to buffer capacity and overflow policy (§Rules (buffering)) |
+| New collector receives | Everything, from the start | The current value, then changes | The last `replay` values, then new ones | The elements still in the buffer, then new ones | Values emitted during its own registration, subject to buffer capacity and overflow policy (§callbackFlow, buffering rules) |
 | Fan-out | Each collector gets its own run | Broadcast | Broadcast: every active collector gets every value | **Competing consumers**: each element goes to one collector only | Each collector gets its own run |
 | No collector | Nothing runs | Value is still updated | Values dropped (kept only in the replay cache) | Elements are **kept** in the buffer (under `SUSPEND` the sender suspends when it's full; `CONFLATED`/`DROP_*` replace or drop instead) | Nothing registered |
 | Buffer / overflow | None (collector speed, see §Backpressure) | Conflated: slow collectors see only the latest | `replay` + `extraBufferCapacity`, `BufferOverflow` | Capacity (`RENDEZVOUS`, `BUFFERED`, `CONFLATED`, `UNLIMITED`) | `BUFFERED` by default, change with `.buffer(...)`/`.conflate()` |
@@ -109,15 +109,21 @@ val messages: SharedFlow<ChatMessage> = mutableMessages.asSharedFlow()
 ### Channel for one-off effects (the template's effect pipe)
 
 ```kotlin
-// core:presentation — MviViewModel (live code, abridged)
-private val effectChannel = Channel<F>(Channel.BUFFERED)   // library default capacity; elements wait while nobody collects
-val effects: Flow<F> = effectChannel.receiveAsFlow()
+// core:presentation — mvi/MviViewModel.kt (live code, abridged: state and onEvent left out)
+    // A Channel, not a SharedFlow: an effect sent while nobody collects (configuration change) waits and is delivered at most once.
+    private val effectChannel = Channel<F>(Channel.BUFFERED)
+    val effects: Flow<F> = effectChannel.receiveAsFlow()
 
-protected fun sendEffect(effect: F) {
-    // send suspends instead of dropping when the buffer is full; this launch is cancelled with viewModelScope
-    viewModelScope.launch { effectChannel.send(effect) }
-}
+    /**
+     * Suspends instead of dropping when the buffer is full. Not "never lost": pending sends die with [viewModelScope], and an
+     * effect received just as the collector is cancelled is gone (kotlin-flows §Channel).
+     */
+    protected fun sendEffect(effect: F) {
+        viewModelScope.launch { effectChannel.send(effect) }
+    }
 ```
+
+- **[Kotlin]** `Channel.BUFFERED` is the library's default capacity; elements wait in it while nobody collects.
 
 - **[Project]** Screens call `sendEffect(...)` and collect with `ObserveEffects`. They never declare their own `Channel`.
 - **[Kotlin]** Capacities: `RENDEZVOUS` (0; `send` waits for a receiver, as in `Channel<Event>()`), `BUFFERED` (library default, §Flow Types), `CONFLATED` (keeps only the latest: wrong for effects), `UNLIMITED` (never suspends, grows without bound).
@@ -158,11 +164,17 @@ class ConnectivityObserverImpl(
                     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 trySend(if (usable) ConnectivityStatus.AVAILABLE else ConnectivityStatus.UNAVAILABLE)
             }
-            override fun onLost(network: Network) { trySend(ConnectivityStatus.UNAVAILABLE) }
-            override fun onUnavailable() { trySend(ConnectivityStatus.UNAVAILABLE) }
+
+            override fun onLost(network: Network) {
+                trySend(ConnectivityStatus.UNAVAILABLE)
+            }
+
+            override fun onUnavailable() {
+                trySend(ConnectivityStatus.UNAVAILABLE)
+            }
         }
         connectivityManager.registerDefaultNetworkCallback(callback)
-        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }   // ← runs when the collector is cancelled or the channel is closed
+        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }
         .conflate() // a status: only the latest matters, and a full buffer can never fail trySend
         .distinctUntilChanged()
@@ -170,35 +182,11 @@ class ConnectivityObserverImpl(
 }
 ```
 
-Ignoring `trySend`'s result is correct here: `.conflate()` removes buffer-full failures, and a failure after close only means nobody collects the status any more (§Rules (buffering)).
+`awaitClose` runs when the collector is cancelled or the channel is closed. `.conflate()` is there because a status is state: only the latest matters, and a full buffer can then never fail `trySend`. Ignoring `trySend`'s result is correct here: `.conflate()` removes buffer-full failures, and a failure after close only means nobody collects the status any more (§callbackFlow, buffering rules).
 
 The iOS implementation (`iosMain/…/ConnectivityObserverImpl.kt`, a separate class behind the same interface, not `expect`/`actual`) is the same shape: `nw_path_monitor_create()` + `nw_path_monitor_set_update_handler { trySend(...) }` on a background dispatch queue, `nw_path_monitor_start`, `awaitClose { nw_path_monitor_cancel(monitor) }`, then `.conflate()`. Shared code only sees `ConnectivityObserver.status: StateFlow<ConnectivityStatus>`.
 
-When the callback API is itself multiplatform (a KMP library that exposes `addListener`/`removeListener`), the same code lives in `commonMain`:
-
-```kotlin
-// commonMain — the library is multiplatform, so no expect/actual is needed
-fun PlayerClient.observeProgress(): Flow<Progress> = callbackFlow {
-    val listener = ProgressListener { progress -> trySend(progress) }
-    addListener(listener)
-    awaitClose { removeListener(listener) }
-}.conflate()   // a progress value is state: only the latest matters
-```
-
-A **finite** callback stream (it has a "done" callback) closes the channel itself and still uses `awaitClose` to wait and to release the work if the collector leaves early:
-
-```kotlin
-fun Downloader.download(url: String): Flow<DownloadEvent> = callbackFlow {
-    val task = start(url, object : DownloadCallback {
-        override fun onProgress(fraction: Double) { trySend(DownloadEvent.Progress(fraction)) }
-        override fun onComplete(file: Path) { trySend(DownloadEvent.Done(file)); close() }   // normal end
-        override fun onError(error: Throwable) { close(error) }                             // collectors see the error
-    })
-    awaitClose { task.cancel() }   // after close(): no-op for a finished task; on early cancellation: stops the download
-}.conflate()   // progress is state-like; Done is the last value before close(), so it is never the one skipped
-```
-
-Without the `.conflate()`, the default `SUSPEND` buffer could be full when `onComplete` runs, and `trySend(Done)` would fail silently before `close()`.
+More shapes (a multiplatform callback API in `commonMain`, a finite download stream that closes itself) are in [references/callbackflow.md](references/callbackflow.md).
 
 Rules (lifecycle):
 - **[Kotlin] The block must not return while the channel is still open.** `callbackFlow` checks this when the block ends and throws `IllegalStateException` ("'awaitClose { yourCallbackOrListener.cancel() }' should be used in the end of callbackFlow block…"). The flow doesn't silently complete.
@@ -208,20 +196,10 @@ Rules (lifecycle):
 - **[Kotlin] One-shot callbacks** (a single `onResult`/`onError`) are not streams: wrap them with `suspendCancellableCoroutine` (kotlin-coroutines), not `callbackFlow`.
 - **[Kotlin] `callbackFlow` is cold:** every collector registers its own listener. Share one registration with `stateIn`/`shareIn`, as `ConnectivityObserverImpl` does.
 
-Rules (buffering): `trySend` is thread-safe (Android binder threads, an iOS dispatch queue) and never suspends. It returns a `ChannelResult`; when it fails, the value is **not** delivered. It fails for two different reasons:
-1. **The buffer is full** under the default `SUSPEND` policy. `conflate()`, `DROP_OLDEST`/`DROP_LATEST` and `UNLIMITED` remove this reason while the channel is open.
-2. **The channel is closed or cancelled**: the collector left, the scope was cancelled, or you called `close()`. No buffer strategy prevents this; `result.isClosed` identifies it.
-
-Ignoring the result is fine where a lost value doesn't matter (a status nobody collects any more). Where it does, handle it (`trySend(x).onFailure { … }`, or `close(exception)` on overflow). Callbacks can't suspend, so choose explicitly what happens when the producer outruns the collector:
-
-| The stream is… | Strategy | Trade-off |
-|---|---|---|
-| State-like (status, position, progress): only the latest matters | `.conflate()` right after `callbackFlow` | Intermediate values are skipped by design; a full buffer never makes `trySend` fail (it still fails after close/cancel, harmless here) |
-| Events where losing some is acceptable by the use case (analytics pings, a live preview) | `.buffer(capacity, BufferOverflow.DROP_OLDEST)` (or `DROP_LATEST`) | Bounded memory; overflow drops values silently instead of failing `trySend` (which still fails after close/cancel) |
-| Events where every one matters | A bounded `.buffer(capacity)` sized for the expected burst, and treat a failed `trySend` as an error: `close(exception)` or report it (use `isClosed` to tell overflow from a departed collector). Use the API's own flow control (pause/request) if it has any | Bounded memory; an overflow becomes a visible failure instead of silent loss |
-| Events whose producer rate is bounded by design (a finite, small sequence) | `.buffer(Channel.UNLIMITED)` | Never fails for capacity (only after close/cancel), but memory grows without limit if the consumer stalls. Not a default for high-frequency callbacks |
-
-`buffer`/`conflate` placed directly after `callbackFlow` fuse into its channel (no second buffer). A producer that *can* suspend uses `channelFlow { send(x) }` instead: `send` waits when the buffer is full, which is real backpressure. Once the channel is closed, `send` throws instead; that normally means the collector left, and the producer is being cancelled anyway.
+Rules (buffering): `trySend` never suspends and can fail (buffer full under the default `SUSPEND` policy, or channel closed). The full explanation and strategy table are in [references/callbackflow.md](references/callbackflow.md#buffering).
+- **[Kotlin]** Choose the buffer on purpose: `.conflate()` for state-like streams, a bounded `.buffer(capacity, DROP_OLDEST)` when losing some events is acceptable, a bounded buffer with overflow surfaced as an error when every event matters, `Channel.UNLIMITED` only for producers bounded by design.
+- **[Kotlin]** Check `trySend`'s `ChannelResult` wherever a lost value matters; buffer strategies remove buffer-full failures, never failures after close/cancel.
+- **[Kotlin]** A producer that *can* suspend uses `channelFlow { send(x) }`: real backpressure.
 
 ### Anti-pattern: one-shot fetch in a flow builder
 
@@ -427,9 +405,8 @@ class ArticleSearchViewModel(
 ### combine: latest from several flows
 
 ```kotlin
-// feature:articles:domain — ObserveArticleFeedUseCase (live code)
-operator fun invoke(): Flow<ArticleFeed> =
-    combine(repository.observeArticles(), repository.observeEndReached()) { articles, endReached ->
+// feature:articles:domain — ObserveArticleFeedUseCase (live code, abridged: the class body)
+    operator fun invoke(): Flow<ArticleFeed> = combine(repository.observeArticles(), repository.observeEndReached()) { articles, endReached ->
         ArticleFeed(articles.filter { it.title.isNotBlank() }, endReached)
     }.distinctUntilChanged()
 ```
@@ -592,13 +569,18 @@ internal fun ProfileEntry(navigator: Navigator) {
 **[Project]** `ObserveEffects(viewModel.effects) { … }` lives in `core:presentation` (`mvi/ObserveEffects.kt`). It is **this template's helper, not a Kotlin, Compose or JetBrains Lifecycle API**. Don't look for it in library docs, and don't replace it with a hand-written collector in a screen. What it does (live code):
 
 ```kotlin
+/**
+ * Collects a ViewModel's effects while the screen is at least STARTED; effects sent meanwhile wait in the ViewModel's channel.
+ * `Main.immediate` runs the handler without an extra main-queue dispatch, narrowing (not closing) the window in which a lifecycle
+ * stop can cancel it after the effect was received (kotlin-flows §ObserveEffects).
+ */
 @Composable
 fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val currentOnEffect by rememberUpdatedState(onEffect)          // the latest lambda, without restarting collection
+    val currentOnEffect by rememberUpdatedState(onEffect)
     LaunchedEffect(effects, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { // collect only while at least STARTED
-            withContext(Dispatchers.Main.immediate) {               // no extra dispatch when already on Main; the Konsist-allowed exception
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            withContext(Dispatchers.Main.immediate) {
                 effects.collect { currentOnEffect(it) }
             }
         }
@@ -629,151 +611,21 @@ The setup (dispatchers, fakes, where tests live, both platforms) is in **kmp-uni
 - Assert values, not timing: Turbine's `awaitItem()` suspends until the next value arrives.
 - **Know when the producer is ready.** Turbine's `test { }` starts *its own* collector undispatched (on an `UnconfinedTestDispatcher` that shares the test scheduler), so a cold flow or a `SharedFlow` is subscribed before the lambda runs. A coroutine the class under test launches in another scope (the sharing coroutine of `stateIn(backgroundScope, Eagerly)`, a registration in `init`) has **not** necessarily run yet. Before firing a fake callback, wait for an explicit readiness signal from the fake (`listenerCount.first { it == 1 }`, `subscriptionCount.first { it > 0 }`). Suspending on it lets the scheduler run the pending work. Use `runCurrent()` only where "run what is already scheduled" is exactly what's needed, and never a `delay`.
 
-### A cold flow emits, then completes
+Worked examples (a cold flow, `StateFlow`, `SharedFlow`, effects through the `Channel`, `callbackFlow` cleanup, errors/retry/debounce on virtual time, dispatcher control) are in [references/testing-flows.md](references/testing-flows.md).
 
-```kotlin
-@Test
-fun feedHidesArticlesWithoutATitle() = runTest {
-    repository.articles.value = listOf(anArticle(id = 1, title = ""), anArticle(id = 2))
+---
 
-    ObserveArticleFeedUseCase(repository)().test {
-        awaitItem().articles.map { it.id } shouldBe listOf(2L)
-        cancelAndIgnoreRemainingEvents()          // the fake's StateFlows never complete
-    }
-}
-```
+## Coming from another style
 
-For a finite flow, end with `awaitComplete()`; for a failing one, `awaitError()` returns the exception to assert on.
-
-### StateFlow: initial value first, then changes
-
-```kotlin
-@Test
-fun statusStartsIdle_thenFollowsTheListener() = runTest {
-    val client = FakeSyncClient()                          // multiplatform listener API, faked; listenerCount: MutableStateFlow<Int>
-    val observer = SyncStatusObserverImpl(client, appScope = backgroundScope)   // callbackFlow { … }.stateIn(appScope, Eagerly, Idle)
-
-    observer.status.test {
-        awaitItem() shouldBe SyncStatus.Idle               // a StateFlow always emits its current value first
-        client.listenerCount.first { it == 1 }             // the eager sharing coroutine has registered: firing now can't be lost
-        client.fire(SyncStatus.Running)
-        awaitItem() shouldBe SyncStatus.Running
-    }
-}
-```
-
-Without the readiness line, `fire` can run before the sharing coroutine in `backgroundScope` has been scheduled. The callback then has no listener, and `awaitItem()` times out.
-
-`StateFlow` conflates: if the code sets two values before the collector runs, only the last arrives. Assert the states your test makes distinct (hold work with a fake's `gate`, `kmp-unit-testing` §Intermediate states), or read the end state with `expectMostRecentItem()`.
-
-### SharedFlow: subscribe before emitting
-
-```kotlin
-@Test
-fun everyActiveSubscriberGetsTheMessage() = runTest {
-    val bus = ChatMessageBus()                    // MutableSharedFlow(replay = 0) inside
-    bus.messages.test {                           // subscribe first: with replay = 0, earlier messages are gone
-        bus.publish(aMessage("hi"))
-        awaitItem().text shouldBe "hi"
-    }
-}
-```
-
-This is safe because Turbine subscribes before running the lambda (see Ground rules). Use `turbineScope { val a = bus.messages.testIn(backgroundScope); val b = … }` to assert that two subscribers both receive it. If a test collects some other way (`backgroundScope.launch { bus.messages.collect { … } }`), wait for `subscriptionCount.first { it > 0 }` on the underlying `MutableSharedFlow` (exposed by the bus or its fake) before publishing.
-
-### Effects through the Channel: kept in order while uncollected, never replayed
-
-The live `MviViewModelTest` (abridged here) shows the two properties that matter:
-
-```kotlin
-@Test
-fun effectsSentBeforeAnyoneCollects_areDeliveredInOrder_evenBeyondTheBufferSize() = runTest {
-    val viewModel = CounterViewModel()
-    repeat(100) { viewModel.onEvent(INCREMENT); viewModel.onEvent(ANNOUNCE) }   // more than Channel.BUFFERED holds: none dropped, order kept
-    viewModel.effects.take(100).toList() shouldBe (1..100).toList()
-}
-
-@Test
-fun aDeliveredEffect_isNotReplayedToTheNextCollector() = runTest {
-    val viewModel = CounterViewModel()
-    viewModel.onEvent(ANNOUNCE)
-    viewModel.effects.take(1).toList() shouldBe listOf(0)
-
-    val replayed = mutableListOf<Int>()
-    backgroundScope.launch { viewModel.effects.collect { replayed += it } }
-    advanceUntilIdle()
-    replayed shouldBe emptyList()
-}
-```
-
-For a screen's own effects, use Turbine: `vm.effects.test { vm.onEvent(ArticleClicked(42L)); awaitItem() shouldBe OpenArticle(42L) }` (`kmp-unit-testing` §Testing effects).
-
-### callbackFlow: the listener is removed on cancellation
-
-```kotlin
-@Test
-fun cancellingTheCollector_unregistersTheListener() = runTest {
-    val client = FakePlayerClient()                // records add/removeListener in listenerCount: MutableStateFlow<Int>
-
-    client.observeProgress().test {
-        client.listenerCount.first { it == 1 }     // registered: wait for the signal instead of assuming the producer ran
-        client.fire(Progress(0.5))
-        awaitItem() shouldBe Progress(0.5)
-        cancelAndIgnoreRemainingEvents()
-    }
-
-    runCurrent()                                   // let the cancelled producer finish and run its awaitClose block
-    client.listenerCount.value shouldBe 0          // awaitClose released the listener
-}
-```
-
-Platform implementations that need a real platform service (`ConnectivityManager`, `nw_path_monitor`) can't be faked this way; keep their logic tiny and cover the common contract with a fake implementation of the interface.
-
-### Errors, retry and debounce on virtual time
-
-```kotlin
-@Test
-fun reconnectsAfterADisconnect_thenGivesUp() = runTest {
-    val socket = FakeChatSocket(failuresBeforeSuccess = 6)   // every attempt fails with SocketDisconnectedException
-
-    socket.incomingWithRetry().test {             // §Error handling: up to 5 retries = 6 attempts
-        awaitItem() shouldBe ChatEvent.Disconnected // runTest skips the backoff delays while the test waits here
-        awaitComplete()
-    }
-    socket.connectAttempts shouldBe 6             // 1 initial attempt + 5 retries
-    currentTime shouldBe 15_000                   // virtual time: 1 + 2 + 3 + 4 + 5 seconds of backoff
-}
-
-@Test
-fun searchWaitsForTypingToPause() = runTest {      // Main is a TestDispatcher (setMain), so runTest shares its scheduler
-    val vm = viewModel()
-    vm.onEvent(QueryChanged("ko"))
-    vm.onEvent(QueryChanged("kotlin"))
-    advanceTimeBy(299); runCurrent()
-    searchUseCase.queries shouldBe emptyList()
-    advanceTimeBy(1); runCurrent()
-    searchUseCase.queries shouldBe listOf("kotlin")   // "ko" was never searched
-}
-```
-
-- `advanceTimeBy(ms)` moves virtual time; `runCurrent()` runs what is due now; `advanceUntilIdle()` runs everything (don't use it with an infinite `retry`/polling loop: it never idles).
-- With `UnconfinedTestDispatcher` as Main, work runs eagerly. For debounce and other time-based steps, assert after advancing the clock, not after `runCurrent()` alone.
-
-### Dispatcher control
-
-```kotlin
-@Test
-fun readsAndParsesTheArchive_onTheTestScheduler() = runTest {
-    val path = writeTempArchive(entries = 3)       // helper writing a file under FileSystem.SYSTEM_TEMPORARY_DIRECTORY
-    val reader = ArticleArchiveReader(FileSystem.SYSTEM, TestAppDispatchers(StandardTestDispatcher(testScheduler)))
-    reader.readArchive(path).test {
-        awaitItem().entries.size shouldBe 3        // both flowOn segments ran on the test scheduler
-        awaitComplete()
-    }
-}
-```
-
-It reads a real file, so it is an integration test (`kmp-integration-testing`), not a unit test. `TestAppDispatchers` maps `io`, `default` and `main` to the **same** test dispatcher. The test therefore proves the pipeline works under virtual time with no real threads; it does **not** prove which dispatcher each segment uses. That choice is checked in review against §flowOn. The point is that code taking `AppDispatchers` is testable at all, where code naming `Dispatchers.IO` would run on real threads.
+| Elsewhere | Here |
+|---|---|
+| `LiveData` / `MutableLiveData` | `StateFlow` in `MviViewModel` (`updateState { }`) |
+| `SingleLiveEvent`, or a `SharedFlow` for one-off events | `sendEffect(...)` + `ObserveEffects` (§Channel) |
+| RxJava `Observable` / `subscribeOn` / `observeOn` | `Flow` / `flowOn(dispatchers.io)` with injected `AppDispatchers` |
+| `lifecycleScope.launchWhenStarted` / `repeatOnLifecycle` in a screen | `collectAsStateWithLifecycle()` for state, `ObserveEffects` for effects |
+| `collectAsState()` | `collectAsStateWithLifecycle()` |
+| `Dispatchers.IO` / `Dispatchers.Default` | `dispatchers.io` / `dispatchers.default` (Konsist fails the build otherwise) |
+| `Flow<Resource<T>>`, `Flow<Result<T>>`, `NetworkBoundResource` | Observe `Flow<T>` from local storage; commands are `suspend` and return `Result` |
 
 ---
 
@@ -781,11 +633,8 @@ It reads a real file, so it is an integration test (`kmp-integration-testing`), 
 
 | Mistake | Fix |
 |---|---|
-| `flowOn(Dispatchers.IO)` / `withContext(Dispatchers.Default)` in production code | `flowOn(dispatchers.io)` with injected `AppDispatchers` (Konsist fails the build otherwise) |
 | `flow { emit(oneShot()) }` | A `suspend fun` returning `Result` |
-| `Flow<Result<T>>` for observed data | `Flow<T>`; commands return `Result` |
 | Wrapping fetch-and-store in `flow { }` | Repository command writes to Room; the DAO `Flow` emits |
-| One-off effects in a `SharedFlow` (`replay = 0`) | `MviViewModel.sendEffect` (buffered `Channel`): effects wait while no one collects |
 | Raising `extraBufferCapacity` so "late subscribers get the events" | It never stores for future subscribers; only `replay` does (and replays to everyone). Events that must wait are effects (`sendEffect`) or state |
 | Treating effects as exactly-once / never lost | They are at most once and die with the ViewModel; what must not be missed belongs in state or storage |
 | Effects in a `StateFlow` or `replay = 1` | Re-delivered on every new collector (rotation): use `sendEffect`; render-able things go in state |
@@ -809,13 +658,9 @@ It reads a real file, so it is an integration test (`kmp-integration-testing`), 
 | `catch (e: Exception)` / `runCatching` around `collect` | The `catch` operator, upstream only; never swallow `CancellationException` |
 | `retry { true }` / `cause is Exception` | A predicate on expected transient failure types + bounded retries + backoff; HTTP retries live in Ktor |
 | Confusing retries with attempts | `attempt < N` / `retry(N)` = N retries = N + 1 attempts; make comments and test assertions say the same |
-| Firing a fake callback right after starting the test, before the producer registered | Wait for a readiness signal (`listenerCount.first { it == 1 }`, `subscriptionCount.first { it > 0 }`) |
 | `stateIn(…, WhileSubscribed(5_000), …)` applied everywhere by habit | Pick `WhileSubscribed`/`Lazily`/`Eagerly` by upstream cost and whether `.value` must be current |
 | `shareIn` with a single collector | Collect the cold flow directly |
 | A costly upstream (location, socket) kept running by `launchIn` for a hidden screen | `stateIn(WhileSubscribed)` collected with `collectAsStateWithLifecycle`, or start/stop via events |
-| `collectAsState()` in a screen | `collectAsStateWithLifecycle()` |
-| Passing the test's own scope to `stateIn(…, Eagerly, …)` in a test | `backgroundScope` |
-| `delay`/`Thread.sleep` in a Flow test | Turbine `awaitItem()` + virtual time (`advanceTimeBy`) |
 
 ---
 
@@ -837,4 +682,4 @@ It reads a real file, so it is an integration test (`kmp-integration-testing`), 
 - [ ] `combine` sources all emit an initial value.
 - [ ] Backpressure chosen when the producer can outrun the consumer (`conflate`, `buffer`, `…Latest`).
 - [ ] Screens collect only with `collectAsStateWithLifecycle()` (state) and `ObserveEffects` (effects), or a rare, tested helper in `core:presentation`.
-- [ ] Tests: Turbine + `runTest` virtual time, `TestAppDispatchers`, `backgroundScope` for hot flows, an explicit readiness signal before firing fake callbacks, no real delays; cover first value, updates, completion/error, cancellation cleanup and time-based operators. Green on Android and iOS.
+- [ ] Tests (examples in `references/testing-flows.md`): Turbine + `runTest` virtual time, `TestAppDispatchers`, `backgroundScope` for hot flows, an explicit readiness signal before firing fake callbacks, no real delays; cover first value, updates, completion/error, cancellation cleanup and time-based operators. Green on Android and iOS.
