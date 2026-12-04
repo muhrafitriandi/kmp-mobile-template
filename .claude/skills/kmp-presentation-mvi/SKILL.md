@@ -1,22 +1,42 @@
 ---
 name: kmp-presentation-mvi
 description: |
-  MVI presentation layer for this Kotlin Multiplatform (Android + iOS) template - per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel, the stateful Entry / stateless Screen composable split, ObserveEffects, UI models and mappers, UiText and mapping errors with toMessage(), loading states and the blocking overlay, and saving input across process death with SavedStateHandle. Use this skill whenever creating or reviewing a ViewModel, a screen, its state, events or effects, mapping domain data or errors for display, or deciding between state and an effect. Trigger on phrases like "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "MviViewModel", "Entry composable", "Screen composable", "ObserveEffects", "UI model", "toMessage", "UiText", "loading state", "snackbar message", or "SavedStateHandle".
+  MVI presentation layer for this Kotlin Multiplatform (Android + iOS) template - per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen composable split, ObserveEffects, every navigation through an effect, UI models and mappers, UiText and mapping errors with toMessage(), loading states and the blocking overlay, previews per state, saving input across process death with SavedStateHandle, and porting other MVI styles (State/Action/Event, Root composables, NoteUi) to the template's names. Use this skill whenever creating or reviewing a ViewModel, a screen, its state, events or effects, mapping domain data or errors for display, or deciding between state and an effect. Trigger on phrases like "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "Screen composable", "Root composable", "ObserveEffects", "ObserveAsEvents", "UI model", "toMessage", "UiText", "loading state", "snackbar message", or "SavedStateHandle".
 ---
 
 # KMP Presentation Layer (MVI)
 
 Everything here lives in `commonMain` of `feature:<name>:presentation`. Layer boundaries are defined in `kmp-clean-architecture`: presentation sees domain only. The libraries come from `kmp-mobile-app-template` §Approved stack and are added by the `cmp.feature` plugin. Lifecycle, ViewModel and SavedState must be the **JetBrains KMP artifacts**, never Android-only `androidx.lifecycle:*-compose`.
 
+> For screen structure (stability, side effects, lazy lists), see **kmp-compose-architecture**; for components and `LoadingOverlay`, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes and the `Navigator`, **kmp-navigation**; for `koinViewModel` and parameters, **kmp-di-koin**; for how effects travel, **kotlin-flows** §Channel; for tests, **kmp-unit-testing** (ViewModels) and **kmp-ui-testing** (Screens).
+
+Rules in this skill carry a level, so you know which ones are negotiable:
+
+| Tag | Meaning |
+|---|---|
+| **[MVI]** | General unidirectional-data-flow practice: true in any MVI codebase |
+| **[KMP]** | What changes because the code must run on Android **and** iOS |
+| **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist in `:architecture-test`, the module dependency rules) |
+
+This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+- **`(live code)`** marks code in `core:presentation` (`MviViewModel`, `ObserveEffects`, `UiText`, `DataError.toMessage()`), which every project keeps.
+- **`articles`** examples (`ArticleListViewModel`, `ArticleListUiState`, `ArticleUiModel`, the mappers) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- Every other name (`EditProfileViewModel`, sign-in, delete confirmation, `SubscriptionRequired`, …) is **illustrative**.
+
+Versions the template had when this skill was last checked: JetBrains Lifecycle 2.11.0, Koin 4.2.2, Compose Multiplatform 1.12.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
 | `ViewModel`, `viewModelScope` | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose` (brings `lifecycle-viewmodel`) | `cmp.feature` |
-| `collectAsStateWithLifecycle`, `LocalLifecycleOwner` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
+| `collectAsStateWithLifecycle`, `LocalLifecycleOwner`, `repeatOnLifecycle` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
 | `SavedStateHandle` | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate` | `cmp.feature` |
-| `koinViewModel()` | `io.insert-koin:koin-compose-viewmodel` (`kmp-di-koin`) | `cmp.feature` |
+| `koinViewModel()` | `io.insert-koin:koin-compose-viewmodel` (import `org.koin.compose.viewmodel.koinViewModel`; `kmp-di-koin`) | `cmp.feature` |
+| `MviViewModel`, `ObserveEffects`, `UiText`, `DataError.toMessage()` | `core:presentation` | `cmp.feature` |
 | A ViewModel store per back-stack entry | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` | `core:navigation` (`NavigationHost`, `kmp-navigation`); features never add it |
 
-The Kotlin imports stay `androidx.lifecycle.*`; only the Maven coordinates are JetBrains'. Adding an `androidx.lifecycle:*` coordinate to `commonMain` breaks the iOS build.
+**[KMP]** The Kotlin imports stay `androidx.lifecycle.*`; only the Maven coordinates are JetBrains'. Adding an `androidx.lifecycle:*` coordinate to `commonMain` breaks the iOS build.
+
+`core:presentation` also holds `FormField` (`form/`, **kmp-form-validation**) and `DeviceConfiguration` / `currentDeviceConfiguration()` (`util/`, **compose-adaptive-layouts**).
 
 ---
 
@@ -28,14 +48,17 @@ Each screen gets its own package containing:
 | --- | --- |
 | `<Screen>Contract.kt` | `data class <Screen>UiState`, `sealed interface <Screen>UiEvent`, `sealed interface <Screen>UiEffect` |
 | `<Screen>ViewModel.kt` | `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** |
-| `<Screen>Entry.kt` | the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
-| `<Screen>Screen.kt` | stateless: `(state, onEvent)` in, UI out; previewable and UI-testable |
+| `<Screen>Entry.kt` | `internal`; the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
+| `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable |
+
+A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toUiModel()`, `toMessage()`), `navigation/` (`<feature>Entries`, **kmp-navigation**) and `di/` (its Koin module, **kmp-di-koin**). Live: `feature/articles/presentation/{list,detail,model,mapper,navigation,di}`.
 
 ---
 
 ## Contract
 
 ```kotlin
+// feature/articles — list/ArticleListContract.kt (live code)
 data class ArticleListUiState(
     val articles: List<ArticleUiModel> = emptyList(),
     val isRefreshing: Boolean = false,
@@ -45,6 +68,9 @@ data class ArticleListUiState(
 ) {
     val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()   // derived, never stored
     val isEmpty: Boolean get() = !isRefreshing && articles.isEmpty() && fullScreenError == null
+
+    /** LoadMore is ignored while refreshing or already loading, with nothing listed, and at the end. */
+    val canLoadMore: Boolean get() = !isRefreshing && !isLoadingMore && articles.isNotEmpty() && !endReached
 }
 
 sealed interface ArticleListUiEvent {               // user intentions, not UI mechanics
@@ -59,9 +85,9 @@ sealed interface ArticleListUiEffect {              // one-off: navigation and m
 }
 ```
 
-- **State** is immutable and complete. Derived flags are computed properties.
-- **Events** describe what the user wants (`Refresh`), not what the UI did (`ButtonTapped`).
-- **Effects** are only for things that happen once: navigating, or showing a snackbar. Anything that can be *rendered* belongs in state: dialogs, errors, loading. If a screen has no effects, the effect type is `Nothing`.
+- **[MVI] State** is immutable and complete, with defaults for every field. Derived flags are computed properties (`isInitialLoading`, `isEmpty`, `canLoadMore`), never stored, so they can't go stale.
+- **[MVI] Events** describe what the user wants (`Refresh`), not what the UI did (`ButtonTapped`).
+- **[MVI] Effects** are only for things that happen once: navigating, a snackbar, a platform action. Anything that can be *rendered* belongs in state: dialogs, errors, loading. If a screen has no effects, the effect type is `Nothing` (no extra code: `MviViewModel`'s channel stays empty and the Entry needs no `ObserveEffects`).
 
 ### When to use an effect, and when not
 
@@ -69,90 +95,117 @@ sealed interface ArticleListUiEffect {              // one-off: navigation and m
 | --- | --- |
 | Navigating after an async result (sign-in succeeded → `SignedIn` effect → `navigator.replaceAll(...)` in the `Entry`) | A dialog or bottom sheet: `val deleteConfirmation: ArticleUiModel?` in state; closing it is an event |
 | A snackbar for a failed command while content stays visible | A full-screen error when nothing is cached (`fullScreenError`) |
-| A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt) | Anything the screen can derive from state (`isEmpty`, `canSubmit`, a disabled button) |
+| A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt, open a URL: live `ArticleDetailUiEffect.OpenUrl`) | Anything the screen can derive from state (`isEmpty`, `canSubmit`, a disabled button) |
 | Navigating on a plain click (see below) | A message that must still be visible after rotation or returning to the screen |
 
-**Template rule: every navigation goes through the ViewModel**, even a plain click that needs no result (`ArticleClicked` → `OpenArticle`). Other MVI setups let the `Screen` call a navigation lambda directly. Here the `Screen` never receives navigation callbacks: only the `Entry` holds the `Navigator`, the `Screen` stays `(state, onEvent)` and previewable, and the decision (open the article, or ignore the click while a delete is pending) stays in one place a unit test can read (`kmp-unit-testing` §Testing effects). An effect is never used to *store* something: if the UI needs it after the effect is consumed, it is state.
+**[Project] Every navigation goes through the ViewModel**, even a plain click that needs no result (`ArticleClicked` → `OpenArticle`, `Back` → `NavigateBack`). Other MVI setups let the `Screen` call a navigation lambda directly. Here the `Screen` never receives navigation callbacks: only the `Entry` holds the `Navigator`, the `Screen` stays `(state, onEvent)` and previewable, and the decision (open the article, or ignore the click while a delete is pending) stays in one place a unit test can read (`kmp-unit-testing` §Testing effects). An effect is never used to *store* something: if the UI needs it after the effect is consumed, it is state.
 
 ---
 
 ## ViewModel
 
-`MviViewModel` (in `core:presentation`) owns the `StateFlow<UiState>`, the `onEvent` entry point and the effect channel:
+`MviViewModel` (`core:presentation`, live code) owns the `StateFlow<UiState>`, the `onEvent` entry point and the effect channel:
 
 ```kotlin
 abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
-    val state: StateFlow<S>
-    val effects: Flow<F>
+    val state: StateFlow<S>                          // MutableStateFlow behind it
+    val effects: Flow<F>                             // Channel(BUFFERED).receiveAsFlow()
     abstract fun onEvent(event: E)
-    protected fun updateState(reduce: S.() -> S)
-    protected fun sendEffect(effect: F)
+    protected fun updateState(reduce: S.() -> S)     // MutableStateFlow.update: atomic read-modify-write
+    protected fun sendEffect(effect: F)              // viewModelScope.launch { channel.send(effect) }
 }
 ```
 
+- **[Project]** Effects go through a `Channel`, not a `SharedFlow`: an effect sent while nobody collects (rotation, screen in the background) waits in the buffer, and each effect is delivered **at most once**, to one collector. It is not "never lost": pending sends die with `viewModelScope`, and an effect received just as the collector is cancelled is gone (`kotlin-flows` §Channel). Don't use effects for anything that must survive that; make it state.
+- **[MVI]** Never expose a `MutableStateFlow` or write `_state.value = …`; `updateState { copy(…) }` is the only way to change state.
+
 ```kotlin
+// feature/articles — list/ArticleListViewModel.kt (live code)
 @KoinViewModel
 class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
     private val refreshArticles: RefreshArticlesUseCase,
     private val loadMoreArticles: LoadMoreArticlesUseCase,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
-
     init {
         observeFeed()
-            .onEach { feed -> updateState { copy(articles = feed.articles.map { it.toUiModel() }, endReached = feed.endReached) } }
-            .launchIn(viewModelScope)
-        refresh()
+            .onEach { feed ->
+                updateState {
+                    // Articles arriving (e.g. the cache, after a fast failure) replace a full-screen error.
+                    copy(
+                        articles = feed.articles.map { it.toUiModel() },
+                        endReached = feed.endReached,
+                        fullScreenError = fullScreenError.takeIf { feed.articles.isEmpty() },
+                    )
+                }
+            }.launchIn(viewModelScope)
+        refresh(onlyIfStale = true)
     }
 
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
-        ArticleListUiEvent.Refresh -> refresh()
+        ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
         ArticleListUiEvent.LoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
     }
 
-    private fun refresh() = viewModelScope.launch {
-        updateState { copy(isRefreshing = true) }
-        refreshArticles()
-            .onFailure { error ->
-                if (state.value.articles.isEmpty()) updateState { copy(fullScreenError = error.toMessage()) }
-                else sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
+    private fun refresh(onlyIfStale: Boolean) {
+        if (state.value.isRefreshing) return
+        updateState { copy(isRefreshing = true, fullScreenError = null) }
+        viewModelScope.launch {
+            refreshArticles(onlyIfStale).onFailure { error ->
+                if (state.value.articles.isEmpty()) {
+                    updateState { copy(fullScreenError = error.toMessage()) }
+                } else {
+                    sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
+                }
             }
-        updateState { copy(isRefreshing = false) }
+            updateState { copy(isRefreshing = false) }
+        }
+    }
+
+    private fun loadMore() {
+        if (!state.value.canLoadMore) return
+        updateState { copy(isLoadingMore = true) }
+        viewModelScope.launch {
+            loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
+            updateState { copy(isLoadingMore = false) }
+        }
     }
 }
 ```
 
 Rules:
-- ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs.
-- Never catch `Exception` in a ViewModel. Errors arrive as `Result.Failure` (`kmp-error-handling`).
-- Threads: `viewModelScope` uses Main. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*`.
-- Ignore events that make no sense in the current state, for example `LoadMore` while refreshing or after the end is reached, and a second `Refresh` while one runs. Put the guard in the state (`val canLoadMore`), where a test can read it.
-- The snippets are shortened; `feature/articles/presentation` is the full, tested version (open-time `refresh(onlyIfStale = true)`, cached articles clearing a full-screen error, `PullToRefresh`).
+- **[Project]** ViewModels extend `MviViewModel` and are named `<Screen>ViewModel` (Konsist: `NamingTest.viewModels_extendMviViewModel_andSayViewModel`).
+- **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam articleId: Long, observeArticle: ObserveArticleUseCase)`, created with `koinViewModel { parametersOf(route.articleId) }`).
+- **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
+- **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests replace Main with `Dispatchers.setMain` (`kmp-unit-testing`).
+- **[MVI]** Ignore events that make no sense in the current state: `LoadMore` while refreshing or after the end is reached, a second `Refresh` while one runs. Put the guard in the state (`canLoadMore`) or check `state.value` first (`if (state.value.isRefreshing) return`), where a test can read it.
+- **[MVI]** Observing flows: `.onEach { updateState { … } }.launchIn(viewModelScope)` in `init`. Collection stops when the ViewModel is cleared (`kotlin-flows` §In ViewModels).
+- The ViewModel never resolves text: it puts `UiText` in state or effects (§UiText).
 
 ---
 
 ## Entry (stateful) and Screen (stateless)
 
 ```kotlin
-// ArticleListEntry.kt
+// feature/articles — list/ArticleListEntry.kt (live code)
 @Composable
 internal fun ArticleListEntry(navigator: Navigator) {
     val viewModel = koinViewModel<ArticleListViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
-            is ArticleListUiEffect.ShowMessage -> snackbar.showSnackbar(effect.message.asStringAsync())
+            is ArticleListUiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.asStringAsync())
         }
     }
 
-    ArticleListScreen(state = state, onEvent = viewModel::onEvent, snackbarHostState = snackbar)
+    ArticleListScreen(state = state, onEvent = viewModel::onEvent, snackbarHostState = snackbarHostState)
 }
 
-// ArticleListScreen.kt
+// list/ArticleListScreen.kt
 @Composable
 internal fun ArticleListScreen(
     state: ArticleListUiState,
@@ -160,11 +213,21 @@ internal fun ArticleListScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) { /* design-system components only; no ViewModel, no Navigator */ }
 
-@Preview @Composable
-private fun ArticleListScreenPreview() = AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) }
+// One @Preview per meaningful state (live: content, loading, error, empty)
+@Preview
+@Composable
+private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
+    ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
+}
 ```
 
-- `ObserveEffects` (in `core:presentation`) collects effects while the screen is at least STARTED, on `Dispatchers.Main.immediate`, so no effect is lost during configuration changes.
+- **[Project]** `ObserveEffects` (`core:presentation`, live code) collects effects while the screen is at least `STARTED` (`repeatOnLifecycle`), on `Dispatchers.Main.immediate`, with the latest handler (`rememberUpdatedState`). Effects sent while the screen is stopped or rotating wait in the ViewModel's channel and arrive when it is started again. `Main.immediate` narrows, but does not close, the window in which a lifecycle stop can cancel the handler right after the effect was received (`kotlin-flows` §ObserveEffects). `ObserveEffects.kt` is one of the two files allowed to name `Dispatchers` (the Konsist rule's exception).
+- **[Project]** `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`), not `collectAsState`, in the Entry: collection pauses while the screen isn't visible.
+- The Entry handles each effect by kind: navigation through the `Navigator` (**kmp-navigation**), messages through a `SnackbarHostState` it owns and passes to the Screen, platform actions through Compose locals (live: `ArticleDetailEntry` opens `OpenUrl` with `LocalUriHandler.current.openUri(…)`).
+- **[Project]** Previews use `AppTheme(dynamicColor = false)` (fixed colors), one per state the screen can be in, built from hand-written `UiState`s. The same states are what the Screen's UI tests render (**kmp-ui-testing** §Stateless screen).
+- **[KMP]** Previews live in `commonMain`, `private`, next to the Screen, with `import androidx.compose.ui.tooling.preview.Preview` (as the live `ArticleListScreen.kt` does). `cmp.library` adds `compose-ui-tooling-preview` to `commonMain` and `ui-tooling` to the Android runtime classpath only, so Android Studio renders them and iOS ships nothing extra (`kmp-build-logic`).
+- **[Project]** Kover excludes `@Composable`, `@Preview` and Koin `@Module` code, so Entries and Screens don't count toward the coverage floor: the ViewModel and mapper host tests carry it, and Screens are checked by device UI tests. One more reason to keep every decision in the ViewModel, not in a composable.
+- **[Project]** Entry and Screen are `internal`: the feature exposes only its `<feature>Entries` function.
 - Screen-level structure (stability, side effects, lazy lists) → `kmp-compose-architecture`. Individual components → `kmp-compose-components`.
 
 ---
@@ -172,29 +235,59 @@ private fun ArticleListScreenPreview() = AppTheme(dynamicColor = false) { Articl
 ## UI models and messages
 
 ```kotlin
-// mapper/ArticleUiMapper.kt
-internal fun Article.toUiModel(): ArticleUiModel = ArticleUiModel(
-    id = id,
-    title = title,
-    byline = "$author · ${publishedAt.toLocalDateTime(TimeZone.currentSystemDefault()).date}",
+// feature/articles — model/ArticleUiModel.kt (live code)
+@Immutable
+data class ArticleUiModel(
+    val id: Long,
+    val title: String,
+    val summary: String,
+    val imageUrl: String?,
+    val siteName: String,
+    val publishedLabel: String,   // already formatted: "3 Dec 2026"
+    val url: String,
 )
 
-// mapper/ArticlesErrorMapper.kt
+// mapper/ArticleUiMapper.kt (live code)
+// shortcut: English month names ("3 Dec 2026"); use a platform date formatter when the app gets a second language.
+private val PublishedFormat = LocalDate.Format {
+    day(Padding.NONE); chars(" "); monthName(MonthNames.ENGLISH_ABBREVIATED); chars(" "); year()
+}
+
+/** The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar. */
+internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault()) = ArticleUiModel(
+    id = id,
+    title = title,
+    summary = summary,
+    imageUrl = imageUrl,
+    siteName = siteName,
+    publishedLabel = PublishedFormat.format(publishedAt.toLocalDateTime(timeZone).date),
+    url = url,
+)
+
+// mapper/ArticlesErrorMapper.kt (live code: articles has only technical errors)
 internal fun ArticlesError.toMessage(): UiText = when (this) {
     is ArticlesError.Data -> error.toMessage()          // shared DataError mapping from core:presentation
+}
+
+// Illustrative: a feature with a business error adds a branch with its own string
+internal fun ArticlesError.toMessage(): UiText = when (this) {
+    is ArticlesError.Data -> error.toMessage()
     ArticlesError.SubscriptionRequired -> UiText.Resource(Res.string.articles_error_subscription)
 }
 ```
 
-- UI models are formatted for display in `mapper/`, never inside composables. Format dates with kotlinx-datetime, because `java.time` doesn't exist in `commonMain`.
-- User-visible text always comes from `Res.string.*` (Compose resources). Dynamic values (names, amounts) are plain `String` fields in the UI model.
+- **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are formatted for display in `mapper/`, never inside composables.
+- **[KMP]** Format dates with kotlinx-datetime (`LocalDate.Format`, `toLocalDateTime(timeZone)`), because `java.time` and `SimpleDateFormat` don't exist in `commonMain`. Take the `TimeZone` as a parameter with the device's as default, so a test can pin it.
+- User-visible text always comes from `Res.string.*` (Compose resources). Dynamic values (names, amounts, formatted dates) are plain `String` fields in the UI model.
 - Full-screen error when nothing is cached. Snackbar message when cached content is already visible.
+- **[Project]** `DataError.toMessage()` (`core:presentation/error/DataErrorMapper.kt`, live) maps every technical error to a shared `error_*` string. It never shows a backend message (`DataError.Api.message`) by default: only a feature mapper may opt in, with `UiText.Dynamic`, when the API promises text written for users (`kmp-error-handling`).
 
 ### UiText (`core:presentation`)
 
 Messages that travel through state or effects (errors, field errors, snackbars) are `UiText`, not a bare `StringResource`. It carries format arguments and, in the few cases that allow it, text the backend wrote for users:
 
 ```kotlin
+// (live code)
 @Immutable
 sealed interface UiText {
     data class Resource(val res: StringResource, val args: List<Any> = emptyList()) : UiText {
@@ -219,9 +312,9 @@ suspend fun UiText.asStringAsync(): String = when (this) {   // outside composit
 
 - Both mapper names return `UiText`: `toMessage()` for errors shown as messages (`DataError`, `<Feature>Error`), `toUiText()` for a form field's validation error (`kmp-form-validation`).
 - **`UiText` or plain `String`?** `UiText` for any text that comes from a resource, could be localized, or may be either a resource or backend text (errors, field errors, snackbars). Plain `String` for values that are always dynamic and never a resource: a user's name, a formatted date, an amount from `MoneyFormat`. Those go into the UI model as `String`.
-- Shared code has no `Int` resource ids (`R.string.*` is Android-only). A resource is a Compose Multiplatform `StringResource` (`Res.string.*`); the variant is called `UiText.Resource` so it doesn't clash with that type.
+- **[KMP]** Shared code has no `Int` resource ids (`R.string.*` is Android-only). A resource is a Compose Multiplatform `StringResource` (`Res.string.*`); the variant is called `UiText.Resource` so it doesn't clash with that type. `args` is a `List`, so two `UiText`s with the same resource and arguments are equal (tests compare them by value).
 - Resolve text in the composable (`asString()`) or right before showing it (`asStringAsync()`), never in the ViewModel, so a language change shows up on the next recomposition.
-- Forms use `UiText` for field errors (`kmp-form-validation`).
+- **[Project]** `Res` is generated per module and `internal`: a feature uses its own `Res.string.*`; the shared `error_*` strings are reachable only through `DataError.toMessage()`.
 
 ---
 
@@ -231,13 +324,14 @@ Loading is state, so it lives in `UiState` as booleans, and the screen derives w
 
 | Situation | State | UI |
 | --- | --- | --- |
-| First load, nothing to show yet | `isRefreshing && items.isEmpty()` (derived `isInitialLoading`) | full-screen progress |
-| Refresh with content visible | `isRefreshing` | pull-to-refresh indicator |
-| A command the user must wait for (sign in, pay, save) | `isSubmitting` | `LoadingOverlay(visible = true, mode = LoadingMode.Blocking)`: dims the screen and blocks input |
+| First load, nothing to show yet | `isRefreshing && items.isEmpty()` (derived `isInitialLoading`) | full-screen progress or placeholders (live: shimmer cards) |
+| Refresh with content visible | `isRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
+| A command the user must wait for (sign in, pay, save) | `isSubmitting` | `LoadingOverlay(visible = state.isSubmitting, mode = LoadingMode.Blocking)`: dims the screen and blocks input |
 | Load more | `isLoadingMore` | footer item in the list |
+| A single item loading (detail by id) | `isLoading` (live: `ArticleDetailUiState`) | progress in place of the content |
 
 - When several requests can run at once, add one derived property instead of storing a combined flag: `val isBusy get() = isSubmitting || isDeleting`.
-- `LoadingOverlay` and `LoadingMode` live in `core:designsystem` (`kmp-compose-components`).
+- `LoadingOverlay` and `LoadingMode` (`Blocking`, `Inline`) live in `core:designsystem` (`kmp-compose-components`).
 - Blocking overlays are only for commands. Never block the screen for a background refresh.
 
 ---
@@ -247,21 +341,52 @@ Loading is state, so it lives in `UiState` as booleans, and the screen derives w
 Save only critical user input (half-filled forms) in `SavedStateHandle`. Everything else gets reloaded from the repositories.
 
 ```kotlin
+// Illustrative
 @KoinViewModel
 class EditProfileViewModel(private val savedState: SavedStateHandle, /* use cases */) :
     MviViewModel<EditProfileUiState, EditProfileUiEvent, Nothing>(
-        EditProfileUiState(name = savedState["name"] ?: ""),
+        EditProfileUiState(name = savedState[KEY_NAME] ?: ""),
     ) {
     override fun onEvent(event: EditProfileUiEvent) = when (event) {
-        is EditProfileUiEvent.NameChanged -> { savedState["name"] = event.name; updateState { copy(name = event.name) } }
+        is EditProfileUiEvent.NameChanged -> {
+            savedState[KEY_NAME] = event.name
+            updateState { copy(name = event.name) }
+        }
+    }
+
+    private companion object {
+        const val KEY_NAME = "name"
     }
 }
 ```
 
-- Store only what both platforms can save: primitives, `String`, lists/arrays of those, or a kotlinx-serialized `String` for structured values. Never use `Parcelable`.
+- **[KMP]** Store only what both platforms can save: primitives, `String`, lists/arrays of those, or a kotlinx-serialized `String` for structured values. Never use `Parcelable`.
+- **[Project]** Keys are constants, not repeated literals.
 - Koin passes the handle in; no module binds it (`kmp-di-koin` §Injecting into the UI).
-- Android restores the handle after process death. **iOS restores nothing after the app is killed**: there the handle lives only as long as its back-stack entry. Anything that must survive an iOS kill is persisted in DataStore or Room.
+- **[KMP]** Android restores the handle after process death. **iOS restores nothing after the app is killed**: there the handle lives only as long as its back-stack entry. Anything that must survive an iOS kill is persisted in DataStore or Room.
 - Test restoration by building the ViewModel with a pre-filled `SavedStateHandle(mapOf(...))` (`kmp-unit-testing` §SavedStateHandle in tests).
+
+---
+
+## Coming from another MVI style
+
+Many KMP guides (and older versions of this skill) use different names and wiring. None of it exists in this template; when porting:
+
+| Elsewhere | Here |
+| --- | --- |
+| `<Screen>State` | `<Screen>UiState` |
+| `<Screen>Action`, `fun onAction(action)` | `<Screen>UiEvent`, `override fun onEvent(event)` |
+| `<Screen>Event`, `ObserveAsEvents(viewModel.events)` | `<Screen>UiEffect`, `ObserveEffects(viewModel.effects)` |
+| `<Screen>Root` composable (ViewModel + navigation callbacks), Root and Screen in one file | `<Screen>Entry` (ViewModel + `Navigator`) and `<Screen>Screen`, in two files |
+| `NoteUi`, `TodoItemUi` | `NoteUiModel`, `TodoItemUiModel` in `model/` |
+| `private val _state = MutableStateFlow(…)`, `_state.update { it.copy(…) }`, a hand-made `Channel` | `MviViewModel<S, E, F>(initialState)`, `updateState { copy(…) }`, `sendEffect(…)` |
+| "No events? Drop the `Channel` and `events` Flow" | The effect type is `Nothing`; the Entry has no `ObserveEffects` |
+| A repository injected into the ViewModel | A use case (`kmp-clean-architecture`); the data layer isn't visible from presentation |
+| A navigation lambda (`onNoteClick`) passed to the Screen for plain clicks | An event → an effect → `Navigator` in the Entry (§When to use an effect) |
+| `UiText.DynamicString`, `Resource(id, args: Array<Any>)`, `asString()` as members | `UiText.Dynamic`, `Resource(res, args: List<Any>)`, `asString()` / `asStringAsync()` as extensions |
+| `DataError.toUiText()` for errors | `toMessage()` for errors; `toUiText()` only for form field errors |
+| `CoroutineDispatcher` injected "only when tested", `withContext(Dispatchers.IO)` | Never in presentation; data-layer classes take `AppDispatchers` (`kotlin-coroutines`) |
+| `viewModelOf(::NoteListViewModel)` in a hand-written Koin module | `@KoinViewModel` on the class (`kmp-di-koin`) |
 
 ---
 
@@ -272,16 +397,20 @@ class EditProfileViewModel(private val savedState: SavedStateHandle, /* use case
 | Contract types | `<Screen>UiState` / `<Screen>UiEvent` / `<Screen>UiEffect` | `ArticleListUiState` |
 | ViewModel | `<Screen>ViewModel` | `ArticleListViewModel` |
 | Composables | `<Screen>Entry` / `<Screen>Screen` | `ArticleListEntry` |
+| Previews | `<Screen><State>Preview`, `private` | `ArticleListLoadingPreview` |
 | UI model | `<Model>UiModel` | `ArticleUiModel` |
-| Mappers | `toUiModel()`, `toMessage()` | |
+| Mappers | `toUiModel()`, `toMessage()` (errors), `toUiText()` (field errors) | |
+| Events | an intention, verb or noun phrase | `Refresh`, `ArticleClicked(id)` |
+| Effects | what happens | `OpenArticle(id)`, `ShowMessage(message)`, `NavigateBack` |
 
 ## Checklist: new screen
 
-- [ ] Create the package with `Contract`, `ViewModel`, `Entry` and `Screen` files.
-- [ ] State has complete defaults and derived flags; events are intentions; effects are one-off only (§When to use an effect); dialogs and sheets are state.
-- [ ] The ViewModel uses only use cases, `@KoinViewModel`, `MviViewModel`, and catches no exceptions.
-- [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `ObserveEffects`.
-- [ ] The Screen is stateless and has `@Preview`s for each meaningful state.
-- [ ] UI models and `toMessage()` (returning `UiText`) live in `mapper/`, and all strings are resources.
+- [ ] Create the package with `Contract`, `ViewModel`, `Entry` and `Screen` files; Entry and Screen are `internal`.
+- [ ] State has complete defaults and derived flags (including guards like `canLoadMore`); events are intentions; effects are one-off only (§When to use an effect); dialogs and sheets are state.
+- [ ] The ViewModel extends `MviViewModel`, is `@KoinViewModel`, uses only use cases (route arguments as `@InjectedParam`), catches no exceptions and names no `Dispatchers` (Konsist checks the naming, the layer and the dispatchers).
+- [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `collectAsStateWithLifecycle` and `ObserveEffects`.
+- [ ] The Screen is stateless and has a `@Preview` in `AppTheme(dynamicColor = false)` for each meaningful state.
+- [ ] UI models (`@Immutable`, `<Model>UiModel`) and `toMessage()` (returning `UiText`) live in `model/` and `mapper/`; all strings are resources; dates via kotlinx-datetime with an injectable `TimeZone`.
 - [ ] Forms follow `kmp-form-validation` (`FormField`, `FieldChanged`, validate on first submit).
-- [ ] Tests: ViewModel (`kmp-unit-testing`) and screen states (`kmp-ui-testing`).
+- [ ] `SavedStateHandle` only for critical input, with constant keys and saveable types.
+- [ ] Tests: ViewModel and mappers on the host (`kmp-unit-testing`; these are what Kover counts) and screen states on a device (`kmp-ui-testing`).
