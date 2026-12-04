@@ -1,200 +1,416 @@
 ---
 name: kmp-compose-architecture
 description: |
-  Compose Multiplatform screen-level architecture for Kotlin Multiplatform (Android + iOS) - stability, recomposition strategy, state ownership, side effects, lazy layouts, deferred state reads, and TextField state dispatching. Use this skill whenever architecting a Compose screen's structure, optimizing recomposition at the screen level, deciding state ownership between ViewModel and composables, adding side effects, structuring lazy layouts, or making screen-level performance decisions. This skill is about HOW screens are structured, not how individual components are built — for component construction, see kmp-compose-components. Trigger on phrases like "recomposition", "stability", "@Stable", "LaunchedEffect", "DisposableEffect", "LazyColumn performance", "collectAsStateWithLifecycle", "derivedStateOf", "screen layout", "Compose performance", "deferred state read", or "state ownership".
+  Compose Multiplatform screen-level architecture for this Kotlin Multiplatform (Android + iOS) template - screen anatomy (Scaffold, a when over derived state, design-system components only), stability and recomposition under strong skipping (@Immutable UI models, unannotated UiState, narrow parameters), state ownership between the ViewModel and Compose-owned holders (LazyListState, ScrollState, SnackbarHostState, rememberSaveable per back-stack entry), side effects (extracted effect composables, ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), platform actions through Compose locals or Koin, the CompositionLocal rule, lazy layouts (keys, contentType, load-more), animations and deferred state reads, text input dispatching, navigation and adaptive-layout integration, and screen previews. Use this skill whenever architecting a Compose screen's structure, optimizing recomposition at the screen level, deciding state ownership between ViewModel and composables, adding side effects, structuring lazy layouts, or making screen-level performance decisions. This skill is about HOW screens are structured, not how individual components are built — for component construction, see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split, see kmp-presentation-mvi. Trigger on phrases like "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "DisposableEffect", "LifecycleStartEffect", "snapshotFlow", "LazyColumn performance", "collectAsStateWithLifecycle", "derivedStateOf", "remember", "rememberSaveable", "CompositionLocal", "screen layout", "screen anatomy", "Scaffold", "Compose performance", "deferred state read", or "state ownership".
 ---
 
 # KMP Compose Screen Architecture
 
-All screens are written with **Compose Multiplatform** in `commonMain` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`) — the allowed libraries are in **kmp-mobile-app-template** §Approved stack.
+All screens are written with **Compose Multiplatform** in `commonMain` of `feature:<name>:presentation` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the Maven artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`). Allowed libraries are in **kmp-mobile-app-template** §Approved stack; anything else needs an ADR (`docs/adr/`).
 
-## Core Principle
+> For the Contract, ViewModel and Entry/Screen split, see **kmp-presentation-mvi**; for building individual components, previews per component and animations inside components, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes, back handling and the `Navigator`, **kmp-navigation**; for structurally different layouts per window size, **compose-adaptive-layouts**; for flows and `ObserveEffects` internals, **kotlin-flows**; for screen tests, **kmp-ui-testing**.
 
-The UI is dumb. Composables render state and forward user actions — nothing more. All state lives in the ViewModel. All logic lives in the ViewModel, domain, or data layer. Compose code should contain zero business logic, zero data transformation, and minimal side effects.
+Rules carry a level, so you know which ones are negotiable:
+
+| Tag | Meaning |
+|---|---|
+| **[Compose]** | General Compose practice: true in any Compose codebase |
+| **[KMP]** | What changes because the code must run on Android **and** iOS |
+| **[Project]** | A mandatory rule of this template |
+
+This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+- **`(live code)`** marks code in `core:presentation` / `core:designsystem` / `core:navigation`, which every project keeps.
+- **`articles`** examples (`ArticleListScreen`, `ArticleListUiState`, `ArticleUiModel`, …) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` §3). The pattern holds for every feature; the names are the reference feature's.
+- Every other name (`LoginUiState`, `ProfileHeader`, …) is **illustrative**.
+
+Versions the template had when this skill was last checked: Kotlin 2.4.21, Compose Multiplatform 1.12.2, JetBrains Lifecycle 2.11.0, JetBrains Navigation 3 1.2.0, Coil 3.6.3. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+
+| API | Artifact (`commonMain`) | Added by |
+| --- | --- | --- |
+| `Composable`, `remember`, `LaunchedEffect`, `derivedStateOf`, `snapshotFlow` | `org.jetbrains.compose.runtime:runtime` | `cmp.library` |
+| `LazyColumn`, `Box`, `Modifier.*`, Compose locals | `org.jetbrains.compose.ui:ui` + `org.jetbrains.compose.foundation:foundation` (bundle `compose-ui`) | `cmp.feature` |
+| `Scaffold`, `SnackbarHostState`, `MaterialTheme` | `org.jetbrains.compose.material3:material3` (`api` of `core:designsystem`) | `cmp.feature` (through `core:designsystem`) |
+| `collectAsStateWithLifecycle`, `LocalLifecycleOwner`, `LifecycleStartEffect`, `LifecycleResumeEffect`, `repeatOnLifecycle` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
+| `@Preview` (`androidx.compose.ui.tooling.preview.Preview`) | `org.jetbrains.compose.ui:ui-tooling-preview` (`ui-tooling` on the Android runtime classpath only) | `cmp.library` |
+| `stringResource`, `Res.string.*` (the module's own generated `Res`) | `org.jetbrains.compose.components:components-resources` | the feature's `build.gradle.kts` (live: `libs.compose.components.resources`); the API is also reachable through `core:designsystem` |
+| `AsyncImage` | `io.coil-kt.coil3:coil-compose` + `io.coil-kt.coil3:coil-network-ktor3` (the network fetcher; without it remote URLs don't load) | the feature's `build.gradle.kts`, when it shows remote images (live: `feature/articles/presentation`; `kmp-build-logic`) |
+| `AppTheme`, tokens (`Spacing`, `ShapeTokens`), `AppIcons`, all components | `core:designsystem` | `cmp.feature` |
+| `ObserveEffects`, `UiText.asString()`, `DeviceConfiguration` | `core:presentation` | `cmp.feature` |
+
+**[KMP]** Adding an `androidx.compose:*` or `androidx.lifecycle:*` Maven coordinate to `commonMain` breaks the iOS build. Only the imports are `androidx.*`.
 
 ---
 
-## Stability & Recomposition
+## Core principle
 
-Strong skipping mode is enabled by default in modern Compose — no explicit opt-in needed.
+**[Project]** The UI is dumb. Composables render state and forward user intentions as `UiEvent`s, nothing more. Screen state lives in the ViewModel; logic lives in the ViewModel, use cases or the data layer. Compose code holds zero business logic and minimal side effects.
 
-Only annotate a state data class with `@Stable` when it contains fields the Compose compiler considers unstable (e.g., `List`, `Map`, `Set`, interfaces, or abstract types). If all fields are primitive types, `String`, or other stable types, no annotation is needed.
+What a composable *may* do:
+- Choose what to draw from state (`when` over derived flags).
+- Resolve text: `stringResource(Res.string.*)`, `UiText.asString()`, a string resource with format arguments built from UI-model fields.
+- Hold Compose-owned UI state (scroll, focus, snackbar host; §State ownership).
 
-```kotlin
-// Needs @Stable — contains a List (unstable by default)
-@Stable
-data class NoteListUiState(
-    val notes: List<NoteUiModel> = emptyList(),
-    val isLoading: Boolean = false
-)
-
-// No annotation needed — all fields are stable
-data class NoteDetailUiState(
-    val title: String = "",
-    val body: String = "",
-    val isSaving: Boolean = false
-)
-```
+What it may not do: format dates, amounts or numbers, filter or sort lists, decide where to navigate, call a use case. Formatting happens in `mapper/` (`toUiModel()`), decisions in the ViewModel (**kmp-presentation-mvi**).
 
 ---
 
-## State Ownership
+## Screen anatomy
 
-All state lives in the ViewModel. Do not use `remember` or `rememberSaveable` for application state — that belongs in the ViewModel's `StateFlow` and is surfaced via `collectAsStateWithLifecycle()`.
-
-The only exception is Compose-internal state that the framework requires you to hold in composition, such as `LazyListState`, `ScrollState`, or `PagerState`. For these, use `remember*` as needed:
+Each screen is an `internal` stateful `<Screen>Entry` (ViewModel, `Navigator`, effects) and an `internal` stateless `<Screen>Screen` (**kmp-presentation-mvi** §Entry and Screen). Inside the Screen:
 
 ```kotlin
-// Acceptable — Compose-owned UI state
-val lazyListState = rememberLazyListState()
+// feature/articles — list/ArticleListScreen.kt (live code)
+@Composable
+internal fun ArticleListScreen(
+    state: ArticleListUiState,
+    onEvent: (ArticleListUiEvent) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    Scaffold(
+        topBar = { TopBar(title = stringResource(Res.string.articles_list_title)) },
+        snackbarHost = { SnackbarHost(snackbarHostState) { MessageBar(message = it.visuals.message) } },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val retry = stringResource(Res.string.articles_list_retry)
+            when {
+                state.isInitialLoading -> ShimmerTemplate(Modifier.padding(Spacing.L), layout = ShimmerLayout.ListRow, rows = SHIMMER_ROWS)
 
-// Reacting to Compose-owned state with derivedStateOf
-val showScrollToTop by remember {
-    derivedStateOf { lazyListState.firstVisibleItemIndex > 5 }
+                state.fullScreenError != null -> FullScreenMessage(state.fullScreenError, stringResource(Res.string.articles_list_error_body), retry) {
+                    onEvent(ArticleListUiEvent.Refresh)
+                }
+
+                state.isEmpty -> FullScreenMessage(UiText.Resource(Res.string.articles_list_empty_title), stringResource(Res.string.articles_list_empty_body), retry) {
+                    onEvent(ArticleListUiEvent.Refresh)
+                }
+
+                else -> PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+                    ArticleList(state, onEvent)
+                }
+            }
+        }
+    }
 }
 ```
 
-`derivedStateOf` should only be used in these rare scenarios where Compose-internal state drives a derived value. If the derivation can happen in the ViewModel, it should.
-
-Always collect ViewModel state with lifecycle awareness:
-```kotlin
-// import androidx.lifecycle.compose.collectAsStateWithLifecycle
-// artifact: org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose
-val state by viewModel.state.collectAsStateWithLifecycle()
-```
-
-This is lifecycle-aware on iOS as well: Compose Multiplatform maps the iOS app lifecycle onto `Lifecycle` (`ON_STOP` when the app goes to the background, `ON_START` when it returns).
+- **[Project]** The signature is `(state, onEvent)`, plus a `SnackbarHostState` when the Entry shows messages. No ViewModel, no `Navigator`, no navigation lambdas.
+- **[Project]** Build screens from `core:designsystem` components (`TopBar`, `MessageBar`, `EmptyState`, `ShimmerTemplate`, `PullToRefresh`, `ListRow`, `InputField`, `LoadingOverlay`, …) and tokens (`Spacing`, `ShapeTokens`, `MaterialTheme.colorScheme`). Raw Material 3 is allowed only for scaffolding that has no design-system wrapper (`Scaffold`, `SnackbarHost`, `Text`). Need a missing component? Add it to the spec and `core:designsystem` (**kmp-compose-components**), not inside the feature.
+- **[Compose]** Apply the `Scaffold` padding once, on the content root.
+- **[KMP]** Both apps draw edge to edge (`enableEdgeToEdge()` in `MainActivity`; `.ignoresSafeArea()` in `ContentView.swift`). `Scaffold` puts the system bars, the iOS safe area and the notch into that padding, so the content stays out of them. A screen without a `Scaffold` (full-screen media, a custom sheet) must apply `Modifier.safeDrawingPadding()` or `windowInsetsPadding(…)` itself; text fields near the bottom also need `imePadding()`.
+- **[Project]** One `when` over **derived** state flags picks the branch (loading → error → empty → content). The flags are computed properties on the UiState (`isInitialLoading`, `isEmpty`), so the branch order is the only logic in the Screen.
+- **[Compose]** Split the screen into `private` sub-composables in the same file (`FullScreenMessage`, `ArticleList`, `ArticleRow`, `ArticleContent`). Each takes the narrowest parameters it needs (`article: ArticleUiModel`, `onClick: () -> Unit`), not the whole state, unless it really reads most of it.
+- **[Project]** No magic numbers: file-level `private const val` / `private val` (live: `LOAD_MORE_THRESHOLD`, `SHIMMER_ROWS`, `ThumbnailSize = 56.dp`, `IMAGE_ASPECT_RATIO`), or design tokens.
+- **[Compose]** Every screen-level root takes the full size it is given (`fillMaxSize()`); sizes inside follow **kmp-compose-components** §Sizing.
 
 ---
 
-## Side Effects
+## Stability & recomposition
 
-Side effects should be avoided when possible. If something can be handled by the ViewModel through a `UiEvent`, do that instead of using a side effect in a composable.
+**[Compose]** Strong skipping is on by default since Kotlin 2.0.20 (the template uses a newer Kotlin), with no opt-in:
+- A composable with **unstable** parameters can still be skipped; unstable values are compared by instance (`===`), stable ones by `equals`.
+- Lambdas are memoized automatically (`onClick = { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }`), so no `remember { }` around lambdas. A bound reference like `onEvent = viewModel::onEvent` is also safe: two references to the same function on the same ViewModel instance are `equals`, and the ViewModel instance doesn't change while the entry is on screen.
+- `StateFlow` already drops a new state that `equals` the old one, so the Screen doesn't recompose for no-op updates.
 
-When a side effect is truly necessary (e.g., interacting with `Lifecycle` APIs that have no ViewModel equivalent), extract it into a dedicated composable to keep the Screen composable clean:
+**[Project]** Which annotation goes where:
+
+| Type | Annotation | Why |
+| --- | --- | --- |
+| UI model `<Model>UiModel` (live `ArticleUiModel`) | `@Immutable` | All `val`s, never mutated; passed to many row composables, so `equals` skipping pays off |
+| `UiText`, `FormField<T>` (live, `core:presentation`) | `@Immutable` | Same: small value types used everywhere |
+| Design-system style/config classes (live: `ListRowColors`, `TopBarColors`, …) | `@Immutable` | **kmp-compose-components** |
+| `<Screen>UiState` (live `ArticleListUiState`) | none | A new instance arrives on every real change anyway; `StateFlow` dedupes equal ones. Children get narrow parameters, not the state |
+| A class with snapshot-backed mutable properties (`var x by mutableStateOf(…)`), e.g. a design-system state holder | `@Stable` | That is what `@Stable` promises: changes are observable by Compose |
+
+- **[Compose]** Never put `@Stable` or `@Immutable` on a class that is actually mutated outside the snapshot system: Compose would skip and show stale UI.
+- **[Compose]** `List`, `Set`, `Map` stay plain Kotlin collections in UI models and state. **[Project]** `kotlinx.collections.immutable` is **not** in the approved stack; adding it needs an ADR. A `List` parameter is compared by instance, and `copy()` keeps the same list instance unless that field changed, so skipping still works.
+- **[Compose]** Read state as late and as low as possible: a value read in the Screen recomposes the whole Screen; read inside the child that needs it, or inside a lambda (§Animations & deferred reads).
+- **[Project]** Diagnose with Android Studio's Layout Inspector (recomposition counts) on a debug build. Compose compiler stability reports are not configured in `build-logic`; enabling them is a build-logic change (**kmp-build-logic**), not a line in a feature's build file.
+
+---
+
+## State ownership
+
+| State | Owner | How |
+| --- | --- | --- |
+| Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
+| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** §Process death) |
+| Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
+| `SnackbarHostState` | the Entry | `remember { SnackbarHostState() }`, passed to the Screen (live `ArticleListEntry`) |
+| Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** §No Local State |
 
 ```kotlin
-// Extracted into its own composable
+// Acceptable — Compose-owned UI state (live: ArticleList, ArticleContent)
+val listState = rememberLazyListState()
+Column(modifier.verticalScroll(rememberScrollState())) { … }
+
+// Reacting to Compose-owned state with derivedStateOf (illustrative)
+val showScrollToTop by remember(listState) {
+    derivedStateOf { listState.firstVisibleItemIndex > SCROLL_TO_TOP_THRESHOLD }
+}
+```
+
+- **[Project]** Never `remember { mutableStateOf(…) }` or `rememberSaveable` for screen state. "Is the dialog open?" is state in the UiState; closing it is an event.
+- **[Compose]** `derivedStateOf` only when **Compose-owned** state drives a value that changes less often than its input (scroll index → a Boolean). If the input is UiState, make it a computed property on the UiState instead (live: `isInitialLoading`, `isEmpty`, `canLoadMore`).
+- **[Project]** `rememberSaveable` (for a Compose-owned value that must survive rotation, e.g. a tab index purely for layout) is scoped per back-stack entry by `rememberSaveableStateHolderNavEntryDecorator` in `NavigationHost` (live, `core:navigation`); it is cleared when the entry is popped. Saved values must be saveable on both platforms: primitives, `String`, or a custom `Saver`; never `Parcelable`.
+- **[Project]** Collect ViewModel state only in the Entry, lifecycle-aware:
+
+```kotlin
+// import androidx.lifecycle.compose.collectAsStateWithLifecycle
+val state by viewModel.state.collectAsStateWithLifecycle()
+```
+
+**[KMP]** This is lifecycle-aware on iOS too: Compose Multiplatform maps the iOS view controller and app lifecycle onto `Lifecycle` (`ON_STOP` when the app goes to the background, `ON_START` when it returns). Plain `collectAsState()` keeps collecting in the background; it is used only in UI test hosts (**kmp-ui-testing**).
+
+---
+
+## Side effects
+
+**[Project]** Avoid side effects in composables. If the ViewModel can handle it through a `UiEvent` (start loading, react to a value, validate), do that. Remaining effects are one of:
+
+| Need | Use |
+| --- | --- |
+| Collect the ViewModel's one-off effects | `ObserveEffects(viewModel.effects) { … }` in the Entry (live code, `core:presentation`) |
+| React to Compose-owned state (scroll position, focus) | `LaunchedEffect(holder) { snapshotFlow { … }.distinctUntilChanged().collect { onEvent(…) } }` |
+| Do something on screen start/stop or resume/pause | `LifecycleStartEffect` / `LifecycleResumeEffect` (`lifecycle-runtime-compose`) |
+| Register and unregister a callback | `DisposableEffect(key) { …; onDispose { … } }` |
+| A platform action (open URL, copy, haptics) | a Compose local or a Koin interface, called from the Entry on an effect (below) |
+
+**[Compose]** Extract every effect into a dedicated, named composable so the Screen reads as layout:
+
+```kotlin
+// feature/articles — list/ArticleListScreen.kt (live code)
+/** Fires on every new (count, last visible) pair near the end, so a short list keeps loading until it fills the screen. */
 @Composable
-fun ObserveLifecycle(onStart: () -> Unit, onStop: () -> Unit) {
-    // import androidx.lifecycle.compose.LocalLifecycleOwner (multiplatform),
-    // NOT androidx.compose.ui.platform.LocalLifecycleOwner
+private fun LoadMoreWhenNearTheEnd(listState: LazyListState, onLoadMore: () -> Unit) {
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.let { it.totalItemsCount to (it.visibleItemsInfo.lastOrNull()?.index ?: -1) } }
+            .distinctUntilChanged()
+            .filter { (total, lastVisible) -> total > 0 && lastVisible >= total - 1 - LOAD_MORE_THRESHOLD }
+            .collect { onLoadMore() }
+    }
+}
+```
+
+The ViewModel still guards the event (`canLoadMore`), so a duplicate `LoadMore` is harmless.
+
+Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here.
+
+```kotlin
+// import androidx.lifecycle.compose.LifecycleStartEffect
+@Composable
+private fun TrackVisibility(onEvent: (DashboardUiEvent) -> Unit) {
+    LifecycleStartEffect(Unit) {
+        onEvent(DashboardUiEvent.ScreenStarted)
+        onStopOrDispose { onEvent(DashboardUiEvent.ScreenStopped) }
+    }
+}
+```
+
+For other lifecycle events, observe directly:
+
+```kotlin
+// import androidx.lifecycle.compose.LocalLifecycleOwner (multiplatform),
+// NOT androidx.compose.ui.platform.LocalLifecycleOwner (deprecated, Android-only)
+@Composable
+private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> onStart()
-                Lifecycle.Event.ON_STOP -> onStop()
-                else -> Unit
-            }
-        }
+    val currentOnEvent by rememberUpdatedState(onEvent)
+    DisposableEffect(lifecycleOwner, event) {
+        val observer = LifecycleEventObserver { _, e -> if (e == event) currentOnEvent() }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 }
 ```
 
-`LaunchedEffect` is acceptable when genuinely needed, but question whether the work belongs in the ViewModel first. Do not use custom `CompositionLocal`s.
+- **[Compose]** Keys: an effect restarts when a key changes. Key on what the effect reads (`listState`, `lifecycleOwner`), never on a lambda; wrap callbacks a long-running effect calls in `rememberUpdatedState` (as `ObserveEffects` does). `LaunchedEffect(Unit)` runs every time the composable enters composition: in `NavDisplay` a screen leaves composition when another entry is pushed on top, so the effect runs again when the user comes back. Work that must happen once per screen belongs in the ViewModel's `init`.
+- **[Compose]** Never launch work in the composition body or call `onEvent` during composition: it runs on every recomposition.
+- **[Project]** Never collect flows or call suspend functions from a Screen except through these effect composables. `rememberCoroutineScope()` is for UI-only animations or `snackbarHostState`/scroll calls triggered by a click, never for business work.
 
-Side effects that need a platform API (permissions, share sheet, haptics, opening a URL) never branch on the platform inside a Screen composable. Put them behind an interface provided via Koin or an `expect`/`actual` function. `LocalContext`, `LocalConfiguration`, and `androidx.activity.compose.*` (`BackHandler`, `rememberLauncherForActivityResult`) do not exist in `commonMain`.
+### Platform actions
+
+**[KMP]** `LocalContext`, `LocalConfiguration`, `LocalView` and `androidx.activity.compose.*` (`BackHandler`, `rememberLauncherForActivityResult`) do not exist in `commonMain`. Never branch on the platform inside a composable. In order of preference:
+
+1. **A common Compose local**, read in the Entry and used when the matching effect arrives: `LocalUriHandler` (live: `ArticleDetailEntry` opens `ArticleDetailUiEffect.OpenUrl` with `uriHandler.openUri(effect.url)`), `LocalClipboard`, `LocalHapticFeedback`, `LocalFocusManager`, `LocalSoftwareKeyboardController`.
+2. **An interface** in the feature (or a core module if shared), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): share sheet, permissions, biometric prompt. The ViewModel triggers it through an effect, or calls it through a use case when it returns a result.
+3. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
+
+Back handling inside a screen (unsaved changes) and system back: **kmp-navigation** (the multiplatform back handler, not yet in the catalog until a module needs it).
+
+### CompositionLocal
+
+**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The two sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** §Sharing a ViewModel between screens). Reading built-in locals (`MaterialTheme`, `LocalUriHandler`, `LocalDensity`, …) is fine.
 
 ---
 
-## Lazy Layouts
-
-Add `key` to lazy list items when there is an obvious unique identifier available. Don't force it if it's unclear which property is unique:
+## Lazy layouts
 
 ```kotlin
-LazyColumn {
-    items(
-        items = state.notes,
-        key = { it.id }  // id is clearly unique
-    ) { note ->
-        NoteItem(note = note, onClick = { onEvent(NoteListUiEvent.NoteClicked(note.id)) })
+// feature/articles — list/ArticleListScreen.kt (live code)
+@Composable
+private fun ArticleList(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
+    val listState = rememberLazyListState()
+    LoadMoreWhenNearTheEnd(listState) { onEvent(ArticleListUiEvent.LoadMore) }
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(vertical = Spacing.S)) {
+        items(state.articles, key = { it.id }) { article ->
+            ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }
+        }
+        if (state.isLoadingMore) {
+            item(key = "loading-more") {
+                Box(Modifier.fillMaxWidth().padding(Spacing.L), contentAlignment = Alignment.Center) { ProgressRing(determinate = false) }
+            }
+        }
     }
 }
 ```
 
----
-
-## Animations — Recomposition Avoidance
-
-Avoid animations that cause recompositions. Prefer approaches that animate below the recomposition layer:
-
-- **`graphicsLayer`** — for alpha, scale, rotation, translation
-- **Offset lambda** — for position changes (`offset { ... }`)
-- **`Canvas`** — for custom drawing that animates
-- **`animateFloatAsState` + `graphicsLayer`** — animate a float, apply in graphicsLayer
-
-```kotlin
-// Good — animates without recomposition
-val alpha by animateFloatAsState(if (state.isVisible) 1f else 0f)
-Box(
-    modifier = Modifier.graphicsLayer { this.alpha = alpha }
-)
-
-// Bad — causes recomposition on every frame
-Box(
-    modifier = Modifier.alpha(animatedAlpha)
-)
-```
-
-**Deferred state reads:** When a value drives an animation, pass it as a lambda rather than reading it directly. This defers the state read to the layout/draw phase and avoids recomposition:
-
-```kotlin
-// Good — deferred read
-fun Modifier.animatedOffset(offsetProvider: () -> IntOffset) =
-    offset { offsetProvider() }
-
-// Bad — immediate read causes recomposition
-fun Modifier.animatedOffset(offset: IntOffset) =
-    offset(x = offset.x.dp, y = offset.y.dp)
-```
+- **[Compose]** Give items a `key` when there is an obvious, stable, unique identifier (a domain id). Keys keep scroll position and item state when the list changes. Don't invent one (an index is not a key; an unclear "maybe unique" field is worse than none). Keys must be saveable on both platforms (`Long`, `Int`, `String`); duplicate keys crash.
+- **[Compose]** Fixed extra rows (footer, header) get a constant key that can't collide with item ids (`"loading-more"`).
+- **[Compose]** Mixed row types (headers + items + ads) pass `contentType` so rows are reused only for the same layout.
+- **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
+- **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
+- **[Compose]** Never nest a vertically scrolling lazy list inside `verticalScroll`; use one `LazyColumn` with `item { }` sections. A short, fixed detail screen uses `Column(Modifier.verticalScroll(rememberScrollState()))` (live `ArticleContent`).
+- Pagination state and the load-more guard: **kmp-data-layer** §Offline-first pagination and **kmp-presentation-mvi** (`canLoadMore`).
 
 ---
 
-## TextField
+## Animations & deferred reads
 
-Text input state lives in the ViewModel. Every keystroke dispatches a `UiEvent`:
+**[Compose]** Animate below the composition phase. Read animated values inside lambdas that run during layout or draw:
+
+- **`Modifier.graphicsLayer { }`**: alpha, scale, rotation, translation.
+- **`Modifier.offset { IntOffset(…) }`** (the lambda form): position.
+- **`Canvas` / `drawBehind { }`**: custom drawing.
+- **`animate*AsState` / `Animatable` + one of the above**.
 
 ```kotlin
-// In the Screen composable
-TextField(
-    value = state.title,
-    onValueChange = { onEvent(NoteEditorUiEvent.TitleChanged(it)) }
-)
+// Good — the delegated value is read inside graphicsLayer (draw phase), no recomposition per frame
+val alpha by animateFloatAsState(if (state.isHighlighted) 1f else 0.4f)
+Box(Modifier.graphicsLayer { this.alpha = alpha })
+
+// Bad — Modifier.alpha(…) reads the value during composition: recomposes every frame
+Box(Modifier.alpha(alpha))
 ```
 
-The ViewModel updates state (and optionally persists to `SavedStateHandle`) in response to the event — see the **kmp-presentation-mvi** skill for the full pattern.
+**[Compose]** Deferred state reads: when a custom modifier or child takes a fast-changing value, accept a lambda (`() -> T`) and read it in the layout/draw lambda:
+
+```kotlin
+// Good — deferred read: the value is read in the layout phase
+fun Modifier.slideBy(offsetPx: () -> Float) = offset { IntOffset(x = offsetPx().roundToInt(), y = 0) }
+
+Box(Modifier.slideBy { swipeOffset.value })   // swipeOffset: Animatable<Float, AnimationVector1D>
+
+// Bad — immediate read: every new value recomposes the caller
+fun Modifier.slideBy(offsetX: Dp) = offset(x = offsetX)
+
+Box(Modifier.slideBy(with(LocalDensity.current) { swipeOffset.value.toDp() }))
+```
+
+- **[Compose]** Visibility and size changes that are part of the layout (`AnimatedVisibility`, `animateContentSize`, `Crossfade`, `AnimatedContent`) are fine; their state is the UiState flag (`AnimatedVisibility(visible = state.isLoadingMore)`).
+- **[Project]** Endless animations (shimmer, spinners) live in `core:designsystem` components; screens don't hand-roll them. UI tests pause them with `mainClock.autoAdvance = false` (**kmp-ui-testing**).
+- Component-level animation rules: **kmp-compose-components** §Animations.
 
 ---
 
-## Screen Previews
+## Text input
 
-Every Screen composable should have at least one meaningful `@Preview` that shows a realistic state. Previews live in `commonMain` next to the screen and are rendered by Android Studio through the Android target:
+**[Project]** Text input state lives in the ViewModel. Every change dispatches an event; the Screen renders `state` back into the field. Use the design-system fields (`InputField`, `PasswordField`, `SearchField`, `PhoneField`, `CurrencyField`, `CodeInput`), never a raw Material `TextField`. Forms use `FormField` and one `FieldChanged(field, value)` event (**kmp-form-validation**):
 
 ```kotlin
+// Illustrative, the pattern from kmp-form-validation
+InputField(
+    value = state.username.value,
+    onValueChange = { onEvent(LoginUiEvent.FieldChanged(LoginField.USERNAME, it)) },
+    label = stringResource(Res.string.login_username_label),
+    supportingText = state.username.error?.takeIf { state.showErrors }?.asString(),
+    isError = state.showErrors && !state.username.isValid,
+)
+```
+
+- **[Project]** Update the field's value **immediately and unconditionally**: `onEvent` → `updateState { copy(…) }` right away, on the main thread. `collectAsStateWithLifecycle` delivers the new value through a main-thread dispatch, normally before the next frame, so the cursor and IME composition stay stable. Never update the value after a `delay`, inside a `launch`, or after a use-case call, and never reject or rewrite keystrokes asynchronously: that is what makes the cursor jump or characters disappear. Debounce side work (search requests) in the ViewModel while the value itself updates at once.
+- **[Compose]** Known limit of the `value` / `onValueChange` + `StateFlow` pattern: under heavy main-thread load the dispatch can land after a frame, and fast typing can lose a character. If a field shows that, the fix is a design-system change (a `TextFieldState`-based field), not `remember` state in the screen; propose it through **kmp-compose-components**.
+- The ViewModel optionally saves the value to `SavedStateHandle` (**kmp-presentation-mvi** §Process death). Passwords never.
+
+---
+
+## Navigation & adaptive layouts
+
+- **[Project]** Screens run inside `NavigationHost` (`core:navigation`, live). Each back-stack entry gets its own `ViewModelStore` (`rememberViewModelStoreNavEntryDecorator`): `koinViewModel()` in the Entry returns a ViewModel scoped to that entry, cleared when it is popped. Each entry also gets its own saveable state (`rememberSaveableStateHolderNavEntryDecorator`).
+- **[Project]** The Screen never navigates. Every navigation goes `UiEvent` → ViewModel → `UiEffect` → `Navigator` in the Entry (**kmp-presentation-mvi** §When to use an effect, **kmp-navigation**).
+- **[Compose]** Responsive sizing (`fillMaxWidth()`, `widthIn(max = …)`, `weight`) stays in the screen. When the **structure** must change per window size (list + detail side by side, a centered card on tablets), branch on `currentDeviceConfiguration()` / `DeviceConfiguration` (`core:presentation`, live) as **compose-adaptive-layouts** describes. Never read the screen size from a platform API.
+
+---
+
+## Screen previews
+
+**[Project]** One `@Preview` per state the Screen can be in, `private`, next to the Screen in `commonMain`, named `<Screen><State>Preview`, wrapped in `AppTheme(dynamicColor = false)` so colors are fixed and reproducible, built from hand-written `UiState`s with realistic sample data:
+
+```kotlin
+// feature/articles — list/ArticleListScreen.kt (live code)
+internal val SampleArticles = listOf(
+    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/1"),
+    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", "2 Dec 2026", "https://example.com/2"),
+)
+
 @Preview
 @Composable
-private fun NoteListScreenPreview() {
-    AppTheme {
-        NoteListScreen(
-            state = NoteListUiState(
-                notes = listOf(
-                    NoteUiModel("1", "Meeting notes", "Mar 15"),
-                    NoteUiModel("2", "Shopping list", "Mar 14")
-                )
-            ),
-            onEvent = {}
-        )
-    }
+private fun ArticleListContentPreview() = AppTheme(dynamicColor = false) {
+    ArticleListScreen(ArticleListUiState(articles = SampleArticles, isLoadingMore = true), onEvent = {})
 }
+
+@Preview
+@Composable
+private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
+    ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
+}
+
+// … ArticleListEmptyPreview, ArticleListErrorPreview
 ```
 
-Wrap previews in the app theme so they reflect real appearance. Use realistic sample data, not empty states (unless previewing the empty state specifically).
-
-For component-level preview conventions (one preview per meaningful state, separate functions), see **kmp-compose-components**.
+- **[KMP]** `import androidx.compose.ui.tooling.preview.Preview`. Android Studio renders previews through the Android target; iOS ships nothing extra (`cmp.library`, **kmp-build-logic**).
+- Previews render the **Screen**, never the Entry (no ViewModel, no Koin). Sample UI models shared by several screens of a feature are an `internal val` in one file (live `SampleArticles`, reused by `ArticleDetailScreen`'s previews).
+- The same states are what the Screen's UI tests render (**kmp-ui-testing** §Stateless screen). Component previews: **kmp-compose-components** §Previews — Every Distinct State, Always.
 
 ---
 
-For component construction rules (IconButton wrapping, sizing, design system reuse, icons, string resources, previews per state), see **kmp-compose-components**.
+## Testing & coverage
+
+- **[Project]** Kover excludes `@Composable` and `@Preview` code, so Entries and Screens don't count toward the coverage floor. ViewModels and mappers carry it with host tests (**kmp-unit-testing**); Screens are checked per state by device UI tests (**kmp-ui-testing**). One more reason every decision lives in the ViewModel.
+- **[Project]** Give tests something to find: design-system components expose semantics; add `Modifier.testTag` only when no text or content description identifies a node.
+
+---
+
+## Coming from other Compose setups
+
+| Elsewhere | Here |
+| --- | --- |
+| `@Stable data class <Screen>State(val items: List<…>)` | No annotation on `<Screen>UiState`; `@Immutable` on `<Model>UiModel` |
+| `ImmutableList` / `persistentListOf` | Plain `List` (no ADR for `kotlinx.collections.immutable`) |
+| `collectAsState()` in screens | `collectAsStateWithLifecycle()` in the Entry |
+| A hand-written `ObserveLifecycle(onStart, onStop)` | `LifecycleStartEffect { …; onStopOrDispose { … } }` |
+| `ObserveAsEvents(viewModel.events)` | `ObserveEffects(viewModel.effects)` |
+| `onAction(…)` / navigation lambdas into the Screen | `onEvent(…)`; navigation through effects in the Entry |
+| `androidx.activity.compose.BackHandler` | The multiplatform back handler (**kmp-navigation**) |
+| `LocalContext.current` for intents, toasts, clipboard | A common Compose local or a Koin-bound platform interface, from the Entry |
+| `androidx.compose.ui.platform.LocalLifecycleOwner` | `androidx.lifecycle.compose.LocalLifecycleOwner` |
+| Material `TextField` / `OutlinedTextField` in a screen | `InputField` and friends from `core:designsystem` |
+| A custom `CompositionLocal` for feature data | Parameters, or Koin |
+| `AppTheme { }` in previews, one preview per screen | `AppTheme(dynamicColor = false)`, one preview per state |
+
+---
+
+## Checklist: screen structure
+
+- [ ] The Screen is `(state, onEvent[, snackbarHostState])`, `internal`, stateless, with no ViewModel, `Navigator` or navigation lambdas.
+- [ ] `Scaffold` + design-system components and tokens only; padding applied once; no magic numbers.
+- [ ] One `when` over derived UiState flags picks loading / error / empty / content.
+- [ ] Sub-composables are `private` and take narrow parameters (UI models, lambdas).
+- [ ] UI models are `@Immutable`; UiState unannotated; no `@Stable` on plain data classes; no immutable-collections library.
+- [ ] No screen state in `remember` / `rememberSaveable`; only Compose-owned holders. `derivedStateOf` only over Compose-owned state.
+- [ ] State collected with `collectAsStateWithLifecycle` and effects with `ObserveEffects`, both in the Entry.
+- [ ] Each side effect is a named composable, keyed on what it reads, calling `onEvent` rather than doing work.
+- [ ] Platform actions via a common Compose local or a Koin interface; no `LocalContext`, no platform branching; no custom `CompositionLocal`.
+- [ ] Lazy items have stable unique keys where an id exists; extra rows have constant keys; scroll reads go through `snapshotFlow` / `derivedStateOf`.
+- [ ] Animated values are read in `graphicsLayer` / `offset { }` / draw lambdas; fast-changing values passed as `() -> T`.
+- [ ] Text fields are design-system fields with the value from state, updated immediately by `FieldChanged` (no delay, no async rewrite).
+- [ ] Structural layout changes per window size go through `DeviceConfiguration` (**compose-adaptive-layouts**).
+- [ ] A `private` `<Screen><State>Preview` in `AppTheme(dynamicColor = false)` for every meaningful state.
