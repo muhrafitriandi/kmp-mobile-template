@@ -189,7 +189,7 @@ internal interface AppSettingsStore {
 @Single  // one instance per file
 internal class AppSettingsStoreImpl(
     @Named("app_settings") private val dataStore: DataStore<AppSettingsPreferences>,
-    @Named("app") appScope: CoroutineScope,
+    @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
 ) : AppSettingsStore {
     override val settings: StateFlow<AppSettings> = dataStore.data
         .map { it.toDomain() }

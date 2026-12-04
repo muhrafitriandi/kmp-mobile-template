@@ -39,7 +39,7 @@ class CodingRulesTest {
     }
 
     private companion object {
-        /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` to deliver effects in the same frame. */
+        /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` (`AppDispatchers` has no `immediate`). */
         val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects")
 
         /** `CoreCommonModule.clock()` is the one `Clock` binding. */

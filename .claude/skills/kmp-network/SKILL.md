@@ -350,7 +350,7 @@ interface ConnectivityObserver {
 }
 ```
 
-- Android actual: `ConnectivityManager.registerDefaultNetworkCallback`, `AVAILABLE` only with `NET_CAPABILITY_VALIDATED`. iOS actual: `nw_path_monitor` on a background dispatch queue. Both run in `callbackFlow` and become a `StateFlow` with `stateIn(appScope, SharingStarted.Eagerly, UNKNOWN)`. One `@Single` per app.
+- Android implementation (`androidMain`): `ConnectivityManager.registerDefaultNetworkCallback`, `AVAILABLE` only with `NET_CAPABILITY_VALIDATED`. iOS implementation (`iosMain`): `nw_path_monitor` on a background dispatch queue. Each is a separate class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters), and become a `StateFlow` with `stateIn(appScope, SharingStarted.Eagerly, UNKNOWN)`. One `@Single` per app.
 - **Use it for UI and scheduling only:** an offline banner, or triggering a refresh when the status goes back to `AVAILABLE`.
 - **Never gate a request on it.** The status lags behind reality, and "connected" doesn't mean the API is reachable (captive portals, VPNs). The request itself is the only reliable check, and `safeApiCall` reports `NO_INTERNET` correctly.
 - ViewModels reach it through a use case (`ObserveConnectivityUseCase` in the shared domain), never directly.
