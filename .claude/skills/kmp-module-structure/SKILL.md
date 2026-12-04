@@ -83,7 +83,7 @@ Konsist tests in `:architecture-test` add what a module dependency can't express
 | A domain model or rule needed by 2+ features | a new `:domain:<name>` (plus `:data:<name>` if it needs storage) |
 | A Room entity or DAO | `core:database`, in the feature's package |
 | Any route (a screen destination) | `core:navigation` (`route/<Feature>Route.kt`, one sealed group per feature) |
-| Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route and the `<feature>Entries` calls are in `:composeApp` |
+| Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route, the `<feature>Entries` calls and what to do with a refused route (`onRefusedRoute`, logged) are in `:composeApp` |
 | A reusable composable, color or icon, or a string a shared component shows | `core:designsystem` |
 | A shared message string (`error_*`, `common_*`) and its mapper (`DataError.toMessage()`) | `core:presentation` |
 | A ViewModel base or effect-collection helper | `core:presentation` |

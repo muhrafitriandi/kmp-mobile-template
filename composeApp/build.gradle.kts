@@ -21,6 +21,7 @@ kotlin {
             implementation(projects.core.designsystem)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
+            implementation(libs.koin.compose.viewmodel)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
