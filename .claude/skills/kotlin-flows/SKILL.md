@@ -368,36 +368,9 @@ val messages: SharedFlow<ChatMessage> = socket.incoming()          // cold: one 
 
 ### Search pipeline (MVI)
 
-The query lives in state; the ViewModel derives the results from it:
+The query lives in state; the ViewModel derives the results from it. The full `ArticleSearchViewModel` is in [references/operators.md](references/operators.md#search-pipeline-mvi).
 
-```kotlin
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)   // debounce, mapLatest
-@KoinViewModel
-class ArticleSearchViewModel(
-    private val searchArticles: SearchArticlesUseCase,          // suspend (query) -> Result<List<Article>, ArticlesError>
-) : MviViewModel<ArticleSearchUiState, ArticleSearchUiEvent, Nothing>(ArticleSearchUiState()) {
-
-    init {
-        state.map { it.query.trim() }
-            .distinctUntilChanged()                              // only real query changes (not other state fields)
-            .debounce(300)                                       // wait until typing pauses
-            .mapLatest { query ->                                // a newer query cancels the running search
-                if (query.isBlank()) Result.Success(emptyList()) else searchArticles(query)
-            }
-            .onEach { result ->
-                result
-                    .onSuccess { found -> updateState { copy(results = found.map { it.toUiModel() }, error = null) } }
-                    .onFailure { error -> updateState { copy(error = error.toMessage()) } }
-            }
-            .launchIn(viewModelScope)
-    }
-
-    override fun onEvent(event: ArticleSearchUiEvent) = when (event) {
-        is ArticleSearchUiEvent.QueryChanged -> updateState { copy(query = event.query) }
-    }
-}
-```
-
+- **[Kotlin]** The shape, in `init`: `state.map { it.query.trim() }` → `distinctUntilChanged()` → `debounce(300)` → `mapLatest { query -> search(query) }` → `onEach { updateState { … } }.launchIn(viewModelScope)`. `debounce` and `mapLatest` need `@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)`.
 - `mapLatest` when the search is a `suspend` command (template default: commands return `Result`). Use `flatMapLatest { query -> repository.observeSearch(query) }` when the search result is itself an observed `Flow` (a local search over Room).
 - `distinctUntilChanged` **before** `debounce` drops non-query state changes; the first value (the initial empty query) passes through the debounce after 300 ms.
 - **Test with virtual time** (§Testing): `advanceTimeBy(300)`, never a real delay.
@@ -480,22 +453,7 @@ class ArticleArchiveReader(
 reader.readArchive(path).onEach { archive -> updateState { copy(archive = archive.toUiModel()) } }.launchIn(viewModelScope)
 ```
 
-```kotlin
-// WRONG — collect is terminal: nothing comes after it, and flowOn can never move collection
-flow { emit(fileSystem.read(path) { readByteString() }) }
-    .collect { updateUi(it) }
-// .flowOn(dispatchers.io) here would not even compile: collect returns Unit
-
-// WRONG — flowOn placed above (before) the operator it was meant to move has no effect on it
-flow { emit(fileSystem.read(path) { readByteString() }) }
-    .flowOn(dispatchers.io)
-    .map(::parseArchive)                                 // runs on the collector's dispatcher (Main): heavy parsing on the UI thread
-
-// WRONG — one flowOn(io) for both: the read is right, but CPU parsing occupies the I/O pool
-flow { emit(fileSystem.read(path) { readByteString() }) }
-    .map(::parseArchive)
-    .flowOn(dispatchers.io)
-```
+Common wrong placements (after `collect`, above the operator it should move, one `flowOn(io)` for both I/O and CPU work) are in [references/operators.md](references/operators.md#flowon-wrong-placements).
 
 - **[Kotlin] `flowOn` changes the context of everything upstream of it**, up to the previous `flowOn`. It never changes where downstream operators or `collect` run: that is always the collector's context. Several `flowOn`s split a chain into segments, each with its own dispatcher. Place each `flowOn` directly after (below) the operators it should move.
 - **[Kotlin] `flowOn` with a different dispatcher inserts a buffer** (a channel, `BUFFERED` by default) between upstream and downstream, so they run concurrently. Each extra segment adds another hop and buffer, so split only when the workloads really differ. Combine with `buffer(...)`/`conflate()` placed next to it to choose the size or policy (they fuse into one channel).
