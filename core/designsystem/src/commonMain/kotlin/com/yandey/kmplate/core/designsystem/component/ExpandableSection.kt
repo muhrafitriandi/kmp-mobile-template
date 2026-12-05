@@ -37,10 +37,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.common_collapsed
 import com.yandey.kmplate.core.designsystem.generated.resources.common_expanded
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Elevation
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
@@ -148,9 +152,11 @@ private fun ExpandableHeader(
 
 private const val SAMPLE_ANSWER = "Cancel up to 48 hours before the start for a full refund. After that, 50% is refunded."
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ExpandableSectionStylesPreview() = AppTheme(dynamicColor = false) {
+private fun ExpandableSectionStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         SectionStyle.entries.forEach { style ->
             ExpandableSection(title = "Cancellation policy", subtitle = style.name, expanded = true, onExpandedChange = {}, style = style) { Text(SAMPLE_ANSWER) }
@@ -159,8 +165,9 @@ private fun ExpandableSectionStylesPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ExpandableSectionCollapsedPreview() = AppTheme(dynamicColor = false) {
+private fun ExpandableSectionCollapsedPreview() {
     var open by remember { mutableStateOf(false) }
     Column {
         ExpandableSection(title = "What's included", leadingIcon = AppIcons.Info, expanded = open, onExpandedChange = { open = it }, showDivider = true) { Text(SAMPLE_ANSWER) }

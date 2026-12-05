@@ -11,8 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -63,25 +67,29 @@ object PillButtonDefaults {
     fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PillButtonStylesPreview() = AppTheme(dynamicColor = false) {
+private fun PillButtonStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ButtonStyle.entries.forEach { PillButton(text = it.name, onClick = {}, style = it, leadingIcon = AppIcons.Add) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PillButtonSizesPreview() = AppTheme(dynamicColor = false) {
+private fun PillButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ComponentSize.entries.forEach { PillButton(text = it.name, onClick = {}, size = it) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PillButtonTogglePreview() = AppTheme(dynamicColor = false) {
+private fun PillButtonTogglePreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PillButton(text = "Checked", onClick = {}, checked = true)
         PillButton(text = "Unchecked", onClick = {}, checked = false)

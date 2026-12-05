@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
@@ -32,6 +35,7 @@ import com.yandey.kmplate.core.designsystem.generated.resources.common_receipt_t
 import com.yandey.kmplate.core.designsystem.money.Currency
 import com.yandey.kmplate.core.designsystem.money.MoneyConfig
 import com.yandey.kmplate.core.designsystem.money.MoneyFormat
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
@@ -159,9 +163,11 @@ private val SampleLines = listOf(
     ReceiptLine("Lunch box", 1_200),
 )
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ReceiptSummaryFullPreview() = AppTheme(dynamicColor = false) {
+private fun ReceiptSummaryFullPreview() {
     ReceiptSummary(
         lines = SampleLines,
         modifier = Modifier.padding(Spacing.L),
@@ -175,8 +181,9 @@ private fun ReceiptSummaryFullPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ReceiptSummaryCompactLeadersPreview() = AppTheme(dynamicColor = false) {
+private fun ReceiptSummaryCompactLeadersPreview() {
     ReceiptSummary(
         lines = SampleLines.map { it.copy(amount = it.amount * 160) },
         modifier = Modifier.padding(Spacing.L),

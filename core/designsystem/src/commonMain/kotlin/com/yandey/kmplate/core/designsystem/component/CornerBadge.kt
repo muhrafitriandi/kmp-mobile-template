@@ -27,10 +27,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.sqrt
@@ -182,9 +186,11 @@ private fun BoxScope.Ribbon(
     }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CornerBadgeStylesPreview() = AppTheme(dynamicColor = false) {
+private fun CornerBadgeStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CornerBadgeStyle.entries.forEach { style ->
             CornerBadge(text = "-20%", style = style) { ContentCard(title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
@@ -193,8 +199,9 @@ private fun CornerBadgeStylesPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CornerBadgeCornersPreview() = AppTheme(dynamicColor = false) {
+private fun CornerBadgeCornersPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Corner.entries.forEach { corner ->
             CornerBadge(text = "NEW", corner = corner, style = CornerBadgeStyle.Ribbon, elevation = 4.dp) {

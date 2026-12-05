@@ -27,7 +27,11 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -191,9 +195,11 @@ private fun SampleActions() {
     IconButton(onClick = {}) { Icon(AppIcons.MoreVert, contentDescription = "More") }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TopBarTypesPreview() = AppTheme(dynamicColor = false) {
+private fun TopBarTypesPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TopBarType.entries.forEach { type ->
             TopBar(
@@ -209,8 +215,9 @@ private fun TopBarTypesPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TopBarSubtitleAndScrolledPreview() = AppTheme(dynamicColor = false) {
+private fun TopBarSubtitleAndScrolledPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TopBar(title = "Lisbon", subtitle = "14 – 21 June", navigationIcon = AppIcons.ArrowBack, onNavigationClick = {}, navigationContentDescription = "Back")
         TopBar(title = "Scrolled", scrolled = true, actions = { SampleActions() })

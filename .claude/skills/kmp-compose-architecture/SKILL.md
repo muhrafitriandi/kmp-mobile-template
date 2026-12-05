@@ -343,7 +343,7 @@ InputField(
 
 ## Screen previews
 
-**[Project]** One `@Preview` per state the Screen can be in, `private`, next to the Screen in `commonMain`, named `<Screen><State>Preview`, wrapped in `AppTheme(dynamicColor = false)` so colors are fixed and reproducible, built from hand-written `UiState`s with realistic sample data:
+**[Project]** One `@Preview` per state the Screen can be in, `private`, next to the Screen in `commonMain`, named `<Screen><State>Preview`, with `@PreviewWrapper(AppPreviewWrapper::class)` so colors are fixed and reproducible (Konsist forbids an inline theme in a preview), built from hand-written `UiState`s with realistic sample data:
 
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code)
@@ -352,20 +352,26 @@ internal val SampleArticles = listOf(
     ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", "2 Dec 2026", "https://example.com/2"),
 )
 
-@Preview
+@PreviewScreenSizes
+@PreviewFontScale
+@PreviewLightDark
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListContentPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListContentPreview() {
     ArticleListScreen(ArticleListUiState(articles = SampleArticles, isLoadingMore = true), onEvent = {})
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
 }
 
 // … ArticleListEmptyPreview, ArticleListErrorPreview
 ```
+
+- **[Project]** The **content** state gets `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark`: phone to desktop widths, large text and dark mode, where layouts break. The other states (loading, empty, error) keep one plain `@Preview`.
 
 - **[KMP]** `import androidx.compose.ui.tooling.preview.Preview`. Android Studio renders previews through the Android target; iOS ships nothing extra (`cmp.library`, **kmp-build-logic**).
 - Previews render the **Screen**, never the Entry (no ViewModel, no Koin). Sample UI models shared by several screens of a feature are an `internal val` in one file (live `SampleArticles`, reused by `ArticleDetailScreen`'s previews).
@@ -395,7 +401,7 @@ private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
 | `androidx.compose.ui.platform.LocalLifecycleOwner` | `androidx.lifecycle.compose.LocalLifecycleOwner` |
 | Material `TextField` / `OutlinedTextField` in a screen | `InputField` and friends from `core:designsystem` |
 | A custom `CompositionLocal` for feature data | Parameters, or Koin |
-| `AppTheme { }` in previews, one preview per screen | `AppTheme(dynamicColor = false)`, one preview per state |
+| `AppTheme { }` in previews, one preview per screen | `@PreviewWrapper(AppPreviewWrapper::class)`, one preview per state |
 
 ---
 
@@ -414,4 +420,4 @@ private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
 - [ ] Animated values are read in `graphicsLayer` / `offset { }` / draw lambdas; fast-changing values passed as `() -> T`.
 - [ ] Text fields are design-system fields with the value from state, updated immediately by `FieldChanged` (no delay, no async rewrite).
 - [ ] Structural layout changes per window size go through `DeviceConfiguration` (**compose-adaptive-layouts**).
-- [ ] A `private` `<Screen><State>Preview` in `AppTheme(dynamicColor = false)` for every meaningful state.
+- [ ] A `private` `<Screen><State>Preview` with `@PreviewWrapper(AppPreviewWrapper::class)` for every meaningful state; screen sizes, font scale and light/dark on the content state.
