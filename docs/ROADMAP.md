@@ -22,7 +22,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ✅ 2026-12-05 |
 | 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
-| 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ⏳ |
+| 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ✅ 2026-12-05 (owner steps open) |
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ⏳ |
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
@@ -182,25 +182,30 @@ Done here: the release APK's dex has 0 Chucker classes (the debug APK has 294); 
 
 ---
 
-## Phase 17: App shell & platform integration ⏳
+## Phase 17: App shell & platform integration ✅
 
 Goal: the app behaves like a production app at its edges: crashes are reported, startup is branded, links open screens, process death is survived.
 
 Why here: it needs ADR 0006 (splash) and the stable navigator from Phase 14.
 
-- [ ] **Uncaught exceptions → `CrashReporter`:** Android default `Thread.UncaughtExceptionHandler` (chaining the previous one), iOS `setUnhandledExceptionHook`; a vendor still comes later through an ADR
-- [ ] **Breadcrumbs:** navigation changes and refused routes logged to `CrashReporter.log`
-- [ ] **StrictMode** in Android debug builds (disk/network on main thread, leaked closeables)
-- [ ] **Splash:** `core-splashscreen` on Android (`installSplashScreen`), and the iOS launch screen with the app's colors
-- [ ] **Deep links:**
+- [x] **Uncaught exceptions → `CrashReporter`** (KMP-1701: `UncaughtExceptionReporter.install()` in `initKoin`, installed once): Android default `Thread.UncaughtExceptionHandler` (chaining the previous one), iOS `setUnhandledExceptionHook`; a vendor still comes later through an ADR
+- [x] **Breadcrumbs** (KMP-1702: `NavigationHost(onRouteShown)`, `NavRoute.breadcrumb()`): navigation changes and refused routes logged to `CrashReporter.log`
+- [x] **StrictMode** (KMP-1703: `enableDebugChecks()`, a no-op in release) in Android debug builds (disk/network on main thread, leaked closeables)
+- [x] **Splash** (KMP-1704; `SplashColorsParityTest` keeps the colors equal to the design system): `core-splashscreen` on Android (`installSplashScreen`), and the iOS launch screen with the app's colors
+- [x] **Deep links** (KMP-1705; `DeepLinkInbox` buffers a link that starts the app, `replaceStack` never empties the stack):
   - `DeepLinkParser` in `core:navigation` turns a URL into a `NavRoute` list; each feature registers its own parser, and unknown links fall back to the start route
   - Android: an intent-filter, handled both on cold start and through `onNewIntent`
   - iOS: a URL scheme handled through `onOpenURL`
   - Example: `kmplate://articles/{id}`. Universal / App Links wait for a real domain (owner decision)
-- [ ] **Process death:** a device test under "don't keep activities" restores the back stack and the detail screen. `SavedStateHandle` holds only what isn't in the route
-- [ ] Skills: `kmp-navigation` (deep links), `kmp-presentation-mvi` (process death)
+- [x] **Process death** (KMP-1706: `ProcessDeathUiTest` with `StateRestorationTester` and a fresh `ViewModelStoreOwner`): a device test under "don't keep activities" restores the back stack and the detail screen. `SavedStateHandle` holds only what isn't in the route
+- [x] Skills: `kmp-navigation` (deep links), `kmp-presentation-mvi` (process death)
 
 **Verify:** a forced crash is logged through `CrashReporter` on both platforms, `adb shell am start -d kmplate://articles/1` and `xcrun simctl openurl` open the detail, and the process-death test passes.
+Done here: `./gradlew check` on every branch; host tests for the hook (`UncaughtExceptionReporterTest`), breadcrumbs (`BreadcrumbTest`), deep-link parsing (`DeepLinkTest`, `ArticlesDeepLinksTest`, `replaceStack`) and the splash colors; the device/simulator tests (`NavigationHostUiTest`, `ProcessDeathUiTest`) compile for both platforms. Owner steps:
+- [ ] Force a crash on both platforms: the `CrashReporter` log shows the exception after the `Screen:` breadcrumbs
+- [ ] `adb shell am start -W -a android.intent.action.VIEW -d "kmplate://articles/1"` (cold and warm) and `xcrun simctl openurl booted "kmplate://articles/1"` open the detail with the list under it
+- [ ] `./gradlew connectedAndroidDeviceTest` on an emulator, and "Don't keep activities" by hand: the detail comes back
+- [ ] Both splash screens show the app's background color, light and dark
 
 ---
 
