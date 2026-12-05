@@ -21,7 +21,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ⏳ |
 | 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ✅ 2026-12-05 |
 | 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ✅ 2026-12-05 (owner steps open) |
-| 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ⏳ |
+| 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ⏳ |
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ⏳ |
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
@@ -154,27 +154,31 @@ Done here: `./gradlew check` (including `DesignSystemSpecParityTest`) and the ar
 
 ---
 
-## Phase 16: Network developer tooling & DI decision ⏳
+## Phase 16: Network developer tooling & DI decision ✅
 
 Goal: developers can inspect every API call, and the DI approach for networking is decided on evidence.
 
 Why here: networking is stable after Phase 14. ADR 0006 also covers the Android-only libraries Phases 17 and 21 need.
 
-- [ ] **ADR 0005: Koin annotations stay, including for Ktor.** The case for the DSL doesn't hold here:
+- [x] **ADR 0005: Koin annotations stay, including for Ktor** (KMP-1601: compile time with vs. without the plugin is within noise, 8.1–9.9 s for 8 modules). The case for the DSL doesn't hold here:
   - Koin runs through the Koin **Compiler Plugin** (a Kotlin compiler plugin, no KSP or kapt; KSP is used by Room only), so there is no annotation-processing pass to save.
   - `HttpClient` is already one `@Single` provider around `createHttpClient`, and Ktor's own config DSL lives inside that factory.
   - The DSL would lose the build-time graph check (`KOIN-D001`) and mix two DI styles.
   - Ktor's type-safe routing is a server feature and doesn't apply to the client.
 
   Record compile times with and without the plugin as evidence, and the condition that would reopen the decision
-- [ ] **ADR 0006: Android-only libraries in the Android shell.** Debug tooling and platform integration (Chucker, `core-splashscreen`, `profileinstaller` / baseline profiles) may live in `:androidApp` only, never in `commonMain`, each listed in the ADR
-- [ ] **Chucker** (Android, debug builds): `debugImplementation` of Chucker and `releaseImplementation` of its `library-no-op`, added to the OkHttp engine through a hook in `core:network` `androidMain`. KMP library modules have no build types, so the interceptor comes from `:androidApp`. Spike first: how `:androidApp` hands it over without breaking Koin compile safety (the `@KoinApplication` lives in `:composeApp`). The HTTP log redaction stays as it is
-- [ ] **iOS inspection:** iOS has no Chucker. The documented path is a proxy (Proxyman / Charles) plus the existing Kermit network logs at debug level. A KMP inspector library is only considered through an ADR, if one is actively maintained
-- [ ] **Proxy on Android:** `network_security_config` in `androidApp/src/debug` with `<debug-overrides>` trusting user CAs, so Proxyman/Charles work on debug builds and release stays strict
-- [ ] **Certificate pins from the environment:** wire `<ENV>_CORE_NETWORK_CERT_PINS_STRING` in `NetworkConfig.fromBuildKonfig()` (today only the KDoc describes it), off when empty, with a test
-- [ ] Skills: `kmp-network`, `kmp-di-koin`, `kmp-build-logic`; README section "Inspecting network traffic"
+- [x] **ADR 0006: Android-only libraries in the Android shell** (KMP-1602). Debug tooling and platform integration (Chucker, `core-splashscreen`, `profileinstaller` / baseline profiles) may live in `:androidApp` only, never in `commonMain`, each listed in the ADR
+- [x] **Chucker** (KMP-1603; `debugImplementation` only, because `library-no-op` still ships stub classes; the hook is `List<okhttp3.Interceptor>` in the Android `httpClientEngine`, and `:androidApp` adds `NetworkInspectionModule` with `module<T>()`). Original plan, Android, debug builds: `debugImplementation` of Chucker and `releaseImplementation` of its `library-no-op`, added to the OkHttp engine through a hook in `core:network` `androidMain`. KMP library modules have no build types, so the interceptor comes from `:androidApp`. Spike first: how `:androidApp` hands it over without breaking Koin compile safety (the `@KoinApplication` lives in `:composeApp`). The HTTP log redaction stays as it is
+- [x] **iOS inspection** (KMP-1604): iOS has no Chucker. The documented path is a proxy (Proxyman / Charles) plus the existing Kermit network logs at debug level. A KMP inspector library is only considered through an ADR, if one is actively maintained
+- [x] **Proxy on Android** (KMP-1604): `network_security_config` in `androidApp/src/debug` with `<debug-overrides>` trusting user CAs, so Proxyman/Charles work on debug builds and release stays strict
+- [x] **Certificate pins from the environment** (KMP-1605: `none` = off, because the build rejects blank values; otherwise at least two pins, checked at startup): wire `<ENV>_CORE_NETWORK_CERT_PINS_STRING` in `NetworkConfig.fromBuildKonfig()` (today only the KDoc describes it), off when empty, with a test
+- [x] Skills: `kmp-network`, `kmp-di-koin`, `kmp-build-logic`; README section "Inspecting network traffic"
 
 **Verify:** a debug build shows the articles calls in Chucker's notification. The release APK has no Chucker classes (`apkanalyzer`). A prod build with a wrong pin fails the request with a typed error.
+Done here: the release APK's dex has 0 Chucker classes (the debug APK has 294); `OkHttpEngineTest` proves a bound interceptor sees every request; `NetworkConfigTest` covers the pin format; the merged release manifest has no network security config. Owner steps:
+- [ ] Install a debug build: the articles calls appear in Chucker's notification, and in Proxyman/Charles with its CA installed
+- [ ] A prod build with a wrong pin fails the articles request (`DataError.Network.UNKNOWN` from `SSLPeerUnverifiedException`)
+- [ ] Add `<ENV>_CORE_NETWORK_CERT_PINS_STRING=none` to every local `env.properties` (and, optionally, the repository Variables)
 
 ---
 
