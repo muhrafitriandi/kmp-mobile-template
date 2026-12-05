@@ -18,14 +18,14 @@ A Kotlin Multiplatform app for **Android + iOS** with a shared Compose Multiplat
 
 ## CI
 
-GitHub Actions runs one fast job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): unit tests, Detekt and the Android debug build. The rest of the gate (ktlint, Lint, Konsist, Kover, device and iOS tests) runs locally: `./gradlew check` on pre-push. release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
+GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
 
 One-time repo setup:
 
 1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
-4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when a test, Detekt or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
+4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when any gate of `check` or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
 
 ## Layout
 
