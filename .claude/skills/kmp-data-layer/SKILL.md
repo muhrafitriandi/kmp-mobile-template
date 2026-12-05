@@ -365,9 +365,7 @@ internal class ArticleRepositoryImpl(
 
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = mutex.withLock {
         val refreshedAt = local.pageState().getOrNull()?.refreshedAtMillis?.let(Instant::fromEpochMilliseconds)
-        // A clock that went backwards (refreshedAt in the future) counts as stale too.
-        val fresh = refreshedAt != null && clock.now() - refreshedAt in 0.minutes..<CACHE_TTL
-        if (fresh) Result.Success(Unit) else loadFirstPage()
+        if (isFresh(refreshedAt, CACHE_TTL, clock)) Result.Success(Unit) else loadFirstPage()
     }
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = mutex.withLock {
@@ -399,7 +397,7 @@ internal class ArticleRepositoryImpl(
 - **[Project]** `@Single internal`; Koin binds it to `ArticleRepository` automatically (**kmp-di-koin**). Constructor parameters are interfaces only: data sources, stores and the injected `kotlin.time.Clock` (never `Clock.System`; Konsist's `CodingRulesTest` fails `./gradlew check`).
 - **[Project] Room is the single source of truth.** The repository writes network results into Room, and the ViewModel only observes the Room `Flow` through a use case. It never observes a network response, so offline, refresh and a second screen all show the same data.
 - **[Project]** Observe functions return `Flow<Domain>` and never fail. Commands (`refresh`, `loadNextPage`, login, submit) are `suspend` functions returning `Result` / `EmptyResult<<Feature>Error>`, **not** a `Flow` that emits once.
-- **[Project]** Caching policy (TTL, refresh-if-stale) lives here, with its constants in a `companion object`. Compare times from the injected `Clock` and treat a future timestamp as stale.
+- **[Project]** Caching policy (TTL, refresh-if-stale) lives here, with its constants in a `companion object`. Decide freshness with `isFresh(refreshedAt, ttl, clock)` from `core:common` (`cache/CachePolicy.kt`) and the injected `Clock`: never refreshed and a future timestamp (the clock went backwards) are both stale. Don't write the comparison again in a repository.
 - **[Kotlin]** A `Mutex` runs commands that write the same rows one at a time, so a load-more can't append to a list a refresh is replacing.
 - **[Project]** A command that two callers may start at once (a refresh from two screens, a double pull) goes through `SingleFlight`, so they share one request (`kotlin-coroutines` [Single-flight](../kotlin-coroutines/SKILL.md#single-flight-one-call-for-concurrent-callers)). A `Mutex` alone would send the request twice, one after the other.
 - **[Project]** Errors are wrapped once, at the end of the chain (`mapError`), into the feature's error type.
