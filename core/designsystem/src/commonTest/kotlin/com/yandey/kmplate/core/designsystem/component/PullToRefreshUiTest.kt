@@ -30,7 +30,7 @@ class PullToRefreshUiTest {
 
         onNodeWithTag(LIST).performTouchInput { swipeDown(startY = top, endY = bottom) }
 
-        refreshes shouldBe 1
+        kotlin.test.assertEquals(1, refreshes, "PTR-PROBE refreshes=$refreshes")
     }
 
     private companion object {
