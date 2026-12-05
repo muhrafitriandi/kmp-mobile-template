@@ -9,6 +9,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0003](0003-result-type-and-implementation-naming.md) | `Result` type and `…Impl` implementation naming | Accepted |
 | [0004](0004-network-config-and-storage-patterns.md) | Network, configuration, storage and UI patterns | Accepted |
 | [0005](0005-koin-annotations-including-networking.md) | Koin annotations stay, including for networking | Accepted |
+| [0006](0006-android-only-libraries-in-the-android-shell.md) | Android-only libraries in the Android shell | Accepted |
 
 ## Writing an ADR
 
