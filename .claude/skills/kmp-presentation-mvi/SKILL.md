@@ -216,7 +216,7 @@ Rules:
 | Work | Helper | Second event while it runs |
 | --- | --- | --- |
 | Submit, refresh, load more, retry, delete | `launchSingle(key) { … }` | ignored |
-| Search or filter input, anything where a newer value makes older work useless | `launchLatest(key) { … }` | cancels the running job, then starts |
+| Search or filter input, a setting tapped again, anything where a newer value makes older work useless (live: `SettingsHomeViewModel.save`, one key per setting) | `launchLatest(key) { … }` | cancels the running job, then starts |
 | Navigation (`ArticleClicked` → `OpenArticle`) | none: the navigator ignores a second push within its window (`kmp-navigation`) | |
 
 - **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, LOAD_MORE }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a load-more during a refresh).

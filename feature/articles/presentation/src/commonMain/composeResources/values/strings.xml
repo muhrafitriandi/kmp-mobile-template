@@ -9,4 +9,5 @@
     <string name="articles_detail_read_on_site">Read on %1$s</string>
     <string name="articles_detail_not_found_title">This article isn\'t available</string>
     <string name="articles_detail_not_found_body">It may have been removed by the last refresh.</string>
+    <string name="articles_list_settings">Settings</string>
 </resources>

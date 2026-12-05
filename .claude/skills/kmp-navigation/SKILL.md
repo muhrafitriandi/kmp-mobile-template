@@ -33,6 +33,7 @@ Versions in use when this skill was last checked: `org.jetbrains.androidx.naviga
 
 - **[Project] Every route implements `NavRoute`** (`interface NavRoute : NavKey`), never `NavKey` directly. The back stack is typed `NavBackStack<NavRoute>`, so nothing else can be pushed.
 - **[Project] Every route lives in `core:navigation`**, one `@Serializable sealed interface <Feature>Route : NavRoute` per feature in `route/`. Any feature can open any screen without depending on another feature, and the whole route map is in one place.
+  Live example: the articles list's settings action sends `OpenSettings`, and `ArticleListEntry` calls `navigator.goTo(SettingsRoute.Home)`. `feature:articles` never depends on `feature:settings`.
 - **[Project] Routes are `@Serializable` and carry IDs and primitives only**, never domain models. A screen without arguments is a `data object`, a screen with arguments a `data class`. The destination's ViewModel loads the data by id.
 - **[Project] Screens navigate through `Navigator`**, never by touching the back stack or `NavDisplay` directly.
 - **[Project] Each feature exposes its entries as one extension function**, `fun EntryProviderScope<NavRoute>.<feature>Entries(navigator: Navigator)`, and `:composeApp` calls them all in one block. It is compile-time checked, needs no DI and reads as the app's screen list.

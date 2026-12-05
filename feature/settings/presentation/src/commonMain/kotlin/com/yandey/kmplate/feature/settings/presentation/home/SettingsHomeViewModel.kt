@@ -12,7 +12,6 @@ import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseC
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 /** The screen shows the stored settings, never its own copy: a change is saved first and then observed back. */
@@ -33,12 +32,14 @@ class SettingsHomeViewModel(
 
     override fun onEvent(event: SettingsHomeUiEvent) = when (event) {
         SettingsHomeUiEvent.Back -> sendEffect(SettingsHomeUiEffect.NavigateBack)
-        is SettingsHomeUiEvent.ThemeSelected -> save { setThemePreference(event.preference) }
-        is SettingsHomeUiEvent.DynamicColorChanged -> save { setDynamicColor(event.enabled) }
+        is SettingsHomeUiEvent.ThemeSelected -> save(Setting.THEME) { setThemePreference(event.preference) }
+        is SettingsHomeUiEvent.DynamicColorChanged -> save(Setting.DYNAMIC_COLOR) { setDynamicColor(event.enabled) }
     }
 
-    // Writes are queued by DataStore, so each tap is saved in order and nothing needs guarding.
-    private fun save(command: suspend () -> EmptyResult<SettingsError>) {
-        viewModelScope.launch { command().onFailure { sendEffect(SettingsHomeUiEffect.ShowMessage(it.toMessage())) } }
+    // Only the newest value of a setting matters: a tap while the previous one is saving replaces it (launchLatest).
+    private fun save(setting: Setting, command: suspend () -> EmptyResult<SettingsError>) {
+        launchLatest(setting) { command().onFailure { sendEffect(SettingsHomeUiEffect.ShowMessage(it.toMessage())) } }
     }
+
+    private enum class Setting { THEME, DYNAMIC_COLOR }
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import com.yandey.kmplate.core.presentation.text.asStringAsync
 import org.koin.compose.viewmodel.koinViewModel
@@ -20,6 +21,10 @@ internal fun ArticleListEntry(navigator: Navigator) {
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
+
+            // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
+            ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
+
             is ArticleListUiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.asStringAsync())
         }
     }

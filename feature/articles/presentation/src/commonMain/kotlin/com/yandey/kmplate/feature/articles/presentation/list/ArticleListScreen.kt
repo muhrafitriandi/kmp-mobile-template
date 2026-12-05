@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.EmptyState
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.MessageBar
@@ -50,6 +51,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_source_and_date
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
@@ -68,7 +70,18 @@ internal fun ArticleListScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
-        topBar = { TopBar(title = stringResource(Res.string.articles_list_title)) },
+        topBar = {
+            TopBar(
+                title = stringResource(Res.string.articles_list_title),
+                actions = {
+                    CircleIconButton(
+                        icon = AppIcons.Settings,
+                        contentDescription = stringResource(Res.string.articles_list_settings),
+                        onClick = { onEvent(ArticleListUiEvent.SettingsClicked) },
+                    )
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) { MessageBar(message = it.visuals.message) } },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
