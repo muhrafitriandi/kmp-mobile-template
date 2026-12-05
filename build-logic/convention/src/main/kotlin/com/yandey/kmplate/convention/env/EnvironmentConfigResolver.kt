@@ -3,6 +3,12 @@ package com.yandey.kmplate.convention.env
 import com.yandey.kmplate.convention.model.AppEnvironment
 import com.yandey.kmplate.convention.model.EnvValueType
 
+/** Fields every `BuildKonfig` gets without a key, so no key may define them. */
+object GeneratedFields {
+    /** The active environment's key (`dev`, `qa`, `prod`), for display and crash reports, never for branching. */
+    const val ENVIRONMENT = "ENVIRONMENT"
+}
+
 /** One generated `BuildKonfig` field. */
 data class EnvField(
     val name: String,
@@ -46,6 +52,9 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
         }
 
         val entries = ownKeys.mapNotNull { (key, value) -> validate(key, value, problems) }
+        entries.filter { it.name == GeneratedFields.ENVIRONMENT }.forEach {
+            problems += "'${it.key.raw}': ${GeneratedFields.ENVIRONMENT} is generated from the active environment; use another name."
+        }
         problems += consistencyProblems(scope, activeEnvironment, entries)
 
         if (problems.isNotEmpty()) return EnvResolution(fields = emptyList(), problems = problems)
