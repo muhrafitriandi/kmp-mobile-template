@@ -163,7 +163,7 @@ Goal: the rules from the skills are enforced by the build, not only in review.
 
 ### Environment developer experience (owner request 2026-12-02, before Phase 8)
 
-Keep the single `buildkonfig.flavor` switch (ADR 0004 addendum), make running each environment easy on both platforms (`kmp-build-logic` §Environments).
+Keep the single `buildkonfig.flavor` switch (ADR 0004 addendum), make running each environment easy on both platforms (`kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod)).
 
 - [x] Unknown or wrongly cased environment fails with the allowed keys and where to set them
 - [x] Android: `runDebug` (install + launch) and shared `.run/` configurations `androidApp DEV|QA|PROD`; per-environment package, app name and BuildKonfig values verified from the built APKs
@@ -247,7 +247,7 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 - [x] `feature:articles:{domain,data,presentation,testing}` following the `kmp-mobile-app-template` checklist
 - [x] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)
 - [x] List + detail screens with their `ArticlesRoute` group in `core:navigation`
-- [x] Every test required by template §5, plus a DB migration test (Android host + emulator; iOS simulator pending, needs macOS)
+- [x] Every test required by `kmp-mobile-app-template` [Testing requirements](../.claude/skills/kmp-mobile-app-template/SKILL.md#5-testing-requirements), plus a DB migration test (Android host + emulator; iOS simulator pending, needs macOS)
 - [x] Fix every skill that turns out wrong during the build
 - [x] **9a** data side (2026-12-03; owner decisions: public Spaceflight News API v4 as the backend, two batches, a real v1→v2 migration example):
   - `AppDatabase` v2 (`articles`, then `article_page_state` by auto-migration), both schemas exported; `CoreDatabaseModule` + platform bindings; placeholder `TestDatabase` removed
@@ -260,7 +260,7 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
   - Tests: both ViewModels and the UI mapper on the host; list, detail and `PullToRefresh` UI tests and `AppUiTest` (real graph, fake repository) on the emulator; merged coverage 81.9%
   - Checked by hand on the emulator (dev): list, load more, detail, airplane mode shows the cache and the offline message
 
-**Verify:** the definition of done (template §6) passes in full, and the feature works offline after the first load on both platforms.
+**Verify:** the definition of done (`kmp-mobile-app-template` [Definition of done](../.claude/skills/kmp-mobile-app-template/SKILL.md#6-definition-of-done-for-a-feature-pr)) passes in full, and the feature works offline after the first load on both platforms.
 
 ---
 
@@ -268,11 +268,11 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 
 - [x] GitHub Actions: one `ci` job on Linux (host tests, Detekt, debug build); Lint, Konsist, Kover, device and iOS tests run in the local pre-push `check` (owner decision 2026-12-03)
 - [x] Gradle cache (`gradle/actions/setup-gradle`, written only from `main`); no Kotlin/Native cache, because CI has no iOS job
-- [ ] Renovate for dependency updates: `renovate.json` in place; open until the Renovate GitHub App is installed and its Dependency Dashboard appears (owner step, README §CI)
+- [ ] Renovate for dependency updates: `renovate.json` in place; open until the Renovate GitHub App is installed and its Dependency Dashboard appears (owner step, README [CI](../README.md#ci))
 - Verified on GitHub 2026-12-03: `ci` green on `main` and PRs; `main` protected with `ci` required (admins not enforced, so the release PR can be merged); Actions may open PRs; throwaway draft PR #5 with one failing assertion → `ci` failed in `:core:common:testAndroidHostTest`, merge state BLOCKED, then closed and the branch deleted; release-please opened PR #4 `release 1.1.0` (CHANGELOG, `project-version-name` and `MARKETING_VERSION` bumped)
-- Status 2026-12-03 (owner decisions: env values from repo Variables, every job on every PR, release-please for version + changelog only): `ci.yml`, `release-please.yml`, `release-please-config.json`, `renovate.json` written; the env-var path checked locally (prod release build with `env.properties` removed). Items stay open until the first GitHub run passes (needs the README §CI setup and a push). Owner 2026-12-03: CI slimmed to one fast `ci` job (unit tests, Detekt, debug build); device, iOS, lint and coverage stay local (pre-push `check`), so the iOS-environments item stays open until run on a Mac.
+- Status 2026-12-03 (owner decisions: env values from repo Variables, every job on every PR, release-please for version + changelog only): `ci.yml`, `release-please.yml`, `release-please-config.json`, `renovate.json` written; the env-var path checked locally (prod release build with `env.properties` removed). Items stay open until the first GitHub run passes (needs the README [CI](../README.md#ci) setup and a push). Owner 2026-12-03: CI slimmed to one fast `ci` job (unit tests, Detekt, debug build); device, iOS, lint and coverage stay local (pre-push `check`), so the iOS-environments item stays open until run on a Mac.
 - [x] release-please for versioning and the changelog
-- [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` §Environments). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
+- [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod)). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
 
 **Verify:** a PR runs every job and passes, and a failing test or lint blocks the merge.
 

@@ -45,7 +45,7 @@ Every build targets one environment: **DEV**, **QA** or **PROD**. A single Gradl
 | Terminal (build, install, launch) | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… =qa` | `… =prod` |
 | Xcode ([/iosApp](./iosApp)) | scheme `KMPlate Dev` | scheme `KMPlate QA` | scheme `KMPlate Prod` |
 
-The Build Variants panel only switches debug/release: environments aren't Android flavors (the KMP library modules can't have flavors). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` §Environments.
+The Build Variants panel only switches debug/release: environments aren't Android flavors (the KMP library modules can't have flavors). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` [Environments](.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod).
 
 Other commands:
 

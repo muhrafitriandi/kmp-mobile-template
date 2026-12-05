@@ -22,14 +22,14 @@ Verdicts: **Adopt** (as is, in KMP form) · **Improve** (the idea, done better) 
 
 | Finding | Verdict | In the template |
 | --- | --- | --- |
-| Every endpoint returns `BaseResponse<T>` (`payload`, `success`, `timeStamp`, `token`, `correlationId`, `errors{code, details[{message,type}]}`), and `BaseResponseMapper` unwraps it in one place, parsing the error body too | **Adopt + improve** | `kmp-network` §Envelope: `@Serializable` with defaults, unwrapped only in `safeApiCall`, errors become `DataError.Api` instead of exceptions, `correlationId` logged |
+| Every endpoint returns `BaseResponse<T>` (`payload`, `success`, `timeStamp`, `token`, `correlationId`, `errors{code, details[{message,type}]}`), and `BaseResponseMapper` unwraps it in one place, parsing the error body too | **Adopt + improve** | `kmp-network` [Envelope](../../.claude/skills/kmp-network/SKILL.md#envelope-baseresponset): `@Serializable` with defaults, unwrapped only in `safeApiCall`, errors become `DataError.Api` instead of exceptions, `correlationId` logged |
 | Error body that isn't an envelope falls back to the HTTP status | **Adopt** | `envelopeErrorOrNull()` → `Int.toNetworkError()` |
 | `ErrorException` subclasses per status, `HttpStatusCode.toErrorException()` | **Improve** | typed `DataError.Network`; Ktor's `HttpStatusCode` |
 | `isSystemFailure()` decides what to retry and what trips the breaker | **Improve** | `HttpRequestRetry` retries only 5xx/I/O, only idempotent methods |
 | `RetryPolicy` with exponential backoff | **Improve** | Ktor `HttpRequestRetry.exponentialDelay` (it retried POST too) |
 | `SimpleCircuitBreaker` (closed/open/half-open, backoff) | **Reject** | server-side pattern; `getMetrics()` reads state outside the lock; `System.currentTimeMillis` is JVM-only |
 | Connectivity pre-check before every request | **Reject** | `currentStatus` starts as `null`, so the first request after launch fails with "no internet" until the callback fires |
-| `ConnectivityObserver` (`callbackFlow`, validated capability) | **Adopt** | `kmp-network` §Connectivity, for UI/sync only; the reference also leaks a `CoroutineScope` in `init` |
+| `ConnectivityObserver` (`callbackFlow`, validated capability) | **Adopt** | `kmp-network` [Connectivity](../../.claude/skills/kmp-network/SKILL.md#connectivity), for UI/sync only; the reference also leaks a `CoroutineScope` in `init` |
 | `RetrofitServiceFactory` caches one Retrofit per base URL; `BaseUrlType` enum | **Improve** | one `HttpClient` per host, `@Named` |
 | `ApiRoutes` / `QueryParams` global objects in `core:utils` | **Improve** | per-feature `internal object <Feature>Endpoints` |
 | Typed headers: `HeaderRule<T>` with a converter, `BaseHeaderProviders` forcing every header at compile time, interceptor skipping empty values | **Improve** | `CommonHeaders` client plugin + one `HeaderProvider` per header, collected with Koin `getAll` |
@@ -90,7 +90,7 @@ Verdicts: **Adopt** (as is, in KMP form) · **Improve** (the idea, done better) 
 | Typed keys by suffix (`_BOOL`, `_INT`, `_FLOAT`, `_STR`) plus type guessing from the value; every key goes to the one app module | **Improve** | mandatory `_STRING`/`_BOOLEAN`/`_INT`/`_LONG` suffix, no guessing; keys scoped per module (`<ENV>_<MODULE>_<NAME>_<TYPE>`, global `<MODULE>_<NAME>_<TYPE>`); blank, unparsable, inconsistent or unknown keys fail the build |
 | `println` of every generated field (including values) | **Reject** | would print secrets into CI logs |
 | Per-flavor app id / version suffix / app name | **Adopt** | `:androidApp` from `buildkonfig.flavor`; iOS xcconfig |
-| Release signing from env, minify + proguard, consumer rules | **Adopt** | `kmp-build-logic` §Android release build |
+| Release signing from env, minify + proguard, consumer rules | **Adopt** | `kmp-build-logic` [Android release build](../../.claude/skills/kmp-build-logic/SKILL.md#android-release-build) |
 | `buildSrc` with sealed `BuildTypes`/`ProductFlavors`/`SigningConfigs` | **Improve** | `build-logic` included build; typed models (`AppBuildType`, `AppEnvironment`) in `convention/model` |
 | `implementationNetwork()`-style dependency group functions | **Improve** | version-catalog bundles (`libs.bundles.ktor.common`): same one-liner, no code |
 | `implementationAuthModule()` hiding `project(...)` deps | **Reject** | project deps stay visible in each module build file (dependency-rule check reads them) |
@@ -100,7 +100,7 @@ Verdicts: **Adopt** (as is, in KMP form) · **Improve** (the idea, done better) 
 | Detekt: `buildUponDefaultConfig`, baseline, HTML reports, `detektAll` | **Adopt** | Phase 7 |
 | Dokka: public API only, suppress `.internal`, GitHub source links | **Adopt** | Phase 11 |
 | ben-manes versions plugin | **Reject** | Renovate |
-| `repositoriesMode FAIL_ON_PROJECT_REPOS`, `google()` content filter | **Adopt** | `kmp-build-logic` §Repositories and settings |
+| `repositoriesMode FAIL_ON_PROJECT_REPOS`, `google()` content filter | **Adopt** | `kmp-build-logic` [Repositories and settings](../../.claude/skills/kmp-build-logic/SKILL.md#repositories-and-settings) |
 
 ## Smaller observations
 

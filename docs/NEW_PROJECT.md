@@ -18,7 +18,7 @@ bash scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" -
 - `--app-name` is the display name ("Acme Shop", "Acme Shop Dev", …). Classes get it without spaces (`AcmeShopApplication`).
 - It refuses to run on a tree with uncommitted changes and fails if anything still mentions the template afterwards. `CHANGELOG.md` keeps the template's history: delete it (and reset `.release-please-manifest.json` to `0.1.0` or your start version) if you want a clean one.
 
-Create your local, git-ignored `env.properties` (the keys are listed in README §CI step 1, the format in `kmp-build-logic` §Environments; every build reads it), then check and commit:
+Create your local, git-ignored `env.properties` (the keys are listed in README [CI](../README.md#ci) step 1, the format in `kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod); every build reads it), then check and commit:
 
 ```bash
 git status
@@ -58,7 +58,7 @@ Mentions of articles in comments and docs (design-system components, skills, `AR
 
 ## 4. Repository setup
 
-Follow README §CI once: repo Variables for every `env.properties` key, the Renovate app, "Allow GitHub Actions to create and approve pull requests", and branch protection on `main` that requires `ci`.
+Follow README [CI](../README.md#ci) once: repo Variables for every `env.properties` key, the Renovate app, "Allow GitHub Actions to create and approve pull requests", and branch protection on `main` that requires `ci`.
 
 ## 5. Keep in sync
 

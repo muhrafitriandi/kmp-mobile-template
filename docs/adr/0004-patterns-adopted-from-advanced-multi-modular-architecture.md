@@ -59,4 +59,4 @@ The single `buildkonfig.flavor` switch stays: the AGP KMP library plugin is sing
 
 - Android Studio: shared Gradle run configurations in `.run/` (`androidApp DEV|QA|PROD`) run `:androidApp:runDebug -Pbuildkonfig.flavor=<env>` (build, install, launch).
 - iOS: Xcode configurations `Debug-<Env>` / `Release-<Env>` and shared schemes `KMPlate Dev|QA|Prod`. Each configuration's base file is `iosApp/Configuration/<Env>.xcconfig`, generated from `AppEnvironment` by `generateIosEnvironmentConfigs` and drift-checked in `check`. The build phase passes `-Pbuildkonfig.flavor=$(KMPLATE_ENVIRONMENT)` to Gradle, so bundle id, display name and BuildKonfig match the Android app of the same environment.
-- `AppEnvironment` remains the only definition of the environments; how-to in `kmp-build-logic` §Environments.
+- `AppEnvironment` remains the only definition of the environments; how-to in `kmp-build-logic` [Environments](../../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod).
