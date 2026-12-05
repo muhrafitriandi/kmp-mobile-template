@@ -1,21 +1,7 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# R8 rules for :androidApp. Add a rule only when R8 or a release crash proves it necessary, each with a one-line reason.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# None needed today (checked on the prod release build, see mapping.txt): every library ships its own consumer rules.
+# - kotlinx.serialization keeps the generated serializers and Companion.serializer() of @Serializable classes (DTOs, routes).
+# - Room keeps the generated AppDatabase_Impl it instantiates.
+# - Koin uses the compiler plugin (no reflection); Ktor gets its engine passed in (no ServiceLoader lookup).
+# Line numbers stay in stack traces; retrace them with build/outputs/mapping/release/mapping.txt.
