@@ -48,7 +48,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
 :core:datastore                typed DataStore factory, JsonDataStoreSerializer, safeDataStoreCall, platform file paths
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
-:core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet)
+:core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), AppInfo (version, environment)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DeviceConfiguration, DataError.toMessage() and the shared error_* strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)

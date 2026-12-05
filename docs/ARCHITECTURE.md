@@ -61,6 +61,10 @@ graph TD
     feature_articles_domain[":feature:articles:domain"]
     feature_articles_presentation[":feature:articles:presentation"]
     feature_articles_testing[":feature:articles:testing"]
+    feature_settings_data[":feature:settings:data"]
+    feature_settings_domain[":feature:settings:domain"]
+    feature_settings_presentation[":feature:settings:presentation"]
+    feature_settings_testing[":feature:settings:testing"]
     androidApp --> composeApp
     composeApp --> core_common
     composeApp --> core_database
@@ -68,10 +72,14 @@ graph TD
     composeApp --> core_navigation
     composeApp --> core_network
     composeApp --> core_observability
+    composeApp --> core_presentation
     composeApp --> core_security
     composeApp --> feature_articles_data
     composeApp --> feature_articles_domain
     composeApp --> feature_articles_presentation
+    composeApp --> feature_settings_data
+    composeApp --> feature_settings_domain
+    composeApp --> feature_settings_presentation
     core_database --> core_common
     core_datastore --> core_common
     core_network --> core_common
@@ -89,6 +97,15 @@ graph TD
     feature_articles_presentation --> core_presentation
     feature_articles_presentation --> feature_articles_domain
     feature_articles_testing --> feature_articles_domain
+    feature_settings_data --> core_datastore
+    feature_settings_data --> feature_settings_domain
+    feature_settings_domain --> core_common
+    feature_settings_presentation --> core_designsystem
+    feature_settings_presentation --> core_navigation
+    feature_settings_presentation --> core_observability
+    feature_settings_presentation --> core_presentation
+    feature_settings_presentation --> feature_settings_domain
+    feature_settings_testing --> feature_settings_domain
 ```
 <!-- module-graph:end -->
 
