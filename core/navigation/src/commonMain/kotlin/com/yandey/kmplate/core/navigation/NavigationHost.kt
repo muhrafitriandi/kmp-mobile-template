@@ -17,20 +17,14 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
-import com.yandey.kmplate.core.navigation.deeplink.resolveDeepLink
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.serialization.PolymorphicSerializer
 
 /**
  * The app's navigation host. The app decides only what is app-specific: the [startRoute] and which [entries] exist
  * (`articlesEntries(navigator)`, …), plus what happens to a refused route ([onRefusedRoute], e.g. log it) and to each route
- * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
- * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
- * ([resolveDeepLink]). The back stack, its
+ * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back. The back stack, its
  * restoration, ViewModel scoping and the refusal of routes without an entry are the same for every app.
  */
 @Composable
@@ -39,8 +33,6 @@ fun NavigationHost(
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},
     onRouteShown: (NavRoute) -> Unit = {},
-    deepLinks: Flow<String> = emptyFlow(),
-    deepLinkParsers: List<DeepLinkParser> = emptyList(),
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val backStack = rememberSerializable(
@@ -65,11 +57,6 @@ fun NavigationHost(
         navigator to provider
     }
     require(provideEntry(startRoute).contentKey != Unregistered) { "No entry for the start route $startRoute" }
-
-    val currentParsers by rememberUpdatedState(deepLinkParsers)
-    LaunchedEffect(navigator, deepLinks) {
-        deepLinks.collect { url -> navigator.replaceStack(resolveDeepLink(url, currentParsers, startRoute)) }
-    }
 
     NavDisplay(
         backStack = backStack,
