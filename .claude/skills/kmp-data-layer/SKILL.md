@@ -369,10 +369,7 @@ internal class ArticleRepositoryImpl(
     }
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = mutex.withLock {
-        val state = when (val read = local.pageState()) {
-            is Result.Failure -> return@withLock Result.Failure(ArticlesError.Data(read.error))
-            is Result.Success -> read.data ?: return@withLock loadFirstPage()
-        }
+        val state = local.pageState().getOrElse { return@withLock Result.Failure(toArticlesError(it)) } ?: return@withLock loadFirstPage()
         val offset = state.nextOffset ?: return@withLock Result.Success(Unit)
         remote.fetchPage(offset, PAGE_SIZE)
             .flatMap { page -> local.appendPage(page.toEntities(offset), state.copy(nextOffset = page.nextOffset(offset))) }

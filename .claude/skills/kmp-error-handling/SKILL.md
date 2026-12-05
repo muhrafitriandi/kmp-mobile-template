@@ -85,10 +85,16 @@ inline fun <D, E : Error> Result<D, E>.onFailure(action: (E) -> Unit): Result<D,
 
 fun <D, E : Error> Result<D, E>.getOrNull(): D? = (this as? Result.Success)?.data
 
+/** The data, or [onFailure]'s value for the error. [onFailure] may also `return` from the caller: the early exit of a sequence of steps. */
+inline fun <D, E : Error> Result<D, E>.getOrElse(onFailure: (E) -> D): D = when (this) {
+    is Result.Success -> data
+    is Result.Failure -> onFailure(error)
+}
+
 fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
 ```
 
-Every helper returns a `Result` (except `fold` and `getOrNull`), so calls chain. The live repository combines a remote and a local call:
+Every helper returns a `Result` (except `fold`, `getOrNull` and `getOrElse`), so calls chain. The live repository combines a remote and a local call:
 
 ```kotlin
 // feature/articles/data — ArticleRepositoryImpl.kt (live code, abridged)
@@ -105,7 +111,8 @@ Every helper returns a `Result` (except `fold` and `getOrNull`), so calls chain.
 - **[Kotlin]** Because `E` is `out`, a `flatMap` from `DataError.Remote` into `DataError.Local` widens to their common supertype `DataError`; one `mapError` at the end turns it into the feature error. No need to map each step.
 - **[Project]** Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. **Never throw for an expected failure** (no connection, wrong password, invalid input, a full disk): return `Result.Failure`, so the caller must handle it and an exhaustive `when` over the error is checked by the compiler. Exceptions are left for bugs.
 - `getOrNull()` drops the error: use it only where the error was already handled or truly doesn't matter (live: `refreshIfStale` treats an unreadable page state as stale).
-- Don't add helpers nobody uses (no `zip`, `recover`, `retry`, `getOrThrow` until a real call site needs one). The helpers are tested in `core/common/src/commonTest/.../ResultTest.kt`; a new helper gets a test there.
+- `getOrElse { return … }` unwraps a step and leaves the function on a failure, so a sequence of steps reads top to bottom instead of nesting `when`s (live: `loadNextPage` reads the page state with `local.pageState().getOrElse { return@withLock Result.Failure(toArticlesError(it)) }`). Prefer `flatMap` when every step is itself a `Result` call.
+- Don't add helpers nobody uses (no `zip`, `recover`, `retry`, `errorOrNull`, `getOrThrow` until a real call site needs one). The helpers are tested in `core/common/src/commonTest/.../ResultTest.kt`; a new helper gets a test there.
 
 ---
 
