@@ -146,7 +146,7 @@ internal object HttpClientDefaults {
 - **[Ktor]** `logger` is Kermit's `Logger`; `KtorLogger` is the import alias for `io.ktor.client.plugins.logging.Logger`. HTTP traffic is logged through Kermit with the tag `Network`.
 - **[Project]** `level` comes from the environment: dev `BODY`, qa `HEADERS`, prod `NONE` (**kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod)). `Authorization` and `X-Client-Id` are always sanitized.
 - **[Ktor]** Retries only for idempotent methods and only on 5xx or I/O failures, with exponential back-off. Never on 4xx, never on POST/PATCH, never on cancellation.
-- **[Project]** The `Auth` plugin owns `Authorization`, including refresh after a 401; the single-flight refresh lives in `TokenProvider`.
+- **[Project]** The `Auth` plugin owns `Authorization`, including refresh after a 401. It is single-flight: concurrent 401s share one `TokenProvider.refresh()` call and every request retries with the new token (`TokenRefreshTest`, JVM + iOS).
 
 Wiring:
 
@@ -205,7 +205,7 @@ internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNu
 
 - **[KMP] The engine is the only platform part:** `createPlatformEngine(config)` (OkHttp on Android, Darwin on iOS), bound by `httpClientEngine` above.
 - **[Project]** Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (**kmp-integration-testing** [Remote data source + TestServer](../kmp-integration-testing/SKILL.md#remote-data-source--testserver)).
-- **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
+- **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, refresh against the backend; the `Auth` plugin already shares one refresh between concurrent 401s, so it needs `SingleFlight` only if something other than the HTTP client also calls `refresh()`) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
 - **[Project]** `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING` and `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`; an unknown log level fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
 - **[Project]** No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both cause more harm than good on a client ([ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md)).
 
