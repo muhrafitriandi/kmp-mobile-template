@@ -85,6 +85,8 @@ fun NavigationHost(
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},
     onRouteShown: (NavRoute) -> Unit = {},
+    deepLinks: Flow<String> = emptyFlow(),
+    deepLinkParsers: List<DeepLinkParser> = emptyList(),
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     // …
@@ -144,6 +146,7 @@ fun App() {
     val appLogger = koinInject<Logger>()
     val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
     val crashReporter = koinInject<CrashReporter>()
+    val deepLinks = koinInject<DeepLinkInbox>()
     AppTheme {
         NavigationHost(
             startRoute = ArticlesRoute.List,
@@ -154,6 +157,9 @@ fun App() {
             },
             // Breadcrumbs: the screens before a crash, by type only (never route arguments).
             onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
+            deepLinks = deepLinks.links,
+            // One parser per feature, like the entries below.
+            deepLinkParsers = listOf(articlesDeepLinks),
         ) {
             // One line per feature.
             articlesEntries(navigator = it)
@@ -207,7 +213,12 @@ Common Navigation 3 patterns in Android-only codebases, and their form here ([AD
 
 - **[KMP] Back**: Android system back and predictive back reach `NavDisplay`'s `onBack`. On iOS, Compose Multiplatform handles the swipe-back gesture. iOS has no system back button, so **every non-root screen needs a visible back button** in its top bar. Live: `ArticleDetailScreen`'s top bar has `navigationIcon = AppIcons.ArrowBack`, which sends `ArticleDetailUiEvent.Back`; the ViewModel answers with `ArticleDetailUiEffect.NavigateBack`, and the Entry calls `navigator.goBack()`.
 - **[KMP] Intercepting back** inside a screen (unsaved changes): use the multiplatform back handler (`org.jetbrains.compose.ui:ui-backhandler`), never `androidx.activity.compose.BackHandler`. **[Project]** It is part of Compose Multiplatform but not yet in this project's version catalog: the first module that needs it adds it through the `kmp-build-logic` "add a library" workflow, versioned with `compose-multiplatform`.
-- **[Project] Deep links** are out of foundation scope. When added (via ADR), the platform entry points (`Intent` in `:androidApp`, `onOpenURL` in `iosApp`) parse the URL into a `NavRoute` and hand it to `App()` (a parameter or a flow). They never see the `Navigator`, which exists only inside `NavigationHost`; `App()` passes the route to the code that owns it, which calls `goTo`. The exact mechanism, including a link that arrives before the first frame, is the ADR's decision. A URL that maps to a route without an entry is refused and logged like any other refusal.
+- **[Project] Deep links** (`<scheme>://<feature>/…`; `<scheme>` is the app identifier in lowercase, set by the rename script):
+  - Each feature owns a `DeepLinkParser` next to its entries (`articlesDeepLinks`: `<scheme>://articles` → `[List]`, `<scheme>://articles/{id}` → `[List, Detail(id)]`). It returns the **whole back stack**, so back stays in the app, or `null` for a link that isn't its own or is malformed. `App()` lists the parsers, one line per feature, like the entries.
+  - The platform entry points only hand the URL over: `openDeepLink(url)` in `:composeApp` (Android `MainActivity`: the launch intent when `savedInstanceState == null`, then `addOnNewIntentListener`, `launchMode="singleTask"` + a `VIEW`/`BROWSABLE` intent-filter; iOS `.onOpenURL` + `CFBundleURLTypes`). It puts the link in the `DeepLinkInbox` (buffered, so a link that starts the app waits for the first frame).
+  - `NavigationHost` collects `deepLinks`, resolves each with `resolveDeepLink` and calls `replaceStack`: an unknown host, a bad id or a non-link shows the **start route**, and a route without an entry is refused and logged like any other refusal. No feature or ViewModel sees a URL.
+  - Tests: `DeepLinkTest` (parsing, percent-decoding, fallback), the feature's parser test (`ArticlesDeepLinksTest`), `NavigationHostUiTest` (cold-start link and an unknown link). Try one: `adb shell am start -W -a android.intent.action.VIEW -d "<scheme>://articles/1"`, `xcrun simctl openurl booted "<scheme>://articles/1"`.
+  - Universal Links / App Links need a verified domain (owner decision). The three environments share the scheme, so with dev, QA and prod installed together the system asks which one opens a link.
 - `:androidApp` contains no navigation code. It only hosts `App()`.
 
 ### Not used here

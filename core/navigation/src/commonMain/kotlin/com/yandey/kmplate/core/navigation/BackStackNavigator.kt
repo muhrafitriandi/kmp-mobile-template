@@ -36,6 +36,18 @@ internal class BackStackNavigator(
         return true
     }
 
+    /**
+     * A deep link's back stack: [routes] without an entry are refused (and dropped); if none is left, nothing changes. Like
+     * [replaceAll], the stack is never empty, not even for one frame.
+     */
+    fun replaceStack(routes: List<NavRoute>) {
+        val accepted = routes.filter { route -> isRegistered(route).also { if (!it) onRefused(route) } }
+        if (accepted.isEmpty()) return
+        val old = backStack.size
+        backStack.addAll(accepted)
+        repeat(old) { backStack.removeAt(0) }
+    }
+
     override fun replaceAll(route: NavRoute) {
         if (!isRegistered(route)) return onRefused(route)
         // Add first, then trim: the stack is never empty, not even for one frame.
