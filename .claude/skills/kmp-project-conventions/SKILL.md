@@ -43,16 +43,16 @@ Other skills **do not restate the stack**. They link here.
 
 ## 2. Adding a new feature: checklist
 
-Create the modules first (`kmp-module-structure` checklist). Then work **from the inside out**:
+Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated placeholder screen:
 
 1. **Domain** (`feature/<name>/domain`), following `kmp-clean-architecture`
    - [ ] `model/`: domain models (plain data classes, `kotlin.time.Instant` for time).
    - [ ] `model/param/`: `<Action>Params` for inputs with three or more fields.
-   - [ ] `error/<Name>Error.kt`: `sealed interface <Name>Error : Error` with a `Data(DataError)` case and one case per business failure (including known backend codes).
+   - [ ] `model/<Name>Error.kt`: `sealed interface <Name>Error : Error` with a `Data(DataError)` case and one case per business failure (including known backend codes).
    - [ ] `repository/<Name>Repository.kt`: `observe*(): Flow<…>` plus suspend commands returning `Result`.
    - [ ] `usecase/`: one `@Factory class <Verb><Noun>UseCase` per action, with `operator fun invoke`.
    - [ ] `validation/`: per-field error enums + `<Form>Validator`, if the feature has a form (`kmp-form-validation`).
-   - [ ] `di/<Name>DomainModule.kt`: `@Module @ComponentScan @Configuration class`.
+   - [ ] `di/<Name>DomainModule.kt`: generated.
 2. **Testing support** (`feature/<name>/testing`)
    - [ ] `Fake<Name>Repository` backed by `MutableStateFlow`s, with configurable results.
    - [ ] `a<Model>(...)` builder functions with sensible defaults.
@@ -64,18 +64,19 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
    - [ ] `remote/`: `<Name>RemoteDataSource` + `<Name>RemoteDataSourceImpl` (calls `safeApiCall`), `<Name>Endpoints`, and `model/request` + `model/response` (`kmp-network`).
    - [ ] `local/`: `<Name>LocalDataSource` + `…Impl` (Room via `safeDbCall`), plus a `<Name>Store` + `…Impl` (typed DataStore) if needed.
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
-   - [ ] `repository/<Name>RepositoryImpl.kt`: `@Single internal class`.
-   - [ ] `di/<Name>DataModule.kt`.
+   - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns a `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
+   - [ ] `di/<Name>DataModule.kt`: generated; platform providers (a DataStore file) go next to it in `androidMain` / `iosMain`.
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
-   - [ ] `route/<Name>Route.kt`: `@Serializable sealed interface <Name>Route : NavRoute` holding every route of the feature (IDs and primitives only).
-   - [ ] One `subclassesOfSealed<<Name>Route>()` line in `RouteSerializers.kt`, and the routes added to `RouteSerializersTest`.
+   - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
+   - [ ] Each route you add goes into `RouteSerializersTest` (the generator registered the group in `RouteSerializers.kt` and added `Home`).
 6. **Presentation** (`feature/<name>/presentation`), following `kmp-presentation-mvi`
    - [ ] Per screen: `<Screen>Contract.kt`, `<Screen>ViewModel.kt`, `<Screen>Entry.kt`, `<Screen>Screen.kt`.
    - [ ] `model/` UI models and `mapper/` (`toUiModel()`, `toMessage(): UiText`, field `toUiText()`).
-   - [ ] `navigation/<Name>Entries.kt` (`fun EntryProviderScope<NavRoute>.<name>Entries(navigator)`), called from `App()` in `:composeApp`, and `di/<Name>PresentationModule.kt`.
+   - [ ] `navigation/<Name>Entries.kt` (generated, called from `App()`): one `entry<…>` per screen.
    - [ ] Strings in `composeResources/values/strings.xml`, named by the rule in `kmp-compose-components` [String Resources](../kmp-compose-components/SKILL.md#string-resources).
 7. **App wiring** (`:composeApp`)
-   - [ ] Add `implementation(projects.feature.<name>.domain)`, `.data` and `.presentation`. That's all: `@KoinApplication` loads every `@Configuration` module and the compiler plugin checks the graph.
+   - [ ] Generated: the three dependencies and the `<name>Entries` line. `@KoinApplication` loads every `@Configuration` module and the compiler plugin checks the graph.
+   - [ ] If `App()` reaches the feature's screens on start, `AppUiTest` binds its fake repository (no `Context` there).
 8. **Tests**: everything required by [Testing requirements](#5-testing-requirements).
 
 ---

@@ -31,13 +31,19 @@ git add -A && git commit -m "chore: rename template to Acme Shop"
 
 On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
 
-## 3. Replace the `articles` reference feature
+## 3. Replace the reference features
 
-`articles` shows every layer working together, so build your first feature **from it** before deleting it: Room needs at least one entity and the app needs a start route.
+The template ships two reference features:
 
-1. Copy `feature/articles/{domain,data,presentation,testing}` to `feature/<name>/…`, rename packages and classes, and follow the feature checklist in `kmp-project-conventions`. Add the new modules to `settings.gradle.kts`, `composeApp/build.gradle.kts` and `coverage/build.gradle.kts` (`kover(projects.feature.<name>.…)`).
-2. Add your route group in `core/navigation/.../route/` and register it in `RouteSerializers.kt` (`subclassesOfSealed<YourRoute>()`).
+- **`articles`**: offline-first network + Room, paging, detail, deep links.
+- **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
+
+Most apps keep `settings` and replace `articles`. Build your first feature **before** deleting either one: Room needs at least one entity and the app needs a start route.
+
+1. Generate it: `bash scripts/new-feature.sh <name>`, then `./gradlew check` (the untouched output passes). This creates the four modules, the route group and an empty `Home` screen, and wires them into `App()`, `settings.gradle.kts` and `:coverage`.
+2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room) or `settings` (DataStore) as the example for each layer.
 3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
+4. Make your screen the start route in `App.kt`.
 
 Then delete `articles` (each item below references it at compile time):
 
@@ -49,6 +55,16 @@ Then delete `articles` (each item below references it at compile time):
 - [ ] `core/database`: the `articles/` package (entities + DAO), `articleDao()` in `AppDatabase` and `CoreDatabaseModule`, the tests `articles/ArticleDaoIntegrationTest.kt`, `AppDatabaseMigrationIntegrationTest.kt` and `ExportedSchemaTest.kt`
 - [ ] Database history: since no app has shipped yet, start over at `version = 1` with no `autoMigrations` and delete `core/database/schemas/`. Room exports the new v1 schema on the next build. Write the first migration test with your first schema change (`kmp-data-layer`).
 - [ ] The API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API)
+
+To delete `settings` too (the app then uses the system theme):
+
+- [ ] `feature/settings/`, its `include` lines, its `composeApp` dependencies (including `projects.feature.settings.testing` in `commonTest`) and its `kover` lines
+- [ ] `composeApp`: the `appearance/` package (`AppearanceViewModel` and its test) and its package in `AppModule`'s `@ComponentScan`; in `App.kt`, use `AppTheme { … }` with no arguments and remove `settingsEntries`; the fake settings repository in `AppUiTest.kt`
+- [ ] `core/navigation`: `route/SettingsRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
+- [ ] `core/common`: `KoinQualifiers.APP_SETTINGS_STORE`
+- [ ] If you keep `articles`: its settings action (`SettingsClicked` / `OpenSettings` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the `TopBar` action in `ArticleListScreen` and its `articles_list_settings` string, `theSettingsAction_opensSettings` in `ArticleListViewModelTest`, `theSettingsAction_opensAnotherFeature_andBackReturns` in `AppUiTest`)
+
+Then `./gradlew ktlintFormat generateModuleGraph check` (this list was checked that way).
 
 Mentions of articles in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 
