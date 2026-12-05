@@ -121,7 +121,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Backend contract | `BaseResponse<T>` envelope unwrapped once in `safeApiCall`; common headers from `HeaderProvider`s; timeouts, safe retries, log redaction; optional certificate pinning | `kmp-network` |
 | Environments | dev / qa / prod selected by one `buildkonfig.flavor` property; module-scoped, typed, validated keys from env vars or the local git-ignored `env.properties` | `kmp-build-logic` |
 | Forms | typed validation rules in domain, `FormField` + `UiText` in presentation, validate on first submit then live | `kmp-form-validation` |
-| Settings | typed DataStore (JSON) with a `StateFlow` cache; theme mode feeds `AppTheme` | `kmp-data-layer` |
+| Settings | typed DataStore (JSON) with a `StateFlow` cache in `core:datastore`. Planned (Phase 18): no feature uses it yet; `feature:settings` will store the theme mode that feeds `AppTheme` | `kmp-data-layer` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
 | Logging | Kermit behind `core:observability` | `kmp-project-conventions` |

@@ -19,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
@@ -32,6 +35,7 @@ import com.yandey.kmplate.core.designsystem.generated.resources.common_password_
 import com.yandey.kmplate.core.designsystem.generated.resources.common_password_strong
 import com.yandey.kmplate.core.designsystem.generated.resources.common_password_weak
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -174,9 +178,11 @@ private val DefaultSegmentHeight = 4.dp
 private val DefaultSegmentGap = 4.dp
 private val RuleIconSize = 16.dp
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PasswordStrengthMeterStatesPreview() = AppTheme(dynamicColor = false) {
+private fun PasswordStrengthMeterStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         PasswordStrengthMeter(password = "")
         PasswordStrengthMeter(password = "abc")

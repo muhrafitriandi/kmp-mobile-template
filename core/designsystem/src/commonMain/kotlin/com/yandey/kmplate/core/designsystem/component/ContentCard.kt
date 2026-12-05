@@ -25,9 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -119,17 +123,20 @@ private fun Dp.cardElevation(default: @Composable () -> CardElevation): CardElev
 @Composable
 private fun SampleMedia() = Surface(Modifier.fillMaxWidth().height(MediaHeight), color = MaterialTheme.colorScheme.tertiaryContainer) {}
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardStylesPreview() = AppTheme(dynamicColor = false) {
+private fun ContentCardStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CardStyle.entries.forEach { ContentCard(style = it, title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardFullPreview() = AppTheme(dynamicColor = false) {
+private fun ContentCardFullPreview() {
     ContentCard(
         modifier = Modifier.padding(Spacing.L),
         media = { SampleMedia() },
@@ -144,7 +151,8 @@ private fun ContentCardFullPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardDisabledPreview() = AppTheme(dynamicColor = false) {
+private fun ContentCardDisabledPreview() {
     ContentCard(modifier = Modifier.padding(Spacing.L), title = "Sold out", body = "Next date opens in May.", onClick = {}, enabled = false)
 }

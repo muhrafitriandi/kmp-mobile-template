@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Start-up theme (core-splashscreen): the app background and the launcher icon, then Theme.App once MainActivity draws. -->
+    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.App</item>
+    </style>
+
+    <!-- Compose draws everything; the window theme only matters until the first frame. -->
+    <style name="Theme.App" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>

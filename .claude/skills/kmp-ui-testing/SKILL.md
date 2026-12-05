@@ -117,7 +117,7 @@ class LoginScreenUiTest {
 
 A UI test is done when it is green on **both**.
 
-**[Project] Who runs what.** Neither CI (`.github/workflows/ci.yml`: host tests, Detekt, debug build) nor the pre-push `./gradlew check` runs device or iOS tests: they need an attached emulator/device and a Mac. Run `connectedAndroidDeviceTest` (with an emulator started) and `iosSimulatorArm64Test` yourself before calling a UI test done. Kover measures only the host tests, so UI tests don't count toward the coverage floor; logic that only a UI test covers needs a unit test too.
+**[Project] Who runs what.** Neither CI's `ci` job (`.github/workflows/ci.yml`: `./gradlew check` and the debug build) nor the pre-push `./gradlew check` runs device tests: they need an attached emulator/device. Run `connectedAndroidDeviceTest` (with an emulator started) yourself before calling a UI test done. The iOS simulator run is the `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) or `iosSimulatorArm64Test` on a Mac. Kover measures only the host tests, so UI tests don't count toward the coverage floor; logic that only a UI test covers needs a unit test too.
 
 ---
 
@@ -198,7 +198,7 @@ Default checklist:
 - Rapid double-clicks (debouncing / disabled state on submit buttons).
 - Back navigation mid-flow.
 - Configuration change (rotation) preserves state: Android-only behavior; cover it in an Android-only test in `androidDeviceTest` when it matters.
-- Process death restoration via `SavedStateHandle`: Android-only at runtime; the restoration logic itself is unit-tested in `commonTest` (**kmp-unit-testing** [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
+- Process death: the back stack and the ViewModels rebuilt from the route are covered once by `ProcessDeathUiTest` in `core:navigation` (`StateRestorationTester` with a fresh `ViewModelStoreOwner`). Restoring from `SavedStateHandle` is Android-only at runtime, so that logic is unit-tested in `commonTest` (**kmp-unit-testing** [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
 - iOS-specific: content is not hidden behind the notch / home indicator (safe area insets), and every non-root screen has a visible back button.
 - Accessibility (every interactive node has `contentDescription` or visible text).
 - RTL layout, but only when the screen has directional layout that matters.
@@ -349,7 +349,9 @@ class LoginScreenUiTest {
 // composeApp — AppUiTest (live code)
 @OptIn(ExperimentalTestApi::class)
 class AppUiTest {
-    private val repository = FakeArticleRepository(listOf(anArticle(id = 1, title = "Starship clears its 12th flight")))
+    private val repository = FakeArticleRepository(
+        listOf(anArticle(id = 1, title = "Starship clears its 12th flight"), anArticle(id = 2, title = "Europa Clipper sends first images")),
+    )
 
     @BeforeTest
     fun startKoin() {

@@ -3,6 +3,7 @@ package com.yandey.kmplate.architecture
 import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.code
+import com.yandey.kmplate.architecture.AppSources.repoPath
 import kotlin.test.Test
 
 /** Golden rules and "never do this" items of `kmp-project-conventions` that the compiler can't see. */
@@ -32,18 +33,51 @@ class CodingRulesTest {
     }
 
     @Test
+    fun viewModels_guardWithLaunchSingle_neverWithABusyFlag() {
+        // `if (state.value.isRefreshing) return` misses two events in one frame; launchSingle doesn't (kmp-presentation-mvi).
+        AppSources.production
+            .filter { it.name.endsWith("ViewModel") }
+            .assertFalse { BUSY_FLAG_GUARD.containsMatchIn(it.code()) }
+    }
+
+    @Test
+    fun previews_useAppPreviewWrapper_neverAnInlineTheme() {
+        AppSources.production
+            .filterNot { it.name == PREVIEW_WRAPPER }
+            .assertFalse { "AppTheme(dynamicColor = false" in it.code() }
+    }
+
+    @Test
     fun filesUsingOurResult_neverMixInKotlinResult() {
         AppSources.all
             .filter { file -> file.imports.any { it.name == OUR_RESULT } }
             .assertTrue { file -> file.imports.none { it.name == KOTLIN_RESULT } && "kotlin.Result" !in file.code() }
     }
 
+    @Test
+    fun dataMappers_neverRepeatDtoDefaults() {
+        AppSources.production
+            .filter { "/data/" in it.repoPath && "/mapper/" in it.repoPath }
+            .assertFalse { MAPPER_FALLBACK.containsMatchIn(it.code()) }
+    }
+
     private companion object {
+        /**
+         * `?: ""` / `?: emptyList()` in a mapper: that fallback belongs in the DTO default (kmp-data-layer, Network models).
+         * A fallback after parsing (`parseOrNull(…) ?: 0`) is the mapper's job and stays allowed.
+         */
+        val MAPPER_FALLBACK = Regex("""\?:\s*(""|empty(List|Map|Set)\(\))""")
+
         /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` (`AppDispatchers` has no `immediate`). */
         val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects")
 
         /** `CoreCommonModule.clock()` is the one `Clock` binding. */
         val CLOCK_OWNERS = setOf("CoreCommonModule")
+
+        val BUSY_FLAG_GUARD = Regex("""if\s*\(\s*!?\s*state\.value\.(is|can)[A-Z]\w*\s*\)\s*return""")
+
+        /** The one place that themes previews (kmp-compose-components, "Previews"). */
+        const val PREVIEW_WRAPPER = "AppPreviewWrapper"
 
         const val OUR_RESULT = "com.yandey.kmplate.core.common.result.Result"
         const val KOTLIN_RESULT = "kotlin.Result"

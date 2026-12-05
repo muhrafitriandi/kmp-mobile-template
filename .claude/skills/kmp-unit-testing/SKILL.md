@@ -228,7 +228,7 @@ Unit tests live in **`commonTest`** of the module under test and run on both pla
 
 A unit test is done only when it passes on **both** Android and iOS. Host tests are enabled by the `kmp.library` convention plugin (`withHostTest`, `kmp-build-logic`).
 
-**[Project] Who runs what.** CI (`.github/workflows/ci.yml`, `ubuntu-latest`) runs only `testAndroidHostTest`, Detekt and the debug build. The iOS tests, Konsist, Kover and the rest of `check` run locally on pre-push (`lefthook install`, then `./gradlew check`), and iOS needs macOS. So "green on iOS" is your job: run `allTests` (or `iosSimulatorArm64Test`) on a Mac before calling a test done; CI won't catch an iOS-only failure.
+**[Project] Who runs what.** CI (`.github/workflows/ci.yml`, `ubuntu-latest`) runs `./gradlew check` (host tests, Konsist, Kover and every other JVM gate) and the debug build on every PR; so does the pre-push hook (`lefthook install`). The iOS tests need macOS: they run in the `iOS` workflow (`.github/workflows/ios.yml`) nightly, by hand and on PRs labelled `ios`, or locally with `iosSimulatorArm64Test` on a Mac. Label a PR `ios` when it changes shared code, or an iOS-only failure is caught only by the next nightly run.
 
 **[Project] Coverage.** `./gradlew check` enforces a merged Kover floor in `:coverage`. A new module's tests count only after the module is added there (`kover(projects.feature.<name>.…)` in `coverage/build.gradle.kts`; see `kmp-kover-setup`).
 

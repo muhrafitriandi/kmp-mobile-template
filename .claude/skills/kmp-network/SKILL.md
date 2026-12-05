@@ -32,7 +32,8 @@ Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotl
 | OkHttp / Darwin engine | `ktor-client-okhttp` (`androidMain`), `ktor-client-darwin` (`iosMain`) | `core:network` only |
 | `Logger` (Kermit) | `co.touchlab:kermit` | `core:network`, `core:observability` |
 | `MockEngine` (`TestServer`, `testHttpClient`) | `ktor-client-mock` | `api` of `core:testing` |
-| Retrofit, OkHttp interceptors | **not used**: Android-only | — |
+| Retrofit, OkHttp interceptors in shared code | **not used**: Android-only | — |
+| Chucker | `chucker` (`debugImplementation`) | `:androidApp` only ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)) |
 
 ---
 
@@ -146,7 +147,7 @@ internal object HttpClientDefaults {
 - **[Ktor]** `logger` is Kermit's `Logger`; `KtorLogger` is the import alias for `io.ktor.client.plugins.logging.Logger`. HTTP traffic is logged through Kermit with the tag `Network`.
 - **[Project]** `level` comes from the environment: dev `BODY`, qa `HEADERS`, prod `NONE` (**kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod)). `Authorization` and `X-Client-Id` are always sanitized.
 - **[Ktor]** Retries only for idempotent methods and only on 5xx or I/O failures, with exponential back-off. Never on 4xx, never on POST/PATCH, never on cancellation.
-- **[Project]** The `Auth` plugin owns `Authorization`, including refresh after a 401; the single-flight refresh lives in `TokenProvider`.
+- **[Project]** The `Auth` plugin owns `Authorization`, including refresh after a 401. It is single-flight: concurrent 401s share one `TokenProvider.refresh()` call and every request retries with the new token (`TokenRefreshTest`, JVM + iOS).
 
 Wiring:
 
@@ -159,9 +160,6 @@ class CoreNetworkModule {
     /** The only place BuildKonfig is read for networking. */
     @Single
     fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
-
-    @Single
-    fun httpClientEngine(config: NetworkConfig): HttpClientEngine = createPlatformEngine(config)
 
     @Single(binds = [HeaderProvider::class])
     fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
@@ -203,10 +201,18 @@ internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNu
     ?: error("Unknown HTTP_LOG_LEVEL \"$value\"; use one of ${LogLevel.entries.joinToString()}")
 ```
 
-- **[KMP] The engine is the only platform part:** `createPlatformEngine(config)` (OkHttp on Android, Darwin on iOS), bound by `httpClientEngine` above.
+- **[KMP] The engine is the only platform part,** bound by `httpClientEngine` in `di/PlatformNetworkBindings.<platform>.kt`: Darwin on iOS (`createPlatformEngine(config)`), OkHttp on Android with the interceptors the app shell binds:
+
+```kotlin
+// core/network — di/PlatformNetworkBindings.android.kt (live code)
+@Single
+fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = createOkHttpEngine(config, interceptors)
+```
+
+- **[Project]** `List<okhttp3.Interceptor>` is the Android shell's hook ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)): it is empty, except in `:androidApp` debug builds, where `NetworkInspectionModule` binds Chucker ([Inspecting traffic](#inspecting-traffic)). Shared modules never bind an `Interceptor`; request behavior is a Ktor plugin, so it runs on iOS too. `OkHttpEngineTest` proves a bound interceptor sees every request.
 - **[Project]** Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (**kmp-integration-testing** [Remote data source + TestServer](../kmp-integration-testing/SKILL.md#remote-data-source--testserver)).
-- **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
-- **[Project]** `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING` and `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`; an unknown log level fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
+- **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, refresh against the backend; the `Auth` plugin already shares one refresh between concurrent 401s, so it needs `SingleFlight` only if something other than the HTTP client also calls `refresh()`) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
+- **[Project]** `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING`, `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING` and `<ENV>_CORE_NETWORK_CERT_PINS_STRING`; an unknown log level or a malformed pin list fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
 - **[Project]** No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both cause more harm than good on a client ([ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md)).
 
 ### More than one backend host
@@ -536,7 +542,8 @@ Off by default. Turn it on when the app's threat model asks for it, and only for
 
 ```kotlin
 // core/network — engine/PlatformEngine.android.kt (live code); iOS: Darwin.create { handleChallenge(CertificatePinner.Builder()…build()) }
-actual fun createPlatformEngine(config: NetworkConfig): HttpClientEngine = OkHttp.create {
+fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = OkHttp.create {
+    interceptors.forEach(::addInterceptor)
     if (config.certificatePins.isNotEmpty()) {
         config {
             certificatePinner(CertificatePinner.Builder().add(config.pinnedHost, *config.certificatePins.toTypedArray()).build())
@@ -545,11 +552,21 @@ actual fun createPlatformEngine(config: NetworkConfig): HttpClientEngine = OkHtt
 }
 ```
 
-- **[Project]** Pins are SHA-256 SPKI hashes in `NetworkConfig.certificatePins` (empty by default). To enable: add `<ENV>_CORE_NETWORK_CERT_PINS_STRING` (comma-separated) to env.properties / CI env vars and map it in `fromBuildKonfig()`.
+- **[Project]** Pins come from `<ENV>_CORE_NETWORK_CERT_PINS_STRING`, parsed once by `parseCertificatePins` in `fromBuildKonfig()`: `none` turns pinning off (the build rejects blank values), otherwise at least two comma-separated SHA-256 SPKI pins (`sha256/<base64>`). A malformed value or a single pin fails at startup, so a typo never ships as "no pinning" (`NetworkConfigTest`). Get a pin with `openssl s_client -connect host:443 | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`.
 - **[Project]** Always ship **at least two pins** (current + backup key), or a certificate rotation bricks every installed app.
-- **[KMP]** `createPlatformEngine` applies them for the base URL host only (`pinnedHost`). Android uses OkHttp's `CertificatePinner`; iOS uses Ktor's Darwin `io.ktor.client.engine.darwin.certificates.CertificatePinner` through `handleChallenge`.
+- **[KMP]** The engine applies them for the base URL host only (`pinnedHost`). Android uses OkHttp's `CertificatePinner`; iOS uses Ktor's Darwin `io.ktor.client.engine.darwin.certificates.CertificatePinner` through `handleChallenge`.
 - **[Project]** An empty pin list means "no pinning" (e.g. a local dev backend), never "trust everything".
 - **[Project] Never** install a trust-all `TrustManager`, a hostname verifier that returns `true`, or an iOS challenge handler that accepts any certificate, not even in debug. Use a real certificate for the dev backend, or Android's `network_security_config` debug overrides for a local CA.
+
+
+---
+
+## Inspecting traffic
+
+- **Android debug builds: Chucker.** Every call shows in a notification and in the Chucker app; `Authorization`, `X-Client-Id` and cookies are redacted (the same headers the HTTP log sanitizes; keep the two lists in step). `:androidApp` binds it in `src/debug/.../di/NetworkInspectionModule.kt` and adds the module in `<AppName>Application` with `module<NetworkInspectionModule>()`; `src/release` has an empty module of the same name, so release builds contain no Chucker classes.
+- **Android, any proxy (Proxyman, Charles):** debug builds trust user-installed CAs through `<debug-overrides>` in `androidApp/src/debug/res/xml/network_security_config.xml` (merged in by `src/debug/AndroidManifest.xml`). Release builds have no network security config and trust the system CAs only.
+- **iOS: no in-app inspector.** Use a proxy (Proxyman or Charles) on the Mac running the simulator, plus the Kermit HTTP log (`<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `HEADERS` in dev). A KMP inspector library needs an ADR first, and only if one is actively maintained.
+- **[Project]** Certificate pinning rejects a proxy's certificate by design: leave the pins empty in the environment you inspect. Setup steps per platform: README, "Inspecting network traffic".
 
 ---
 

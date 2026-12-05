@@ -29,9 +29,9 @@ Versions in use when this skill was last checked: Koin 4.2.2 (`koin` in the cata
 
 ## Principles
 
-- **[DI] Constructor injection only.** Classes take their dependencies as constructor parameters. Production code never calls `get()`/`inject()` and never implements `KoinComponent`. Only tests call `get()` (`KoinGraphTest`).
+- **[DI] Constructor injection only.** Classes take their dependencies as constructor parameters. Production code never calls `get()`/`inject()` and never implements `KoinComponent`. The exceptions are the composition root in `:composeApp` (`initKoin` and the functions the platform entry points call, such as `koin.get<UncaughtExceptionReporter>()`), which has nothing to be injected into, and tests (`KoinGraphTest`).
 - **[Project] A Gradle module with bindings has exactly one Koin module class**, named `<Feature><Layer>Module` (`ArticlesDataModule`) or `Core<Name>Module` (`CoreNetworkModule`); `:composeApp`'s is `AppModule`. A module with nothing to bind (today `core:datastore`, whose factory the stores call; `core:navigation`, `core:presentation`, `core:designsystem`, `feature:*:testing`) gets no `koin` plugin and no module class: it gets both with its first binding.
-- **[Project] No hand-written `module { }` DSL.** Annotations everywhere ([Coming from the Koin DSL](#coming-from-the-koin-dsl)).
+- **[Project] No hand-written `module { }` DSL.** Annotations everywhere, networking included ([Coming from the Koin DSL](#coming-from-the-koin-dsl); why, with build-time measurements: [ADR 0005](../../../docs/adr/0005-koin-annotations-including-networking.md)).
 - **[Project] Tests don't start Koin**, except the graph test in `:composeApp` (`KoinGraphTest`) and the app-level UI tests (`kmp-ui-testing` [E2E](../kmp-ui-testing/SKILL.md#e2e)). Every other test constructs classes directly with fakes.
 
 ---
@@ -229,11 +229,12 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | --- | --- |
 | `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `@Named(APP_SCOPE) CoroutineScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
 | `core:observability` | `Logger` (min severity per environment from BuildKonfig: Debug / Info / Warn), `CrashReporter`, `Analytics` |
-| `core:network` | `NetworkConfig`, `HttpClientEngine` (OkHttp / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (platform function), `ConnectivityObserver` (platform class), `HttpClient` |
+| `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (platform function), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `AppDatabase` (platform function, built with `buildAppDatabase`), one `@Single` provider per DAO (`articleDao`) |
 | `core:security` | `SecureStore` (platform class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |
 | `:composeApp` (`AppModule`) | `SignedOutTokenProvider` → `TokenProvider`: no authentication yet, so no `Authorization` header. An auth feature binds its own `TokenProvider` and deletes this class |
+| `:androidApp` (`NetworkInspectionModule`) | Android-shell bindings only (ADR 0006): Chucker's `Interceptor` in debug builds, nothing in release. Not a `@Configuration` module (`:composeApp` can't see it): `<AppName>Application` adds it with `initKoin { androidContext(…); module<NetworkInspectionModule>() }` |
 
 `TokenProvider` is required by `HttpClient` but bound outside `core:network` on purpose: whoever owns authentication binds it. Removing `SignedOutTokenProvider` without a replacement fails the build with `KOIN-D001`.
 
@@ -251,9 +252,11 @@ object <AppName>App
 
 // composeApp — di/InitKoin.kt (live code, abridged: KDoc left out)
 fun initKoin(config: KoinAppDeclaration? = null) {
-    startKoin<<AppName>App>(config)
+    startKoin<<AppName>App>(config).koin.get<UncaughtExceptionReporter>().install()
 }
 ```
+
+- Right after the graph starts, uncaught exceptions are routed to `CrashReporter` (**kmp-error-handling**, crashes). `install()` is once per process, so tests that start Koin repeatedly don't stack handlers.
 
 - `<AppName>` stands for your app's class prefix.
 - `startKoin<T>` is `org.koin.plugin.module.dsl.startKoin`. The file name is what Swift sees: `InitKoinKt`.
@@ -262,16 +265,19 @@ fun initKoin(config: KoinAppDeclaration? = null) {
 
 ```kotlin
 // androidApp — <AppName>Application.kt (live code)
-/** Starts Koin once per process, before any Activity exists. */
+/** Starts Koin once per process, before any Activity exists. Adds the Android-shell bindings (ADR 0006) per build type. */
 class <AppName>Application : Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin { androidContext(this@<AppName>Application) }
+        initKoin {
+            androidContext(this@<AppName>Application)
+            module<NetworkInspectionModule>()
+        }
     }
 }
 ```
 
-Registered with `android:name=".<AppName>Application"` in the manifest. `:androidApp` depends on `koin-android` for `androidContext`.
+Registered with `android:name=".<AppName>Application"` in the manifest. `:androidApp` depends on `koin-android` for `androidContext`, and applies the `koin` plugin only for `NetworkInspectionModule` (Chucker in `src/debug`, empty in `src/release`). `module<T>()` is `org.koin.plugin.module.dsl.module`: it adds an annotated module that the `@KoinApplication` in `:composeApp` can't see.
 
 ### iOS (`iosApp/iOSApp.swift`)
 

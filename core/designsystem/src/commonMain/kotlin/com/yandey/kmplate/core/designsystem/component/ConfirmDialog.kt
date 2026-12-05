@@ -14,7 +14,11 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 
 @Immutable
@@ -75,9 +79,11 @@ fun ConfirmDialog(
     )
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ConfirmDialogPreview() = AppTheme(dynamicColor = false) {
+private fun ConfirmDialogPreview() {
     ConfirmDialog(
         title = "Discard draft?",
         text = "Your changes to this trip will be lost.",
@@ -89,8 +95,9 @@ private fun ConfirmDialogPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ConfirmDialogDestructivePreview() = AppTheme(dynamicColor = false) {
+private fun ConfirmDialogDestructivePreview() {
     ConfirmDialog(
         icon = AppIcons.Delete,
         title = "Delete account?",
@@ -104,7 +111,8 @@ private fun ConfirmDialogDestructivePreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ConfirmDialogSingleActionPreview() = AppTheme(dynamicColor = false) {
+private fun ConfirmDialogSingleActionPreview() {
     ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {})
 }

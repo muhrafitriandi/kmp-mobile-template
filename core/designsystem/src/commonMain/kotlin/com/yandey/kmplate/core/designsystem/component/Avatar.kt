@@ -33,6 +33,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -42,6 +45,7 @@ import com.yandey.kmplate.core.designsystem.generated.resources.common_presence_
 import com.yandey.kmplate.core.designsystem.generated.resources.common_presence_offline
 import com.yandey.kmplate.core.designsystem.generated.resources.common_presence_online
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -175,17 +179,20 @@ private fun PresenceStatus.label(): String? = when (this) {
     PresenceStatus.Offline -> stringResource(Res.string.common_presence_offline)
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun AvatarSizesPreview() = AppTheme(dynamicColor = false) {
+private fun AvatarSizesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
         ComponentSize.entries.forEach { Avatar(initials = "AL", size = it, status = PresenceStatus.Online) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun AvatarContentAndShapesPreview() = AppTheme(dynamicColor = false) {
+private fun AvatarContentAndShapesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             AvatarContent.entries.forEach { Avatar(initials = "GH", content = it, size = ComponentSize.Large) }
