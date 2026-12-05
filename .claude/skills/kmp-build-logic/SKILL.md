@@ -58,7 +58,7 @@ serialization          kotlinx.serialization plugin + JSON (DTOs, routes, stores
 android.device.test    androidDeviceTest compilation + runner (integration / UI tests on a device)
 compose.ui.test        android.device.test + Compose ui-test in commonTest + ui-test-junit4/manifest/Espresso on the device
 room                   Room 3 + KSP2 + bundled SQLite (only core:database)
-koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions)
+koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions; KMP modules and :androidApp)
 buildkonfig            BuildKonfig with only this module's keys (see "Environments")
 spec.parity            parameter names in bytecode + JSON parser for the design-system parity tests (only core:designsystem)
 
@@ -100,7 +100,7 @@ ktlint, detekt         code style and static analysis (every module)
 
 | Module | Plugins |
 | --- | --- |
-| `:androidApp` | `android.application.compose` |
+| `:androidApp` | `android.application.compose` + `koin` (Android-shell bindings only, ADR 0006: `debugImplementation(libs.chucker)` with `NetworkInspectionModule` in `src/debug` and an empty one in `src/release`) |
 | `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) + `compose.ui.test` (app UI tests, `KoinGraphTest`) |
 | `core:common` | `kmp.library` + `koin` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
