@@ -4,7 +4,8 @@ import io.ktor.client.plugins.auth.providers.BearerTokens
 
 /**
  * Supplies the bearer tokens for the `Auth` plugin. Implemented by whoever owns authentication (tokens in `SecureStore`,
- * refresh against the backend). Refresh must be single-flight: concurrent 401s share one refresh call.
+ * refresh against the backend). Concurrent 401s share one [refresh] call: Ktor's `Auth` plugin already makes refresh
+ * single-flight (proved by `TokenRefreshTest`), so an implementation needs no lock of its own for calls from the client.
  */
 interface TokenProvider {
     /** The stored tokens, or null when signed out (requests are then sent without `Authorization`). */
