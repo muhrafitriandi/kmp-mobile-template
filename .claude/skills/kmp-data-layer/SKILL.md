@@ -114,6 +114,7 @@ internal data class ArticleDto(
 ```
 
 - **[Project]** All are `internal @Serializable data class`, with `@SerialName` on every property and defaults for optional fields. They never leave the data module.
+- **[Project]** Missing values get their fallback **once, in the DTO default**, never again in the mapper. The shared `Json` (`HttpClientFactory.kt`) has `explicitNulls = false` and `coerceInputValues = true`, so an absent key and a `null` for a non-null property with a default both decode to that default. A mapper then reads `dto.title`, not `dto.title ?: ""`. Keep a property nullable only when "absent" means something different to the domain (`imageUrl: String? = null` → no image). Don't add `orEmpty()`-style extensions to `core:common` either: the stdlib already has them for `String?`, `List?`, `Set?`, `Map?` and `Sequence?`, for the few places (UI text, log messages) that need one. Konsist (`CodingRulesTest.dataMappers_neverRepeatDtoDefaults`) fails on `?: ""` or `?: emptyList()` / `emptyMap()` / `emptySet()` in a data module's `mapper/` package. A fallback after parsing (`Instant.parseOrNull(publishedAt)?.toEpochMilliseconds() ?: 0`) is the mapper's job and stays.
 - **[Kotlin]** Keep server types raw (dates as `String`, enums as `String`): parsing happens in the mapper, with a fallback, so one bad field never fails the whole page with `SERIALIZATION`.
 - **[Project]** The envelope (`BaseResponse<T>`) is **not** declared per feature. `safeApiCall` unwraps it, so a feature only declares the payload type (**kmp-network** [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)).
 - **[Project]** Domain inputs with three or more fields arrive as `<Action>Params` (domain) and map with `Params.toRequest()` in `mapper/`.
@@ -555,7 +556,7 @@ class ArticlesDataModule
 ## Checklist: a feature's data layer
 
 - [ ] The domain interface, models and `<Feature>Error` exist first (**kmp-clean-architecture**, **kmp-error-handling**).
-- [ ] Request/response/DTO classes are `internal @Serializable` with `@SerialName` everywhere and defaults for optional fields ([Network models](#network-models)).
+- [ ] Request/response/DTO classes are `internal @Serializable` with `@SerialName` everywhere and defaults for optional fields; mappers have no `?: ""` / `?: emptyList()` fallbacks ([Network models](#network-models)).
 - [ ] Entities and DAO are in `core:database/<feature>/`, registered in `AppDatabase` (version bump + migration + KDoc log), the DAO provided in `CoreDatabaseModule`, the schema JSON exported and committed ([Adding an entity](#adding-an-entity-or-a-table-to-an-existing-feature)).
 - [ ] Every DAO function is `suspend` or returns `Flow`; multi-step writes are `@Transaction` ([Entities and DAOs](#entities-and-daos)).
 - [ ] Every data source and repository is an interface plus `…Impl`; no class is named after a library ([Data source vs repository](#data-source-vs-repository)).
