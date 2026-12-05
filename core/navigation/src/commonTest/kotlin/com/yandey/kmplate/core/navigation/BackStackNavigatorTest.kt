@@ -2,6 +2,8 @@ package com.yandey.kmplate.core.navigation
 
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 class BackStackNavigatorTest {
     private data class Route(val id: String) : NavRoute
@@ -12,7 +14,20 @@ class BackStackNavigatorTest {
 
     private val refused = mutableListOf<NavRoute>()
 
-    private fun navigatorFor(backStack: MutableList<NavRoute>) = BackStackNavigator(backStack, isRegistered = { it != unregistered }, onRefused = { refused += it })
+    private val time = TestTimeSource()
+
+    private fun navigatorFor(backStack: MutableList<NavRoute>) = BackStackNavigator(
+        backStack,
+        isRegistered = { it != unregistered },
+        onRefused = { refused += it },
+        timeSource = time,
+        pushWindow = 300.milliseconds,
+    )
+
+    /** A deliberate next tap, after the screen opened. */
+    private fun later() {
+        time += 1_000.milliseconds
+    }
 
     @Test
     fun goTo_pushesANewRoute_butIgnoresTheRouteAlreadyOnTop() {
@@ -32,10 +47,51 @@ class BackStackNavigatorTest {
         val navigator = navigatorFor(backStack)
 
         navigator.goTo(detail)
+        later()
         navigator.goTo(Route("other"))
+        later()
         navigator.goTo(detail)
 
         backStack shouldBe listOf<NavRoute>(root, detail, Route("other"), detail)
+    }
+
+    @Test
+    fun goTo_ignoresASecondPush_withinThePushWindow_evenOfAnotherRoute() {
+        val backStack = mutableListOf<NavRoute>(root)
+        val navigator = navigatorFor(backStack)
+
+        navigator.goTo(detail)
+        time += 299.milliseconds
+        navigator.goTo(Route("other")) // a second row tapped in the same gesture
+
+        backStack shouldBe listOf<NavRoute>(root, detail)
+        time += 1.milliseconds
+        navigator.goTo(Route("other"))
+        backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
+    }
+
+    @Test
+    fun goBack_andReplaceAll_areNotThrottled() {
+        val backStack = mutableListOf<NavRoute>(root)
+        val navigator = navigatorFor(backStack)
+
+        navigator.goTo(detail)
+        navigator.goBack() shouldBe true
+        navigator.replaceAll(detail)
+
+        backStack shouldBe listOf<NavRoute>(detail)
+    }
+
+    @Test
+    fun aRefusedRoute_orTheRouteOnTop_doesNotStartThePushWindow() {
+        val backStack = mutableListOf<NavRoute>(root)
+        val navigator = navigatorFor(backStack)
+
+        navigator.goTo(unregistered)
+        navigator.goTo(root)
+        navigator.goTo(detail)
+
+        backStack shouldBe listOf<NavRoute>(root, detail)
     }
 
     @Test

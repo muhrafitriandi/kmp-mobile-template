@@ -68,7 +68,7 @@ internal val routeSerializersModule = SerializersModule {
 // Navigator.kt (live code)
 /** What screens use to move around. Only the back-stack owner in [NavigationHost] implements it (kmp-navigation). */
 interface Navigator {
-    /** Ignored when [route] has no entry or is already on top. */
+    /** Ignored when [route] has no entry, is already on top, or comes right after another push (a second tap in the same gesture). */
     fun goTo(route: NavRoute)
 
     /** `false` at the root: nothing is popped and the platform handles back. */
@@ -98,7 +98,7 @@ Internal:
 | File | What it does |
 | --- | --- |
 | `NavigationHost.kt` | `rememberSerializable(…, NavBackStackSerializer(PolymorphicSerializer(NavRoute::class))) { NavBackStack(startRoute) }`, one `entryProvider` built from `entries`, `NavDisplay` with `rememberSaveableStateHolderNavEntryDecorator` + `rememberViewModelStoreNavEntryDecorator` (`lifecycle-viewmodel-navigation3`: a ViewModel per entry, cleared when popped) |
-| `BackStackNavigator.kt` | the only class that changes the back stack. It works on a plain `MutableList<NavRoute>`, an `isRegistered` check and an `onRefused` callback, so `BackStackNavigatorTest` needs no Compose |
+| `BackStackNavigator.kt` | the only class that changes the back stack. It works on a plain `MutableList<NavRoute>`, an `isRegistered` check, an `onRefused` callback and a monotonic `TimeSource`, so `BackStackNavigatorTest` needs no Compose and controls time with `TestTimeSource`. A `goTo` within 300 ms of the previous push is ignored: two different rows tapped at once open one screen. `goBack` and `replaceAll` are never throttled |
 | `RouteSerializers.kt` | the serializers of every route, for Android process death and iOS restoration (no reflection on iOS). `RouteSerializersTest` round-trips every route and checks that a route outside the registered groups fails loudly instead of being dropped |
 
 ## A feature's entries
