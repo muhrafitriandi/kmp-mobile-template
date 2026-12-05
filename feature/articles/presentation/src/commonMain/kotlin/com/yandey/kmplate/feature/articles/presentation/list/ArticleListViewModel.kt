@@ -48,14 +48,18 @@ class ArticleListViewModel(
         if (state.value.isRefreshing) return
         updateState { copy(isRefreshing = true, fullScreenError = null) }
         viewModelScope.launch {
-            refreshArticles(onlyIfStale).onFailure { error ->
-                if (state.value.articles.isEmpty()) {
-                    updateState { copy(fullScreenError = error.toMessage()) }
-                } else {
-                    sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
+            try {
+                refreshArticles(onlyIfStale).onFailure { error ->
+                    if (state.value.articles.isEmpty()) {
+                        updateState { copy(fullScreenError = error.toMessage()) }
+                    } else {
+                        sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
+                    }
                 }
+            } finally {
+                // Also on cancellation, or the flag would block every later refresh.
+                updateState { copy(isRefreshing = false) }
             }
-            updateState { copy(isRefreshing = false) }
         }
     }
 
@@ -63,8 +67,11 @@ class ArticleListViewModel(
         if (!state.value.canLoadMore) return
         updateState { copy(isLoadingMore = true) }
         viewModelScope.launch {
-            loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
-            updateState { copy(isLoadingMore = false) }
+            try {
+                loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
+            } finally {
+                updateState { copy(isLoadingMore = false) }
+            }
         }
     }
 }
