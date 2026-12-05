@@ -67,7 +67,18 @@ internal fun ArticleListScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
-        topBar = { TopBar(title = stringResource(Res.string.articles_list_title)) },
+        topBar = {
+            TopBar(
+                title = stringResource(Res.string.articles_list_title),
+                actions = {
+                    CircleIconButton(
+                        icon = AppIcons.Settings,
+                        contentDescription = stringResource(Res.string.articles_list_settings),
+                        onClick = { onEvent(ArticleListUiEvent.SettingsClicked) },
+                    )
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) { MessageBar(message = it.visuals.message) } },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
