@@ -16,7 +16,7 @@ import org.gradle.kotlin.dsl.withType
 /**
  * Opt-in, only `core:designsystem`: what its spec parity test needs. Parameter names are kept in the Android bytecode
  * (`-java-parameters`) so the test can compare every composable's parameters with `docs/design-system/scripts/spec.js`,
- * the test gets a JSON parser, and the spec file is a test input (editing the spec re-runs the test).
+ * the test gets a JSON parser, and the spec file and the launch-screen colors are test inputs (editing them re-runs the tests).
  */
 class SpecParityConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -30,9 +30,12 @@ class SpecParityConventionPlugin : Plugin<Project> {
             }
         }
 
-        val specFile = isolated.rootProject.projectDirectory.file(DesignSystemSpec.SPEC_FILE)
+        val rootDirectory = isolated.rootProject.projectDirectory
+        val specFile = rootDirectory.file(DesignSystemSpec.SPEC_FILE)
+        val splashColorFiles = DesignSystemSpec.SPLASH_COLOR_FILES.map(rootDirectory::file)
         tasks.withType<Test>().configureEach {
             inputs.file(specFile).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("designSystemSpec")
+            inputs.files(splashColorFiles).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("splashColors")
         }
     }
 }
