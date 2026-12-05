@@ -26,6 +26,16 @@ This skill applies to the template and to every project created from it (`docs/N
 
 ---
 
+## Principles
+
+- **[Project] Modules follow the layers:** a feature is `:feature:<name>:{domain,data,presentation,testing}`; cross-cutting capabilities are `:core:*` modules ([Module map](#module-map)).
+- **[Project] The dependency matrix is enforced, not advised:** `checkModuleDependencies` and Konsist fail `./gradlew check` ([Allowed dependencies](#allowed-dependencies)).
+- **[Project] Features never depend on each other:** they meet through the routes in `core:navigation` and shared `:domain:*` modules ([Allowed dependencies](#allowed-dependencies)).
+- **[Project] One database:** every entity and DAO lives in `core:database`; there is no feature database module ([Why there is no `feature:<name>:database`](#why-there-is-no-featurenamedatabase)).
+- **[Arch] A new core module needs real surface area;** a single helper goes into an existing one ([When to create a new `core:*` module](#when-to-create-a-new-core-module)).
+
+---
+
 ## Module map
 
 ```text
@@ -178,6 +188,19 @@ Older versions of this skill and many KMP guides use a different module set. Non
 | Navigation routes owned by each feature | every route in `core:navigation` (`kmp-navigation`) |
 | A desktop (JVM) target in `kmp.library` | not in the template; needs an ADR |
 | Adding `core:*` dependencies by hand in each presentation build file | `cmp.feature` adds `core:presentation`, `core:designsystem`, `core:navigation` |
+
+---
+
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Feature modules | `:feature:<name>:{domain,data,presentation,testing}` | `:feature:articles:data` |
+| Shared business modules | `:domain:<name>`, `:data:<name>` | `:domain:account` (illustrative) |
+| Core module | `:core:<name>`, registered in `CoreModules` (`ModuleKind.kt`) | `:core:network` |
+| Package | `<base package>` + the module path (Konsist `PackageTest`) | `<base package>.feature.articles.data` |
+| Test-only modules | `:core:testing`, `:feature:<name>:testing` | `:feature:articles:testing` |
+| Koin module class per module | **kmp-di-koin** [Naming](../kmp-di-koin/SKILL.md#naming) | `ArticlesDataModule` |
 
 ---
 

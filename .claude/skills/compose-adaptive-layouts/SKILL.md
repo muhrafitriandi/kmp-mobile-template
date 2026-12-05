@@ -539,6 +539,18 @@ When Figma mockups are provided (Figma MCP), examine **all device-variant frames
 
 ---
 
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Layout | `Adaptive<Purpose>Layout` in `core:designsystem` `layout/`, no project prefix ([Placement and naming](#placement-and-naming)) | `AdaptiveFormLayout` (illustrative) |
+| Configuration parameter | `configuration: DeviceConfiguration = currentDeviceConfiguration()` | every layout |
+| Main slot | `content`, last, as a trailing lambda | `content: @Composable ColumnScope.() -> Unit` |
+| Preview | `Adaptive<Purpose>Layout<Branch>Preview`, one per branch | `AdaptiveFormLayoutMobilePortraitPreview` (illustrative) |
+| Mapping test | `DeviceConfigurationTest` (host) | `DeviceConfigurationTest` |
+
+---
+
 ## Checklist: creating an adaptive layout
 
 - [ ] The tree is **structurally** different across configurations (rearranged, appearing/disappearing, different container), not just sized differently.
