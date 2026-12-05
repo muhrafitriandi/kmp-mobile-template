@@ -1,6 +1,6 @@
-# Lightweight gate (owner decision 2026-12-03): unit tests, Detekt and the Android debug build only. The full gate
-# (ktlint, Android Lint, Konsist, Kover, device and iOS tests) runs locally: `./gradlew check` on pre-push. Branch
-# protection on main requires `ci`. One-time repo setup: README, "CI" section.
+# The full JVM gate on every PR: `./gradlew check` (ktlint, Detekt, Android Lint, host tests, module dependency check,
+# Konsist, the merged Kover floor, iOS xcconfigs and the module graph) plus the Android debug build. iOS runs in
+# ios.yml (macOS); device tests stay local. Branch protection on main requires `ci`. One-time repo setup: README, "CI".
 name: CI
 
 on:
@@ -38,7 +38,7 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -54,10 +54,10 @@ jobs:
           missing=$(env | grep -E '^DEV_[A-Z_]+=$' | cut -d= -f1 || true)
           for key in $missing; do echo "::error::Repo Variable or Secret $key is missing (Settings > Secrets and variables > Actions)"; done
           [ -z "$missing" ]
-      # Unit (Android host) tests of every module, Detekt, and the Android debug build.
+      # Every JVM gate (`check`) and the Android debug build. --continue reports every failing gate in one run.
       # shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
       - shell: bash
-        run: ./gradlew testAndroidHostTest detekt :androidApp:assembleDebug --continue 2>&1 | tee gradle.log
+        run: ./gradlew check :androidApp:assembleDebug --continue 2>&1 | tee gradle.log
       # Gradle's "What went wrong" blocks as annotations, so the cause shows on the PR without opening the log.
       - if: failure()
         run: |
