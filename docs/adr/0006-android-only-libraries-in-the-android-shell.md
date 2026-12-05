@@ -1,0 +1,35 @@
+# 0006. Android-only libraries in the Android shell
+
+- Status: Accepted
+- Date: 2026-12-05
+- Supersedes: the "Chucker" entry in the rejected list of [ADR 0004](0004-network-config-and-storage-patterns.md)
+
+## Context and problem statement
+
+The approved stack (`kmp-project-conventions`, section 7) allows only libraries that work in `commonMain` for Android and iOS, or that sit behind a `commonMain` interface. Some tools that every production Android app uses exist only on Android, and have no place in shared code:
+- an HTTP inspector for debug builds;
+- the splash-screen compat library;
+- baseline profiles.
+
+ADR 0004 rejected Chucker as "Android-only". The question is whether such libraries may be used at all, and where.
+
+## Decision
+
+Android-only libraries are allowed **in the Android shell only**, each listed here:
+- They live in `:androidApp` (or a dedicated Android-only module such as `:baselineprofile`), never in a `commonMain` source set and never in `core:*` or `feature:*`.
+- Shared code doesn't know they exist. When shared code must call into one, it goes through a hook that `core:*` declares in `androidMain` with an empty default. `:androidApp` fills the hook in.
+- Each one needs an equivalent on iOS, or a documented reason why iOS needs none.
+
+| Library | Where | Build types | iOS side | Phase |
+| --- | --- | --- | --- | --- |
+| Chucker (`com.github.chuckerteam.chucker:library`, `library-no-op`) | `:androidApp`, handed to the OkHttp engine through a `core:network` `androidMain` hook | `debugImplementation` + `releaseImplementation` of `library-no-op` | none; Proxyman / Charles plus the Kermit network log at debug level (`kmp-network`) | 16 |
+| `androidx.core:core-splashscreen` | `:androidApp` (`installSplashScreen` in `MainActivity`) | all | the launch screen of `iosApp` (`UILaunchScreen`) | 17 |
+| `androidx.profileinstaller:profileinstaller` + the baseline-profile Gradle plugin, Macrobenchmark | `:androidApp` and a `:baselineprofile` test module | release | none: Kotlin/Native is compiled ahead of time | 21 |
+
+Not listed, so still out: LeakCanary (optional, add a row here if a leak hunt needs it), Flipper, Stetho, and any Android-only library inside shared modules.
+
+## Consequences
+
+- Good: the Android app gets standard tools without breaking the KMP-only rule for shared code.
+- Good: release builds stay clean. Chucker's release artifact is a no-op, and the Verify step of Phase 16 checks with `apkanalyzer` that no Chucker classes ship.
+- Bad: a second place to look for dependencies. The table above is the list, and a new row needs a new ADR or an amendment of this one.
