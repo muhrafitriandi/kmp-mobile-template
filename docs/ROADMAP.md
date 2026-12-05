@@ -19,7 +19,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 0–11 | [Foundation v1](#foundation-v1-phases-011) | | ✅ |
 | 12 | [Close-out & release safety](#phase-12-close-out--release-safety) | 0–11 | ✅ 2026-12-05 (owner steps open) |
 | 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ⏳ |
-| 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ⏳ |
+| 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ✅ 2026-12-05 |
 | 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ⏳ |
 | 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ⏳ |
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ⏳ |
@@ -102,7 +102,7 @@ Why here: every later phase touches shared code. Without iOS in CI, each one wou
 
 ---
 
-## Phase 14: Interaction safety: spam clicks, duplicate and concurrent requests ⏳
+## Phase 14: Interaction safety: spam clicks, duplicate and concurrent requests ✅
 
 Goal: rapid taps, double submits and concurrent callers are safe by default, in the base classes, not by each feature remembering a flag.
 
@@ -114,18 +114,19 @@ Why here: every feature after this copies the pattern, so the base has to be rig
 
 Approach: guard **where the work is**, in three layers, not with a global click debounce in every component (see [Decisions](#decisions-and-not-adopted)).
 
-- [ ] **ViewModel:** two `MviViewModel` helpers, keyed per action, each with a unit test
+- [x] **ViewModel** (KMP-1401): two `MviViewModel` helpers, keyed per action, each with a unit test. `isRunning(key)` lets one action skip while another runs
   - `launchSingle(key) { … }`: ignores the call while a job with that key is running. The default for submit, refresh, load more and retry
   - `launchLatest(key) { … }`: cancels the previous job. For search and filter input
   - Busy flags stay in `UiState` only to *show* progress, not to guard
-- [ ] **Navigation:** `BackStackNavigator` ignores a second `goTo` within a short window after a push, using an injected monotonic `TimeSource` so tests can control it. This covers two different rows tapped at once. `goBack` is not throttled
-- [ ] **Data:** `SingleFlight<K, V>` in `core:common` (Mutex + map of `Deferred`), so concurrent callers of the same key share one call; failures and cancellation are not cached. Used for the articles refresh so two screens refreshing at once make one request. Tests cover concurrency, failure and cancellation
-- [ ] **Submissions:** rule in `kmp-presentation-mvi`: the submit button is `enabled = !state.isSubmitting`, *and* the event goes through `launchSingle`. The UI flag alone is too late for two taps within one frame
-- [ ] **Token refresh:** an integration test on `TestServer`: N concurrent requests get 401 → `TokenProvider.refresh()` runs once and every request retries with the new token. If Ktor's `Auth` plugin already guarantees this, the `TokenProvider` KDoc says so; otherwise the implementation contract requires `SingleFlight`
-- [ ] Migrate `articles` to the helpers; Konsist rule if a pattern is mechanically checkable (e.g. no `if (state.value.is…) return` guards)
-- [ ] Skills: `kmp-presentation-mvi`, `kmp-navigation`, `kmp-data-layer`, `kotlin-coroutines`
+- [x] **Navigation** (KMP-1402, 300 ms default window): `BackStackNavigator` ignores a second `goTo` within a short window after a push, using an injected monotonic `TimeSource` so tests can control it. This covers two different rows tapped at once. `goBack` is not throttled
+- [x] **Data** (KMP-1403, used by the articles refresh in KMP-1405): `SingleFlight<K, V>` in `core:common` (Mutex + map of `Deferred`), so concurrent callers of the same key share one call; failures and cancellation are not cached. Used for the articles refresh so two screens refreshing at once make one request. Tests cover concurrency, failure and cancellation
+- [x] **Submissions** (KMP-1401): rule in `kmp-presentation-mvi`: the submit button is `enabled = !state.isSubmitting`, *and* the event goes through `launchSingle`. The UI flag alone is too late for two taps within one frame
+- [x] **Token refresh** (KMP-1404): Ktor's `Auth` plugin already shares one refresh between concurrent 401s; `TokenRefreshTest` proves it (5 requests → 1 refresh, all retried; a refused refresh fails all after 1 refresh) and the `TokenProvider` KDoc says so. Original task: an integration test on `TestServer`: N concurrent requests get 401 → `TokenProvider.refresh()` runs once and every request retries with the new token. If Ktor's `Auth` plugin already guarantees this, the `TokenProvider` KDoc says so; otherwise the implementation contract requires `SingleFlight`
+- [x] Migrate `articles` to the helpers (KMP-1405: `launchSingle` for refresh and load more, `canLoadMore` → `hasMore`); Konsist `viewModels_guardWithLaunchSingle_neverWithABusyFlag`. Konsist rule if a pattern is mechanically checkable (e.g. no `if (state.value.is…) return` guards)
+- [x] Skills: `kmp-presentation-mvi`, `kmp-navigation`, `kmp-data-layer`, `kotlin-coroutines` (plus `kmp-network`, `kmp-compose-architecture`, `kmp-ui-testing`)
 
 **Verify:** ViewModel tests fire `Refresh` / `LoadMore` / `ArticleClicked` twice in one dispatcher tick and see one use-case call or one effect. A UI test double-taps two rows and sees one detail screen. The 401 test passes on JVM + iOS.
+Done here: the ViewModel and navigator tests and the 401 test pass on the JVM (`./gradlew check`). `AppUiTest` taps two rows in one frame (`mainClock.autoAdvance = false`) and expects one detail screen; it and the 401 test run on iOS through the `ios` workflow (Phase 13) once both are merged, and on a device with `connectedAndroidDeviceTest`.
 
 ---
 
