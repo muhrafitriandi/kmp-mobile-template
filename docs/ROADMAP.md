@@ -20,8 +20,8 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 12 | [Close-out & release safety](#phase-12-close-out--release-safety) | 0–11 | ✅ 2026-12-05 (owner steps open) |
 | 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ⏳ |
 | 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ✅ 2026-12-05 |
-| 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ✅ 2026-12-05 (owner steps open) |
-| 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
+| 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ⏳ |
+| 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ⏳ |
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ⏳ |
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ⏳ |
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
@@ -130,55 +130,48 @@ Done here: the ViewModel and navigator tests and the 401 test pass on the JVM (`
 
 ---
 
-## Phase 15: Shared helpers & previews ✅
+## Phase 15: Shared helpers & previews ⏳
 
 Goal: remove the boilerplate that every screen and component repeats, and let developers see screens at every font scale, screen size and theme.
 
 Why here: it uses Phase 14's helpers, and it settles the shapes before Phase 18 generates a second feature from them.
 
 Previews: `PreviewWrapper`, `PreviewLightDark`, `PreviewFontScale` and `PreviewScreenSizes` are all in common code in Compose Multiplatform 1.12.2 (checked in the iOS klib).
-- [x] An `AppPreviewWrapper` (`@PreviewWrapper`) in `core:designsystem` (KMP-1501: 103 previews in 61 files migrated; Konsist `previews_useAppPreviewWrapper_neverAnInlineTheme`), so previews drop the 110 inline `AppTheme(dynamicColor = false) { … }` wrappers. Check first that Android Studio renders it for `commonMain` previews; fall back to a `PreviewTheme { }` composable if it doesn't
-- [x] Screens (KMP-1501): `@PreviewScreenSizes`, `@PreviewFontScale` and `@PreviewLightDark` on the content state of each screen (`articles` list + detail); other states keep one plain `@Preview`
-- [x] Components (KMP-1501): `@PreviewLightDark` + `@PreviewFontScale` on one representative preview per component, not on every variant (that would be hundreds of renders)
-- [x] Rule in `kmp-compose-components` / `kmp-compose-architecture` (KMP-1501): which preview set goes where
+- [ ] An `AppPreviewWrapper` (`@PreviewWrapper`) in `core:designsystem`, so previews drop the 110 inline `AppTheme(dynamicColor = false) { … }` wrappers. Check first that Android Studio renders it for `commonMain` previews; fall back to a `PreviewTheme { }` composable if it doesn't
+- [ ] Screens: `@PreviewScreenSizes`, `@PreviewFontScale` and `@PreviewLightDark` on the content state of each screen (`articles` list + detail); other states keep one plain `@Preview`
+- [ ] Components: `@PreviewLightDark` + `@PreviewFontScale` on one representative preview per component, not on every variant (that would be hundreds of renders)
+- [ ] Rule in `kmp-compose-components` / `kmp-compose-architecture`: which preview set goes where
 
 Helpers, added only with a real caller:
-- [x] Cache policy (KMP-1502): `isFresh(refreshedAt, ttl, clock)` in `core:common`, taken out of `ArticleRepositoryImpl` with its clock-skew rule (a future `refreshedAt` counts as stale). Every offline-first repository needs it
-- [x] `Result` gaps in `core:common` that real code needs (`getOrElse`, `errorOrNull`), with tests (KMP-1503: `getOrElse` for `loadNextPage`; `errorOrNull` has no caller, so it isn't added)
-- [x] **No** extra `orEmpty()`-style extensions (KMP-1504, with Konsist `dataMappers_neverRepeatDtoDefaults`): the stdlib already covers `String?`/`List?`/`Map?`, and the data layer's rule is defaults in DTOs plus `explicitNulls = false`. Write that rule into `kmp-data-layer` so features don't add `?: ""` chains in mappers
+- [ ] Cache policy: `isFresh(refreshedAt, ttl, clock)` in `core:common`, taken out of `ArticleRepositoryImpl` with its clock-skew rule (a future `refreshedAt` counts as stale). Every offline-first repository needs it
+- [ ] `Result` gaps in `core:common` that real code needs (`getOrElse`, `errorOrNull`), with tests
+- [ ] **No** extra `orEmpty()`-style extensions: the stdlib already covers `String?`/`List?`/`Map?`, and the data layer's rule is defaults in DTOs plus `explicitNulls = false`. Write that rule into `kmp-data-layer` so features don't add `?: ""` chains in mappers
 
 **Verify:** every screen preview renders at each font scale, size and theme in Android Studio, `DesignSystemSpecParityTest` still passes, and the articles repository uses the shared cache policy.
-Done here: `./gradlew check` (including `DesignSystemSpecParityTest`) and the articles repository on `isFresh`. Owner steps:
-- [ ] Open a few component previews and `ArticleListContentPreview` in Android Studio and check that `AppPreviewWrapper` themes them in every light/dark, font-scale and screen-size variant. If Studio doesn't apply `@PreviewWrapper` to `commonMain` previews, fall back to a `PreviewTheme { }` composable (the roadmap's plan B)
-- [ ] The `ios` workflow compiles `@PreviewWrapper` in `commonMain` for iOS (nightly, or label #21 `ios` once the workflow is on `main`)
 
 ---
 
-## Phase 16: Network developer tooling & DI decision ✅
+## Phase 16: Network developer tooling & DI decision ⏳
 
 Goal: developers can inspect every API call, and the DI approach for networking is decided on evidence.
 
 Why here: networking is stable after Phase 14. ADR 0006 also covers the Android-only libraries Phases 17 and 21 need.
 
-- [x] **ADR 0005: Koin annotations stay, including for Ktor** (KMP-1601: compile time with vs. without the plugin is within noise, 8.1–9.9 s for 8 modules). The case for the DSL doesn't hold here:
+- [ ] **ADR 0005: Koin annotations stay, including for Ktor.** The case for the DSL doesn't hold here:
   - Koin runs through the Koin **Compiler Plugin** (a Kotlin compiler plugin, no KSP or kapt; KSP is used by Room only), so there is no annotation-processing pass to save.
   - `HttpClient` is already one `@Single` provider around `createHttpClient`, and Ktor's own config DSL lives inside that factory.
   - The DSL would lose the build-time graph check (`KOIN-D001`) and mix two DI styles.
   - Ktor's type-safe routing is a server feature and doesn't apply to the client.
 
   Record compile times with and without the plugin as evidence, and the condition that would reopen the decision
-- [x] **ADR 0006: Android-only libraries in the Android shell** (KMP-1602). Debug tooling and platform integration (Chucker, `core-splashscreen`, `profileinstaller` / baseline profiles) may live in `:androidApp` only, never in `commonMain`, each listed in the ADR
-- [x] **Chucker** (KMP-1603; `debugImplementation` only, because `library-no-op` still ships stub classes; the hook is `List<okhttp3.Interceptor>` in the Android `httpClientEngine`, and `:androidApp` adds `NetworkInspectionModule` with `module<T>()`). Original plan, Android, debug builds: `debugImplementation` of Chucker and `releaseImplementation` of its `library-no-op`, added to the OkHttp engine through a hook in `core:network` `androidMain`. KMP library modules have no build types, so the interceptor comes from `:androidApp`. Spike first: how `:androidApp` hands it over without breaking Koin compile safety (the `@KoinApplication` lives in `:composeApp`). The HTTP log redaction stays as it is
-- [x] **iOS inspection** (KMP-1604): iOS has no Chucker. The documented path is a proxy (Proxyman / Charles) plus the existing Kermit network logs at debug level. A KMP inspector library is only considered through an ADR, if one is actively maintained
-- [x] **Proxy on Android** (KMP-1604): `network_security_config` in `androidApp/src/debug` with `<debug-overrides>` trusting user CAs, so Proxyman/Charles work on debug builds and release stays strict
-- [x] **Certificate pins from the environment** (KMP-1605: `none` = off, because the build rejects blank values; otherwise at least two pins, checked at startup): wire `<ENV>_CORE_NETWORK_CERT_PINS_STRING` in `NetworkConfig.fromBuildKonfig()` (today only the KDoc describes it), off when empty, with a test
-- [x] Skills: `kmp-network`, `kmp-di-koin`, `kmp-build-logic`; README section "Inspecting network traffic"
+- [ ] **ADR 0006: Android-only libraries in the Android shell.** Debug tooling and platform integration (Chucker, `core-splashscreen`, `profileinstaller` / baseline profiles) may live in `:androidApp` only, never in `commonMain`, each listed in the ADR
+- [ ] **Chucker** (Android, debug builds): `debugImplementation` of Chucker and `releaseImplementation` of its `library-no-op`, added to the OkHttp engine through a hook in `core:network` `androidMain`. KMP library modules have no build types, so the interceptor comes from `:androidApp`. Spike first: how `:androidApp` hands it over without breaking Koin compile safety (the `@KoinApplication` lives in `:composeApp`). The HTTP log redaction stays as it is
+- [ ] **iOS inspection:** iOS has no Chucker. The documented path is a proxy (Proxyman / Charles) plus the existing Kermit network logs at debug level. A KMP inspector library is only considered through an ADR, if one is actively maintained
+- [ ] **Proxy on Android:** `network_security_config` in `androidApp/src/debug` with `<debug-overrides>` trusting user CAs, so Proxyman/Charles work on debug builds and release stays strict
+- [ ] **Certificate pins from the environment:** wire `<ENV>_CORE_NETWORK_CERT_PINS_STRING` in `NetworkConfig.fromBuildKonfig()` (today only the KDoc describes it), off when empty, with a test
+- [ ] Skills: `kmp-network`, `kmp-di-koin`, `kmp-build-logic`; README section "Inspecting network traffic"
 
 **Verify:** a debug build shows the articles calls in Chucker's notification. The release APK has no Chucker classes (`apkanalyzer`). A prod build with a wrong pin fails the request with a typed error.
-Done here: the release APK's dex has 0 Chucker classes (the debug APK has 294); `OkHttpEngineTest` proves a bound interceptor sees every request; `NetworkConfigTest` covers the pin format; the merged release manifest has no network security config. Owner steps:
-- [ ] Install a debug build: the articles calls appear in Chucker's notification, and in Proxyman/Charles with its CA installed
-- [ ] A prod build with a wrong pin fails the articles request (`DataError.Network.UNKNOWN` from `SSLPeerUnverifiedException`)
-- [ ] Add `<ENV>_CORE_NETWORK_CERT_PINS_STRING=none` to every local `env.properties` (and, optionally, the repository Variables)
 
 ---
 
