@@ -41,6 +41,7 @@ class ArticleListViewModel(
         ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
         ArticleListUiEvent.LoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
+        ArticleListUiEvent.SettingsClicked -> sendEffect(ArticleListUiEffect.OpenSettings)
     }
 
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
