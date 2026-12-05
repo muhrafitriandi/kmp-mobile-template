@@ -1,7 +1,10 @@
 package com.yandey.kmplate.core.presentation.mvi
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
@@ -24,6 +27,33 @@ class MviViewModelTest {
         override fun onEvent(event: Event) = when (event) {
             Event.INCREMENT -> updateState { this + 1 }
             Event.ANNOUNCE -> sendEffect(state.value)
+        }
+    }
+
+    /** Records every started, finished and cancelled job; [gate] holds the work until completed. */
+    private class WorkViewModel : MviViewModel<Unit, WorkViewModel.Event, Nothing>(initialState = Unit) {
+        enum class Event { SUBMIT, SEARCH, REFRESH }
+
+        var gate = CompletableDeferred<Unit>()
+        val started = mutableListOf<String>()
+        val finished = mutableListOf<String>()
+
+        override fun onEvent(event: Event) {
+            when (event) {
+                Event.SUBMIT -> launchSingle(Event.SUBMIT) { work("submit") }
+                Event.REFRESH -> launchSingle(Event.REFRESH) { work("refresh") }
+                Event.SEARCH -> launchLatest(Event.SEARCH) { work("search${started.size}") }
+            }
+        }
+
+        fun submitNow() = launchSingle(Event.SUBMIT) { work("submit") }
+
+        fun isSubmitting() = isRunning(Event.SUBMIT)
+
+        private suspend fun work(name: String) {
+            started += name
+            gate.await()
+            finished += name
         }
     }
 
@@ -66,5 +96,65 @@ class MviViewModelTest {
         advanceUntilIdle()
 
         withClue("replayed: $replayed") { replayed.isEmpty() shouldBe true }
+    }
+
+    @Test
+    fun launchSingle_ignoresTheSameKey_whileItRuns() {
+        val viewModel = WorkViewModel()
+
+        viewModel.submitNow().shouldNotBeNull()
+        viewModel.submitNow().shouldBeNull()
+        viewModel.onEvent(WorkViewModel.Event.SUBMIT)
+        viewModel.isSubmitting() shouldBe true
+        viewModel.gate.complete(Unit)
+
+        viewModel.isSubmitting() shouldBe false
+
+        viewModel.started shouldBe listOf("submit")
+        viewModel.finished shouldBe listOf("submit")
+    }
+
+    @Test
+    fun launchSingle_runsAgain_onceTheJobFinished() {
+        val viewModel = WorkViewModel()
+        viewModel.gate.complete(Unit)
+
+        viewModel.onEvent(WorkViewModel.Event.SUBMIT)
+        viewModel.onEvent(WorkViewModel.Event.SUBMIT)
+
+        viewModel.finished shouldBe listOf("submit", "submit")
+    }
+
+    @Test
+    fun launchSingle_runsAgain_afterTheJobWasCancelled() {
+        val viewModel = WorkViewModel()
+
+        viewModel.submitNow().shouldNotBeNull().cancel()
+        viewModel.gate.complete(Unit)
+        viewModel.onEvent(WorkViewModel.Event.SUBMIT)
+
+        viewModel.started shouldBe listOf("submit", "submit")
+        viewModel.finished shouldBe listOf("submit")
+    }
+
+    @Test
+    fun launchSingle_keysAreIndependent() {
+        val viewModel = WorkViewModel()
+
+        viewModel.onEvent(WorkViewModel.Event.SUBMIT)
+        viewModel.onEvent(WorkViewModel.Event.REFRESH)
+
+        viewModel.started shouldBe listOf("submit", "refresh")
+    }
+
+    @Test
+    fun launchLatest_cancelsThePreviousJob_soOnlyTheLastFinishes() {
+        val viewModel = WorkViewModel()
+
+        repeat(3) { viewModel.onEvent(WorkViewModel.Event.SEARCH) }
+        viewModel.gate.complete(Unit)
+
+        viewModel.started shouldBe listOf("search0", "search1", "search2")
+        viewModel.finished shouldBe listOf("search2")
     }
 }
