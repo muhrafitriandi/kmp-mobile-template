@@ -13,6 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.roundToInt
@@ -64,9 +68,11 @@ fun RangeValueSlider(
     )
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun RangeValueSliderStatesPreview() = AppTheme(dynamicColor = false) {
+private fun RangeValueSliderStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         RangeValueSlider(value = 20..80, onValueChange = {})
         RangeValueSlider(value = 20..60, onValueChange = {}, trackSize = ComponentSize.Medium, showValueLabel = true)

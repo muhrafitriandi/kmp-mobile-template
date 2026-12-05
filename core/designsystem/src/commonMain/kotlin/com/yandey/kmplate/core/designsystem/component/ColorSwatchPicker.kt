@@ -25,12 +25,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_color_option
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
@@ -102,9 +106,11 @@ private val SquareRadius = 4.dp
 private val RingWidth = 2.dp
 private val RingInset = 4.dp
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ColorSwatchPickerStatesPreview() = AppTheme(dynamicColor = false) {
+private fun ColorSwatchPickerStatesPreview() {
     val scheme = MaterialTheme.colorScheme
     val palette = listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.error, AppTheme.extendedColors.success, AppTheme.extendedColors.warning)
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {

@@ -481,12 +481,13 @@ This one branches only on one element, so `if (!configuration.isMobile || config
 
 ## Previews and tests
 
-- **[Project]** One `@Preview` per **branch** (per group of configurations), `private`, in the layout file, wrapped in `AppTheme(dynamicColor = false)`, passing `configuration` explicitly and a matching size so the preview frame looks like the device:
+- **[Project]** One `@Preview` per **branch** (per group of configurations), `private`, in the layout file, with `@PreviewWrapper(AppPreviewWrapper::class)`, passing `configuration` explicitly and a matching size so the preview frame looks like the device:
 
   ```kotlin
   @Preview(widthDp = 411, heightDp = 891)
+  @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutMobilePortraitPreview() = AppTheme(dynamicColor = false) {
+  private fun AdaptiveFormLayoutMobilePortraitPreview() {
       AdaptiveFormLayout(
           header = { Text("Welcome back") },
           configuration = DeviceConfiguration.MOBILE_PORTRAIT,
@@ -495,12 +496,14 @@ This one branches only on one element, so `if (!configuration.isMobile || config
   }
 
   @Preview(widthDp = 891, heightDp = 411)
+  @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutMobileLandscapePreview() = AppTheme(dynamicColor = false) { /* MOBILE_LANDSCAPE */ }
+  private fun AdaptiveFormLayoutMobileLandscapePreview() { /* MOBILE_LANDSCAPE */ }
 
   @Preview(widthDp = 1280, heightDp = 800)
+  @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutWidePreview() = AppTheme(dynamicColor = false) { /* TABLET_LANDSCAPE */ }
+  private fun AdaptiveFormLayoutWidePreview() { /* TABLET_LANDSCAPE */ }
   ```
 
   `import androidx.compose.ui.tooling.preview.Preview` (the common annotation; it has `widthDp` / `heightDp`). Preview text may be literal, like the design-system component previews.
@@ -564,4 +567,4 @@ When Figma mockups are provided (Figma MCP), examine **all device-variant frames
 - [ ] No screen state in the layout; holders that must survive a switch (`ScrollState`) are created above the `when`.
 - [ ] Insets come from the caller (`Scaffold` padding, `imePadding()` for forms, `safeDrawingPadding()` without a `Scaffold`); nothing consumed without padding.
 - [ ] Two routes side by side → ADR + kmp-navigation, not a layout.
-- [ ] A `private` preview per branch with explicit `configuration`, a matching `widthDp`/`heightDp` and `AppTheme(dynamicColor = false)`; UI tests per branch for what appears or disappears.
+- [ ] A `private` preview per branch with explicit `configuration`, a matching `widthDp`/`heightDp` and `@PreviewWrapper(AppPreviewWrapper::class)`; UI tests per branch for what appears or disappears.

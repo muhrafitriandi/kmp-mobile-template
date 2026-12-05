@@ -229,8 +229,9 @@ internal fun ArticleListScreen(
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
 }
 ```
@@ -241,7 +242,7 @@ private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
 - **[Project]** `ObserveEffects` (`core:presentation`, live code) collects effects while the screen is at least `STARTED` (`repeatOnLifecycle`), on `Dispatchers.Main.immediate`, with the latest handler (`rememberUpdatedState`). Effects sent while the screen is stopped or rotating wait in the ViewModel's channel and arrive when it is started again. `Main.immediate` narrows, but does not close, the window in which a lifecycle stop can cancel the handler right after the effect was received (`kotlin-flows` [ObserveEffects](../kotlin-flows/SKILL.md#effects-observeeffects-a-project-api)). `ObserveEffects.kt` is one of the two files allowed to name `Dispatchers` (the Konsist rule's exception).
 - **[Project]** `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`), not `collectAsState`, in the Entry: collection pauses while the screen isn't visible.
 - The Entry handles each effect by kind: navigation through the `Navigator` (**kmp-navigation**), messages through a `SnackbarHostState` it owns and passes to the Screen, platform actions through Compose locals (live: `ArticleDetailEntry` opens `OpenUrl` with `LocalUriHandler.current.openUri(…)`).
-- **[Project]** Previews use `AppTheme(dynamicColor = false)` (fixed colors), one per state the screen can be in, built from hand-written `UiState`s. The same states are what the Screen's UI tests render (**kmp-ui-testing** [Stateless screen](../kmp-ui-testing/SKILL.md#stateless-screen-one-test-per-meaningful-state)).
+- **[Project]** Previews use `@PreviewWrapper(AppPreviewWrapper::class)` (fixed colors), one per state the screen can be in, built from hand-written `UiState`s. The same states are what the Screen's UI tests render (**kmp-ui-testing** [Stateless screen](../kmp-ui-testing/SKILL.md#stateless-screen-one-test-per-meaningful-state)).
 - **[KMP]** Previews live in `commonMain`, `private`, next to the Screen, with `import androidx.compose.ui.tooling.preview.Preview` (as the live `ArticleListScreen.kt` does). `cmp.library` adds `compose-ui-tooling-preview` to `commonMain` and `ui-tooling` to the Android runtime classpath only, so Android Studio renders them and iOS ships nothing extra (`kmp-build-logic`).
 - **[Project]** Kover excludes `@Composable`, `@Preview` and Koin `@Module` code, so Entries and Screens don't count toward the coverage floor: the ViewModel and mapper host tests carry it, and Screens are checked by device UI tests. One more reason to keep every decision in the ViewModel, not in a composable.
 - **[Project]** Entry and Screen are `internal`: the feature exposes only its `<feature>Entries` function.
@@ -440,7 +441,7 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 - [ ] State has complete defaults and derived flags (including guards like `canLoadMore`); events are intentions; effects are one-off only ([When to use an effect](#when-to-use-an-effect-and-when-not)); dialogs and sheets are state.
 - [ ] The ViewModel extends `MviViewModel`, is `@KoinViewModel`, uses only use cases (route arguments as `@InjectedParam`), catches no exceptions and names no `Dispatchers` (Konsist checks the naming, the layer and the dispatchers).
 - [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `collectAsStateWithLifecycle` and `ObserveEffects`.
-- [ ] The Screen is stateless and has a `@Preview` in `AppTheme(dynamicColor = false)` for each meaningful state.
+- [ ] The Screen is stateless and has a `@Preview` with `@PreviewWrapper(AppPreviewWrapper::class)` for each meaningful state; the content state also gets `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark`.
 - [ ] UI models (`@Immutable`, `<Model>UiModel`) and `toMessage()` (returning `UiText`) live in `model/` and `mapper/`; all strings are resources; dates via kotlinx-datetime with an injectable `TimeZone`.
 - [ ] Forms follow `kmp-form-validation` (`FormField`, `FieldChanged`, validate on first submit).
 - [ ] `SavedStateHandle` only for critical input, with constant keys and saveable types.

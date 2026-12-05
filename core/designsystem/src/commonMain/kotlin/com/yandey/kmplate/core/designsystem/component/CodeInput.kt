@@ -37,9 +37,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
@@ -211,9 +215,11 @@ private val LineWidth = 1.dp
 private val FocusedLineWidth = 2.dp
 private val CaretWidth = 2.dp
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CodeInputStatesPreview() = AppTheme(dynamicColor = false) {
+private fun CodeInputStatesPreview() {
     Column(Modifier.padding(Spacing.L).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CodeInputStyle.entries.forEach { style -> CodeInput(value = "123", onValueChange = {}, style = style) }
         CodeInput(value = "1234", onValueChange = {}, length = 4, masked = true)

@@ -27,6 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import com.yandey.kmplate.core.designsystem.generated.resources.common_message_r
 import com.yandey.kmplate.core.designsystem.generated.resources.common_message_sending
 import com.yandey.kmplate.core.designsystem.generated.resources.common_message_sent
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
@@ -160,9 +164,11 @@ private fun Modifier.replyBar(color: Color): Modifier = drawBehind {
     drawRect(color, Offset(x, 0f), Size(width, size.height))
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ChatBubbleGroupPreview() = AppTheme(dynamicColor = false) {
+private fun ChatBubbleGroupPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
         ChatBubble(text = "Are we still on for the hike?", sender = MessageSender.Other, groupPosition = BubbleGroupPosition.First)
         ChatBubble(text = "Meeting at 7 at the trailhead", sender = MessageSender.Other, groupPosition = BubbleGroupPosition.Last, timestamp = "08:41")
@@ -173,8 +179,9 @@ private fun ChatBubbleGroupPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ChatBubbleStatusesPreview() = AppTheme(dynamicColor = false) {
+private fun ChatBubbleStatusesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         MessageStatus.entries.forEach { ChatBubble(text = it.name, timestamp = "09:12", status = it) }
         ChatBubble(text = "Sure, 7 works", sender = MessageSender.Other, replyTo = "Meeting at 7 at the trailhead", showTail = false)

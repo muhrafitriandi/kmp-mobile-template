@@ -26,11 +26,15 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -116,25 +120,29 @@ object FloatingButtonDefaults {
     fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FloatingButtonSizesPreview() = AppTheme(dynamicColor = false) {
+private fun FloatingButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FloatingButtonSize.entries.forEach { FloatingButton(icon = AppIcons.Add, contentDescription = it.name, onClick = {}, size = it) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FloatingButtonColorsPreview() = AppTheme(dynamicColor = false) {
+private fun FloatingButtonColorsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FloatingButtonColor.entries.forEach { FloatingButton(icon = AppIcons.Edit, contentDescription = it.name, onClick = {}, color = it) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FloatingButtonExtendedPreview() = AppTheme(dynamicColor = false) {
+private fun FloatingButtonExtendedPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FloatingButton(icon = AppIcons.Edit, contentDescription = "Compose", onClick = {}, text = "Compose")
         FloatingButton(icon = AppIcons.Edit, contentDescription = "Compose", onClick = {}, text = "Compose", expanded = false)
