@@ -10,4 +10,6 @@ dependencies {
     implementation(libs.koin.android)
     // Debug only, so release ships no Chucker classes (src/release has an empty NetworkInspectionModule).
     debugImplementation(libs.chucker)
+    // Android shell only (ADR 0006): the start-up theme in res/values/themes.xml.
+    implementation(libs.androidx.core.splashscreen)
 }
