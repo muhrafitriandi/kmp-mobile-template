@@ -251,9 +251,11 @@ object <AppName>App
 
 // composeApp — di/InitKoin.kt (live code, abridged: KDoc left out)
 fun initKoin(config: KoinAppDeclaration? = null) {
-    startKoin<<AppName>App>(config)
+    startKoin<<AppName>App>(config).koin.get<UncaughtExceptionReporter>().install()
 }
 ```
+
+- Right after the graph starts, uncaught exceptions are routed to `CrashReporter` (**kmp-error-handling**, crashes). `install()` is once per process, so tests that start Koin repeatedly don't stack handlers.
 
 - `<AppName>` stands for your app's class prefix.
 - `startKoin<T>` is `org.koin.plugin.module.dsl.startKoin`. The file name is what Swift sees: `InitKoinKt`.
