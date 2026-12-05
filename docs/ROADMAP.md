@@ -9,14 +9,15 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 - Each phase ends with a **Verify** list. All of it must pass before asking for approval.
 - Every phase also updates the skills it touches (`node scripts/check-skills.mjs`) and keeps `./gradlew check` green.
 - Every new library needs an ADR (`docs/adr/`) and a version-catalog entry, even when it is debug-only or Android-only.
+- **Tickets, branches and PRs.** Every task has a ticket ID `KMP-<phase><nn>` (`KMP-1201` is Phase 12, task 1). It gets its own branch `KMP-<id>-<short-name>` and its own pull request. A branch starts from `main`, or from the branch it depends on; then its PR targets that branch and says so, and the PRs merge in that order. A phase ends with a `KMP-<phase>xx` close-out PR that ticks this file.
 - Rules and conventions live in the skills (`.claude/skills/README.md`) and in [ARCHITECTURE.md](ARCHITECTURE.md). This file only tracks the plan and progress.
 
 **Status legend:** ✅ done · 🔄 in progress / awaiting approval · ⏳ not started
 
 | # | Phase | Depends on | Status |
 | --- | --- | --- | --- |
-| 0–11 | [Foundation v1](#foundation-v1-phases-011) | | ✅ (Phase 11 closes in 12) |
-| 12 | [Close-out & release safety](#phase-12-close-out--release-safety) | 0–11 | ⏳ |
+| 0–11 | [Foundation v1](#foundation-v1-phases-011) | | ✅ |
+| 12 | [Close-out & release safety](#phase-12-close-out--release-safety) | 0–11 | ✅ 2026-12-05 (owner steps open) |
 | 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ⏳ |
 | 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ⏳ |
 | 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ⏳ |
@@ -50,7 +51,7 @@ The detailed v1 log is in git history (`docs/ROADMAP.md` before this rewrite).
 | 8 | Design system | `core:designsystem` from the spec, 59 components, parity tests | ✅ |
 | 9 | Reference feature `articles` | Offline-first list + detail on the Spaceflight News API | ✅ 2026-12-03 |
 | 10 | CI/CD | `ci` job, release-please, Renovate config | ✅ 2026-12-03 |
-| 11 | Documentation tooling & hand-off | Dokka, module graph, `NEW_PROJECT.md` + rename script | 🔄 closes in Phase 12 |
+| 11 | Documentation tooling & hand-off | Dokka, module graph, `NEW_PROJECT.md` + rename script | ✅ 2026-12-05 |
 
 ### Carried-over open items
 
@@ -59,29 +60,29 @@ These came out of v1 and are closed by the phase named:
 - [ ] iOS simulator runs: in-memory Room and `MockEngine` helpers, `AppUiTest`, design-system UI tests, `articles` tests (Phase 13)
 - [ ] iOS environments: `Debug-/Release-<Env>` configurations and the `KMPlate Dev|QA|Prod` schemes built and run in Xcode (Phase 13)
 - [ ] Renamed iOS app from `scripts/rename-template.sh` builds (Phase 13)
-- [ ] Android: launch through the `.run/` configurations on a device (Phase 12)
+- [ ] Android: launch through the `.run/` configurations on a device (owner step, Phase 12)
 - [ ] Renovate GitHub App installed and its Dependency Dashboard visible (owner step, Phase 12)
-- [ ] `lefthook install` run once and the hooks seen working (Phase 12)
+- [ ] `lefthook install` run once and the hooks seen working (owner step, Phase 12)
 
 ---
 
-## Phase 12: Close-out & release safety ⏳
+## Phase 12: Close-out & release safety ✅
 
 Goal: fix the real defects found in the audit before anything builds on them, and close Phase 11.
 
 Why first: these are cheap fixes. The release build has never run, and every later phase relies on a correct baseline.
 
-- [ ] **Release build actually works:** `./gradlew :androidApp:assembleRelease -Pbuildkonfig.flavor=prod`, install it, smoke-test it on a device (list, detail, offline). R8 is on and `androidApp/proguard-rules.pro` is still the empty stock file. Add only the keep / `-dontwarn` rules that R8 or a crash proves necessary, each with a one-line reason
-- [ ] **Backup rules:** `android:allowBackup="true"` has no rules. Add `dataExtractionRules` (API 31+) and `fullBackupContent` that exclude the `SecureStore` prefs (their Keystore key isn't backed up, so a restore can't decrypt them) and `app.db` (a re-fetchable cache)
-- [ ] **Delete `AppAndroidPreview`** in `MainActivity`: it renders `App()` without Koin, so it crashes in Studio
-- [ ] **iOS launch screen:** check that the build settings generate one (`INFOPLIST_KEY_UILaunchScreen_Generation` or a `UILaunchScreen` key). Without one, iOS runs the app letterboxed
-- [ ] **Busy flags survive cancellation:** move the `isRefreshing` / `isLoadingMore` resets in `ArticleListViewModel` into `finally` (Phase 14 later replaces the pattern)
-- [ ] **Build speed:** add `org.gradle.parallel=true` to the root `gradle.properties` (only `build-logic` has it). Time `./gradlew check` before and after
-- [ ] **Docs drift:** ARCHITECTURE.md says a typed DataStore feeds `AppTheme`, but `core:datastore` has no user yet. Mark it as planned (Phase 18)
-- [ ] Owner steps: install Lefthook (`lefthook install`) and the Renovate GitHub App; launch the `.run/` configurations on a device
-- [ ] Phase 11 approved
+- [x] **Release build actually works** (KMP-1201): `./gradlew :androidApp:assembleRelease -Pbuildkonfig.flavor=prod` runs R8 with no missing-class warnings, and `mapping.txt` shows every class reached by reflection kept by its library's own rules (kotlinx.serialization serializers, Room's `AppDatabase_Impl`; Koin and Ktor use no reflection here). No custom rule was needed; `proguard-rules.pro` now says so. The on-device smoke test is an owner step below
+- [x] **Backup rules** (KMP-1202): `dataExtractionRules` (API 31+) and `fullBackupContent` exclude the `SecureStore` prefs and `app.db*`; DataStore settings are still backed up. Android Lint validates both files
+- [x] **Delete `AppAndroidPreview`** in `MainActivity` (KMP-1203)
+- [x] **iOS launch screen:** every target configuration (`Debug-/Release-Dev|QA|Prod`) sets `INFOPLIST_KEY_UILaunchScreen_Generation = YES`, so iOS gets a `UILaunchScreen` entry and runs full screen. No change needed; Phase 17 gives it the app's colors
+- [x] **Busy flags survive cancellation** (KMP-1205): the resets run in `finally`, with a test that cancels both calls
+- [x] **Build speed** (KMP-1206): `org.gradle.parallel=true` in the root `gradle.properties`. `./gradlew check --rerun-tasks --no-build-cache` on 4 cores: with the configuration cache no difference (84–109 s serial, 84–128 s parallel: a cache hit already runs tasks in parallel); without it 159/165 s → 94/105 s
+- [x] **Docs drift** (KMP-1207): ARCHITECTURE.md marks the settings DataStore as planned (Phase 18)
+- [ ] Owner steps: install Lefthook (`lefthook install`) and the Renovate GitHub App; launch the `.run/` configurations on a device; install the prod release APK and smoke-test the articles flow (list, detail, offline); `adb shell bmgr backupnow` + restore shows the secure prefs and `app.db` excluded
+- [x] Phase 11 approved
 
-**Verify:** a signed or unsigned prod release APK runs the articles flow on a device, `adb backup`/`bmgr` excludes the secure prefs, `./gradlew check` passes, and the parallel build time is recorded.
+**Verify:** a signed or unsigned prod release APK runs the articles flow on a device, `adb backup`/`bmgr` excludes the secure prefs, `./gradlew check` passes, and the parallel build time is recorded. Done here: `./gradlew check` on every branch, the prod release build and its mapping, the build times. The two device checks need a device (this was built in a container without KVM) and are listed in the owner steps.
 
 ---
 
