@@ -433,7 +433,7 @@ Room on the Android target needs a real `Context`, so Room-touching tests cannot
 
 Run one class on a device: `./gradlew :<module>:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*ArticleDaoIntegrationTest.*"` (Gradle's `--tests` doesn't work on device tests).
 
-**[Project]** CI (`.github/workflows/ci.yml`) and the pre-push `./gradlew check` run only the host tests. Device and iOS runs are manual: an integration test is done when it is green on the iOS simulator **and** on an Android device/emulator. Kover counts host tests only, so `*IntegrationTest` classes don't add coverage; keep the logic they exercise covered by unit tests too.
+**[Project]** CI (`.github/workflows/ci.yml`) and the pre-push `./gradlew check` run only the host tests. The `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) runs the iOS simulator tests; device runs are manual: an integration test is done when it is green on the iOS simulator **and** on an Android device/emulator. Kover counts host tests only, so `*IntegrationTest` classes don't add coverage; keep the logic they exercise covered by unit tests too.
 
 Test names have no spaces or backticks (`replaceAll_dropsTheOldCache_andStoresThePageState`): they run as Android device tests, and this project names all tests `thing_doesSomething_whenCondition`.
 
