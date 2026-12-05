@@ -6,11 +6,9 @@ description: |
 
 # KMP Module Structure
 
-This skill owns **which Gradle modules exist and who may depend on whom**. Related skills:
-- `kmp-clean-architecture`: what goes *inside* each layer
-- `kmp-build-logic`: how modules are built (the convention plugins, the version catalog, source sets, previews)
-- `kmp-mobile-app-template`: approved stack and the feature checklist ([Adding a new feature: checklist](../kmp-mobile-app-template/SKILL.md#2-adding-a-new-feature-checklist))
-- `kmp-navigation`: routes and `<feature>Entries`; `kmp-data-layer`: entities, DAOs and stores; `kmp-di-koin`: one Koin module per Gradle module
+This skill owns **which Gradle modules exist and who may depend on whom**.
+
+> For what goes *inside* each layer, see **kmp-clean-architecture**; for how modules are built (convention plugins, version catalog, source sets), **kmp-build-logic**; for the approved stack and the feature checklist, **kmp-mobile-app-template** [Adding a new feature: checklist](../kmp-mobile-app-template/SKILL.md#2-adding-a-new-feature-checklist); for routes and `<feature>Entries`, **kmp-navigation**; for entities, DAOs and stores, **kmp-data-layer**; for one Koin module per Gradle module, **kmp-di-koin**.
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 

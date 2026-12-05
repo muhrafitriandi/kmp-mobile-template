@@ -24,7 +24,7 @@ This skill applies to the template and to every project created from it (`docs/N
 
 Versions the template had when this skill was last checked: Kotlin 2.4.21, kotlinx-coroutines 1.11.0, JetBrains Lifecycle 2.11.0, Room 3.0.3 (`androidx.room3`), DataStore 1.3.0, Turbine 1.2.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text. After a **major** upgrade of coroutines, Lifecycle, Room or Turbine, re-check the statements that depend on library behavior (the `BUFFERED` default, opt-in annotations, Turbine's collector dispatcher, Room's query context).
 
-## Project rules at a glance
+## Principles
 
 - **[Project] Dispatchers are injected.** Production code uses `AppDispatchers` (`core:common`: `main`, `io`, `default`), e.g. `flowOn(dispatchers.io)`, never `Dispatchers.IO`/`Default`/`Main`. `kmp-mobile-app-template` golden rule 7. Konsist enforces it (`CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`): `Dispatchers.` is allowed only in the files `AppDispatchers.kt` (which holds the `AppDispatchersImpl` binding) and `ObserveEffects.kt` (the check exempts them by file name), the latter because it needs `Dispatchers.Main.immediate` (`AppDispatchers` has no `immediate`). Tests may call `Dispatchers.setMain(...)`.
 - **[Project] Observing never fails.** Observation is `Flow<T>`, never `Flow<Result<…>>`. Commands are `suspend` functions returning `Result`/`EmptyResult` (`kmp-error-handling`).
@@ -146,45 +146,7 @@ So the effect pipe is "kept while the screen is away, at most once, in order fro
 
 **[Kotlin]** Callbacks can't suspend. `callbackFlow` gives them a thread-safe, non-suspending `trySend` into a channel, and ties registering and releasing the listener to collection (register when collected, release in `awaitClose` when the collector leaves).
 
-The real example: connectivity on Android, wrapped behind the common `ConnectivityObserver` interface (`core:network`).
-
-```kotlin
-// core:network — androidMain/…/connectivity/ConnectivityObserverImpl.kt (live code)
-@Single
-class ConnectivityObserverImpl(
-    @Provided context: Context,
-    @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
-) : ConnectivityObserver {
-    private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
-
-    override val status: StateFlow<ConnectivityStatus> = callbackFlow {
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                val usable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                trySend(if (usable) ConnectivityStatus.AVAILABLE else ConnectivityStatus.UNAVAILABLE)
-            }
-
-            override fun onLost(network: Network) {
-                trySend(ConnectivityStatus.UNAVAILABLE)
-            }
-
-            override fun onUnavailable() {
-                trySend(ConnectivityStatus.UNAVAILABLE)
-            }
-        }
-        connectivityManager.registerDefaultNetworkCallback(callback)
-        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
-    }
-        .conflate() // a status: only the latest matters, and a full buffer can never fail trySend
-        .distinctUntilChanged()
-        .stateIn(appScope, SharingStarted.Eagerly, ConnectivityStatus.UNKNOWN)
-}
-```
-
-`awaitClose` runs when the collector is cancelled or the channel is closed. `.conflate()` is there because a status is state: only the latest matters, and a full buffer can then never fail `trySend`. Ignoring `trySend`'s result is correct here: `.conflate()` removes buffer-full failures, and a failure after close only means nobody collects the status any more ([callbackFlow](#callbackflow-for-listener-based-apis), buffering rules).
-
-The iOS implementation (`iosMain/…/ConnectivityObserverImpl.kt`, a separate class behind the same interface, not `expect`/`actual`) is the same shape: `nw_path_monitor_create()` + `nw_path_monitor_set_update_handler { trySend(...) }` on a background dispatch queue, `nw_path_monitor_start`, `awaitClose { nw_path_monitor_cancel(monitor) }`, then `.conflate()`. Shared code only sees `ConnectivityObserver.status: StateFlow<ConnectivityStatus>`.
+The template uses it for connectivity: `ConnectivityObserverImpl` (`core:network`, one class per platform behind `ConnectivityObserver`) registers a `NetworkCallback` on Android or an `nw_path_monitor` on iOS, releases it in `awaitClose`, then applies `.conflate()`, `distinctUntilChanged()` and `stateIn(appScope, SharingStarted.Eagerly, …)`. The live code is in [references/callbackflow.md](references/callbackflow.md#the-templates-implementation-connectivity).
 
 More shapes (a multiplatform callback API in `commonMain`, a finite download stream that closes itself) are in [references/callbackflow.md](references/callbackflow.md).
 
@@ -217,38 +179,13 @@ suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, Data
 
 ### Offline-first: observe local, command remote
 
-**[Project]** Room 3 (`androidx.room3`, multiplatform, in `core:database` `commonMain`) is the single source of truth. Its DAO `Flow`s re-emit after every write, so a refresh never returns data to the UI: it writes, and the observed `Flow` updates. The layers (live code in `feature/articles`):
+**[Project]** Room 3 (`androidx.room3`, in `core:database` `commonMain`) is the single source of truth. Its DAO `Flow`s re-emit after every write, so a refresh never returns data to the UI: it writes, and the observed `Flow` updates.
 
-```kotlin
-// core:database — DAO: a reactive read (Room 3 runs the query off the main thread, on dispatchers.io via buildAppDatabase)
-@Query("SELECT * FROM articles ORDER BY position")
-fun observeAll(): Flow<List<ArticleEntity>>
+- The DAO exposes `observeAll(): Flow<List<ArticleEntity>>`; the local data source passes it through, and the repository maps it to domain models.
+- The remote data source is a one-shot `suspend` call returning `Result`, never a `Flow`.
+- `refresh()` is a `suspend` command that writes into Room and returns `EmptyResult`; the ViewModel observes in `init` with `launchIn` and calls the command separately.
 
-// feature:articles:data — local data source: passes the Flow through, wraps only writes in safeDbCall
-override fun observeArticles(): Flow<List<ArticleEntity>> = dao.observeAll()
-
-// feature:articles:data — remote data source: a one-shot suspend call, never a Flow
-override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> =
-    safeRawApiCall { client.get(ArticlesEndpoints.ARTICLES) { /* params */ } }   // raw: this API has no envelope (kmp-network)
-
-// feature:articles:data — repository: observation maps to domain; the command writes into Room
-override fun observeArticles(): Flow<List<Article>> =
-    local.observeArticles().map { rows -> rows.map { it.toDomain() } }
-
-// abridged: the live refresh() is mutex.withLock { loadFirstPage() }, with this body in loadFirstPage()
-override suspend fun refresh(): EmptyResult<ArticlesError> = mutex.withLock {
-    remote.fetchPage(offset = 0, limit = PAGE_SIZE)
-        .flatMap { page -> local.replaceAll(page.toEntities(0), /* page state */) }
-        .mapError(::toArticlesError)
-}   // no return value for the UI: the DAO Flow emits the new rows
-
-// feature:articles:presentation — ViewModel: observe into state, call the command separately
-init {
-    observeFeed().onEach { feed -> updateState { copy(articles = feed.articles.map { it.toUiModel() }) } }
-        .launchIn(viewModelScope)
-    refresh(onlyIfStale = true)
-}
-```
+The live code of each layer is in **kmp-data-layer** [Repository (offline-first)](../kmp-data-layer/SKILL.md#repository-offline-first) and **kmp-presentation-mvi** [ViewModel](../kmp-presentation-mvi/SKILL.md#viewmodel).
 
 - **[Project]** Never wrap fetch-and-store in a `flow { }` builder, and never return `Flow<Result<…>>`. Observation can't fail (a failing Room read is a bug and crashes), while the command returns a `Result` the ViewModel turns into a message.
 - **[Project]** The ViewModel never observes a network response. Offline, refresh and a second screen all show the same rows.
@@ -587,7 +524,7 @@ Worked examples (a cold flow, `StateFlow`, `SharedFlow`, effects through the `Ch
 
 ---
 
-## Common Mistakes
+## Anti-patterns
 
 | Mistake | Fix |
 |---|---|

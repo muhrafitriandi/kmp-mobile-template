@@ -25,6 +25,15 @@ Versions the template had when this skill was last checked: Ktor 3.6.2, Room 3.0
 
 ---
 
+## Principles
+
+- **[Testing] Real inside the device, fake only at its boundary:** HTTP through `TestServer`, Room in memory or in a temp file, time through `TestClock` ([What "boundary" means](#what-boundary-means-the-rule)).
+- **[Project] Production wiring under test:** `testHttpClient` builds the real `createHttpClient`, `buildAppDatabase` the real database ([Tools](#tools)).
+- **[Project] Written once in `commonTest`,** run on the host, an Android device and the iOS simulator; no Robolectric ([Where integration tests live and run](#where-integration-tests-live-and-run), [No Robolectric](#no-robolectric)).
+- **[KMP] One contract test per `expect`/`actual` interface,** subclassed per platform ([Contract tests](#contract-tests-for-platform-implementations)).
+
+---
+
 ## What is an integration test (sharp definition)
 
 An integration test:
@@ -451,6 +460,18 @@ Reach for it when:
 - You suspect specific tests are passing without exercising the contract.
 
 Run on demand, only when asked.
+
+---
+
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Test that needs a device (Room, DataStore, Keystore) | `<Class>IntegrationTest`: kept off the host by `HOST_EXCLUDED_TEST_PATTERNS` | `ArticleDaoIntegrationTest` |
+| Host-safe boundary test (`TestServer`) | `<Class>Test` | `ArticleRemoteDataSourceImplTest`, `SafeApiCallTest` |
+| Platform contract | abstract `<Interface>ContractTest` in `commonTest`, `<Interface>Test` per platform | `SecureStoreContractTest`, `SecureStoreTest` |
+| Old schema SQL | `SchemaV<n>` | `SchemaV1.CREATE_ARTICLES` |
+| Migration test | `version<From>To<To>_<what survives>` | `version1To2_keepsTheArticles_andAddsAnEmptyPageState` |
 
 ---
 

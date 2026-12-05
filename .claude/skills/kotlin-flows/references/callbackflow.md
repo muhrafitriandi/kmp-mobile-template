@@ -1,6 +1,48 @@
 # callbackFlow: more examples and buffering in detail
 
-Detail for **kotlin-flows** [callbackFlow for listener-based APIs](../SKILL.md#callbackflow-for-listener-based-apis). The rules are in `SKILL.md`; this file holds the longer examples and the buffering reference. Every class name here is **illustrative**.
+Detail for **kotlin-flows** [callbackFlow for listener-based APIs](../SKILL.md#callbackflow-for-listener-based-apis). The rules are in `SKILL.md`; this file holds the longer examples and the buffering reference. `ConnectivityObserverImpl` is live code; every other class name here is **illustrative**.
+
+## The template's implementation: connectivity
+
+The real example: connectivity on Android, wrapped behind the common `ConnectivityObserver` interface (`core:network`).
+
+```kotlin
+// core:network — androidMain/…/connectivity/ConnectivityObserverImpl.kt (live code)
+@Single
+class ConnectivityObserverImpl(
+    @Provided context: Context,
+    @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
+) : ConnectivityObserver {
+    private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
+
+    override val status: StateFlow<ConnectivityStatus> = callbackFlow {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val usable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                trySend(if (usable) ConnectivityStatus.AVAILABLE else ConnectivityStatus.UNAVAILABLE)
+            }
+
+            override fun onLost(network: Network) {
+                trySend(ConnectivityStatus.UNAVAILABLE)
+            }
+
+            override fun onUnavailable() {
+                trySend(ConnectivityStatus.UNAVAILABLE)
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(callback)
+        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
+    }
+        .conflate() // a status: only the latest matters, and a full buffer can never fail trySend
+        .distinctUntilChanged()
+        .stateIn(appScope, SharingStarted.Eagerly, ConnectivityStatus.UNKNOWN)
+}
+```
+
+`awaitClose` runs when the collector is cancelled or the channel is closed. `.conflate()` is there because a status is state: only the latest matters, and a full buffer can then never fail `trySend`. Ignoring `trySend`'s result is correct here: `.conflate()` removes buffer-full failures, and a failure after close only means nobody collects the status any more ([callbackFlow](../SKILL.md#callbackflow-for-listener-based-apis), buffering rules).
+
+The iOS implementation (`iosMain/…/ConnectivityObserverImpl.kt`, a separate class behind the same interface, not `expect`/`actual`) is the same shape: `nw_path_monitor_create()` + `nw_path_monitor_set_update_handler { trySend(...) }` on a background dispatch queue, `nw_path_monitor_start`, `awaitClose { nw_path_monitor_cancel(monitor) }`, then `.conflate()`. Shared code only sees `ConnectivityObserver.status: StateFlow<ConnectivityStatus>`.
 
 ## A multiplatform callback API and a finite stream
 

@@ -24,7 +24,7 @@ This skill applies to the template and to every project created from it (`docs/N
 
 Versions the template had when this skill was last checked: Kotlin 2.4.21, kotlinx-coroutines 1.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text. After a **major** coroutines upgrade, re-check the statements about library behavior (opt-in annotations, `limitedParallelism`, `viewModelScope`'s dispatcher).
 
-## Project rules at a glance
+## Principles
 
 - **[Project] Dispatchers are injected.** Production code uses `AppDispatchers` (`core:common`: `main`, `io`, `default`), e.g. `withContext(dispatchers.io)`, never `Dispatchers.IO`/`Default`/`Main`. `kmp-mobile-app-template` golden rule 7. Konsist enforces it (`CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`): `Dispatchers.` is allowed only in the files `AppDispatchers.kt` (which holds the `AppDispatchersImpl` binding) and `ObserveEffects.kt` (it needs `Dispatchers.Main.immediate`). Tests may call `Dispatchers.setMain(...)`. Library docs that say `Dispatchers.IO` mean `dispatchers.io` here.
 - **[Project] No `GlobalScope`, no `runCatching`** in production code (Konsist: `noGlobalScope`, `noRunCatching_errorsAreTypedResults`). Work that must outlive a screen runs in the injected app scope ([Scopes](#scopes-and-the-app-scope)).
@@ -45,18 +45,17 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, kotli
 
 ### The template's rule: rethrow `CancellationException` first, at the boundary only
 
-**[Project]** The only `try`/`catch` around suspend calls is in the error-boundary helpers, and each starts with an explicit rethrow (live code, `core:network`, abridged: the live helper also maps timeouts and serialization errors):
+**[Project]** The only `try`/`catch` around suspend calls is in the error-boundary helpers, and each starts with an explicit rethrow. The live helpers are `safeRawApiCall` (**kmp-network** [safeApiCall](../kmp-network/SKILL.md#safeapicall)) and `safeDbCall` (**kmp-error-handling** [safeDbCall](../kmp-error-handling/SKILL.md#safedbcall-coredatabase)); their shape:
 
 ```kotlin
-@Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
-suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
-    Result.Success(request().body<T>())
+// Illustrative: the shape of every error boundary
+@Suppress("TooGenericExceptionCaught", "SwallowedException") // the boundary: every failure becomes a DataError, by design
+suspend inline fun <T> safeSdkCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
+    Result.Success(block())
 } catch (e: CancellationException) {
     throw e                                   // ← first: cancellation is never turned into a Failure
-} catch (e: ResponseException) {
-    Result.Failure(e.response.envelopeErrorOrNull() ?: e.response.status.value.toNetworkError())
 } catch (e: Exception) {
-    Result.Failure(e.platformNetworkError())
+    Result.Failure(DataError.Local.UNKNOWN)
 }
 ```
 
@@ -71,7 +70,7 @@ override suspend fun refresh(): EmptyResult<ArticlesError> = try {
     dao.replaceAll(page)
     Result.Success(Unit)
 } catch (e: Exception) {                      // also catches CancellationException
-    Result.Failure(ArticlesError.Unknown)
+    Result.Failure(ArticlesError.Data(DataError.Local.UNKNOWN))
 }
 
 // CORRECT — data sources return Result; the repository combines them (feature/articles, abridged)
@@ -149,7 +148,7 @@ A transaction is the only thing on this list that is **atomic** (all writes or n
 |---|---|
 | Blocking I/O: a blocking file API, a blocking SDK call | `dispatchers.io` |
 | CPU-heavy: parsing a large payload, sorting or diffing big lists, image processing | `dispatchers.default` |
-| Room, DataStore, Ktor | Nothing: already main-safe ([Project rules](#project-rules-at-a-glance)) |
+| Room, DataStore, Ktor | Nothing: already main-safe ([Principles](#principles)) |
 | Cheap mapping | Nothing |
 
 ```kotlin
@@ -420,7 +419,7 @@ fun sortsByRelevance_onTheTestScheduler() = runTest {
 
 ---
 
-## Common Mistakes
+## Anti-patterns
 
 | Mistake | Fix |
 |---|---|

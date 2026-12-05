@@ -35,6 +35,15 @@ Versions the template had when this skill was last checked: Compose Multiplatfor
 
 ---
 
+## Principles
+
+- **[Compose] Modifiers first.** `fillMaxWidth`, `widthIn`, `weight` and padding handle sizing; an adaptive layout is only for a composable tree that changes per device ([Scope](#scope-when-this-skill-applies)).
+- **[Project] Branch on `DeviceConfiguration`** with an exhaustive `when` and no `else`, never on raw widths ([DeviceConfiguration](#deviceconfiguration-live-code), [Layout shape](#layout-shape)).
+- **[Project] A shared structure is a slot-based `Adaptive<Purpose>Layout`** in `core:designsystem`, built after checking which screens share it ([Placement and naming](#placement-and-naming)).
+- **[Compose] State survives a layout switch:** what must outlive it lives above the `when` or in the ViewModel ([Layout shape](#layout-shape)).
+
+---
+
 ## Scope: when this skill applies
 
 This skill applies **only** when the composable tree is structurally different across window sizes. It does **not** apply when the same hierarchy works everywhere with different widths, spacing or padding.

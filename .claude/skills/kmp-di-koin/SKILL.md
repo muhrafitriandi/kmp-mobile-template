@@ -346,6 +346,19 @@ The template uses no `module { }` DSL. Many guides (and older versions of this s
 
 ---
 
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Koin module of a core module | `Core<Name>Module` | `CoreNetworkModule`, `CoreDatabaseModule` |
+| Koin module of a feature layer | `<Feature><Layer>Module` | `ArticlesDataModule`, `ArticlesPresentationModule` |
+| The app's root module | `AppModule` (`:composeApp`) | `AppModule` |
+| Platform bindings file | `Platform<Name>Bindings.<platform>.kt` | `PlatformDatabaseBindings.android.kt` |
+| Provider function | the noun it provides, lowerCamelCase | `appDatabase`, `articleDao` |
+| Qualifier | a constant in `KoinQualifiers`, used with `@Named` | `KoinQualifiers.APP_SCOPE` |
+
+---
+
 ## Checklist: DI for a new module
 
 - [ ] The module applies the `koin` convention plugin (`cmp.feature` applies it automatically) once it has something to bind.

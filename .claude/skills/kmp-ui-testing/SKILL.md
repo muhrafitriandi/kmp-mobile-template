@@ -23,6 +23,17 @@ This skill applies to the template and to every project created from it (`docs/N
 
 Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2 (its Android test runtime is androidx Compose UI test 1.12.1), Espresso 3.7.0, AndroidX test runner 1.7.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
+---
+
+## Principles
+
+- **[Project] Device and simulator only:** shared `commonTest` tests with `runComposeUiTest`, no Robolectric, no host-JVM Compose ([Device and simulator only](#device-and-simulator-only--no-robolectric-no-host-jvm-compose)).
+- **[Compose] Find nodes the way users do:** text, then content description, then a test tag ([Selecting nodes](#selecting-nodes--text--content-description--test-tag)).
+- **[Project] Stateless Screens are tested per meaningful state;** the real ViewModel and the full app (E2E) only where the wiring is the behavior ([Stateless screen](#stateless-screen-one-test-per-meaningful-state), [E2E](#e2e)).
+- **[Compose] Synchronize with the v2 rules,** never with sleeps ([Synchronization](#synchronization--the-v2-dispatcher-rules)).
+
+---
+
 ## What is a UI test (sharp definition)
 
 A UI test:
@@ -487,6 +498,17 @@ All of these are members of `ComposeUiTest` (the receiver of `runComposeUiTest`)
 `kotlin-mutation-testing` is an external skill and is not installed in this repo; if it isn't available, skip this section. It works on UI tests in principle, but each run costs a device/simulator boot and a full UI test cycle. Don't auto-apply.
 
 Reach for it only when an E2E suite covers a high-value flow (auth, payments) and you want a sanity check that the assertions actually exercise the contract.
+
+---
+
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| UI test class | `<Screen or component>UiTest`: kept off the host by `HOST_EXCLUDED_TEST_PATTERNS` | `ArticleListUiTest`, `ButtonsUiTest` |
+| E2E test | `AppUiTest` in `:composeApp` | `AppUiTest` |
+| Robot (E2E only) | `<Screen>Robot` | `LoginRobot` (illustrative) |
+| Test function | the behavior as a sentence, as in unit tests | `anError_fillsTheScreen_andRetryRefreshes` |
 
 ---
 

@@ -25,6 +25,16 @@ This skill applies to the template and to every project created from it (`docs/N
 
 ---
 
+## Principles
+
+- **[Project] Expected failures are values, bugs are crashes.** Return `Result.Failure` for anything a user can run into; never throw for it ([Result](#result-corecommon)).
+- **[Project] Data sources are the only error boundary.** Everything above them combines `Result`s and never catches ([Who catches what](#who-catches-what)).
+- **[Project] Errors are typed and exhaustive:** `DataError` for technical failures, one sealed `<Feature>Error` per feature, mapped with a `when` without `else` ([Error types](#error-types)).
+- **[Kotlin] `CancellationException` is always rethrown** ([Who catches what](#who-catches-what)).
+- **[Project] Users see `UiText`, never a raw backend or exception message** ([Showing errors](#showing-errors-presentation)).
+
+---
+
 ## Result (`core:common`)
 
 ```kotlin
@@ -329,6 +339,20 @@ Older versions of this skill and many KMP guides use different names and places.
 | "Presentation catches and maps to `Result.Error`" | Presentation never catches; the data sources are the boundary |
 | `runCatching { … }`, `kotlin.Result` | `Result` from `core:common` and a `safe…Call` boundary (Konsist fails on `runCatching`) |
 | `PasswordValidationError` with `TOO_SHORT, NO_UPPERCASE, NO_DIGIT` | Per-field enums built from `core:common` rules (`kmp-form-validation`) |
+
+---
+
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Feature error | sealed `<Feature>Error : Error` in the domain's `model/` | `ArticlesError` |
+| Wrapped technical failure | `Data(val error: DataError)` | `ArticlesError.Data` |
+| Field validation error | `enum class <Field>Error : Error` | `UsernameError` (illustrative) |
+| Error boundary | `safe<Source>Call` | `safeApiCall`, `safeRawApiCall`, `safeDbCall`, `safeDataStoreCall` |
+| Error → message | `toMessage(): UiText` | `DataError.toMessage()`, `ArticlesError.toMessage()` |
+| Field error → text | `toUiText(): UiText` | **kmp-form-validation** |
+| Mapper file | `<Name>ErrorMapper.kt` (`mapper/` in a feature, `error/` in `core:presentation`) | `ArticlesErrorMapper.kt`, `DataErrorMapper.kt` |
 
 ---
 

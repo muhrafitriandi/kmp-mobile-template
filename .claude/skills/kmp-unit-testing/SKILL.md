@@ -25,6 +25,17 @@ This skill applies to the template and to every project created from it (`docs/N
 
 Versions the template had when this skill was last checked: kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
+---
+
+## Principles
+
+- **[Testing] Break it before you test it:** walk the break-vector catalogue, one test per distinct angle ([Core methodology](#core-methodology--test-as-someone-who-wants-to-break-the-code)).
+- **[Testing] A unit test has no I/O:** no disk, network, database, real clock or real concurrency ([What is a unit test](#what-is-a-unit-test-sharp-definition)).
+- **[Project] Hand-written fakes, never mocks,** shared from the feature's `:testing` module ([Fakes, not mocks](#fakes-not-mocks)).
+- **[Project] Time and threads are injected:** `TestAppDispatchers`, `TestClock`, `Dispatchers.setMain` ([Dispatchers and time](#dispatchers-and-time), [ViewModel test setup](#viewmodel-test-setup)).
+
+---
+
 ## Core methodology — test as someone who wants to break the code
 
 **Read this before anything else in this skill. It applies to every test you write, for every class and every function, and it comes before any question of setup, libraries, or syntax.**
@@ -461,6 +472,19 @@ When you do run it:
 5. Report to the user: which tests were healthy on first pass, which needed revision, and what the revisions covered.
 
 If a mutation survives because the production behavior it changes is not observable through the public API, the answer is usually that the unit needs a new public observation point — not that the test should be loosened.
+
+---
+
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Test class | `<ClassUnderTest>Test` | `ArticleListViewModelTest`, `ResultTest` |
+| Test function | the behavior as a sentence, lowerCamelCase, `_` between clauses | `aFailureWithNothingCached_fillsTheScreen_andRetryClearsIt` |
+| Fake | `Fake<Interface>` in `:feature:<name>:testing` | `FakeArticleRepository` |
+| Builder | `a<Model>()` / `an<Model>()` with defaults | `anArticle(id = 1)` |
+| Recorded call name | a constant in the fake's `companion object` | `FakeArticleRepository.REFRESH_IF_STALE` |
+| Shared test double | `Test<Thing>` in `core:testing` | `TestClock`, `TestAppDispatchers` |
 
 ---
 

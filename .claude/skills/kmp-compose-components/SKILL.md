@@ -287,53 +287,7 @@ Text(text = title, color = Color(0xFF1C1B1F))
 
 ### AppTheme, theme mode and dynamic color
 
-**[Project]** `AppTheme` (`core:designsystem`, `theme/AppTheme.kt`) is the only place that picks a color scheme:
-
-```kotlin
-// core/designsystem — theme/AppTheme.kt (live code)
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun AppTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val dark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val colorScheme = (if (dynamicColor) dynamicColorScheme(dark) else null) ?: if (dark) DarkColors else LightColors
-    CompositionLocalProvider(LocalExtendedColors provides if (dark) DarkExtendedColors else LightExtendedColors) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            shapes = AppShapes,
-            typography = AppTypography,
-            content = content,
-        )
-    }
-}
-
-object AppTheme {
-    /** Success, warning and info roles: M3 has no slots for them. */
-    val extendedColors: ExtendedColors
-        @Composable @ReadOnlyComposable
-        get() = LocalExtendedColors.current
-}
-
-@Composable
-internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
-```
-
-- **[KMP]** `dynamicColorScheme`'s `actual`s: on Android, API 31+ returns `dynamicDarkColorScheme` / `dynamicLightColorScheme(LocalContext.current)`, older versions `null`; on iOS it is always `null` (no wallpaper-based colors).
-
-- **[Project]** The theme is **Material 3 Expressive** (`MaterialExpressiveTheme`, expressive motion), on the Material 3 version in the catalog.
-- **[Project]** `:composeApp`'s `App()` wraps everything in `AppTheme { … }` with the defaults (system mode, dynamic color). When the app gets a settings store (`kmp-data-layer` [DataStore](../kmp-data-layer/SKILL.md#datastore-typed-coredatastore)), `App()` reads the user's `ThemeMode` from it and passes it in. Components never read settings themselves.
-- **[KMP]** Dynamic color exists only on Android 12+; iOS always gets the generated scheme. Never assume dynamic colors in a design decision.
-- **[Project]** Previews use `AppTheme(dynamicColor = false)`, so they show the spec's colors on every machine ([Previews — Every Distinct State, Always](#previews--every-distinct-state-always)).
+**[Project]** `AppTheme(themeMode, dynamicColor)` (`core:designsystem`, `theme/AppTheme.kt`) is the only place that picks a color scheme: Material 3 Expressive, with `AppTheme.extendedColors` for success, warning and info. `App()` uses the defaults (system mode, dynamic color); previews and UI tests use `AppTheme(dynamicColor = false)`. Dynamic color exists only on Android 12+, so never rely on it in a design decision. Full detail: [references/theme.md](references/theme.md).
 
 ### Tokens
 

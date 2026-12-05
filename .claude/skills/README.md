@@ -70,6 +70,8 @@ About 150–600 lines. Above that, move long reference material (full file listi
 
 ### Done means
 
+`node scripts/check-skills.mjs` passes (add `--strict` to also catch comments added inside live code). It checks every point below that a script can: description length, frontmatter name, links and anchors, live excerpts against the sources (`SKILL.md` and `references/`), `§`, and project identity.
+
 - Every live excerpt matches the code word for word, and every backticked name exists.
 - Every link to another skill or section resolves; no rule contradicts the owner skill.
 - Sections are linked with Markdown anchors (`[Heading](#heading)`, `[Heading](../<skill>/SKILL.md#heading)`), never with `§`.

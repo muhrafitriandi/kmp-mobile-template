@@ -40,6 +40,15 @@ Versions the template had when this skill was last checked: JetBrains Lifecycle 
 
 ---
 
+## Principles
+
+- **[MVI] One immutable state, events in, one-off effects out** ([Contract](#contract)).
+- **[Project] Every decision is in the ViewModel,** including navigation; the ViewModel depends on use cases only and never catches ([ViewModel](#viewmodel)).
+- **[Project] The Entry holds the ViewModel and the `Navigator`; the Screen is `(state, onEvent)`,** stateless and previewable ([Entry and Screen](#entry-stateful-and-screen-stateless)).
+- **[Project] Text travels as `UiText`** and is resolved in the UI, never in the ViewModel ([UiText](#uitext-corepresentation)).
+
+---
+
 ## Four files per screen
 
 Each screen gets its own package containing:

@@ -41,7 +41,7 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, Compo
 
 ---
 
-## Core principle
+## Principles
 
 **[Project]** The UI is dumb. Composables render state and forward user intentions as `UiEvent`s, nothing more. Screen state lives in the ViewModel; logic lives in the ViewModel, use cases or the data layer. Compose code holds zero business logic and minimal side effects.
 

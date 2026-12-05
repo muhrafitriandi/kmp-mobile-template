@@ -43,19 +43,29 @@ fun <T> createDataStore(
     scope = CoroutineScope(dispatchers.io + SupervisorJob()),
 )
 
-internal expect val systemFileSystem: FileSystem   // FileSystem.SYSTEM in androidMain and iosMain
+internal expect val systemFileSystem: FileSystem
 
 object DataStoreFiles {
     const val EXTENSION = ".json"
 }
 
-suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local>   // IOException → DISK_FULL / UNKNOWN
+suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
+    // …
+}
 
-// androidMain: filesDir (not the cache dir, which the system may delete)
-fun dataStorePath(context: Context, fileName: String): String
-// iosMain: the Documents directory
-fun dataStorePath(fileName: String): String
+// androidMain — DataStorePath.android.kt (live code)
+fun dataStorePath(context: Context, fileName: String): String = context.applicationContext.filesDir.resolve(fileName).absolutePath
+
+// iosMain — DataStorePath.ios.kt (live code, abridged)
+@OptIn(ExperimentalForeignApi::class)
+fun dataStorePath(fileName: String): String {
+    // …
+}
 ```
+
+- `systemFileSystem` is `FileSystem.SYSTEM` in both androidMain and iosMain.
+- `safeDataStoreCall` turns an `IOException` into `DISK_FULL` or `UNKNOWN` (full code in **kmp-error-handling** [safeDataStoreCall](../../kmp-error-handling/SKILL.md#safedatastorecall-coredatastore)).
+- Android keeps the file in `filesDir`, not the cache directory, which the system may delete. iOS keeps it in the Documents directory, which survives updates.
 
 `core:datastore` has **no Koin module**: each feature creates its own files.
 
