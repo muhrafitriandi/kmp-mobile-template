@@ -31,6 +31,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_change_currency
@@ -47,6 +50,7 @@ import com.yandey.kmplate.core.designsystem.money.MoneyFormat
 import com.yandey.kmplate.core.designsystem.money.MoneyInputMode
 import com.yandey.kmplate.core.designsystem.money.NegativeStyle
 import com.yandey.kmplate.core.designsystem.money.SymbolPosition
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -216,9 +220,11 @@ private val SymbolGap = 2.dp
 private val SymbolSpacing = 6.dp
 private val ChipIconSize = 18.dp
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CurrencyFieldStatesPreview() = AppTheme(dynamicColor = false) {
+private fun CurrencyFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         CurrencyField(amount = 123_456, onAmountChange = {}, label = "USD")
         CurrencyField(amount = 1_250_000, onAmountChange = {}, label = "IDR", currency = Currency.IDR, showCurrencyPicker = true, onCurrencyClick = {})

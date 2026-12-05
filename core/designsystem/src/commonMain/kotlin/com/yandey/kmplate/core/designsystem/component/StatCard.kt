@@ -32,11 +32,15 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.money.Currency
 import com.yandey.kmplate.core.designsystem.money.MoneyConfig
 import com.yandey.kmplate.core.designsystem.money.MoneyFormat
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -211,17 +215,20 @@ private fun Sparkline(
 
 private val SampleSparkline = listOf(12f, 18f, 15f, 22f, 20f, 28f, 26f, 34f, 31f, 38f)
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatCardStylesPreview() = AppTheme(dynamicColor = false) {
+private fun StatCardStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         CardStyle.entries.forEach { StatCard(label = "Bookings", value = 1284, style = it, deltaPercent = 12.4f) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatCardFormatsPreview() = AppTheme(dynamicColor = false) {
+private fun StatCardFormatsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         StatCard(
             label = "Balance",

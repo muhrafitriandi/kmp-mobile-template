@@ -14,7 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -58,9 +62,11 @@ fun BottomSheet(
     )
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BottomSheetContentPreview() = AppTheme(dynamicColor = false) {
+private fun BottomSheetContentPreview() {
     // A preview can't show the sheet window, so it shows the content the sheet hosts.
     Column(Modifier.padding(bottom = Spacing.L)) {
         ListRow(headline = "Share trip", leadingContent = { Icon(AppIcons.Share, contentDescription = null) }, onClick = {})

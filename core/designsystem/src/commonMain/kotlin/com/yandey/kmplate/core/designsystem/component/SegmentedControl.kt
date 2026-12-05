@@ -19,8 +19,12 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -118,15 +122,18 @@ private fun SegmentedControlColors.toM3(): SegmentedButtonColors {
     )
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SegmentedControlSinglePreview() = AppTheme(dynamicColor = false) {
+private fun SegmentedControlSinglePreview() {
     SegmentedControl(options = listOf("Day", "Week", "Month"), selected = setOf(1), onSelectionChange = {}, modifier = Modifier.padding(Spacing.L))
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SegmentedControlMultiPreview() = AppTheme(dynamicColor = false) {
+private fun SegmentedControlMultiPreview() {
     SegmentedControl(
         options = listOf("Day", "Week", "Month", "All"),
         selected = setOf(0, 2),
@@ -139,7 +146,8 @@ private fun SegmentedControlMultiPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SegmentedControlDisabledPreview() = AppTheme(dynamicColor = false) {
+private fun SegmentedControlDisabledPreview() {
     SegmentedControl(options = listOf("On", "Off"), selected = setOf(0), onSelectionChange = {}, modifier = Modifier.padding(Spacing.L), enabled = false)
 }

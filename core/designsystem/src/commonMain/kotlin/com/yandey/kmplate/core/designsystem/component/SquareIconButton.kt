@@ -10,8 +10,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -55,17 +59,20 @@ object SquareIconButtonDefaults {
     fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SquareIconButtonStylesPreview() = AppTheme(dynamicColor = false) {
+private fun SquareIconButtonStylesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         IconButtonStyle.entries.forEach { SquareIconButton(icon = AppIcons.Edit, contentDescription = it.name, onClick = {}, style = it) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SquareIconButtonTogglePreview() = AppTheme(dynamicColor = false) {
+private fun SquareIconButtonTogglePreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         SquareIconButton(icon = AppIcons.Bookmark, contentDescription = "Checked", onClick = {}, style = IconButtonStyle.Tonal, checked = true)
         SquareIconButton(icon = AppIcons.Bookmark, contentDescription = "Unchecked", onClick = {}, style = IconButtonStyle.Tonal, checked = false)

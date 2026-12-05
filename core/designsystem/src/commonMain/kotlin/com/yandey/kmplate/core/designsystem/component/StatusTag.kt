@@ -27,9 +27,13 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -133,9 +137,11 @@ fun StatusTag(
     }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatusTagTonesPreview() = AppTheme(dynamicColor = false) {
+private fun StatusTagTonesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TagStyle.entries.forEach { style ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -146,8 +152,9 @@ private fun StatusTagTonesPreview() = AppTheme(dynamicColor = false) {
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatusTagLeadingAndSizesPreview() = AppTheme(dynamicColor = false) {
+private fun StatusTagLeadingAndSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TagSize.entries.forEach { size ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
