@@ -112,6 +112,22 @@ class ArticleRepositoryImplTest {
     }
 
     @Test
+    fun concurrentRefreshes_shareOneRequest_andANewRefreshAfterwardsFetchesAgain() = runTest {
+        remote.gate = CompletableDeferred()
+
+        val first = async { repository.refresh() }
+        val second = async { repository.refresh() }
+        runCurrent()
+        remote.gate?.complete(Unit)
+
+        first.await() shouldBe Result.Success(Unit)
+        second.await() shouldBe Result.Success(Unit)
+        remote.requestedOffsets shouldBe listOf(0)
+        repository.refresh()
+        remote.requestedOffsets shouldBe listOf(0, 0)
+    }
+
+    @Test
     fun refreshAndLoadMore_runOneAtATime() = runTest {
         repository.refresh()
         remote.gate = CompletableDeferred()

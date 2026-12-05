@@ -78,8 +78,8 @@ data class ArticleListUiState(
     val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()
     val isEmpty: Boolean get() = !isRefreshing && articles.isEmpty() && fullScreenError == null
 
-    /** LoadMore is ignored while refreshing or already loading, with nothing listed, and at the end (kmp-data-layer skill, "pagination" section). */
-    val canLoadMore: Boolean get() = !isRefreshing && !isLoadingMore && articles.isNotEmpty() && !endReached
+    /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
+    val hasMore: Boolean get() = articles.isNotEmpty() && !endReached
 }
 
 sealed interface ArticleListUiEvent {
@@ -97,7 +97,7 @@ sealed interface ArticleListUiEffect {
 }
 ```
 
-- **[MVI] State** is immutable and complete, with defaults for every field. Derived flags are computed properties (`isInitialLoading`, `isEmpty`, `canLoadMore`), never stored, so they can't go stale.
+- **[MVI] State** is immutable and complete, with defaults for every field. Derived flags are computed properties (`isInitialLoading`, `isEmpty`, `hasMore`), never stored, so they can't go stale.
 - **[MVI] Events** describe what the user wants (`Refresh`), not what the UI did (`ButtonTapped`).
 - **[MVI] Effects** are only for things that happen once: navigating, a snackbar, a platform action. Anything that can be *rendered* belongs in state: dialogs, errors, loading. If a screen has no effects, the effect type is `Nothing` (no extra code: `MviViewModel`'s channel stays empty and the Entry needs no `ObserveEffects`).
 
@@ -164,29 +164,39 @@ class ArticleListViewModel(
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
     }
 
+    // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
-        if (state.value.isRefreshing) return
-        updateState { copy(isRefreshing = true, fullScreenError = null) }
-        viewModelScope.launch {
-            refreshArticles(onlyIfStale).onFailure { error ->
-                if (state.value.articles.isEmpty()) {
-                    updateState { copy(fullScreenError = error.toMessage()) }
-                } else {
-                    sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
+        launchSingle(Work.REFRESH) {
+            updateState { copy(isRefreshing = true, fullScreenError = null) }
+            try {
+                refreshArticles(onlyIfStale).onFailure { error ->
+                    if (state.value.articles.isEmpty()) {
+                        updateState { copy(fullScreenError = error.toMessage()) }
+                    } else {
+                        sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
+                    }
                 }
+            } finally {
+                // Also on cancellation, or the spinner would stay.
+                updateState { copy(isRefreshing = false) }
             }
-            updateState { copy(isRefreshing = false) }
         }
     }
 
     private fun loadMore() {
-        if (!state.value.canLoadMore) return
-        updateState { copy(isLoadingMore = true) }
-        viewModelScope.launch {
-            loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
-            updateState { copy(isLoadingMore = false) }
+        // A page loaded while a refresh replaces the list belongs to the old list: the next scroll asks again.
+        if (isRunning(Work.REFRESH) || !state.value.hasMore) return
+        launchSingle(Work.LOAD_MORE) {
+            updateState { copy(isLoadingMore = true) }
+            try {
+                loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
+            } finally {
+                updateState { copy(isLoadingMore = false) }
+            }
         }
     }
+
+    private enum class Work { REFRESH, LOAD_MORE }
 }
 ```
 
@@ -195,7 +205,7 @@ Rules:
 - **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam articleId: Long, observeArticle: ObserveArticleUseCase)`, created with `koinViewModel { parametersOf(route.articleId) }`).
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
 - **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests replace Main with `Dispatchers.setMain` (`kmp-unit-testing`).
-- **[MVI]** Ignore events that make no sense in the current state: `LoadMore` while refreshing or after the end is reached, a second `Refresh` while one runs. Put the guard in the state (`canLoadMore`) or check `state.value` first (`if (state.value.isRefreshing) return`), where a test can read it.
+- **[Project]** Ignore events that make no sense now. A second `Refresh` while one runs, or a `LoadMore` while one runs, is handled by `launchSingle` ([Duplicate and concurrent events](#duplicate-and-concurrent-events)); a condition on the *content* (`hasMore`: nothing listed, end reached) is a derived state property the ViewModel checks first. Never guard with a busy flag (`if (state.value.isRefreshing) return`): two events in one frame both pass it (Konsist: `CodingRulesTest.viewModels_guardWithLaunchSingle_neverWithABusyFlag`).
 - **[MVI]** Observing flows: `.onEach { updateState { … } }.launchIn(viewModelScope)` in `init`. Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-launchin-into-updatestate)).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
 
@@ -454,7 +464,7 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 ## Checklist: new screen
 
 - [ ] Create the package with `Contract`, `ViewModel`, `Entry` and `Screen` files; Entry and Screen are `internal`.
-- [ ] State has complete defaults and derived flags (including guards like `canLoadMore`); events are intentions; effects are one-off only ([When to use an effect](#when-to-use-an-effect-and-when-not)); dialogs and sheets are state.
+- [ ] State has complete defaults and derived flags (content conditions like `hasMore`; in-flight guards are `launchSingle`, not flags); events are intentions; effects are one-off only ([When to use an effect](#when-to-use-an-effect-and-when-not)); dialogs and sheets are state.
 - [ ] The ViewModel extends `MviViewModel`, is `@KoinViewModel`, uses only use cases (route arguments as `@InjectedParam`), catches no exceptions and names no `Dispatchers` (Konsist checks the naming, the layer and the dispatchers).
 - [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `collectAsStateWithLifecycle` and `ObserveEffects`.
 - [ ] The Screen is stateless and has a `@Preview` in `AppTheme(dynamicColor = false)` for each meaningful state.

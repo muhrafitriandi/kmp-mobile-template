@@ -32,6 +32,14 @@ class CodingRulesTest {
     }
 
     @Test
+    fun viewModels_guardWithLaunchSingle_neverWithABusyFlag() {
+        // `if (state.value.isRefreshing) return` misses two events in one frame; launchSingle doesn't (kmp-presentation-mvi).
+        AppSources.production
+            .filter { it.name.endsWith("ViewModel") }
+            .assertFalse { BUSY_FLAG_GUARD.containsMatchIn(it.code()) }
+    }
+
+    @Test
     fun filesUsingOurResult_neverMixInKotlinResult() {
         AppSources.all
             .filter { file -> file.imports.any { it.name == OUR_RESULT } }
@@ -44,6 +52,8 @@ class CodingRulesTest {
 
         /** `CoreCommonModule.clock()` is the one `Clock` binding. */
         val CLOCK_OWNERS = setOf("CoreCommonModule")
+
+        val BUSY_FLAG_GUARD = Regex("""if\s*\(\s*!?\s*state\.value\.(is|can)[A-Z]\w*\s*\)\s*return""")
 
         const val OUR_RESULT = "com.yandey.kmplate.core.common.result.Result"
         const val KOTLIN_RESULT = "kotlin.Result"
