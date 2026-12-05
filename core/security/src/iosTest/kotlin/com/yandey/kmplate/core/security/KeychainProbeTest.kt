@@ -41,6 +41,10 @@ class KeychainProbeTest {
 
     @Test
     fun printStatus() {
-        fail("KEYCHAIN-PROBE withCallbacks=${probe(callbacks = true)} withoutCallbacks=${probe(callbacks = false)} (-25300 = not found, -34018 = missing entitlement, -50 = bad param)")
+        fail(
+            "KEYCHAIN-PROBE withCallbacks=${probe(
+                callbacks = true,
+            )} withoutCallbacks=${probe(callbacks = false)} (-25300 = not found, -34018 = missing entitlement, -50 = bad param)",
+        )
     }
 }

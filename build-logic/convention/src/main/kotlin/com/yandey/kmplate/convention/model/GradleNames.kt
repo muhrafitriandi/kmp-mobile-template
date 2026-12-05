@@ -168,3 +168,9 @@ object DocumentationConfig {
     const val EDGES_DIR = "module-graph"
     const val EDGES_EXTENSION = ".txt"
 }
+
+/** iOS simulator test settings. */
+object IosTesting {
+    /** A booted simulator (name or UDID) to run the tests on instead of a standalone one, which has no Keychain. */
+    const val SIMULATOR_DEVICE_PROPERTY = "ios.simulator.device"
+}
