@@ -61,6 +61,18 @@ class SettingsHomeViewModelTest {
     }
 
     @Test
+    fun quickTaps_endOnTheLastChoice() {
+        val vm = viewModel()
+
+        listOf(ThemePreference.DARK, ThemePreference.SYSTEM, ThemePreference.DARK, ThemePreference.LIGHT).forEach {
+            vm.onEvent(SettingsHomeUiEvent.ThemeSelected(it))
+        }
+
+        repository.settings.value.themePreference shouldBe ThemePreference.LIGHT
+        vm.state.value.themePreference shouldBe ThemePreference.LIGHT
+    }
+
+    @Test
     fun aFailedSave_showsAMessage_andKeepsTheStoredValue() = runTest {
         repository.failWith = DataError.Local.DISK_FULL
         val vm = viewModel()

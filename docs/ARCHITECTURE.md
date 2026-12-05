@@ -138,11 +138,28 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Backend contract | `BaseResponse<T>` envelope unwrapped once in `safeApiCall`; common headers from `HeaderProvider`s; timeouts, safe retries, log redaction; optional certificate pinning | `kmp-network` |
 | Environments | dev / qa / prod selected by one `buildkonfig.flavor` property; module-scoped, typed, validated keys from env vars or the local git-ignored `env.properties` | `kmp-build-logic` |
 | Forms | typed validation rules in domain, `FormField` + `UiText` in presentation, validate on first submit then live | `kmp-form-validation` |
-| Settings | typed DataStore (JSON) with a `StateFlow` cache in `core:datastore`. Planned (Phase 18): no feature uses it yet; `feature:settings` will store the theme mode that feeds `AppTheme` | `kmp-data-layer` |
+| Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
 | Logging | Kermit behind `core:observability` | `kmp-project-conventions` |
 | Testing | `commonTest` first; JVM host + iOS simulator; device for UI and Room | `kmp-*-testing` |
+
+## Shared helpers
+
+Kept small on purpose: a helper exists because a feature needed it, and a new one needs three uses (or one plus a rule it enforces). Reviewed against `articles` and `settings` (KMP-1804):
+
+| Helper | Module | Used by | Verdict |
+| --- | --- | --- | --- |
+| `launchSingle` / `isRunning` | `core:presentation` (`MviViewModel`) | articles list (refresh, load more) | keep: Konsist bans the busy-flag guard it replaces |
+| `launchLatest` | `core:presentation` (`MviViewModel`) | settings (each setting's save) | keep: a newer value replaces the pending one |
+| Push window | `core:navigation` (`BackStackNavigator`) | every `goTo` | keep: two rows tapped in one frame open one screen |
+| `SingleFlight` | `core:common` | articles repository (one refresh for concurrent callers) | keep |
+| `isFresh` (`CachePolicy`) | `core:common` | articles repository (`refreshIfStale`) | keep: one tested TTL rule instead of one per repository |
+| `Result.getOrElse` | `core:common` | articles repository | keep |
+| `AppPreviewWrapper` | `core:designsystem` | every preview (Konsist rule) | keep |
+| `AppInfo` | `core:observability` | settings ("About") | keep: also for crash reports |
+
+Settings needed no data helper (it has no network); that is expected, not a reason to remove one.
 
 ## Repository layout
 
@@ -156,7 +173,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 ├── build-logic/convention/     convention plugins
 ├── gradle/libs.versions.toml   version catalog
 ├── docs/                       ARCHITECTURE (this file), adr/, design-system/ (component spec and playground)
-├── scripts/                    check-skills.mjs (skill checker)
+├── scripts/                    new-feature.sh (feature generator), rename-template.sh, check-skills.mjs (skill checker)
 ├── env.properties              local build config, git-ignored (module-scoped keys, see kmp-build-logic)
 └── .claude/skills/             agent skills (see .claude/skills/README.md)
 ```
