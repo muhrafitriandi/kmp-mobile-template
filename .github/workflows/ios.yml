@@ -51,9 +51,18 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
+      # A booted simulator, not a standalone one: only a booted one has a Keychain (core:security tests).
+      - name: Boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: iOS simulator tests
         shell: bash
-        run: ./gradlew iosSimulatorArm64Test --continue 2>&1 | tee gradle.log
+        run: |
+          set -o pipefail
+          ./gradlew iosSimulatorArm64Test -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
       - name: Xcode build (KMPlate Dev)
         shell: bash
         run: |

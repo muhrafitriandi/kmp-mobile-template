@@ -3,6 +3,7 @@ package com.yandey.kmplate.convention
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.yandey.kmplate.convention.model.AndroidTesting
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
+import com.yandey.kmplate.convention.model.IosTesting
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
@@ -11,6 +12,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 internal fun Project.kotlinMultiplatform(action: KotlinMultiplatformExtension.() -> Unit) = extensions.configure<KotlinMultiplatformExtension>(action)
 
@@ -42,6 +44,15 @@ internal fun Project.configureKotlinMultiplatform() {
         filter {
             AndroidTesting.HOST_EXCLUDED_TEST_PATTERNS.forEach(::excludeTestsMatching)
             isFailOnNoMatchingTests = false
+        }
+    }
+
+    // Standalone simulators (the default) have no Keychain (errSecNotAvailable): with -Pios.simulator.device=<name or UDID>,
+    // simulator tests run on that already booted device instead, like an app would (ios.yml boots one).
+    providers.gradleProperty(IosTesting.SIMULATOR_DEVICE_PROPERTY).orNull?.let { device ->
+        tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+            this.device.set(device)
+            standalone.set(false)
         }
     }
 }
