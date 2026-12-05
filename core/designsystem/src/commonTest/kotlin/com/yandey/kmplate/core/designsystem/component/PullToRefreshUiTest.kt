@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
-import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
