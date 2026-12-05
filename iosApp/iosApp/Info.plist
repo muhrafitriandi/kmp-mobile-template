@@ -4,6 +4,12 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- The app background (LaunchBackground: Color.kt light/dark background) until the first Compose frame. -->
+    <key>UILaunchScreen</key>
+    <dict>
+    	<key>UIColorName</key>
+    	<string>LaunchBackground</string>
+    </dict>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

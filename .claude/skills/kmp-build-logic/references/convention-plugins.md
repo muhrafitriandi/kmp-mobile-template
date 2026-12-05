@@ -56,7 +56,7 @@ build-logic/
 | `android.application` | android-application, `ktlint`, `detekt` | `checkModuleDependencies`, namespace/app id from the catalog, `applicationIdSuffix` + `app_name` from `AppEnvironment`, SDKs, JVM target, build types from `AppBuildType`, R8 for release, env-var signing |
 | `android.application.compose` | `android.application`, compose-compiler | `buildFeatures.compose`, activity-compose, ui-tooling-preview, `debugImplementation` ui-tooling |
 | `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests) |
-| `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations |
+| `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations (`commonMain` in a KMP module, `implementation` in `:androidApp`) |
 | `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)) |
 | `ktlint` | org.jlleitschuh.gradle.ktlint | ktlint version from the catalog, generated sources excluded |
 | `detekt` | dev.detekt | default config + `config/detekt/detekt.yml`, `src/` as source, optional `detekt-baseline.xml`, HTML + SARIF |

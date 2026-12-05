@@ -139,6 +139,13 @@ object IosProject {
 /** The design system spec that `core:designsystem` must match (`spec.parity`). */
 object DesignSystemSpec {
     const val SPEC_FILE = "docs/design-system/scripts/spec.js"
+
+    /** The launch screens' background colors, checked against the theme by `SplashColorsParityTest`. */
+    val SPLASH_COLOR_FILES = listOf(
+        "androidApp/src/main/res/values/colors.xml",
+        "androidApp/src/main/res/values-night/colors.xml",
+        "iosApp/iosApp/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+    )
 }
 
 /** Core modules that `cmp.feature` wires into every feature presentation module. */
@@ -167,4 +174,10 @@ object DocumentationConfig {
     const val ROOT_BUILD_DIR = "build"
     const val EDGES_DIR = "module-graph"
     const val EDGES_EXTENSION = ".txt"
+}
+
+/** iOS simulator test settings. */
+object IosTesting {
+    /** A booted simulator (name or UDID) to run the tests on instead of a standalone one, which has no Keychain. */
+    const val SIMULATOR_DEVICE_PROPERTY = "ios.simulator.device"
 }

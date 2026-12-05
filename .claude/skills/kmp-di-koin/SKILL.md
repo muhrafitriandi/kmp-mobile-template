@@ -229,11 +229,12 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | --- | --- |
 | `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `@Named(APP_SCOPE) CoroutineScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
 | `core:observability` | `Logger` (min severity per environment from BuildKonfig: Debug / Info / Warn), `CrashReporter`, `Analytics` |
-| `core:network` | `NetworkConfig`, `HttpClientEngine` (OkHttp / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (platform function), `ConnectivityObserver` (platform class), `HttpClient` |
+| `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (platform function), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `AppDatabase` (platform function, built with `buildAppDatabase`), one `@Single` provider per DAO (`articleDao`) |
 | `core:security` | `SecureStore` (platform class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |
 | `:composeApp` (`AppModule`) | `SignedOutTokenProvider` → `TokenProvider`: no authentication yet, so no `Authorization` header. An auth feature binds its own `TokenProvider` and deletes this class |
+| `:androidApp` (`NetworkInspectionModule`) | Android-shell bindings only (ADR 0006): Chucker's `Interceptor` in debug builds, nothing in release. Not a `@Configuration` module (`:composeApp` can't see it): `<AppName>Application` adds it with `initKoin { androidContext(…); module<NetworkInspectionModule>() }` |
 
 `TokenProvider` is required by `HttpClient` but bound outside `core:network` on purpose: whoever owns authentication binds it. Removing `SignedOutTokenProvider` without a replacement fails the build with `KOIN-D001`.
 
@@ -264,16 +265,19 @@ fun initKoin(config: KoinAppDeclaration? = null) {
 
 ```kotlin
 // androidApp — <AppName>Application.kt (live code)
-/** Starts Koin once per process, before any Activity exists. */
+/** Starts Koin once per process, before any Activity exists. Adds the Android-shell bindings (ADR 0006) per build type. */
 class <AppName>Application : Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin { androidContext(this@<AppName>Application) }
+        initKoin {
+            androidContext(this@<AppName>Application)
+            module<NetworkInspectionModule>()
+        }
     }
 }
 ```
 
-Registered with `android:name=".<AppName>Application"` in the manifest. `:androidApp` depends on `koin-android` for `androidContext`.
+Registered with `android:name=".<AppName>Application"` in the manifest. `:androidApp` depends on `koin-android` for `androidContext`, and applies the `koin` plugin only for `NetworkInspectionModule` (Chucker in `src/debug`, empty in `src/release`). `module<T>()` is `org.koin.plugin.module.dsl.module`: it adds an annotated module that the `@KoinApplication` in `:composeApp` can't see.
 
 ### iOS (`iosApp/iOSApp.swift`)
 

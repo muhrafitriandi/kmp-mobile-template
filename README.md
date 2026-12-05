@@ -18,11 +18,11 @@ A Kotlin Multiplatform app for **Android + iOS** with a shared Compose Multiplat
 
 ## CI
 
-GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
+GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. A second workflow, `iOS` (`.github/workflows/ios.yml`, macOS), runs the iOS simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme nightly, by hand (Actions → iOS → Run workflow) and on pull requests labelled `ios`; the nightly run also builds the iOS app of a renamed template. Label a PR `ios` when it touches shared or iOS code. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
 
 One-time repo setup:
 
-1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
+1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_NETWORK_CERT_PINS_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). `CERT_PINS` is `none` (no pinning) or at least two `sha256/…` pins; CI uses `none` when the variable isn't set. They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
 4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when any gate of `check` or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
@@ -64,6 +64,16 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 - Android host tests: `./gradlew testAndroidHostTest`
 - Android device tests (emulator or device): `./gradlew connectedAndroidDeviceTest`
 - iOS simulator tests: `./gradlew iosSimulatorArm64Test`
+
+### Inspecting network traffic
+
+| | Android (debug builds) | iOS |
+| --- | --- | --- |
+| In the app | **Chucker**: tap its notification to see every call with headers and bodies (`Authorization`, `X-Client-Id` and cookies redacted) | none |
+| Proxy (Proxyman, Charles) | Install the proxy's CA on the device (Settings → Security → *Install a certificate* → *CA certificate*), set the Wi-Fi proxy. Debug builds trust user CAs (`androidApp/src/debug/res/xml/network_security_config.xml`) | Simulator: Proxyman's *Certificate → Install for iOS → Simulators* (Charles: *Help → SSL Proxying → Install Charles Root Certificate in iOS Simulators*); the simulator uses the Mac's proxy settings |
+| Log | Logcat, tag `Network` | Xcode console (OSLog), tag `Network` |
+
+The HTTP log level is per environment (`<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING` in `env.properties`, `HEADERS` or `BODY` for dev). Release builds have neither Chucker nor user-CA trust. Certificate pinning (`<ENV>_CORE_NETWORK_CERT_PINS_STRING`) rejects a proxy's certificate, so leave the pins empty in the environment you inspect. Details: `kmp-network` [Inspecting traffic](.claude/skills/kmp-network/SKILL.md#inspecting-traffic).
 
 ---
 
