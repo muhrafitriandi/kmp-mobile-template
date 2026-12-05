@@ -206,14 +206,11 @@ Older versions of this skill and many KMP guides use a different module set. Non
 
 ## Checklist: adding a feature's modules
 
-Copy `feature/articles/{domain,data,presentation,testing}` as the starting point, then:
+**[Project]** Generate them: `scripts/new-feature.sh <name>` (one lowercase word). It writes the four modules in the shape below, with their plugins, dependencies and Koin module classes, an empty `Home` screen with tests, and wires everything else:
 
-- [ ] Create `feature/<name>/{domain,data,presentation,testing}` with the plugins from [Which convention plugins each module applies](#which-convention-plugins-each-module-applies); rename packages so they mirror the new paths.
-- [ ] `include(...)` them in `settings.gradle.kts`.
-- [ ] Declare only the dependencies the matrix allows: `domain` `api(projects.core.common)`, `data` and `presentation` → own `domain`, `testing` `api(own domain)`, tests → `core:testing` + own `testing`. No dependency on another feature.
-- [ ] Add `domain`, `data` and `presentation` to `:composeApp` `commonMain` (Koin finds their `@Configuration` modules there) and the feature's `testing` to its `commonTest` if the app tests need the fakes.
-- [ ] Add `kover(projects.feature.<name>.{domain,data,presentation})` to `coverage/build.gradle.kts`.
-- [ ] Put the route group in `core:navigation` (`route/`, registered in `RouteSerializers.kt`), and entities and DAOs in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration).
-- [ ] Call `<feature>Entries(navigator)` from `App()` in `:composeApp`.
-- [ ] Run `./gradlew generateModuleGraph`, then `./gradlew check` (dependency check, Konsist, module graph).
+- [ ] Generated: `include(...)` lines, the `:composeApp` dependencies and the `<name>Entries` call in `App()`, the `kover(…)` lines, the `<Name>Route` group with its `RouteSerializers` and `RouteSerializersTest` lines, and the regenerated module graph. It reads the base package from the code, so it works after `rename-template.sh`, and stops with an error if an anchor line it edits is missing.
+- [ ] Run `./gradlew check` right away: the untouched output passes it.
+- [ ] Add only the dependencies the matrix allows as the feature grows (`data` → `core:network`, `core:database`, `core:datastore`, …). No dependency on another feature: reach its screens through its route.
+- [ ] Entities and DAOs go in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration); a DataStore file gets a `KoinQualifiers` constant and providers in the feature's `data` (`feature:settings`).
+- [ ] Add the feature's `testing` to `:composeApp` `commonTest` when the app tests need its fakes.
 - [ ] Then follow the feature checklist in `kmp-project-conventions` [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist).
