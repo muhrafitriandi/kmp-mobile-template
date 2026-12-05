@@ -139,6 +139,13 @@ object IosProject {
 /** The design system spec that `core:designsystem` must match (`spec.parity`). */
 object DesignSystemSpec {
     const val SPEC_FILE = "docs/design-system/scripts/spec.js"
+
+    /** The launch screens' background colors, checked against the theme by `SplashColorsParityTest`. */
+    val SPLASH_COLOR_FILES = listOf(
+        "androidApp/src/main/res/values/colors.xml",
+        "androidApp/src/main/res/values-night/colors.xml",
+        "iosApp/iosApp/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+    )
 }
 
 /** Core modules that `cmp.feature` wires into every feature presentation module. */

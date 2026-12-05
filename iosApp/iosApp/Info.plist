@@ -15,5 +15,11 @@
 			</array>
 		</dict>
 	</array>
+	<!-- The app background (LaunchBackground: Color.kt light/dark background) until the first Compose frame. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

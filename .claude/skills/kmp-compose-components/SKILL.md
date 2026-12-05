@@ -283,7 +283,7 @@ Icon(painter = AppIcons.CheckCircle, contentDescription = null, tint = AppTheme.
 Text(text = title, color = Color(0xFF1C1B1F))
 ```
 
-- **[Project]** `Color.kt` (`LightColors`, `DarkColors`, the extended colors) and `Type.kt` (`AppTypography`) are **generated** from the spec's Kotlin export. Regenerate them, never edit them by hand; `TokensParityTest` fails when code and spec differ.
+- **[Project]** `Color.kt` (`LightColors`, `DarkColors`, the extended colors) and `Type.kt` (`AppTypography`) are **generated** from the spec's Kotlin export. Regenerate them, never edit them by hand; `TokensParityTest` fails when code and spec differ. A new `background` also goes into the launch screens (Android `splash_background` in `androidApp/src/main/res/values[-night]/colors.xml`, iOS `LaunchBackground.colorset`); `SplashColorsParityTest` fails until it does.
 
 ### AppTheme, theme mode and dynamic color
 
