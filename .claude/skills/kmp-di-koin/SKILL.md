@@ -31,7 +31,7 @@ Versions in use when this skill was last checked: Koin 4.2.2 (`koin` in the cata
 
 - **[DI] Constructor injection only.** Classes take their dependencies as constructor parameters. Production code never calls `get()`/`inject()` and never implements `KoinComponent`. Only tests call `get()` (`KoinGraphTest`).
 - **[Project] A Gradle module with bindings has exactly one Koin module class**, named `<Feature><Layer>Module` (`ArticlesDataModule`) or `Core<Name>Module` (`CoreNetworkModule`); `:composeApp`'s is `AppModule`. A module with nothing to bind (today `core:datastore`, whose factory the stores call; `core:navigation`, `core:presentation`, `core:designsystem`, `feature:*:testing`) gets no `koin` plugin and no module class: it gets both with its first binding.
-- **[Project] No hand-written `module { }` DSL.** Annotations everywhere ([Coming from the Koin DSL](#coming-from-the-koin-dsl)).
+- **[Project] No hand-written `module { }` DSL.** Annotations everywhere, networking included ([Coming from the Koin DSL](#coming-from-the-koin-dsl); why, with build-time measurements: [ADR 0005](../../../docs/adr/0005-koin-annotations-including-networking.md)).
 - **[Project] Tests don't start Koin**, except the graph test in `:composeApp` (`KoinGraphTest`) and the app-level UI tests (`kmp-ui-testing` [E2E](../kmp-ui-testing/SKILL.md#e2e)). Every other test constructs classes directly with fakes.
 
 ---
