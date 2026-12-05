@@ -22,7 +22,7 @@ Android-only libraries are allowed **in the Android shell only**, each listed he
 
 | Library | Where | Build types | iOS side | Phase |
 | --- | --- | --- | --- | --- |
-| Chucker (`com.github.chuckerteam.chucker:library`, `library-no-op`) | `:androidApp`, handed to the OkHttp engine through a `core:network` `androidMain` hook | `debugImplementation` + `releaseImplementation` of `library-no-op` | none; Proxyman / Charles plus the Kermit network log at debug level (`kmp-network`) | 16 |
+| Chucker (`com.github.chuckerteam.chucker:library`) | `:androidApp` `src/debug`, handed to the OkHttp engine through a `core:network` `androidMain` hook | `debugImplementation` only; `src/release` has an empty module of the same name. Not `library-no-op`: it still ships stub classes | none; Proxyman / Charles plus the Kermit network log at debug level (`kmp-network`) | 16 |
 | `androidx.core:core-splashscreen` | `:androidApp` (`installSplashScreen` in `MainActivity`) | all | the launch screen of `iosApp` (`UILaunchScreen`) | 17 |
 | `androidx.profileinstaller:profileinstaller` + the baseline-profile Gradle plugin, Macrobenchmark | `:androidApp` and a `:baselineprofile` test module | release | none: Kotlin/Native is compiled ahead of time | 21 |
 
@@ -31,5 +31,5 @@ Not listed, so still out: LeakCanary (optional, add a row here if a leak hunt ne
 ## Consequences
 
 - Good: the Android app gets standard tools without breaking the KMP-only rule for shared code.
-- Good: release builds stay clean. Chucker's release artifact is a no-op, and the Verify step of Phase 16 checks with `apkanalyzer` that no Chucker classes ship.
+- Good: release builds stay clean. Chucker isn't a release dependency at all, and the Verify step of Phase 16 checks the release dex for Chucker classes.
 - Bad: a second place to look for dependencies. The table above is the list, and a new row needs a new ADR or an amendment of this one.

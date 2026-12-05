@@ -180,4 +180,4 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Quality | ktlint, Detekt, Konsist architecture tests, Android Lint, Lefthook, Conventional Commits |
 | CI/CD | GitHub Actions, Renovate, release-please |
 | Docs | Dokka 2, MADR ADRs, Mermaid, own module-graph task |
-| Android shell only ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)) | Chucker (debug; `library-no-op` in release), `core-splashscreen`, `profileinstaller` + baseline profiles. Only in `:androidApp` (or `:baselineprofile`), never in shared modules |
+| Android shell only ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)) | Chucker (debug builds only), `core-splashscreen`, `profileinstaller` + baseline profiles. Only in `:androidApp` (or `:baselineprofile`), never in shared modules |
