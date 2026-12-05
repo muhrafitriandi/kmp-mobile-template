@@ -564,7 +564,9 @@ fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): 
 ## Inspecting traffic
 
 - **Android debug builds: Chucker.** Every call shows in a notification and in the Chucker app; `Authorization`, `X-Client-Id` and cookies are redacted (the same headers the HTTP log sanitizes; keep the two lists in step). `:androidApp` binds it in `src/debug/.../di/NetworkInspectionModule.kt` and adds the module in `<AppName>Application` with `module<NetworkInspectionModule>()`; `src/release` has an empty module of the same name, so release builds contain no Chucker classes.
+- **Android, any proxy (Proxyman, Charles):** debug builds trust user-installed CAs through `<debug-overrides>` in `androidApp/src/debug/res/xml/network_security_config.xml` (merged in by `src/debug/AndroidManifest.xml`). Release builds have no network security config and trust the system CAs only.
 - **iOS: no in-app inspector.** Use a proxy (Proxyman or Charles) on the Mac running the simulator, plus the Kermit HTTP log (`<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `HEADERS` in dev). A KMP inspector library needs an ADR first, and only if one is actively maintained.
+- **[Project]** Certificate pinning rejects a proxy's certificate by design: leave the pins empty in the environment you inspect. Setup steps per platform: README, "Inspecting network traffic".
 
 ---
 
