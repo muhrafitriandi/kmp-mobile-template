@@ -21,7 +21,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 How to read its examples:
 - **`(live code)`** marks code in `core:database`, `core:datastore`, `core:security` and `core:network`, which every project keeps. **Abridged** blocks drop lines marked `// …`. In code, `<base package>` stands for your project's root package.
 - **`articles`** examples (`feature/articles/data`, the `Article*` entities in `core:database`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
-- Every other name (the comments backend, `AppSettings`, `feature:settings`, `ApiCodes`, `KoinQualifiers.APP_SETTINGS_STORE`) is **illustrative**.
+- `feature:settings` (`AppSettingsStoreImpl`, `KoinQualifiers.APP_SETTINGS_STORE`) is the live DataStore example. Every other name (the comments backend, `ApiCodes`) is **illustrative**.
 
 Versions in use when this skill was last checked: Room 3.0.3, androidx.sqlite 2.7.1, DataStore 1.3.0, kotlinx-serialization 1.13.0, Ktor 3.6.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
@@ -560,7 +560,7 @@ class ArticlesDataModule
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
 - [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
-- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). This project has no store yet, so confirm the first one with `./gradlew :androidApp:assembleDebug` and the iOS build ([DataStore](#datastore-typed-coredatastore)).
+- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). Copy `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`AppSettingsStoreIntegrationTest`).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
 - [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).

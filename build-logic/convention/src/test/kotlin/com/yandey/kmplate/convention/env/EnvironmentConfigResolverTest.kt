@@ -157,6 +157,11 @@ class EnvironmentConfigResolverTest {
     }
 
     @Test
+    fun `a key may not define the generated ENVIRONMENT field`() {
+        resolve(file = mapOf("CORE_NETWORK_ENVIRONMENT_STRING" to "staging")).assertProblem("ENVIRONMENT is generated")
+    }
+
+    @Test
     fun `module with no keys fails`() {
         resolve(file = mapOf("DEV_CORE_OTHER_X_STRING" to "a")).assertProblem("No keys for scope 'CORE_NETWORK'")
     }

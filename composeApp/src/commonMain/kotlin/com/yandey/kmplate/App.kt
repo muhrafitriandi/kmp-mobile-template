@@ -1,8 +1,11 @@
 package com.yandey.kmplate
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
+import com.yandey.kmplate.appearance.AppearanceViewModel
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavigationHost
 import com.yandey.kmplate.core.navigation.breadcrumb
@@ -12,11 +15,15 @@ import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.observability.LogTags
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
+import com.yandey.kmplate.feature.settings.presentation.mapper.toThemeMode
+import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Root of the shared UI: decides the theme, the start route and which screens exist. The theme follows the system until
- * a settings store passes the user's ThemeMode in (kmp-compose-components skill, "AppTheme" section).
+ * Root of the shared UI: decides the theme (the user's choice from the settings feature), the start route and which
+ * screens exist. Nothing is drawn until the stored theme is read, a frame or two behind the splash screen, so the
+ * default theme never flashes first.
  */
 @Composable
 fun App() {
@@ -24,7 +31,9 @@ fun App() {
     val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
     val crashReporter = koinInject<CrashReporter>()
     val deepLinks = koinInject<DeepLinkInbox>()
-    AppTheme {
+    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
+    val settings = appearance.settings ?: return
+    AppTheme(themeMode = settings.themePreference.toThemeMode(), dynamicColor = settings.dynamicColor) {
         NavigationHost(
             startRoute = ArticlesRoute.List,
             // A route without an entry: a feature's entries not wired below, or a bad deep link.
@@ -40,6 +49,7 @@ fun App() {
         ) {
             // One line per feature.
             articlesEntries(navigator = it)
+            settingsEntries(navigator = it)
         }
     }
 }

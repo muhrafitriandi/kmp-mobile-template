@@ -240,6 +240,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 - **[Project]** `TYPE` is **required**: `_STRING`, `_BOOLEAN`, `_INT`, `_LONG`. It is removed from the field name. There is no default type and nothing is guessed from the value.
 - **[Project]** A name is either global or environment-specific, never both. If one environment needs a different value, make it environment-specific in all of them.
 - **[Project]** `DEV_`, `QA_`, `PROD_` are reserved, so a module scope can't start with them.
+- **[Project]** Every `BuildKonfig` also gets `ENVIRONMENT` (`dev`, `qa`, `prod`) without a key, so no key may be named `ENVIRONMENT`. It is for display and crash reports (`AppInfo` in `core:observability`, the one place that reads it), never for branching: behavior differs through keys.
 
 ### Where values come from
 

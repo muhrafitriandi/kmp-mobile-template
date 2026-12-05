@@ -147,7 +147,9 @@ fun App() {
     val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
     val crashReporter = koinInject<CrashReporter>()
     val deepLinks = koinInject<DeepLinkInbox>()
-    AppTheme {
+    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
+    val settings = appearance.settings ?: return
+    AppTheme(themeMode = settings.themePreference.toThemeMode(), dynamicColor = settings.dynamicColor) {
         NavigationHost(
             startRoute = ArticlesRoute.List,
             // A route without an entry: a feature's entries not wired below, or a bad deep link.
@@ -163,7 +165,7 @@ fun App() {
         ) {
             // One line per feature.
             articlesEntries(navigator = it)
-            // settingsEntries(navigator = it)   ← illustrative: each new feature adds one line
+            settingsEntries(navigator = it)
         }
     }
 }

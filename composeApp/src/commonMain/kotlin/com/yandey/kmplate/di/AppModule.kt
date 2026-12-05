@@ -4,8 +4,8 @@ import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
-/** Bindings only the app can decide (`SignedOutTokenProvider` until an auth feature exists). */
+/** Bindings only the app can decide (`SignedOutTokenProvider` until an auth feature exists) and the app-wide `AppearanceViewModel`. */
 @Module
-@ComponentScan("com.yandey.kmplate.di")
+@ComponentScan("com.yandey.kmplate.di", "com.yandey.kmplate.appearance")
 @Configuration
 class AppModule

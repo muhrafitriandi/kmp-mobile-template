@@ -18,4 +18,7 @@ dependencies {
     kover(projects.feature.articles.domain)
     kover(projects.feature.articles.data)
     kover(projects.feature.articles.presentation)
+    kover(projects.feature.settings.domain)
+    kover(projects.feature.settings.data)
+    kover(projects.feature.settings.presentation)
 }

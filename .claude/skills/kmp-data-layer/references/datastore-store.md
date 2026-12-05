@@ -71,7 +71,7 @@ fun dataStorePath(fileName: String): String {
 
 ## A store, end to end
 
-Illustrative: app settings in `feature:settings:data`. This project has no store yet, so the first one confirms this shape with `./gradlew :androidApp:assembleDebug` and the iOS build.
+The live store is `AppSettingsStoreImpl` in `feature:settings:data` (theme and dynamic color). The listing below is its shape, abridged; `onboardingDone` is illustrative.
 
 ```kotlin
 // commonMain — local/
@@ -128,4 +128,4 @@ internal fun appSettingsDataStore(dispatchers: AppDispatchers): DataStore<AppSet
     createDataStore(AppSettingsSerializer, dispatchers) { dataStorePath(SettingsFiles.APP_SETTINGS) }
 ```
 
-`KoinQualifiers.APP_SETTINGS_STORE` doesn't exist yet: the first store adds `const val APP_SETTINGS_STORE = "app_settings_store"` to `KoinQualifiers` in `core:common` (`di/CoreCommonModule.kt`, next to `APP_SCOPE`). `AppSettings` and `ThemeMode` here stand for the feature's domain model; the design system's `ThemeMode` is a UI type and is mapped in presentation.
+`KoinQualifiers.APP_SETTINGS_STORE` lives in `core:common` (`di/CoreCommonModule.kt`, next to `APP_SCOPE`); a new store adds its own constant there. The live domain enum is `ThemePreference` (the snippet's `ThemeMode` stands for it): the design system's `ThemeMode` is a UI type, mapped in presentation (`toThemeMode()`). The repository (`SettingsRepositoryImpl`) only maps `DataError.Local` to `SettingsError`.
