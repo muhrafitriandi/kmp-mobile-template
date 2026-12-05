@@ -8,4 +8,7 @@ kotlin {
         // AppDispatchers exposes CoroutineDispatcher, so every user of core:common needs coroutines.
         api(libs.kotlinx.coroutines.core)
     }
+    sourceSets.commonTest.dependencies {
+        implementation(libs.kotlinx.coroutines.test)
+    }
 }

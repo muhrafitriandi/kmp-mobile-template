@@ -126,6 +126,9 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     abstract fun onEvent(event: E)
     protected fun updateState(reduce: S.() -> S)     // MutableStateFlow.update: atomic read-modify-write
     protected fun sendEffect(effect: F)              // viewModelScope.launch { channel.send(effect) }
+    protected fun launchSingle(key: Any, block: suspend CoroutineScope.() -> Unit): Job?  // ignored while `key` runs
+    protected fun launchLatest(key: Any, block: suspend CoroutineScope.() -> Unit): Job   // cancels the running `key`
+    protected fun isRunning(key: Any): Boolean
 }
 ```
 
@@ -195,6 +198,20 @@ Rules:
 - **[MVI]** Ignore events that make no sense in the current state: `LoadMore` while refreshing or after the end is reached, a second `Refresh` while one runs. Put the guard in the state (`canLoadMore`) or check `state.value` first (`if (state.value.isRefreshing) return`), where a test can read it.
 - **[MVI]** Observing flows: `.onEach { updateState { … } }.launchIn(viewModelScope)` in `init`. Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-launchin-into-updatestate)).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
+
+### Duplicate and concurrent events
+
+**[Project]** A double tap, a pull-to-refresh during a refresh or two events in one frame must run the work **once**. The guard is the job, not a flag in the state: `state.value.isRefreshing` is set only after the first event has been handled, so two events in the same frame both pass it.
+
+| Work | Helper | Second event while it runs |
+| --- | --- | --- |
+| Submit, refresh, load more, retry, delete | `launchSingle(key) { … }` | ignored |
+| Search or filter input, anything where a newer value makes older work useless | `launchLatest(key) { … }` | cancels the running job, then starts |
+| Navigation (`ArticleClicked` → `OpenArticle`) | none: the navigator ignores a second push within its window (`kmp-navigation`) | |
+
+- **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, LOAD_MORE }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a load-more during a refresh).
+- **[Project]** Busy flags (`isRefreshing`, `isSubmitting`) stay in `UiState` only to **show** progress. Set them inside the launched block and reset them in `finally`, so a cancelled job doesn't leave a spinner.
+- **[Project]** A submit button is `enabled = !state.isSubmitting` **and** its event goes through `launchSingle`: the disabled button is only visible one frame later, too late for two taps in one frame.
 
 ---
 
