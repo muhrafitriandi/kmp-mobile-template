@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
+import com.yandey.kmplate.core.common.cache.isFresh
 import com.yandey.kmplate.core.common.coroutines.SingleFlight
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
@@ -51,9 +52,7 @@ internal class ArticleRepositoryImpl(
 
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = mutex.withLock {
         val refreshedAt = local.pageState().getOrNull()?.refreshedAtMillis?.let(Instant::fromEpochMilliseconds)
-        // A clock that went backwards (refreshedAt in the future) counts as stale too.
-        val fresh = refreshedAt != null && clock.now() - refreshedAt in 0.minutes..<CACHE_TTL
-        if (fresh) Result.Success(Unit) else loadFirstPage()
+        if (isFresh(refreshedAt, CACHE_TTL, clock)) Result.Success(Unit) else loadFirstPage()
     }
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = mutex.withLock {
