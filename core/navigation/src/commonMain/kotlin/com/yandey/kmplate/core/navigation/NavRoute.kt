@@ -7,3 +7,9 @@ import androidx.navigation3.runtime.NavKey
  * [routeSerializersModule] registers a whole feature for back-stack restoration (kmp-navigation).
  */
 interface NavRoute : NavKey
+
+/**
+ * The route's type for logs and crash breadcrumbs, e.g. `ArticlesRoute.Detail`: never its arguments, which can hold ids or
+ * personal data.
+ */
+fun NavRoute.breadcrumb(): String = this::class.qualifiedName.orEmpty().split('.').dropWhile { it.first().isLowerCase() }.joinToString(".")
