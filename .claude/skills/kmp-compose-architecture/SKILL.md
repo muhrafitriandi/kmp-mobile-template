@@ -149,7 +149,7 @@ val showScrollToTop by remember(listState) {
 ```
 
 - **[Project]** Never `remember { mutableStateOf(…) }` or `rememberSaveable` for screen state. "Is the dialog open?" is state in the UiState; closing it is an event.
-- **[Compose]** `derivedStateOf` only when **Compose-owned** state drives a value that changes less often than its input (scroll index → a Boolean). If the input is UiState, make it a computed property on the UiState instead (live: `isInitialLoading`, `isEmpty`, `canLoadMore`).
+- **[Compose]** `derivedStateOf` only when **Compose-owned** state drives a value that changes less often than its input (scroll index → a Boolean). If the input is UiState, make it a computed property on the UiState instead (live: `isInitialLoading`, `isEmpty`, `hasMore`).
 - **[Project]** `rememberSaveable` (for a Compose-owned value that must survive rotation, e.g. a tab index purely for layout) is scoped per back-stack entry by `rememberSaveableStateHolderNavEntryDecorator` in `NavigationHost` (live, `core:navigation`); it is cleared when the entry is popped. Saved values must be saveable on both platforms: primitives, `String`, or a custom `Saver`; never `Parcelable`.
 - **[Project]** Collect ViewModel state only in the Entry, lifecycle-aware:
 
@@ -190,7 +190,7 @@ private fun LoadMoreWhenNearTheEnd(listState: LazyListState, onLoadMore: () -> U
 }
 ```
 
-The ViewModel still guards the event (`canLoadMore`), so a duplicate `LoadMore` is harmless.
+The ViewModel still guards the event (`launchSingle` and `hasMore`), so a duplicate `LoadMore` is harmless.
 
 Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here.
 
@@ -269,7 +269,7 @@ private fun ArticleList(state: ArticleListUiState, onEvent: (ArticleListUiEvent)
 - **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
 - **[Compose]** Never nest a vertically scrolling lazy list inside `verticalScroll`; use one `LazyColumn` with `item { }` sections. A short, fixed detail screen uses `Column(Modifier.verticalScroll(rememberScrollState()))` (live `ArticleContent`).
-- Pagination state and the load-more guard: **kmp-data-layer** [Offline-first pagination](../kmp-data-layer/SKILL.md#offline-first-pagination-offset-page-or-cursor-apis) and **kmp-presentation-mvi** (`canLoadMore`).
+- Pagination state and the load-more guard: **kmp-data-layer** [Offline-first pagination](../kmp-data-layer/SKILL.md#offline-first-pagination-offset-page-or-cursor-apis) and **kmp-presentation-mvi** ([Duplicate and concurrent events](../kmp-presentation-mvi/SKILL.md#duplicate-and-concurrent-events)).
 
 ---
 

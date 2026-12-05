@@ -349,7 +349,9 @@ class LoginScreenUiTest {
 // composeApp — AppUiTest (live code)
 @OptIn(ExperimentalTestApi::class)
 class AppUiTest {
-    private val repository = FakeArticleRepository(listOf(anArticle(id = 1, title = "Starship clears its 12th flight")))
+    private val repository = FakeArticleRepository(
+        listOf(anArticle(id = 1, title = "Starship clears its 12th flight"), anArticle(id = 2, title = "Europa Clipper sends first images")),
+    )
 
     @BeforeTest
     fun startKoin() {

@@ -353,6 +353,7 @@ internal class ArticleRepositoryImpl(
     private val clock: Clock,
 ) : ArticleRepository {
     private val mutex = Mutex()
+    private val refreshFlight = SingleFlight<Unit, EmptyResult<ArticlesError>>()
 
     override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
 
@@ -360,20 +361,15 @@ internal class ArticleRepositoryImpl(
 
     override fun observeEndReached(): Flow<Boolean> = local.observePageState().map { it != null && it.nextOffset == null }.distinctUntilChanged()
 
-    override suspend fun refresh(): EmptyResult<ArticlesError> = mutex.withLock { loadFirstPage() }
+    override suspend fun refresh(): EmptyResult<ArticlesError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
 
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = mutex.withLock {
         val refreshedAt = local.pageState().getOrNull()?.refreshedAtMillis?.let(Instant::fromEpochMilliseconds)
-        // A clock that went backwards (refreshedAt in the future) counts as stale too.
-        val fresh = refreshedAt != null && clock.now() - refreshedAt in 0.minutes..<CACHE_TTL
-        if (fresh) Result.Success(Unit) else loadFirstPage()
+        if (isFresh(refreshedAt, CACHE_TTL, clock)) Result.Success(Unit) else loadFirstPage()
     }
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = mutex.withLock {
-        val state = when (val read = local.pageState()) {
-            is Result.Failure -> return@withLock Result.Failure(ArticlesError.Data(read.error))
-            is Result.Success -> read.data ?: return@withLock loadFirstPage()
-        }
+        val state = local.pageState().getOrElse { return@withLock Result.Failure(toArticlesError(it)) } ?: return@withLock loadFirstPage()
         val offset = state.nextOffset ?: return@withLock Result.Success(Unit)
         remote.fetchPage(offset, PAGE_SIZE)
             .flatMap { page -> local.appendPage(page.toEntities(offset), state.copy(nextOffset = page.nextOffset(offset))) }
@@ -398,8 +394,9 @@ internal class ArticleRepositoryImpl(
 - **[Project]** `@Single internal`; Koin binds it to `ArticleRepository` automatically (**kmp-di-koin**). Constructor parameters are interfaces only: data sources, stores and the injected `kotlin.time.Clock` (never `Clock.System`; Konsist's `CodingRulesTest` fails `./gradlew check`).
 - **[Project] Room is the single source of truth.** The repository writes network results into Room, and the ViewModel only observes the Room `Flow` through a use case. It never observes a network response, so offline, refresh and a second screen all show the same data.
 - **[Project]** Observe functions return `Flow<Domain>` and never fail. Commands (`refresh`, `loadNextPage`, login, submit) are `suspend` functions returning `Result` / `EmptyResult<<Feature>Error>`, **not** a `Flow` that emits once.
-- **[Project]** Caching policy (TTL, refresh-if-stale) lives here, with its constants in a `companion object`. Compare times from the injected `Clock` and treat a future timestamp as stale.
+- **[Project]** Caching policy (TTL, refresh-if-stale) lives here, with its constants in a `companion object`. Decide freshness with `isFresh(refreshedAt, ttl, clock)` from `core:common` (`cache/CachePolicy.kt`) and the injected `Clock`: never refreshed and a future timestamp (the clock went backwards) are both stale. Don't write the comparison again in a repository.
 - **[Kotlin]** A `Mutex` runs commands that write the same rows one at a time, so a load-more can't append to a list a refresh is replacing.
+- **[Project]** A command that two callers may start at once (a refresh from two screens, a double pull) goes through `SingleFlight`, so they share one request (`kotlin-coroutines` [Single-flight](../kotlin-coroutines/SKILL.md#single-flight-one-call-for-concurrent-callers)). A `Mutex` alone would send the request twice, one after the other.
 - **[Project]** Errors are wrapped once, at the end of the chain (`mapError`), into the feature's error type.
 - **[Project]** Backend error codes the feature reacts to are promoted to `<Feature>Error` cases here, so presentation never compares strings. With an envelope backend:
 
@@ -419,8 +416,8 @@ private object ApiCodes { const val SUBSCRIPTION_REQUIRED = "SUBSCRIPTION_REQUIR
 3. `refresh()` fetches the first page and **replaces** the cache. `loadNextPage()` fetches from the stored pointer and **appends**; with no state yet it loads the first page, and with a null pointer it does nothing.
 4. The mapper computes the next pointer and ends paging on the last page **and on an empty page**, so a misbehaving server can't make paging loop.
 5. Items get a `position` (offset + index) so the server's order survives across pages; `@Upsert` updates an item the server moved between pages in place.
-6. A `Mutex` makes refresh and load-more run one at a time.
-7. The ViewModel ignores `LoadMore` while refreshing, while already loading, when the list is empty, or once the end is reached. The screen sends `LoadMore` when the last visible item is within 5 items of the end.
+6. A `Mutex` makes refresh and load-more run one at a time; concurrent refreshes share one request (`SingleFlight`).
+7. The ViewModel ignores `LoadMore` while a refresh or a load-more runs (`launchSingle` / `isRunning`, `kmp-presentation-mvi`), when the list is empty, or once the end is reached. The screen sends `LoadMore` when the last visible item is within 5 items of the end.
 
 - **[Project]** AndroidX Paging 3 needs an ADR first, including proof that it supports KMP with Room 3 at our versions.
 

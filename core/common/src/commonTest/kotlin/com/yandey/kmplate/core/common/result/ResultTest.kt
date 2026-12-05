@@ -53,6 +53,22 @@ class ResultTest {
     }
 
     @Test
+    fun getOrElse_returnsData_orTheFallbackForTheError() {
+        success.getOrElse { fail("fallback must not run on a success") } shouldBe 2
+        failure.getOrElse { error -> if (error == TestError.FIRST) -1 else -2 } shouldBe -1
+    }
+
+    @Test
+    fun getOrElse_canReturnEarlyFromTheCaller() {
+        fun firstStep(result: Result<Int, TestError>): String {
+            val data = result.getOrElse { return "stopped at $it" }
+            return "got $data"
+        }
+        firstStep(success) shouldBe "got 2"
+        firstStep(failure) shouldBe "stopped at FIRST"
+    }
+
+    @Test
     fun getOrNull_returnsDataOrNull_evenWhenTheDataItselfIsNull() {
         success.getOrNull() shouldBe 2
         failure.getOrNull() shouldBe null

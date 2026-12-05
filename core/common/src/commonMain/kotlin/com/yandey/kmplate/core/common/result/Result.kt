@@ -38,4 +38,10 @@ inline fun <D, E : Error> Result<D, E>.onFailure(action: (E) -> Unit): Result<D,
 
 fun <D, E : Error> Result<D, E>.getOrNull(): D? = (this as? Result.Success)?.data
 
+/** The data, or [onFailure]'s value for the error. [onFailure] may also `return` from the caller: the early exit of a sequence of steps. */
+inline fun <D, E : Error> Result<D, E>.getOrElse(onFailure: (E) -> D): D = when (this) {
+    is Result.Success -> data
+    is Result.Failure -> onFailure(error)
+}
+
 fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
