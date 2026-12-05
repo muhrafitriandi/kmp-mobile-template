@@ -1,12 +1,12 @@
 ---
 name: kmp-compose-architecture
 description: |
-  Screen-level Compose Multiplatform architecture for this KMP (Android + iOS) template - screen anatomy (Scaffold, a when over derived state, design-system components only), stability and recomposition under strong skipping, state ownership between the ViewModel and Compose-owned holders (LazyListState, SnackbarHostState, rememberSaveable), side effects (ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), the CompositionLocal rule, lazy layouts, deferred state reads, text input, and screen previews. Use it when structuring a screen, optimizing recomposition, deciding who owns a piece of state, or adding a side effect. For single components see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split see kmp-presentation-mvi. Trigger on "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "snapshotFlow", "derivedStateOf", "rememberSaveable", "CompositionLocal", "LazyColumn performance", or "state ownership".
+  Screen-level Compose Multiplatform architecture for this KMP (Android + iOS) project - screen anatomy (Scaffold, a when over derived state, design-system components only), stability and recomposition under strong skipping, state ownership between the ViewModel and Compose-owned holders (LazyListState, SnackbarHostState, rememberSaveable), side effects (ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), the CompositionLocal rule, lazy layouts, deferred state reads, text input, and screen previews. Use it when structuring a screen, optimizing recomposition, deciding who owns a piece of state, or adding a side effect. For single components see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split see kmp-presentation-mvi. Trigger on "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "snapshotFlow", "derivedStateOf", "rememberSaveable", "CompositionLocal", "LazyColumn performance", or "state ownership".
 ---
 
 # KMP Compose Screen Architecture
 
-All screens are written with **Compose Multiplatform** in `commonMain` of `feature:<name>:presentation` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the Maven artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`). Allowed libraries are in **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack); anything else needs an ADR (`docs/adr/`).
+All screens are written with **Compose Multiplatform** in `commonMain` of `feature:<name>:presentation` and run on Android and iOS. Imports stay `androidx.compose.*` / `androidx.lifecycle.*`; the Maven artifacts are the JetBrains ones (`org.jetbrains.compose.*`, `org.jetbrains.androidx.lifecycle:*`). Allowed libraries are in **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack); anything else needs an ADR (`docs/adr/`).
 
 > For the Contract, ViewModel and Entry/Screen split, see **kmp-presentation-mvi**; for building individual components, previews per component and animations inside components, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes, back handling and the `Navigator`, **kmp-navigation**; for structurally different layouts per window size, **compose-adaptive-layouts**; for flows and `ObserveEffects` internals, **kotlin-flows**; for screen tests, **kmp-ui-testing**.
 
@@ -16,14 +16,14 @@ Rules carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Compose]** | General Compose practice: true in any Compose codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template |
+| **[Project]** | A mandatory rule of this project |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:presentation` / `core:designsystem` / `core:navigation`, which every project keeps.
-- **`articles`** examples (`ArticleListScreen`, `ArticleListUiState`, `ArticleUiModel`, …) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`ArticleListScreen`, `ArticleListUiState`, `ArticleUiModel`, …) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
 - Every other name (`LoginUiState`, `ProfileHeader`, …) is **illustrative**.
 
-Versions the template had when this skill was last checked: Kotlin 2.4.21, Compose Multiplatform 1.12.2, JetBrains Lifecycle 2.11.0, JetBrains Navigation 3 1.2.0, Coil 3.6.3. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Kotlin 2.4.21, Compose Multiplatform 1.12.2, JetBrains Lifecycle 2.11.0, JetBrains Navigation 3 1.2.0, Coil 3.6.3. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ internal fun ArticleListScreen(
 
 ## Stability & recomposition
 
-**[Compose]** Strong skipping is on by default since Kotlin 2.0.20 (the template uses a newer Kotlin), with no opt-in:
+**[Compose]** Strong skipping is on by default since Kotlin 2.0.20 (this project uses a newer Kotlin), with no opt-in:
 - A composable with **unstable** parameters can still be skipped; unstable values are compared by instance (`===`), stable ones by `equals`.
 - Lambdas are memoized automatically (`onClick = { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }`), so no `remember { }` around lambdas. A bound reference like `onEvent = viewModel::onEvent` is also safe: two references to the same function on the same ViewModel instance are `equals`, and the ViewModel instance doesn't change while the entry is on screen.
 - `StateFlow` already drops a new state that `equals` the old one, so the Screen doesn't recompose for no-op updates.

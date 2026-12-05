@@ -2,7 +2,7 @@
 
 Detail for **kotlin-flows** [callbackFlow for listener-based APIs](../SKILL.md#callbackflow-for-listener-based-apis). The rules are in `SKILL.md`; this file holds the longer examples and the buffering reference. `ConnectivityObserverImpl` is live code; every other class name here is **illustrative**.
 
-## The template's implementation: connectivity
+## This project's implementation: connectivity
 
 The real example: connectivity on Android, wrapped behind the common `ConnectivityObserver` interface (`core:network`).
 

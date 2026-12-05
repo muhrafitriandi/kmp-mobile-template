@@ -1,14 +1,14 @@
 ---
 name: kmp-kover-setup
 description: |
-  Code coverage with Kover in this Kotlin Multiplatform (Android + iOS) template - what is measured (Android host tests only), the single merged 70% line-coverage floor verified by `:coverage:koverVerify` inside `./gradlew check`, per-module reports for monitoring only, the documented exclusions in CoverageConfig (generated code, DEVICE_ONLY_CLASSES, test-support modules, composables, previews, Koin modules, design-system component files), how cross-module tests count, and how to add a module to the merged report. Use this skill whenever coverage drops below the floor, a new module is added, a class seems wrongly excluded or uncovered, or someone asks how coverage works here. Trigger on phrases like "Kover", "coverage", "code coverage", "JaCoCo", "koverVerify", "koverHtmlReport", "koverLog", "coverage report", "coverage floor", "minimum coverage", "per-module coverage floor", "exclude from coverage", "CoverageConfig", "DEVICE_ONLY_CLASSES", "coverage of iOS", or "coverage dropped".
+  Code coverage with Kover in this Kotlin Multiplatform (Android + iOS) project - what is measured (Android host tests only), the single merged 70% line-coverage floor verified by `:coverage:koverVerify` inside `./gradlew check`, per-module reports for monitoring only, the documented exclusions in CoverageConfig (generated code, DEVICE_ONLY_CLASSES, test-support modules, composables, previews, Koin modules, design-system component files), how cross-module tests count, and how to add a module to the merged report. Use this skill whenever coverage drops below the floor, a new module is added, a class seems wrongly excluded or uncovered, or someone asks how coverage works here. Trigger on phrases like "Kover", "coverage", "code coverage", "JaCoCo", "koverVerify", "koverHtmlReport", "koverLog", "coverage report", "coverage floor", "minimum coverage", "per-module coverage floor", "exclude from coverage", "CoverageConfig", "DEVICE_ONLY_CLASSES", "coverage of iOS", or "coverage dropped".
 ---
 
 # Coverage with Kover
 
 Coverage here answers one question: **how much shipped logic do the tests run?** It's one number for the whole app, plus per-module numbers that show where tests are thin. It measures the Android host tests of every shipped KMP module. The setup lives in `build-logic` (`CoverageConfig` in `model/GradleNames.kt`, `Coverage.kt`, the `coverage` convention plugin) and in `coverage/build.gradle.kts`.
 
-> For which tests each layer needs (coverage doesn't replace that list), see **kmp-mobile-app-template** [Testing requirements](../kmp-mobile-app-template/SKILL.md#5-testing-requirements); for where the Kover plugins are applied, **kmp-build-logic**; for how to write the tests, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**; for which modules are shipped, **kmp-module-structure**.
+> For which tests each layer needs (coverage doesn't replace that list), see **kmp-project-conventions** [Testing requirements](../kmp-project-conventions/SKILL.md#5-testing-requirements); for where the Kover plugins are applied, **kmp-build-logic**; for how to write the tests, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**; for which modules are shipped, **kmp-module-structure**.
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,13 +16,13 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kover]** | How Kover works: true in any Kover setup |
 | **[KMP]** | What changes because the code also runs on iOS and on Android devices |
-| **[Project]** | A mandatory rule of this template, enforced by `:coverage:koverVerify` in `./gradlew check` and by `CoverageConfig` being the only place exclusions live, otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, enforced by `:coverage:koverVerify` in `./gradlew check` and by `CoverageConfig` being the only place exclusions live, otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks `CoverageConfig` and `coverage/build.gradle.kts`, which every project keeps; `<base package>` stands for your project's root package.
-- The `kover(projects.feature.articles.*)` lines belong to the template's reference feature (`articles`); a new project replaces them with its own features.
+- The `kover(projects.feature.articles.*)` lines belong to the reference feature (`articles`); a new project replaces them with its own features.
 
-Versions the template had when this skill was last checked: Kover 0.9.11. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Kover 0.9.11. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 ---
 

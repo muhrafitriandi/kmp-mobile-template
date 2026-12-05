@@ -1,14 +1,14 @@
 ---
 name: kmp-module-structure
 description: |
-  Gradle module layout and dependency rules for this KMP (Android + iOS) template - the :androidApp / :composeApp split, the core:* modules and what each owns, feature:<name>:{domain,data,presentation,testing}, shared domain:/data: modules, test-only modules, which convention plugins each module applies, the allowed-dependency matrix enforced by checkModuleDependencies, the Konsist rules in :architecture-test, package naming, and why there is no feature database module. Use it when adding a module or a feature's modules, deciding where code lives, adding a project(...) dependency, splitting or merging modules, or reviewing a dependency-rule violation. Trigger on "add a module", "create a feature", "new core module", "where does X live", "project structure", "module dependency", "composeApp", "androidApp", "dependency rule", "checkModuleDependencies", "core:domain", "core:data", or "can module A depend on B".
+  Gradle module layout and dependency rules for this KMP (Android + iOS) project - the :androidApp / :composeApp split, the core:* modules and what each owns, feature:<name>:{domain,data,presentation,testing}, shared domain:/data: modules, test-only modules, which convention plugins each module applies, the allowed-dependency matrix enforced by checkModuleDependencies, the Konsist rules in :architecture-test, package naming, and why there is no feature database module. Use it when adding a module or a feature's modules, deciding where code lives, adding a project(...) dependency, splitting or merging modules, or reviewing a dependency-rule violation. Trigger on "add a module", "create a feature", "new core module", "where does X live", "project structure", "module dependency", "composeApp", "androidApp", "dependency rule", "checkModuleDependencies", "core:domain", "core:data", or "can module A depend on B".
 ---
 
 # KMP Module Structure
 
 This skill owns **which Gradle modules exist and who may depend on whom**.
 
-> For what goes *inside* each layer, see **kmp-clean-architecture**; for how modules are built (convention plugins, version catalog, source sets), **kmp-build-logic**; for the approved stack and the feature checklist, **kmp-mobile-app-template** [Adding a new feature: checklist](../kmp-mobile-app-template/SKILL.md#2-adding-a-new-feature-checklist); for routes and `<feature>Entries`, **kmp-navigation**; for entities, DAOs and stores, **kmp-data-layer**; for one Koin module per Gradle module, **kmp-di-koin**.
+> For what goes *inside* each layer, see **kmp-clean-architecture**; for how modules are built (convention plugins, version catalog, source sets), **kmp-build-logic**; for the approved stack and the feature checklist, **kmp-project-conventions** [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist); for routes and `<feature>Entries`, **kmp-navigation**; for entities, DAOs and stores, **kmp-data-layer**; for one Koin module per Gradle module, **kmp-di-koin**.
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,11 +16,11 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Arch]** | General modularization practice: true in any layered, multi-module codebase |
 | **[KMP]** | What changes because of Kotlin Multiplatform, AGP 9 and Gradle 9 |
-| **[Project]** | A mandatory rule of this template, enforced by the build (`checkModuleDependencies`, Konsist in `:architecture-test`) |
+| **[Project]** | A mandatory rule of this project, enforced by the build (`checkModuleDependencies`, Konsist in `:architecture-test`) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). The `articles` modules are the template's **reference feature**: a new project copies them into its first feature, then deletes them (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
+The `articles` modules are the **reference feature**: a new project copies them into its first feature, then deletes them. Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
 
-**Root package:** `<base package>` stands for your project's root package (`docs/NEW_PROJECT.md`); every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
+**Root package:** `<base package>` stands for your project's root package; every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
 
 **Platforms:** Android and iOS. There is no desktop or web target; adding one needs an ADR.
 
@@ -73,7 +73,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 
 ### Which convention plugins each module applies
 
-**[Project]** Every module applies one base plugin and only the opt-in plugins it needs (`kmp-build-logic`). The template's modules today:
+**[Project]** Every module applies one base plugin and only the opt-in plugins it needs (`kmp-build-logic`). This project's modules today:
 
 | Module | Plugins (`libs.plugins.convention.*`) |
 | --- | --- |
@@ -186,7 +186,7 @@ Older versions of this skill and many KMP guides use a different module set. Non
 | Cross-feature UI in `core:presentation` | shared components in `core:designsystem`; MVI and text helpers in `core:presentation` |
 | `ObserveAsEvents`, `State`/`Action`/`Event` | `ObserveEffects`, `UiState`/`UiEvent`/`UiEffect` (`kmp-presentation-mvi`) |
 | Navigation routes owned by each feature | every route in `core:navigation` (`kmp-navigation`) |
-| A desktop (JVM) target in `kmp.library` | not in the template; needs an ADR |
+| A desktop (JVM) target in `kmp.library` | not in this project; needs an ADR |
 | Adding `core:*` dependencies by hand in each presentation build file | `cmp.feature` adds `core:presentation`, `core:designsystem`, `core:navigation` |
 
 ---
@@ -206,7 +206,7 @@ Older versions of this skill and many KMP guides use a different module set. Non
 
 ## Checklist: adding a feature's modules
 
-Copy `feature/articles/{domain,data,presentation,testing}` as the starting point (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)), then:
+Copy `feature/articles/{domain,data,presentation,testing}` as the starting point, then:
 
 - [ ] Create `feature/<name>/{domain,data,presentation,testing}` with the plugins from [Which convention plugins each module applies](#which-convention-plugins-each-module-applies); rename packages so they mirror the new paths.
 - [ ] `include(...)` them in `settings.gradle.kts`.
@@ -216,4 +216,4 @@ Copy `feature/articles/{domain,data,presentation,testing}` as the starting point
 - [ ] Put the route group in `core:navigation` (`route/`, registered in `RouteSerializers.kt`), and entities and DAOs in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration).
 - [ ] Call `<feature>Entries(navigator)` from `App()` in `:composeApp`.
 - [ ] Run `./gradlew generateModuleGraph`, then `./gradlew check` (dependency check, Konsist, module graph).
-- [ ] Then follow the feature checklist in `kmp-mobile-app-template` [Adding a new feature: checklist](../kmp-mobile-app-template/SKILL.md#2-adding-a-new-feature-checklist).
+- [ ] Then follow the feature checklist in `kmp-project-conventions` [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist).

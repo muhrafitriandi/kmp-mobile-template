@@ -71,7 +71,7 @@ fun dataStorePath(fileName: String): String {
 
 ## A store, end to end
 
-Illustrative: app settings in `feature:settings:data`. The template has no store yet, so the first one confirms this shape with `./gradlew :androidApp:assembleDebug` and the iOS build.
+Illustrative: app settings in `feature:settings:data`. This project has no store yet, so the first one confirms this shape with `./gradlew :androidApp:assembleDebug` and the iOS build.
 
 ```kotlin
 // commonMain — local/

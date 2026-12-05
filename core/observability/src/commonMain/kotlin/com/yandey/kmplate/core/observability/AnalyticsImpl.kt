@@ -3,7 +3,7 @@ package com.yandey.kmplate.core.observability
 import co.touchlab.kermit.Logger
 import org.koin.core.annotation.Single
 
-/** Logging-only implementation until an analytics vendor is chosen (kmp-mobile-app-template skill, "Approved stack" section). */
+/** Logging-only implementation until an analytics vendor is chosen (kmp-project-conventions skill, "Approved stack" section). */
 @Single
 class AnalyticsImpl(logger: Logger) : Analytics {
     private val logger = logger.withTag(LogTags.ANALYTICS)

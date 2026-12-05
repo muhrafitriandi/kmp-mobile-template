@@ -16,7 +16,9 @@ bash scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" -
 
 - `--package` is the root package **and** the application id (`com.acme.shop`, `com.acme.shop.dev`, `com.acme.shop.qa`).
 - `--app-name` is the display name ("Acme Shop", "Acme Shop Dev", …). Classes get it without spaces (`AcmeShopApplication`).
-- It refuses to run on a tree with uncommitted changes and fails if anything still mentions the template afterwards. `CHANGELOG.md` keeps the template's history: delete it (and reset `.release-please-manifest.json` to `0.1.0` or your start version) if you want a clean one.
+- It refuses to run on a tree with uncommitted changes and fails if anything still mentions the template afterwards.
+- It strips what only the template repo needs: `docs/ROADMAP.md`, `CHANGELOG.md`, the `<!-- template-only -->` blocks in `README.md`, `CLAUDE.md` and `docs/ARCHITECTURE.md`, and itself. The version restarts at `0.1.0` (release-please manifest, version catalog, iOS `Config.xcconfig`).
+- This guide stays until step 3 is done.
 
 Create your local, git-ignored `env.properties` (the keys are listed in README [CI](../README.md#ci) step 1, the format in `kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod); every build reads it), then check and commit:
 
@@ -33,7 +35,7 @@ On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
 
 `articles` shows every layer working together, so build your first feature **from it** before deleting it: Room needs at least one entity and the app needs a start route.
 
-1. Copy `feature/articles/{domain,data,presentation,testing}` to `feature/<name>/…`, rename packages and classes, and follow the feature checklist in `kmp-mobile-app-template`. Add the new modules to `settings.gradle.kts`, `composeApp/build.gradle.kts` and `coverage/build.gradle.kts` (`kover(projects.feature.<name>.…)`).
+1. Copy `feature/articles/{domain,data,presentation,testing}` to `feature/<name>/…`, rename packages and classes, and follow the feature checklist in `kmp-project-conventions`. Add the new modules to `settings.gradle.kts`, `composeApp/build.gradle.kts` and `coverage/build.gradle.kts` (`kover(projects.feature.<name>.…)`).
 2. Add your route group in `core/navigation/.../route/` and register it in `RouteSerializers.kt` (`subclassesOfSealed<YourRoute>()`).
 3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
 
@@ -65,3 +67,7 @@ Follow README [CI](../README.md#ci) once: repo Variables for every `env.properti
 - After adding or rewiring a module: `./gradlew generateModuleGraph` (`check` fails otherwise).
 - After changing `AppEnvironment` or the app id/name: `./gradlew generateIosEnvironmentConfigs`.
 - API docs: `./gradlew :documentation:dokkaGenerate`, output in `documentation/build/dokka/html`.
+
+## 6. Finish
+
+Once the first feature replaces `articles` and the checks pass, delete this guide (`git rm docs/NEW_PROJECT.md`). Everything in it that stays useful is in `CLAUDE.md` and the skills.

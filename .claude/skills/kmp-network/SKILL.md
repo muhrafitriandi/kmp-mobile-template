@@ -1,14 +1,14 @@
 ---
 name: kmp-network
 description: |
-  The core:network module of this KMP (Android + iOS) template - the shared Ktor HttpClient factory (engines, timeouts, retries, logging with header sanitizing, bearer auth through TokenProvider), NetworkConfig from BuildKonfig, the BaseResponse<T> envelope and its single unwrapping point, safeApiCall / safeRawApiCall with Android and iOS actuals, HeaderProvider multibindings, endpoint constants, multiple base URLs, ConnectivityObserver, and optional certificate pinning. Use it when changing the HttpClient, a request header, the envelope, safeApiCall, a remote call, timeouts or retries, HTTP logging, connectivity, a second backend host, or SSL pinning. Not for repository or DTO design (kmp-data-layer). Trigger on "HttpClient", "Ktor client", "Retrofit", "OkHttp interceptor", "BaseResponse", "response envelope", "safeApiCall", "header", "Accept-Language", "timeout", "retry", "logging interceptor", "base URL", "endpoint", "connectivity", "offline banner", "certificate pinning", or "SSL pinning".
+  The core:network module of this KMP (Android + iOS) project - the shared Ktor HttpClient factory (engines, timeouts, retries, logging with header sanitizing, bearer auth through TokenProvider), NetworkConfig from BuildKonfig, the BaseResponse<T> envelope and its single unwrapping point, safeApiCall / safeRawApiCall with Android and iOS actuals, HeaderProvider multibindings, endpoint constants, multiple base URLs, ConnectivityObserver, and optional certificate pinning. Use it when changing the HttpClient, a request header, the envelope, safeApiCall, a remote call, timeouts or retries, HTTP logging, connectivity, a second backend host, or SSL pinning. Not for repository or DTO design (kmp-data-layer). Trigger on "HttpClient", "Ktor client", "Retrofit", "OkHttp interceptor", "BaseResponse", "response envelope", "safeApiCall", "header", "Accept-Language", "timeout", "retry", "logging interceptor", "base URL", "endpoint", "connectivity", "offline banner", "certificate pinning", or "SSL pinning".
 ---
 
 # KMP Network (`core:network`)
 
-`core:network` owns **how the app talks HTTP**, on Android and iOS. All of it is `commonMain` except the engine, the platform exception mapping, device/locale info, connectivity and pinning, each a few lines in `androidMain` / `iosMain`. `core:network` may depend only on `core:common`. Decisions: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+`core:network` owns **how the app talks HTTP**, on Android and iOS. All of it is `commonMain` except the engine, the platform exception mapping, device/locale info, connectivity and pinning, each a few lines in `androidMain` / `iosMain`. `core:network` may depend only on `core:common`. Decisions: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
 
-> For `Result`, `DataError` (incl. `DataError.Remote` / `DataError.Api`) and feature errors, see **kmp-error-handling**; for remote data sources, DTOs and repositories that call the helpers defined here, **kmp-data-layer**; for where base URLs, log levels and pins come from, **kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod); for bindings and qualifiers, **kmp-di-koin**; for `TestServer` / `testHttpClient`, **kmp-integration-testing**; for where a shared connectivity use case lives, **kmp-module-structure**; for Ktor and its plugins, **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack).
+> For `Result`, `DataError` (incl. `DataError.Remote` / `DataError.Api`) and feature errors, see **kmp-error-handling**; for remote data sources, DTOs and repositories that call the helpers defined here, **kmp-data-layer**; for where base URLs, log levels and pins come from, **kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod); for bindings and qualifiers, **kmp-di-koin**; for `TestServer` / `testHttpClient`, **kmp-integration-testing**; for where a shared connectivity use case lives, **kmp-module-structure**; for Ktor and its plugins, **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -17,14 +17,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Ktor]** | General Ktor client / HTTP practice: true in any codebase |
 | **[Kotlin]** | General Kotlin practice (inline functions, cancellation) |
 | **[KMP]** | What changes because the code must run on Android (OkHttp) **and** iOS (Darwin) |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (`SafeApiCallTest`, `HttpClientFactoryTest`, `HeaderProvidersTest`, `PlatformNetworkErrorTest`, `checkModuleDependencies`, `parseLogLevel` failing fast, Detekt), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (`SafeApiCallTest`, `HttpClientFactoryTest`, `HeaderProvidersTest`, `PlatformNetworkErrorTest`, `checkModuleDependencies`, `parseLogLevel` failing fast, Detekt), otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:network`, which every project keeps. **Abridged** blocks drop KDoc or lines marked `// …`. In code, `<base package>` stands for your project's root package.
-- **`articles`** examples (`ArticlesEndpoints`, `ArticleRemoteDataSourceImpl`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
+- **`articles`** examples (`ArticlesEndpoints`, `ArticleRemoteDataSourceImpl`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
 - Every other name (`CommentsEndpoints`, `CreateCommentRequest`, `KoinQualifiers.AUTH_HTTP_CLIENT`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
 
-Versions the template had when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotlinx-serialization 1.13.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotlinx-serialization 1.13.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact | Added by |
 | --- | --- | --- |
@@ -207,14 +207,14 @@ internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNu
 - **[Project]** Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (**kmp-integration-testing** [Remote data source + TestServer](../kmp-integration-testing/SKILL.md#remote-data-source--testserver)).
 - **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
 - **[Project]** `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING` and `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`; an unknown log level fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
-- **[Project]** No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both were tried in the reference Android project and caused more harm than good ([research](../../../docs/research/advanced-multi-modular-architecture.md), [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md)).
+- **[Project]** No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both cause more harm than good on a client ([ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md)).
 
 ### More than one backend host
 
 **[Project]** One client per host. The default client is unqualified. Another host gets its own `@Named` client built by the same factory with a different `baseUrl`:
 
 ```kotlin
-// Illustrative, not in the template
+// Illustrative, not in this project
 // 1. NetworkConfig gets `val authBaseUrl: String`, read in fromBuildKonfig() from <ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING
 // 2. KoinQualifiers (core:common) gets `const val AUTH_HTTP_CLIENT = "auth_http_client"`
 @Single

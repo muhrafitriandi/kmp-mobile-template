@@ -1,12 +1,12 @@
 ---
 name: kmp-di-koin
 description: |
-  Koin dependency injection for this KMP (Android + iOS) template - Koin annotations with the Koin Compiler Plugin (compile-time checked graph): one @Module @ComponentScan @Configuration class per module that binds something, @Single/@Factory/@KoinViewModel, provider functions, platform bindings in androidMain/iosMain, @Provided Context, @InjectedParam arguments, qualifiers, list injection, @KoinApplication + startKoin<T> in :composeApp, starting Koin once per platform, KoinGraphTest, and porting a Koin DSL setup to annotations. Use it when setting up Koin, adding a binding or a module's DI class, injecting a ViewModel, providing a platform dependency, fixing a missing-binding build error, or starting Koin on Android or iOS. Trigger on "Koin", "DI", "dependency injection", "inject", "@Single", "@Factory", "@KoinViewModel", "@Module", "@ComponentScan", "@KoinApplication", "koinViewModel", "koinInject", "startKoin", "initKoin", "KOIN-D001", "singleOf", "viewModelOf", "module {", or "qualifier".
+  Koin dependency injection for this KMP (Android + iOS) project - Koin annotations with the Koin Compiler Plugin (compile-time checked graph): one @Module @ComponentScan @Configuration class per module that binds something, @Single/@Factory/@KoinViewModel, provider functions, platform bindings in androidMain/iosMain, @Provided Context, @InjectedParam arguments, qualifiers, list injection, @KoinApplication + startKoin<T> in :composeApp, starting Koin once per platform, KoinGraphTest, and porting a Koin DSL setup to annotations. Use it when setting up Koin, adding a binding or a module's DI class, injecting a ViewModel, providing a platform dependency, fixing a missing-binding build error, or starting Koin on Android or iOS. Trigger on "Koin", "DI", "dependency injection", "inject", "@Single", "@Factory", "@KoinViewModel", "@Module", "@ComponentScan", "@KoinApplication", "koinViewModel", "koinInject", "startKoin", "initKoin", "KOIN-D001", "singleOf", "viewModelOf", "module {", or "qualifier".
 ---
 
 # KMP Dependency Injection (Koin annotations)
 
-Koin + the Koin Compiler Plugin (see `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack)). The `koin` convention plugin from `kmp-build-logic` sets it up. The graph is checked **at build time**: a missing binding fails compilation with `[Koin][KOIN-D001] Missing dependency: <type>` instead of crashing at runtime.
+Koin + the Koin Compiler Plugin (see `kmp-project-conventions` [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack)). The `koin` convention plugin from `kmp-build-logic` sets it up. The graph is checked **at build time**: a missing binding fails compilation with `[Koin][KOIN-D001] Missing dependency: <type>` instead of crashing at runtime.
 
 > For where ViewModels are created, see **kmp-presentation-mvi** and **kmp-navigation**; for what each layer binds, **kmp-data-layer** and **kmp-network**; for modules and plugins, **kmp-module-structure** and **kmp-build-logic**.
 
@@ -16,14 +16,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[DI]** | General dependency-injection practice: true with any container |
 | **[KMP]** | What changes because the graph must work on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (the Koin Compiler Plugin's graph check, `KoinGraphTest`) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (the Koin Compiler Plugin's graph check, `KoinGraphTest`) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks the `di/` files of `core:*` and `:composeApp`, which every project keeps (`core/*/…/di/*Module.kt`, `core/*/…/di/Platform*Bindings.*.kt`, `composeApp/…/di/`). In code, `<base package>` stands for your project's root package.
-- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature.
+- **`articles`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature.
 - Every other name is **illustrative**.
 
-Versions the template had when this skill was last checked: Koin 4.2.2 (`koin` in the catalog), Koin Compiler Plugin 1.2.3 (`koin-compiler-plugin`). Your project's `gradle/libs.versions.toml` is authoritative.
+Versions in use when this skill was last checked: Koin 4.2.2 (`koin` in the catalog), Koin Compiler Plugin 1.2.3 (`koin-compiler-plugin`). Your project's `gradle/libs.versions.toml` is authoritative.
 
 ---
 
@@ -111,7 +111,7 @@ class ArticlesDataModule
 | Navigation arguments for a ViewModel | `@InjectedParam` on the parameter + `koinViewModel { parametersOf(id) }` |
 | Collecting implementations (request headers) | `@Single` on each implementing class (or `binds` on a provider function) + a `List<HeaderProvider>` parameter. Navigation entries are not collected through Koin: `:composeApp` calls each feature's `<feature>Entries(navigator)` (`kmp-navigation`) |
 
-**[Project]** In the template today: use cases and data sources are `@Factory`; repositories, platform services (`SecureStoreImpl`, `ConnectivityObserverImpl`), `AppDispatchersImpl`, `CrashReporterImpl`, `AnalyticsImpl` and every provider function are `@Single`. Data-layer classes are `internal`; Koin sees them because the module class is in the same Gradle module.
+**[Project]** In this project today: use cases and data sources are `@Factory`; repositories, platform services (`SecureStoreImpl`, `ConnectivityObserverImpl`), `AppDispatchersImpl`, `CrashReporterImpl`, `AnalyticsImpl` and every provider function are `@Single`. Data-layer classes are `internal`; Koin sees them because the module class is in the same Gradle module.
 
 ### When `binds` is needed
 
@@ -255,7 +255,7 @@ fun initKoin(config: KoinAppDeclaration? = null) {
 }
 ```
 
-- `<AppName>` stands for your app's class prefix (`docs/NEW_PROJECT.md`).
+- `<AppName>` stands for your app's class prefix.
 - `startKoin<T>` is `org.koin.plugin.module.dsl.startKoin`. The file name is what Swift sees: `InitKoinKt`.
 
 ### Android (`:androidApp`)
@@ -302,7 +302,7 @@ struct iOSApp: App {
 - the header provider count is `EXPECTED_HEADER_PROVIDERS` (4),
 - shared singletons (`HttpClient`, `SecureStore`) are the same instance.
 
-**[Project]** Add a line when a module adds a binding that nothing in the app resolves yet, and update the header count when you add a `HeaderProvider`. The build-time check proves the graph is complete; this test proves it starts on a device (platform functions, `Context`). Run it with `./gradlew :composeApp:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*KoinGraphTest.*"`. When the reference feature is deleted, its line goes (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
+**[Project]** Add a line when a module adds a binding that nothing in the app resolves yet, and update the header count when you add a `HeaderProvider`. The build-time check proves the graph is complete; this test proves it starts on a device (platform functions, `Context`). Run it with `./gradlew :composeApp:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*KoinGraphTest.*"`. When the reference feature is deleted, its line goes.
 
 ---
 
@@ -320,13 +320,13 @@ internal fun ArticleDetailEntry(route: ArticlesRoute.Detail, navigator: Navigato
 ```
 
 - **[Project]** Never pass a ViewModel down the tree, and never call `koinInject()` in a stateless `Screen` or a design-system component. The one composable that injects a non-ViewModel dependency is `App()` at the root (`koinInject<Logger>()` for refused routes, `kmp-navigation`).
-- **[Project]** A `SavedStateHandle` constructor parameter (process death, `kmp-presentation-mvi`) is not bound by any module: Koin supplies the handle of the ViewModel's back-stack entry when `koinViewModel()` creates it, on both platforms. No template ViewModel uses one yet, so the first one that does confirms it with the graph check (`./gradlew :androidApp:assembleDebug`) and a run on each platform.
+- **[Project]** A `SavedStateHandle` constructor parameter (process death, `kmp-presentation-mvi`) is not bound by any module: Koin supplies the handle of the ViewModel's back-stack entry when `koinViewModel()` creates it, on both platforms. No ViewModel in this project uses one yet, so the first one that does confirms it with the graph check (`./gradlew :androidApp:assembleDebug`) and a run on each platform.
 
 ---
 
 ## Coming from the Koin DSL
 
-The template uses no `module { }` DSL. Many guides (and older versions of this skill) do; each form has an annotation equivalent:
+This project uses no `module { }` DSL. Many guides (and older versions of this skill) do; each form has an annotation equivalent:
 
 | DSL / elsewhere | Here | When |
 | --- | --- | --- |

@@ -1,12 +1,12 @@
 ---
 name: compose-adaptive-layouts
 description: |
-  Adaptive Compose Multiplatform layouts for this KMP (Android + iOS) template - screens whose composable tree changes per window size: DeviceConfiguration and currentDeviceConfiguration() in core:presentation, exhaustive when(configuration) branching, slot-based Adaptive<Purpose>Layout composables in core:designsystem, keeping state across a layout switch, insets and the safe area, and list + detail. Use it when elements are rearranged, appear or disappear, or change their container per device. Do NOT use it for sizing that fillMaxWidth, widthIn, weight or padding can solve. Trigger on "adaptive layout", "tablet layout", "iPad layout", "landscape layout", "window size class", "DeviceConfiguration", "isWideScreen", "two-pane", "list-detail", "side-by-side on tablet", or "different layout per screen size".
+  Adaptive Compose Multiplatform layouts for this KMP (Android + iOS) project - screens whose composable tree changes per window size: DeviceConfiguration and currentDeviceConfiguration() in core:presentation, exhaustive when(configuration) branching, slot-based Adaptive<Purpose>Layout composables in core:designsystem, keeping state across a layout switch, insets and the safe area, and list + detail. Use it when elements are rearranged, appear or disappear, or change their container per device. Do NOT use it for sizing that fillMaxWidth, widthIn, weight or padding can solve. Trigger on "adaptive layout", "tablet layout", "iPad layout", "landscape layout", "window size class", "DeviceConfiguration", "isWideScreen", "two-pane", "list-detail", "side-by-side on tablet", or "different layout per screen size".
 ---
 
 # Compose Adaptive Layouts
 
-Everything here is `commonMain` Compose Multiplatform code that runs on Android (phones, tablets, foldables, resizable windows) and iOS (iPhone, iPad, iPad split view and Stage Manager windows). The template has no desktop or web target; `DESKTOP` below is a window-size category, not a platform.
+Everything here is `commonMain` Compose Multiplatform code that runs on Android (phones, tablets, foldables, resizable windows) and iOS (iPhone, iPad, iPad split view and Stage Manager windows). This project has no desktop or web target; `DESKTOP` below is a window-size category, not a platform.
 
 > For screen structure (state ownership, side effects, recomposition), see **kmp-compose-architecture**; for building components, tokens and previews, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes and two-pane navigation, **kmp-navigation**; for module rules, **kmp-module-structure**; for UI tests, **kmp-ui-testing**.
 
@@ -16,13 +16,13 @@ Rules carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Compose]** | General Compose practice: true in any Compose codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template |
+| **[Project]** | A mandatory rule of this project |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:presentation` (`DeviceConfiguration`, `currentDeviceConfiguration()`, `DeviceConfigurationTest`), which every project keeps. In code, `<base package>` stands for your project's root package.
-- The template ships **no adaptive layout yet**. `AdaptiveFormLayout`, `AdaptiveResultLayout`, `LoginScreen`, `SettingsScreen` and their strings are **illustrative**: they show the shape the first real layout must have.
+- This project ships **no adaptive layout yet**. `AdaptiveFormLayout`, `AdaptiveResultLayout`, `LoginScreen`, `SettingsScreen` and their strings are **illustrative**: they show the shape the first real layout must have.
 
-Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 adaptive 1.3.0, JetBrains window-core 1.5.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 adaptive 1.3.0, JetBrains window-core 1.5.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
@@ -475,7 +475,7 @@ This one branches only on one element, so `if (!configuration.isMobile || config
 ## List + detail
 
 - **[Project]** **Within one route** (a filter panel beside results, settings categories beside a page, both driven by one ViewModel): an `AdaptiveSplitLayout` with two slots, side by side when `configuration.isWideScreen`, stacked or with the secondary pane hidden otherwise. The selection is screen state in the ViewModel.
-- **[Project]** **Across routes** (a list route and a detail route, like `ArticlesRoute.List` / `ArticlesRoute.Detail`): don't fake it with a layout that composes two Entries. Showing two back-stack entries side by side is a Navigation 3 scene strategy (or Material 3's `ListDetailPaneScaffold`). Neither artifact is in the template's catalog, and the approved stack lists only "Material 3 adaptive window size classes", so adding them needs an ADR (`docs/adr/`) and the `kmp-build-logic` add-a-library workflow; how `NavigationHost` would use it is **kmp-navigation**'s call.
+- **[Project]** **Across routes** (a list route and a detail route, like `ArticlesRoute.List` / `ArticlesRoute.Detail`): don't fake it with a layout that composes two Entries. Showing two back-stack entries side by side is a Navigation 3 scene strategy (or Material 3's `ListDetailPaneScaffold`). Neither artifact is in this project's catalog, and the approved stack lists only "Material 3 adaptive window size classes", so adding them needs an ADR (`docs/adr/`) and the `kmp-build-logic` add-a-library workflow; how `NavigationHost` would use it is **kmp-navigation**'s call.
 
 ---
 

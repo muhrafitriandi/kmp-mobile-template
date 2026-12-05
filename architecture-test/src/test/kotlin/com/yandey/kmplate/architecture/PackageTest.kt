@@ -4,7 +4,7 @@ import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.repoPath
 import kotlin.test.Test
 
-/** `kmp-mobile-app-template` skill, "Naming" section: packages mirror the module path. */
+/** `kmp-project-conventions` skill, "Naming" section: packages mirror the module path. */
 class PackageTest {
     @Test
     fun everyFile_isInThePackageOfItsModule() {

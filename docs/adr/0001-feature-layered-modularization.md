@@ -1,11 +1,11 @@
 # 0001. Feature-layered modularization with `:composeApp` + `:androidApp`
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-30
 
 ## Context and problem statement
 
-The template must stay reusable and scale to many features and contributors, on Android and iOS. The KMP wizard output is a single `:shared` module plus `:androidApp`, which gives no isolation between features or layers. We need a module structure that:
+The project must stay reusable and scale to many features and contributors, on Android and iOS. The KMP wizard output is a single `:shared` module plus `:androidApp`, which gives no isolation between features or layers. We need a module structure that:
 
 - enforces Clean Architecture boundaries at compile time,
 - keeps features independent, so they can be built, tested and removed on their own,
@@ -32,4 +32,4 @@ The template must stay reusable and scale to many features and contributors, on 
 - Good: build caching and parallelism improve as features grow, and a feature can be removed by deleting its folder.
 - Good: it matches the Gradle 9 / AGP 9 requirements and the convention used across the KMP community.
 - Bad: more modules mean more Gradle configuration. This is mitigated by convention plugins (`kmp-build-logic`) and a feature checklist.
-- Bad: renaming `:shared` → `:composeApp` touches the iOS project setup (roadmap Phase 2).
+- Bad: renaming `:shared` → `:composeApp` touches the iOS project setup (the Xcode build phase and framework name).

@@ -1,7 +1,7 @@
 ---
 name: kmp-ui-testing
 description: |
-  Compose Multiplatform UI testing for this KMP (Android + iOS) template - shared commonTest tests with the v2 runComposeUiTest, run on the iOS simulator and as Android device tests (no Robolectric, no host-JVM Compose). Covers stateless Screen tests per state, UI + real ViewModel tests, full-app E2E tests on the real Koin graph with only the device boundary replaced, the Robot pattern, the compose.ui.test plugin and the *UiTest host filter, and v2 synchronization (waitForIdle, waitUntil, mainClock.autoAdvance). Use it when writing or reviewing tests that drive Compose UI on a device, emulator or simulator. Trigger on "UI test", "Compose test", "runComposeUiTest", "UiTest", "test the screen", "E2E test", "Robot pattern", "test the navigation flow", "instrumented UI test", "device test", "connectedAndroidDeviceTest", "mainClock", "waitForIdle", or "test the LaunchedEffect".
+  Compose Multiplatform UI testing for this KMP (Android + iOS) project - shared commonTest tests with the v2 runComposeUiTest, run on the iOS simulator and as Android device tests (no Robolectric, no host-JVM Compose). Covers stateless Screen tests per state, UI + real ViewModel tests, full-app E2E tests on the real Koin graph with only the device boundary replaced, the Robot pattern, the compose.ui.test plugin and the *UiTest host filter, and v2 synchronization (waitForIdle, waitUntil, mainClock.autoAdvance). Use it when writing or reviewing tests that drive Compose UI on a device, emulator or simulator. Trigger on "UI test", "Compose test", "runComposeUiTest", "UiTest", "test the screen", "E2E test", "Robot pattern", "test the navigation flow", "instrumented UI test", "device test", "connectedAndroidDeviceTest", "mainClock", "waitForIdle", or "test the LaunchedEffect".
 ---
 
 # KMP UI Testing
@@ -14,14 +14,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Compose]** | Behavior of the Compose UI test framework: true in any Compose project |
 | **[KMP]** | What changes because the test must compile and run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often wired into the build (convention plugins, host filter) |
+| **[Project]** | A mandatory rule of this project, often wired into the build (convention plugins, host filter) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks tests that exist in the template's `core:*` modules or `:composeApp` (`ButtonsUiTest` and the other design-system `*UiTest`s, `AppUiTest`), which every project keeps.
-- **`feature/articles`** examples (`ArticleListUiTest`, `ArticleDetailUiTest`, `FakeArticleRepository`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The patterns hold for every feature; the names are the reference feature's.
+How to read its examples:
+- **`(live code)`** marks tests that exist in the `core:*` modules or `:composeApp` (`ButtonsUiTest` and the other design-system `*UiTest`s, `AppUiTest`), which every project keeps.
+- **`feature/articles`** examples (`ArticleListUiTest`, `ArticleDetailUiTest`, `FakeArticleRepository`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The patterns hold for every feature; the names are the reference feature's.
 - Every other name (`LoginScreen`, `LoginViewModel`, `FakeAuthRepository`, `Res.string.login_*`, …) is **illustrative**.
 
-Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2 (its Android test runtime is androidx Compose UI test 1.12.1), Espresso 3.7.0, AndroidX test runner 1.7.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Compose Multiplatform 1.12.2 (its Android test runtime is androidx Compose UI test 1.12.1), Espresso 3.7.0, AndroidX test runner 1.7.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 ---
 
@@ -54,7 +54,7 @@ A UI test:
 
 ## Tools
 
-Which libraries are allowed is decided in `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack). This table only shows how they are used for UI tests.
+Which libraries are allowed is decided in `kmp-project-conventions` [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack). This table only shows how they are used for UI tests.
 
 | Concern | Library |
 |---|---|
@@ -127,7 +127,7 @@ This is the most common reason a UI test hangs, flakes, or passes for the wrong 
 
 ### What `runComposeUiTest` v2 does
 
-**[Compose]** The v2 API (`androidx.compose.ui.test.v2`, the one the template uses) runs composition coroutines on a **`StandardTestDispatcher`**: a coroutine launched from composition (`LaunchedEffect`, `produceState`, `rememberCoroutineScope().launch`) is queued and runs when the test **waits for idle**. The deprecated v1 API used `UnconfinedTestDispatcher`, which ran them eagerly; tests written for v1 can break after moving to v2.
+**[Compose]** The v2 API (`androidx.compose.ui.test.v2`, the one this project uses) runs composition coroutines on a **`StandardTestDispatcher`**: a coroutine launched from composition (`LaunchedEffect`, `produceState`, `rememberCoroutineScope().launch`) is queued and runs when the test **waits for idle**. The deprecated v1 API used `UnconfinedTestDispatcher`, which ran them eagerly; tests written for v1 can break after moving to v2.
 
 You rarely call anything yourself, because the test waits for idle on its own:
 
@@ -167,7 +167,7 @@ fun theFirstLoad_showsPlaceholders() = runComposeUiTest {
 
 ### Older projects (v1 API, Compose < 1.11)
 
-Compose Multiplatform below 1.11 and the deprecated v1 `runComposeUiTest` use `UnconfinedTestDispatcher`: composition coroutines run eagerly, and `waitForIdle()` is rarely needed. A project created from this template starts on v2; when you read older examples, assume they under-synchronize.
+Compose Multiplatform below 1.11 and the deprecated v1 `runComposeUiTest` use `UnconfinedTestDispatcher`: composition coroutines run eagerly, and `waitForIdle()` is rarely needed. A project created from this project starts on v2; when you read older examples, assume they under-synchronize.
 
 ---
 
@@ -343,7 +343,7 @@ class LoginScreenUiTest {
 
 ## E2E
 
-**[Project]** An E2E test runs the **whole app on the real Koin graph** and replaces only the device boundary, with `loadKoinModules`. This is the template's `AppUiTest`:
+**[Project]** An E2E test runs the **whole app on the real Koin graph** and replaces only the device boundary, with `loadKoinModules`. This is this project's `AppUiTest`:
 
 ```kotlin
 // composeApp — AppUiTest (live code)

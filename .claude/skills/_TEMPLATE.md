@@ -3,14 +3,14 @@ SKILL TEMPLATE
 How to use: copy this file to `.claude/skills/<skill-name>/SKILL.md`, fill every <placeholder>, delete every
 HTML guidance comment (including this one: the finished file must start with the `---` frontmatter line), and
 delete the optional sections you don't need (never leave one empty).
-The rules behind this template are in `.claude/skills/README.md` [Adding or changing a skill](README.md#adding-or-changing-a-skill).
+The rules behind this project are in `.claude/skills/README.md` [Adding or changing a skill](README.md#adding-or-changing-a-skill).
 There are two variants: the KNOWLEDGE SKILL (most skills, below) and the WORKFLOW SKILL (at the end of this file).
 This file is not a skill: Claude Code loads only `<folder>/SKILL.md`.
 -->
 ---
 name: <skill-name>
 description: |
-  <Topic> for this <stack, e.g. Kotlin Multiplatform (Android + iOS)> template - <the owned topics as a comma-separated list of concrete names: APIs, classes, files, rules, e.g. "Result<D, E> with Success/Failure, DataError, safeApiCall, …">. Use this skill whenever <the actions that need it: creating, reviewing, fixing, deciding X>. <Optional: Do NOT use this skill for <neighbour topic> (see <owner-skill>).> Trigger on phrases like "<phrase>", "<API name>", "<class name>", "<error message>", "<name used by other styles that people will type>", or "<phrase>".
+  <Topic> for this <stack, e.g. Kotlin Multiplatform (Android + iOS)> project - <the owned topics as a comma-separated list of concrete names: APIs, classes, files, rules, e.g. "Result<D, E> with Success/Failure, DataError, safeApiCall, …">. Use this skill whenever <the actions that need it: creating, reviewing, fixing, deciding X>. <Optional: Do NOT use this skill for <neighbour topic> (see <owner-skill>).> Trigger on phrases like "<phrase>", "<API name>", "<class name>", "<error message>", "<name used by other styles that people will type>", or "<phrase>".
 ---
 <!--
 description: says WHEN to load the skill, not how to do the work. 1 paragraph.
@@ -33,16 +33,16 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[<Domain>]** | General <domain, e.g. Compose / Kotlin / DI / Testing> practice: true in any codebase |
 | **[<Platform>]** | What changes because the code must run on <platforms, e.g. Android **and** iOS> |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (<enforcers, e.g. Konsist in `:architecture-test`, a convention plugin, a parity test>) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (<enforcers, e.g. Konsist in `:architecture-test`, a convention plugin, a parity test>) |
 
 <!-- Use [Project] plus one or two general tags. Every rule bullet below starts with one tag. -->
 
-This skill applies to the template and to every project created from it (<new-project doc, e.g. `docs/NEW_PROJECT.md`>). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in <modules every project keeps>, which every project keeps.
-- **`<reference feature>`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it ([<doc section>](<doc path>#<anchor>)). The pattern holds for every feature; the names are the reference feature's.
+- **`<reference feature>`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy ([<doc section>](<doc path>#<anchor>)). The pattern holds for every feature; the names are the reference feature's.
 - Every other name (<a few example names>) is **illustrative**.
 
-Versions the template had when this skill was last checked: <Library x.y.z, Library x.y.z>. Your project's `<version catalog path>` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: <Library x.y.z, Library x.y.z>. Your project's `<version catalog path>` is authoritative; never trust a version number from this text.
 
 <!-- OPTIONAL: skills that name no library drop the versions line. -->
 

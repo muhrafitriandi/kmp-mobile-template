@@ -1,6 +1,6 @@
 # Design system spec
 
-The spec for `core:designsystem` (roadmap Phase 8), as an interactive playground: Material 3 Expressive tokens, configurable typography, and 59 components (29 from the M3 catalog, 30 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
+The spec for `core:designsystem`, as an interactive playground: Material 3 Expressive tokens, configurable typography, and 59 components (29 from the M3 catalog, 30 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
 
 **Open it:** double-click `index.html` (any modern browser, no build step). Fonts, icons and the seed-color generator come from Google Fonts and jsDelivr; offline, the page still works with the M3 baseline colors and fallback fonts.
 
@@ -125,7 +125,7 @@ Money is never a `Double`. Amounts are `Long` **minor units** (cents, sen; for 0
   - `allowNegative` controls the minus sign.
   - `maxAmount` turns the field to error.
   - Equal decimal and grouping separators are rejected with a message.
-- The formatter rules are pinned by tests on outputs like `Rp 1.250.000`, `$1,234.56`, `1.234,56 €`, `¥1,235`, `₹1,23,456.78`, `BD 1.250`, `($1,234.56)` and both input modes. Phase 8's `MoneyFormat` in Kotlin must produce the same strings.
+- The formatter rules are pinned by tests on outputs like `Rp 1.250.000`, `$1,234.56`, `1.234,56 €`, `¥1,235`, `₹1,23,456.78`, `BD 1.250`, `($1,234.56)` and both input modes. `MoneyFormat` in Kotlin must produce the same strings.
 
 `CornerBadge` follows the common corner-badge pattern: a filled triangle or a diagonal ribbon clipped by its host, with the text rotated along the corner's diagonal. The Medium article it was requested from couldn't be fetched (the site refuses automated access), so its exact API wasn't copied.
 
@@ -147,7 +147,7 @@ Money is never a `Double`. Amounts are `Long` **minor units** (cents, sen; for 0
 1. Change `scripts/spec.js`: add the parameter or enum entry, with its Kotlin type and default.
 2. If it changes how the component looks, handle it in the component's renderer in `scripts/components.js`. A parameter that changes nothing visible or behavioural doesn't belong in the spec.
 3. Open the page and check the control, the preview, the states and the snippet.
-4. Change the Kotlin component in the same commit. The parity test (Phase 8) fails until both match.
+4. Change the Kotlin component in the same commit. The parity test (`DesignSystemSpecParityTest`) fails until both match.
 
 Adding a component: add its entry to `spec.js` (`id`, `name`, `group`, `m3`, `description`, `callbacks`, `states`, `groups`, `tokens`, `params`) and register a renderer under the same `id` in `components.js`.
 

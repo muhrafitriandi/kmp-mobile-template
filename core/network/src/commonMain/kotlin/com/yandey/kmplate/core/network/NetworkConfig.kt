@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.network
 
 import io.ktor.client.plugins.logging.LogLevel
 
-/** Everything the HTTP client needs per environment. Built from BuildKonfig once, in the DI provider (Phase 5). */
+/** Everything the HTTP client needs per environment. Built from BuildKonfig once, in the DI provider (`CoreNetworkModule`). */
 data class NetworkConfig(
     /** Absolute, ending with `/`; endpoint paths are relative. */
     val baseUrl: String,

@@ -1,7 +1,7 @@
 ---
 name: kmp-unit-testing
 description: |
-  Unit testing for this KMP (Android + iOS) template - an adversarial "how would I break this?" method first (unicode and emoji input, overflow, boundaries, ordering and races, distinct angles only), then kotlin.test in commonTest, Kotest assertions, Turbine, hand-written fakes from feature testing modules, test dispatchers, TestClock, SavedStateHandle, and an optional mutation-testing pass only when asked. A unit test has no I/O: no disk, network, database, real clock or real concurrency. Use it when writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters or any pure logic. Trigger on "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "TestClock", "TestAppDispatchers", "test the validator", "test the mapper", or "test the use case".
+  Unit testing for this KMP (Android + iOS) project - an adversarial "how would I break this?" method first (unicode and emoji input, overflow, boundaries, ordering and races, distinct angles only), then kotlin.test in commonTest, Kotest assertions, Turbine, hand-written fakes from feature testing modules, test dispatchers, TestClock, SavedStateHandle, and an optional mutation-testing pass only when asked. A unit test has no I/O: no disk, network, database, real clock or real concurrency. Use it when writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters or any pure logic. Trigger on "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "TestClock", "TestAppDispatchers", "test the validator", "test the mapper", or "test the use case".
 ---
 
 # KMP Unit Testing
@@ -14,16 +14,16 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kotlin]** | General Kotlin / kotlinx testing behavior or best practice: true in any Kotlin project |
 | **[KMP]** | What changes because tests must compile and run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (Detekt, Konsist, Kover, module checks) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Detekt, Konsist, Kover, module checks) |
 
 The adversarial methodology below (Steps 1–5 and the break-vector catalogue) is general: it applies to any unit, in any project.
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks code that exists in the template's `core:*` modules, which every project keeps.
-- **`feature/articles`** examples (`ArticleListViewModelTest`, `FakeArticleRepository`, `anArticle`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
+How to read its examples:
+- **`(live code)`** marks code that exists in the `core:*` modules, which every project keeps.
+- **`feature/articles`** examples (`ArticleListViewModelTest`, `FakeArticleRepository`, `anArticle`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
 - Every other class name (`LoginViewModel`, `EmailValidator`, `EditProfileViewModel`, …) is **illustrative**.
 
-Versions the template had when this skill was last checked: kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 ---
 
@@ -131,7 +131,7 @@ Walk this every time you test a unit. Not every category applies to every unit �
 **Collaborators**
 
 - **Every** error branch of every collaborator — each `DataError` variant individually, not one representative.
-- The collaborator throwing an exception instead of returning `Result.Failure`. **[Project]** In this template, expected failures are `Result.Failure` values, and fakes return them (`nextResult`). A throw from a collaborator is a bug: it must propagate (crash to `CrashReporter`), so the unit must not catch it. Test the opposite at the error boundary instead: a `safe*Call` or data source rethrows `CancellationException` and maps every expected exception to its `DataError` (`kotlin-coroutines` [Cancellation Safety](../kotlin-coroutines/SKILL.md#cancellation-safety)).
+- The collaborator throwing an exception instead of returning `Result.Failure`. **[Project]** In this project, expected failures are `Result.Failure` values, and fakes return them (`nextResult`). A throw from a collaborator is a bug: it must propagate (crash to `CrashReporter`), so the unit must not catch it. Test the opposite at the error boundary instead: a `safe*Call` or data source rethrows `CancellationException` and maps every expected exception to its `DataError` (`kotlin-coroutines` [Cancellation Safety](../kotlin-coroutines/SKILL.md#cancellation-safety)).
 - Success with a degenerate payload: empty list, blank strings, all-null optional fields.
 - A `Flow` collaborator that completes without emitting, or emits the same value twice.
 
@@ -198,7 +198,7 @@ Examples:
 
 ## Tools
 
-Which libraries are allowed is decided in `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack). This table shows how they are used for unit tests:
+Which libraries are allowed is decided in `kmp-project-conventions` [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack). This table shows how they are used for unit tests:
 
 | Concern | Tool | Comes from |
 |---|---|---|
@@ -230,7 +230,7 @@ A unit test is done only when it passes on **both** Android and iOS. Host tests 
 
 **[Project] Who runs what.** CI (`.github/workflows/ci.yml`, `ubuntu-latest`) runs only `testAndroidHostTest`, Detekt and the debug build. The iOS tests, Konsist, Kover and the rest of `check` run locally on pre-push (`lefthook install`, then `./gradlew check`), and iOS needs macOS. So "green on iOS" is your job: run `allTests` (or `iosSimulatorArm64Test`) on a Mac before calling a test done; CI won't catch an iOS-only failure.
 
-**[Project] Coverage.** `./gradlew check` enforces a merged Kover floor in `:coverage`. A new module's tests count only after the module is added there (`kover(projects.feature.<name>.…)` in `coverage/build.gradle.kts`, `docs/NEW_PROJECT.md`).
+**[Project] Coverage.** `./gradlew check` enforces a merged Kover floor in `:coverage`. A new module's tests count only after the module is added there (`kover(projects.feature.<name>.…)` in `coverage/build.gradle.kts`; see `kmp-kover-setup`).
 
 ---
 
@@ -269,7 +269,7 @@ class ArticleListViewModelTest {
 
 ## Asserting state
 
-**[Project]** With `UnconfinedTestDispatcher` as Main, the template's tests read the **end state** directly from `vm.state.value` (live code):
+**[Project]** With `UnconfinedTestDispatcher` as Main, this project's tests read the **end state** directly from `vm.state.value` (live code):
 
 ```kotlin
 @Test
@@ -314,7 +314,7 @@ The same gate tests guards ("a second `Refresh` while one runs is ignored": hold
 
 ## Testing effects
 
-Effects go through `MviViewModel`'s buffered `Channel` (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-the-templates-effect-pipe)). Collect them with Turbine, and send the event **inside** `test { }`:
+Effects go through `MviViewModel`'s buffered `Channel` (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe)). Collect them with Turbine, and send the event **inside** `test { }`:
 
 ```kotlin
 // live code (abridged)
@@ -379,7 +379,7 @@ fun anArticle(
 - `articles` and `endReached` drive observers; `nextResult` makes commands fail; `nextPage` is what a successful `loadNextPage` appends; `gate` holds commands ([Intermediate states](#intermediate-states-loading-before-the-result)); `calls` records what was asked, for guard tests. Call names are constants, not literals in tests.
 - `anArticle` is a builder with readable defaults: a test overrides only what it is about.
 
-**[Project]** A fake for a feature's repository lives in that feature's `:testing` module (`commonMain` of a test-only module), next to the builders, so the presentation tests, the composeApp UI test and other features can reuse it. Its shape is the template's: observed values as `MutableStateFlow`s, `nextResult` for every command, a `gate`, a `calls` log with constant names.
+**[Project]** A fake for a feature's repository lives in that feature's `:testing` module (`commonMain` of a test-only module), next to the builders, so the presentation tests, the composeApp UI test and other features can reuse it. Its shape is this project's: observed values as `MutableStateFlow`s, `nextResult` for every command, a `gate`, a `calls` log with constant names.
 
 A fake mirrors the real failure modes (`nextResult` can be any `<Feature>Error`); it never swallows a failure and answers success.
 
@@ -388,7 +388,7 @@ Why fakes win:
 - When the interface changes, the fake stops compiling, so tests can't silently drift from the real contract.
 - One fake serves dozens of tests; mocks repeat their setup in every test.
 
-**MockK and Mockito don't run on iOS**: they rely on JVM bytecode manipulation, which Kotlin/Native doesn't have, so a `commonTest` that uses them can't compile for iOS. They are not used anywhere, `androidHostTest` included. If a collaborator's type isn't yours (a platform or library class), **wrap it in an interface you own and fake that**: the wrapper is also what production code should depend on. **Mokkery** (KMP-compatible) is the last resort, only for a type you don't own and can't reasonably wrap. **[Project]** It is in the approved stack (`kmp-mobile-app-template`) but not in the template's version catalog: the first module that needs it adds it through the `kmp-build-logic` "add a library" workflow.
+**MockK and Mockito don't run on iOS**: they rely on JVM bytecode manipulation, which Kotlin/Native doesn't have, so a `commonTest` that uses them can't compile for iOS. They are not used anywhere, `androidHostTest` included. If a collaborator's type isn't yours (a platform or library class), **wrap it in an interface you own and fake that**: the wrapper is also what production code should depend on. **Mokkery** (KMP-compatible) is the last resort, only for a type you don't own and can't reasonably wrap. **[Project]** It is in the approved stack (`kmp-project-conventions`) but not in this project's version catalog: the first module that needs it adds it through the `kmp-build-logic` "add a library" workflow.
 
 ---
 
@@ -419,7 +419,7 @@ This is rare. Most genuine units are `commonMain` code tested from `commonTest`.
 
 ## SavedStateHandle in tests
 
-Construct it directly with a map. No mocking needed, and it works in `commonTest`. The type comes from JetBrains' `lifecycle-viewmodel-savedstate`, which the `cmp.feature` plugin adds. No template ViewModel uses it yet, so the example is illustrative:
+Construct it directly with a map. No mocking needed, and it works in `commonTest`. The type comes from JetBrains' `lifecycle-viewmodel-savedstate`, which the `cmp.feature` plugin adds. No ViewModel in this project uses it yet, so the example is illustrative:
 
 ```kotlin
 val vm = EditProfileViewModel(SavedStateHandle(mapOf("name" to "Ada")), /* fakes */)
@@ -432,7 +432,7 @@ This is also how to test **restoration after process death**: put the values the
 
 ## Dispatchers and time
 
-**[Project]** Production code never references `Dispatchers.*` or `Clock.System` (`kmp-mobile-app-template` golden rule 7; Konsist fails the build). Tests therefore pass:
+**[Project]** Production code never references `Dispatchers.*` or `Clock.System` (`kmp-project-conventions` golden rule 7; Konsist fails the build). Tests therefore pass:
 - `TestAppDispatchers(StandardTestDispatcher(testScheduler))` to classes that switch threads, so their `withContext`/`flowOn` run on the test scheduler and virtual time;
 - `TestClock()` to anything that reads the time (cache TTLs, "updated 5 min ago", "refresh only if stale"). Move it with `advanceBy(…)`, or set `now` directly, including **backwards**, for the time vectors in [Step 3](#step-3--the-break-vector-catalogue).
 

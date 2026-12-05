@@ -1,14 +1,14 @@
 ---
 name: kmp-build-logic
 description: |
-  Gradle build plumbing for this KMP (Android + iOS) template - the build-logic included build and its convention plugins (base, opt-in, quality), module build file shape, no hardcoded values in build logic, host/device test source sets, environments (dev/qa/prod through one buildkonfig.flavor property, module-scoped env keys, generated iOS xcconfigs), release signing and R8, ktlint/Detekt/Lefthook, and libs.versions.toml naming plus adding a library. Use it when creating or editing a convention plugin or a module's build.gradle.kts, adding or upgrading a dependency, touching settings.gradle.kts, adding an environment or env key, or fixing a Gradle/AGP/KMP problem. Not for which libraries are allowed (kmp-mobile-app-template) or which modules may depend on which (kmp-module-structure). Trigger on "convention plugin", "build-logic", "buildSrc", "version catalog", "add a dependency", "build.gradle.kts", "productFlavors", "BuildKonfig", "xcconfig", "signing", "R8", "ktlint", or "Detekt".
+  Gradle build plumbing for this KMP (Android + iOS) project - the build-logic included build and its convention plugins (base, opt-in, quality), module build file shape, no hardcoded values in build logic, host/device test source sets, environments (dev/qa/prod through one buildkonfig.flavor property, module-scoped env keys, generated iOS xcconfigs), release signing and R8, ktlint/Detekt/Lefthook, and libs.versions.toml naming plus adding a library. Use it when creating or editing a convention plugin or a module's build.gradle.kts, adding or upgrading a dependency, touching settings.gradle.kts, adding an environment or env key, or fixing a Gradle/AGP/KMP problem. Not for which libraries are allowed (kmp-project-conventions) or which modules may depend on which (kmp-module-structure). Trigger on "convention plugin", "build-logic", "buildSrc", "version catalog", "add a dependency", "build.gradle.kts", "productFlavors", "BuildKonfig", "xcconfig", "signing", "R8", "ktlint", or "Detekt".
 ---
 
 # KMP Build Logic
 
 This skill owns **how modules are built**: the `build-logic/` included build with its convention plugins, `gradle/libs.versions.toml`, `settings.gradle.kts`, the environment setup (`env.properties`, `.run/`, `iosApp/Configuration/`), and the style tools (`.editorconfig`, `config/detekt/`, `lefthook.yml`). The targets are `android` plus `iosArm64` and `iosSimulatorArm64`; there is no desktop or web target.
 
-> For which libraries are allowed, see **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack); for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads `BuildKonfig`, **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
+> For which libraries are allowed, see **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack); for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads `BuildKonfig`, **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,14 +16,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Gradle]** | General Gradle / AGP practice: true in any build |
 | **[KMP]** | What changes because the modules are Kotlin Multiplatform (AGP's KMP library plugin, iOS targets, Xcode) |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (the catalog failing an unknown alias on sync, `EnvironmentConfigResolver` failing configuration, `checkIosEnvironmentConfigs` and `checkModuleDependencies` in `check`, ktlint, Detekt, Lefthook, `FAIL_ON_PROJECT_REPOS`), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (the catalog failing an unknown alias on sync, `EnvironmentConfigResolver` failing configuration, `checkIosEnvironmentConfigs` and `checkModuleDependencies` in `check`, ktlint, Detekt, Lefthook, `FAIL_ON_PROJECT_REPOS`), otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks `build-logic/`, module build files and config files that every project keeps. In code, `<base package>` stands for your project's root package.
-- **`articles`** modules (`feature/articles/*`) are the template's reference feature. A new project copies them into its first feature and then deletes them (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
-- Every other name (a `staging` environment, `CORE_NETWORK_DB_VERSION_INT`, `…_PINNING_ENABLED_BOOLEAN`, `:core:network:mock`) is **illustrative**. `<base package>` (also the app id) and `<App name>` stand for your project's root package and display name (`docs/NEW_PROJECT.md`).
+- **`articles`** modules (`feature/articles/*`) are the reference feature. A project builds its first feature from them, then deletes them; the examples stay valid as the shape to copy.
+- Every other name (a `staging` environment, `CORE_NETWORK_DB_VERSION_INT`, `…_PINNING_ENABLED_BOOLEAN`, `:core:network:mock`) is **illustrative**. `<base package>` (also the app id) and `<App name>` stand for your project's root package and display name.
 
-Versions the template had when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, BuildKonfig 0.24.1, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, BuildKonfig 0.24.1, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
 
 ---
 
@@ -193,7 +193,7 @@ kotlin {
 
 **[Project]** One Gradle property selects the environment for **both** platforms and every module: `buildkonfig.flavor` (`dev`, `qa` or `prod`). `gradle.properties` sets `buildkonfig.flavor=dev`. Release builds pass `-Pbuildkonfig.flavor=prod`.
 
-**[KMP]** There are no Android `productFlavors`: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why the KMP modules only show `androidMain` in Build Variants. A flavor in `:androidApp` couldn't reach them and would be a second switch that can disagree with what they were compiled with. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+**[KMP]** There are no Android `productFlavors`: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why the KMP modules only show `androidMain` in Build Variants. A flavor in `:androidApp` couldn't reach them and would be a second switch that can disagree with what they were compiled with. Decision: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
 
 ### How the pieces fit
 
@@ -347,7 +347,7 @@ Names follow [Naming](#naming).
 
 ## Workflow: adding a library
 
-1. **Check the approved stack** in **kmp-mobile-app-template**. If the library is not listed, stop and write an ADR (`docs/adr/`) first.
+1. **Check the approved stack** in **kmp-project-conventions**. If the library is not listed, stop and write an ADR (`docs/adr/`) first.
 2. **Confirm it supports KMP** for Android and iOS. An Android-only or iOS-only artifact is allowed only in `androidMain`/`iosMain`, behind a `commonMain` interface.
 3. **Look up the latest stable version** on Maven Central. Never trust version numbers from memory or from skill examples.
 4. **Check related toolchain versions**: KSP must match Kotlin, the Compose compiler is tied to Kotlin, the Koin compiler plugin is verified per Kotlin version, and Room needs KSP2.

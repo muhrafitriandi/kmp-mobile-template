@@ -1,14 +1,14 @@
 ---
 name: kmp-data-layer
 description: |
-  Data layer for this KMP (Android + iOS) template - data sources vs repositories, offline-first repositories with Room as the single source of truth, remote data sources (safeApiCall / safeRawApiCall) and local data sources (safeDbCall) returning Result, request/response DTOs, Room 3 entities, DAOs and migrations in core:database, typed DataStore stores, mappers, offline-first pagination, caching (refreshIfStale, TTL, injected Clock), token storage in SecureStore, and wiring a data module. Use it when writing or reviewing a repository, data source, DTO, entity, DAO, migration, DataStore store or mapper. Not for HTTP client plumbing (kmp-network) or the Result type (kmp-error-handling). Trigger on "create a repository", "data source", "RepositoryImpl", "DTO", "request model", "response model", "Room", "entity", "DAO", "migration", "DataStore", "Preferences DataStore", "mapper", "offline-first", "pagination", "Paging 3", "cache", "refreshIfStale", "safeDbCall", "EncryptedSharedPreferences", or "token storage".
+  Data layer for this KMP (Android + iOS) project - data sources vs repositories, offline-first repositories with Room as the single source of truth, remote data sources (safeApiCall / safeRawApiCall) and local data sources (safeDbCall) returning Result, request/response DTOs, Room 3 entities, DAOs and migrations in core:database, typed DataStore stores, mappers, offline-first pagination, caching (refreshIfStale, TTL, injected Clock), token storage in SecureStore, and wiring a data module. Use it when writing or reviewing a repository, data source, DTO, entity, DAO, migration, DataStore store or mapper. Not for HTTP client plumbing (kmp-network) or the Result type (kmp-error-handling). Trigger on "create a repository", "data source", "RepositoryImpl", "DTO", "request model", "response model", "Room", "entity", "DAO", "migration", "DataStore", "Preferences DataStore", "mapper", "offline-first", "pagination", "Paging 3", "cache", "refreshIfStale", "safeDbCall", "EncryptedSharedPreferences", or "token storage".
 ---
 
 # KMP Data Layer
 
 All data code lives in `commonMain` and runs on Android and iOS: a feature's data module (`feature:<name>:data`) plus the shared storage in `core:database`, `core:datastore` and `core:security`. The only platform pieces are the Room builder, the DataStore path and `SecureStore` (all already in the core modules), plus a feature's DataStore providers, each a few lines in **both** `androidMain` and `iosMain`. The domain the data layer implements stays pure Kotlin: no `java.*` (`kotlin.time`, `kotlin.uuid.Uuid`, kotlinx-datetime instead).
 
-> For layer rules (what data may import, the observe-vs-command contract, the three model types), see **kmp-clean-architecture**; for `Result`, `DataError`, `<Feature>Error` and who catches what, **kmp-error-handling**; for `HttpClient`, the envelope, `safeApiCall` / `safeRawApiCall`, headers and endpoints, **kmp-network**; for Koin annotations and qualifiers, **kmp-di-koin**; for module dependency rules, **kmp-module-structure**; for convention plugins, **kmp-build-logic**; for tests, **kmp-unit-testing** and **kmp-integration-testing**; for the approved libraries, **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack).
+> For layer rules (what data may import, the observe-vs-command contract, the three model types), see **kmp-clean-architecture**; for `Result`, `DataError`, `<Feature>Error` and who catches what, **kmp-error-handling**; for `HttpClient`, the envelope, `safeApiCall` / `safeRawApiCall`, headers and endpoints, **kmp-network**; for Koin annotations and qualifiers, **kmp-di-koin**; for module dependency rules, **kmp-module-structure**; for convention plugins, **kmp-build-logic**; for tests, **kmp-unit-testing** and **kmp-integration-testing**; for the approved libraries, **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,14 +16,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kotlin]** | General Kotlin / data-layer practice: true in any codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`, the Koin compiler plugin and `KoinGraphTest`, the `room` convention plugin, `ExportedSchemaTest` and the migration tests), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`, the Koin compiler plugin and `KoinGraphTest`, the `room` convention plugin, `ExportedSchemaTest` and the migration tests), otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:database`, `core:datastore`, `core:security` and `core:network`, which every project keeps. **Abridged** blocks drop lines marked `// …`. In code, `<base package>` stands for your project's root package.
-- **`articles`** examples (`feature/articles/data`, the `Article*` entities in `core:database`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`feature/articles/data`, the `Article*` entities in `core:database`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
 - Every other name (the comments backend, `AppSettings`, `feature:settings`, `ApiCodes`, `KoinQualifiers.APP_SETTINGS_STORE`) is **illustrative**.
 
-Versions the template had when this skill was last checked: Room 3.0.3, androidx.sqlite 2.7.1, DataStore 1.3.0, kotlinx-serialization 1.13.0, Ktor 3.6.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Room 3.0.3, androidx.sqlite 2.7.1, DataStore 1.3.0, kotlinx-serialization 1.13.0, Ktor 3.6.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
@@ -307,7 +307,7 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 **[Project]** Use DataStore only for **small, structured settings and metadata**: theme mode, onboarding done, a sync cursor that isn't tied to Room rows. Lists of records go to Room. Secrets go to `SecureStore` ([Token storage](#token-storage)).
 
-**[KMP]** The template uses **typed DataStore** (`DataStore<T>` with a kotlinx.serialization JSON serializer, artifact `datastore-core-okio`), not Preferences DataStore. One `@Serializable` class per file gives defaults, atomic `copy` updates and compile-checked fields instead of loose string keys. Protobuf isn't used, because protobuf-javalite doesn't run on iOS. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+**[KMP]** This project uses **typed DataStore** (`DataStore<T>` with a kotlinx.serialization JSON serializer, artifact `datastore-core-okio`), not Preferences DataStore. One `@Serializable` class per file gives defaults, atomic `copy` updates and compile-checked fields instead of loose string keys. Protobuf isn't used, because protobuf-javalite doesn't run on iOS. Decision: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
 
 `core:datastore` provides (live code; full listing and a complete store in [references/datastore-store.md](references/datastore-store.md)):
 
@@ -470,7 +470,7 @@ interface SecureStore {
 ```
 
 - **[Project]** A lost Keystore key clears the store and returns `Failure(NOT_FOUND)`, so the caller signs the user out instead of crashing.
-- **[Project]** The Ktor `Auth` plugin reads tokens through `TokenProvider` (`core:network`: `current()`, single-flight `refresh()`, `null` = signed out). The template binds `SignedOutTokenProvider` in `:composeApp` (no `Authorization` header). An auth feature implements `TokenProvider` on top of `SecureStore` in its data module and deletes `SignedOutTokenProvider`. Optional token capture from the envelope: **kmp-network** [Token rotation](../kmp-network/SKILL.md#token-rotation-through-the-envelope-optional).
+- **[Project]** The Ktor `Auth` plugin reads tokens through `TokenProvider` (`core:network`: `current()`, single-flight `refresh()`, `null` = signed out). This project binds `SignedOutTokenProvider` in `:composeApp` (no `Authorization` header). An auth feature implements `TokenProvider` on top of `SecureStore` in its data module and deletes `SignedOutTokenProvider`. Optional token capture from the envelope: **kmp-network** [Token rotation](../kmp-network/SKILL.md#token-rotation-through-the-envelope-optional).
 - **[Project]** Key names are constants in the auth data module. Tokens never go in DataStore, Room, logs or build config.
 
 ---
@@ -562,7 +562,7 @@ class ArticlesDataModule
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
 - [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
-- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). The template has no store yet, so confirm the first one with `./gradlew :androidApp:assembleDebug` and the iOS build ([DataStore](#datastore-typed-coredatastore)).
+- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). This project has no store yet, so confirm the first one with `./gradlew :androidApp:assembleDebug` and the iOS build ([DataStore](#datastore-typed-coredatastore)).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
 - [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).

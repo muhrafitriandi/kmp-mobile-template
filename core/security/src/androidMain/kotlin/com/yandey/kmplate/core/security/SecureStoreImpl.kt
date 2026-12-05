@@ -65,7 +65,7 @@ class SecureStoreImpl(
     private fun committed(editor: SharedPreferences.Editor): EmptyResult<DataError.Local> = if (editor.commit()) Result.Success(Unit) else Result.Failure(DataError.Local.UNKNOWN)
 
     private fun resetAfterKeyLoss(): Result<String?, DataError.Local> {
-        // shortcut: not logged yet (core:security may only depend on core:common); report through CrashReporter when it is wired (Phase 5).
+        // shortcut: not logged yet (core:security may only depend on core:common); report through CrashReporter once core:security may depend on core:observability.
         preferences.edit().clear().commit()
         cipher.deleteKey()
         return Result.Failure(DataError.Local.NOT_FOUND)

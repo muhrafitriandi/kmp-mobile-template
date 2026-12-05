@@ -5,7 +5,7 @@ import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.code
 import kotlin.test.Test
 
-/** Golden rules and "never do this" items of `kmp-mobile-app-template` that the compiler can't see. */
+/** Golden rules and "never do this" items of `kmp-project-conventions` that the compiler can't see. */
 class CodingRulesTest {
     @Test
     fun dispatchers_areInjected_neverReferencedDirectly() {

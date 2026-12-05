@@ -1,14 +1,14 @@
 ---
 name: kmp-presentation-mvi
 description: |
-  MVI presentation layer for this KMP (Android + iOS) template - a per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen split, ObserveEffects, navigation through effects, UI models and mappers, UiText and toMessage(), loading states and the blocking overlay, previews per state, SavedStateHandle for process death, and porting other MVI styles (State/Action/Event, Root composables) to the template's names. Use it when creating or reviewing a ViewModel or a screen, its state, events or effects, mapping domain data or errors for display, or choosing between state and an effect. Trigger on "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "Root composable", "ObserveEffects", "ObserveAsEvents", "UI model", "toMessage", "UiText", "loading state", "snackbar", or "SavedStateHandle".
+  MVI presentation layer for this KMP (Android + iOS) project - a per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen split, ObserveEffects, navigation through effects, UI models and mappers, UiText and toMessage(), loading states and the blocking overlay, previews per state, SavedStateHandle for process death, and porting other MVI styles (State/Action/Event, Root composables) to this project's names. Use it when creating or reviewing a ViewModel or a screen, its state, events or effects, mapping domain data or errors for display, or choosing between state and an effect. Trigger on "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "Root composable", "ObserveEffects", "ObserveAsEvents", "UI model", "toMessage", "UiText", "loading state", "snackbar", or "SavedStateHandle".
 ---
 
 # KMP Presentation Layer (MVI)
 
-Everything here lives in `commonMain` of `feature:<name>:presentation`. Layer boundaries are defined in `kmp-clean-architecture`: presentation sees domain only. The libraries come from `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack) and are added by the `cmp.feature` plugin. Lifecycle, ViewModel and SavedState must be the **JetBrains KMP artifacts**, never Android-only `androidx.lifecycle:*-compose`.
+Everything here lives in `commonMain` of `feature:<name>:presentation`. Layer boundaries are defined in `kmp-clean-architecture`: presentation sees domain only. The libraries come from `kmp-project-conventions` [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack) and are added by the `cmp.feature` plugin. Lifecycle, ViewModel and SavedState must be the **JetBrains KMP artifacts**, never Android-only `androidx.lifecycle:*-compose`.
 
-> For screen structure (stability, side effects, lazy lists), see **kmp-compose-architecture**; for components and `LoadingOverlay`, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes and the `Navigator`, **kmp-navigation**; for `koinViewModel` and parameters, **kmp-di-koin**; for how effects travel, **kotlin-flows** [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-the-templates-effect-pipe); for tests, **kmp-unit-testing** (ViewModels) and **kmp-ui-testing** (Screens).
+> For screen structure (stability, side effects, lazy lists), see **kmp-compose-architecture**; for components and `LoadingOverlay`, **kmp-compose-components**; for forms, **kmp-form-validation**; for routes and the `Navigator`, **kmp-navigation**; for `koinViewModel` and parameters, **kmp-di-koin**; for how effects travel, **kotlin-flows** [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe); for tests, **kmp-unit-testing** (ViewModels) and **kmp-ui-testing** (Screens).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,14 +16,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[MVI]** | General unidirectional-data-flow practice: true in any MVI codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist in `:architecture-test`, the module dependency rules) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist in `:architecture-test`, the module dependency rules) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:presentation` (`MviViewModel`, `ObserveEffects`, `UiText`, `DataError.toMessage()`), which every project keeps.
-- **`articles`** examples (`ArticleListViewModel`, `ArticleListUiState`, `ArticleUiModel`, the mappers) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`ArticleListViewModel`, `ArticleListUiState`, `ArticleUiModel`, the mappers) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
 - Every other name (`EditProfileViewModel`, sign-in, delete confirmation, `SubscriptionRequired`, …) is **illustrative**.
 
-Versions the template had when this skill was last checked: JetBrains Lifecycle 2.11.0, Koin 4.2.2, Compose Multiplatform 1.12.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: JetBrains Lifecycle 2.11.0, Koin 4.2.2, Compose Multiplatform 1.12.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ sealed interface ArticleListUiEffect {
 
 ## ViewModel
 
-`MviViewModel` (`core:presentation`) owns the `StateFlow<UiState>`, the `onEvent` entry point and the effect channel. Its public surface, as a sketch (the live effect code is in **kotlin-flows** [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-the-templates-effect-pipe)):
+`MviViewModel` (`core:presentation`) owns the `StateFlow<UiState>`, the `onEvent` entry point and the effect channel. Its public surface, as a sketch (the live effect code is in **kotlin-flows** [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe)):
 
 ```kotlin
 // Sketch of core/presentation — mvi/MviViewModel.kt (signatures only)
@@ -129,7 +129,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 }
 ```
 
-- **[Project]** Effects go through a `Channel`, not a `SharedFlow`: an effect sent while nobody collects (rotation, screen in the background) waits in the buffer, and each effect is delivered **at most once**, to one collector. It is not "never lost": pending sends die with `viewModelScope`, and an effect received just as the collector is cancelled is gone (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-the-templates-effect-pipe)). Don't use effects for anything that must survive that; make it state.
+- **[Project]** Effects go through a `Channel`, not a `SharedFlow`: an effect sent while nobody collects (rotation, screen in the background) waits in the buffer, and each effect is delivered **at most once**, to one collector. It is not "never lost": pending sends die with `viewModelScope`, and an effect received just as the collector is cancelled is gone (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe)). Don't use effects for anything that must survive that; make it state.
 - **[MVI]** Never expose a `MutableStateFlow` or write `_state.value = …`; `updateState { copy(…) }` is the only way to change state.
 
 ```kotlin
@@ -193,7 +193,7 @@ Rules:
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
 - **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests replace Main with `Dispatchers.setMain` (`kmp-unit-testing`).
 - **[MVI]** Ignore events that make no sense in the current state: `LoadMore` while refreshing or after the end is reached, a second `Refresh` while one runs. Put the guard in the state (`canLoadMore`) or check `state.value` first (`if (state.value.isRefreshing) return`), where a test can read it.
-- **[MVI]** Observing flows: `.onEach { updateState { … } }.launchIn(viewModelScope)` in `init`. Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-the-templates-default-is-launchin-into-updatestate)).
+- **[MVI]** Observing flows: `.onEach { updateState { … } }.launchIn(viewModelScope)` in `init`. Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-launchin-into-updatestate)).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
 
 ---
@@ -401,7 +401,7 @@ class EditProfileViewModel(private val savedState: SavedStateHandle, /* use case
 
 ## Coming from another MVI style
 
-Many KMP guides (and older versions of this skill) use different names and wiring. None of it exists in this template; when porting:
+Many KMP guides (and older versions of this skill) use different names and wiring. None of it exists in this project; when porting:
 
 | Elsewhere | Here |
 | --- | --- |

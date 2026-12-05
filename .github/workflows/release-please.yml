@@ -1,6 +1,6 @@
 # Opens/updates a release PR from Conventional Commits on main; merging it tags the release, updates CHANGELOG.md and
 # bumps the version in libs.versions.toml and Config.xcconfig. Needs "Allow GitHub Actions to create and approve pull
-# requests" (README §CI).
+# requests" (README, "CI" section).
 name: release-please
 
 on:

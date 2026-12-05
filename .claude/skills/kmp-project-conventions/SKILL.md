@@ -1,14 +1,14 @@
 ---
-name: kmp-mobile-app-template
+name: kmp-project-conventions
 description: |
-  Single source of truth for this KMP mobile-app template (Android + iOS) - the approved tech stack, golden rules, the end-to-end feature checklist, naming conventions, the "never do this" list, testing requirements per layer, and the definition of done. Use this skill before adding any library, when starting or reviewing a feature end to end, when two skills seem to disagree, or when unsure which convention applies. Trigger on phrases like "approved stack", "tech stack", "can we use library X", "add a feature", "new feature", "feature checklist", "naming convention", "definition of done", "golden rules", "template rules", or "which skill wins".
+  Single source of truth for this KMP mobile app (Android + iOS) - the approved tech stack, golden rules, the end-to-end feature checklist, naming conventions, the "never do this" list, testing requirements per layer, and the definition of done. Use this skill before adding any library, when starting or reviewing a feature end to end, when two skills seem to disagree, or when unsure which convention applies. Trigger on phrases like "approved stack", "tech stack", "can we use library X", "add a feature", "new feature", "feature checklist", "naming convention", "definition of done", "golden rules", "project rules", or "which skill wins".
 ---
 
-# KMP Mobile App Template: rules, stack and feature workflow
+# KMP project conventions: rules, stack and feature workflow
 
 The working guide for anyone, engineer or AI agent, adding or changing code in this repo. When skills disagree, **this skill wins** (see [ADR 0002](../../../docs/adr/0002-single-source-of-truth-for-stack-and-conventions.md)). If code disagrees with a rule here, the rule wins: fix the code or raise it in review.
 
-The reference implementation is the `articles` feature (roadmap Phase 9). Copy its shape, not just its ideas.
+The reference implementation is the `articles` feature. Copy its shape, not just its ideas.
 
 | Topic | Owner skill |
 | --- | --- |

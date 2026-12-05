@@ -4,7 +4,7 @@ build/
 .kotlin/
 local.properties
 
-# Local environment values (kmp-build-logic §Environments; CI uses repo Variables)
+# Local environment values (kmp-build-logic skill, "Environments" section; CI uses repo Variables)
 env.properties
 
 # IDE

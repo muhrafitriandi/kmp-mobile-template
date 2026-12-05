@@ -8,7 +8,7 @@ import kotlin.test.Test
 /**
  * `kmp-clean-architecture` layer rules inside feature and shared modules. Module dependencies are already checked by
  * `checkModuleDependencies`; these catch what a dependency can't: framework imports and DTO visibility.
- * Green with no feature modules yet (Phase 9).
+ * Green with no feature modules too, so it holds once the reference feature is deleted.
  */
 class LayerTest {
     @Test

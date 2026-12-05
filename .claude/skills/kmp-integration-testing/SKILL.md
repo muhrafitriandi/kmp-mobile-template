@@ -1,7 +1,7 @@
 ---
 name: kmp-integration-testing
 description: |
-  Integration testing for this KMP (Android + iOS) template - real production classes wired together, with test doubles only at the boundaries that leave the device: TestServer + testHttpClient (MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildAppDatabase for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule, which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests, contract tests for platform implementations, and the failure modes worth testing. Use it when writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore or the clock. Trigger on "integration test", "IntegrationTest", "in-memory Room", "migration test", "MockEngine", "TestServer", "test offline-first", "test the DAO", "test DataStore", "contract test", or "test with a real database".
+  Integration testing for this KMP (Android + iOS) project - real production classes wired together, with test doubles only at the boundaries that leave the device: TestServer + testHttpClient (MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildAppDatabase for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule, which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests, contract tests for platform implementations, and the failure modes worth testing. Use it when writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore or the clock. Trigger on "integration test", "IntegrationTest", "in-memory Room", "migration test", "MockEngine", "TestServer", "test offline-first", "test the DAO", "test DataStore", "contract test", or "test with a real database".
 ---
 
 # KMP Integration Testing
@@ -14,14 +14,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Testing]** | General integration-testing practice: true in any codebase |
 | **[KMP]** | What changes because the tests must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (the host test filter, the convention plugins, `checkModuleDependencies`) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (the host test filter, the convention plugins, `checkModuleDependencies`) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks `core:testing` and the tests of `core:*` modules (`ArticleDaoIntegrationTest`, `AppDatabaseMigrationIntegrationTest`, `SafeApiCallTest`, `JsonDataStoreIntegrationTest`, `SecureStoreContractTest`), which every project keeps (the `articles` DAO test goes with the reference feature).
-- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature.
+- **`articles`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature.
 - The repository + Room + MockEngine example is written against the real `articles` classes and was **verified on an Android emulator**, but it is not checked in. Names like `AuthRemoteDataSourceImpl` are **illustrative**.
 
-Versions the template had when this skill was last checked: Ktor 3.6.2, Room 3.0.3 (`androidx.room3`), kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1, DataStore 1.3.0. Your project's `gradle/libs.versions.toml` is authoritative.
+Versions in use when this skill was last checked: Ktor 3.6.2, Room 3.0.3 (`androidx.room3`), kotlinx-coroutines 1.11.0, Kotest 6.2.7, Turbine 1.2.1, DataStore 1.3.0. Your project's `gradle/libs.versions.toml` is authoritative.
 
 ---
 
@@ -435,7 +435,7 @@ Run one class on a device: `./gradlew :<module>:connectedAndroidDeviceTest "-Pan
 
 **[Project]** CI (`.github/workflows/ci.yml`) and the pre-push `./gradlew check` run only the host tests. Device and iOS runs are manual: an integration test is done when it is green on the iOS simulator **and** on an Android device/emulator. Kover counts host tests only, so `*IntegrationTest` classes don't add coverage; keep the logic they exercise covered by unit tests too.
 
-Test names have no spaces or backticks (`replaceAll_dropsTheOldCache_andStoresThePageState`): they run as Android device tests, and the template names all tests `thing_doesSomething_whenCondition`.
+Test names have no spaces or backticks (`replaceAll_dropsTheOldCache_andStoresThePageState`): they run as Android device tests, and this project names all tests `thing_doesSomething_whenCondition`.
 
 ---
 

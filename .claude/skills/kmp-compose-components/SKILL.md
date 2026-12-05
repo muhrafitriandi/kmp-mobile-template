@@ -1,14 +1,14 @@
 ---
 name: kmp-compose-components
 description: |
-  Individual Compose Multiplatform UI components for this KMP (Android + iOS) template - parameter design (state in, named lambdas out), no local state, reusing core:designsystem first, Material 3 as the base, the design system spec in docs/design-system as the API contract, naming by look or function (PillButton, no App prefix), AppIcons instead of Material Icons, AppTheme, tokens (Spacing, Elevation, ShapeTokens), slots, modifier extensions (never composed), string resources, previews per state, and accessibility. Use it whenever writing or changing a composable that is not an Entry/Screen: buttons, cards, list items, fields, dialogs, sheets, any extracted sub-composable or design-system component. Trigger on "create a component", "composable function", "IconButton", "AppIcons", "Icons.Default", "preview", "modifier extension", "Modifier.Node", "slot API", "design system component", "spec.js", "contentDescription", "MaterialTheme.colorScheme", "string resource", "R.string", "AppTheme", or "dark mode".
+  Individual Compose Multiplatform UI components for this KMP (Android + iOS) project - parameter design (state in, named lambdas out), no local state, reusing core:designsystem first, Material 3 as the base, the design system spec in docs/design-system as the API contract, naming by look or function (PillButton, no App prefix), AppIcons instead of Material Icons, AppTheme, tokens (Spacing, Elevation, ShapeTokens), slots, modifier extensions (never composed), string resources, previews per state, and accessibility. Use it whenever writing or changing a composable that is not an Entry/Screen: buttons, cards, list items, fields, dialogs, sheets, any extracted sub-composable or design-system component. Trigger on "create a component", "composable function", "IconButton", "AppIcons", "Icons.Default", "preview", "modifier extension", "Modifier.Node", "slot API", "design system component", "spec.js", "contentDescription", "MaterialTheme.colorScheme", "string resource", "R.string", "AppTheme", or "dark mode".
 ---
 
 # KMP Compose Component Patterns
 
 Components are written with **Compose Multiplatform** in `commonMain` and are shared by Android and iOS: shared ones in `core:designsystem`, feature-only ones in `feature:<name>:presentation`. Code in `commonMain` must not reference Android-only APIs (`LocalContext`, `R`, `androidx.activity.*`, `android.*`). When a component truly needs a platform API, put a small `internal expect fun` in `commonMain` and the `actual`s in `androidMain` / `iosMain`, like `dynamicColorScheme()` ([AppTheme, theme mode and dynamic color](#apptheme-theme-mode-and-dynamic-color)).
 
-> For `<Screen>Entry` / `<Screen>Screen` composables, see **kmp-presentation-mvi** (structure) and **kmp-compose-architecture** (screen anatomy, recomposition, state ownership, side effects); for structurally different layouts per window size, **compose-adaptive-layouts**; for form fields and validation, **kmp-form-validation**; for testing behaviour, **kmp-ui-testing**; for the approved libraries, **kmp-mobile-app-template** [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack). The design-system spec mechanics are in [references/design-system-spec.md](references/design-system-spec.md).
+> For `<Screen>Entry` / `<Screen>Screen` composables, see **kmp-presentation-mvi** (structure) and **kmp-compose-architecture** (screen anatomy, recomposition, state ownership, side effects); for structurally different layouts per window size, **compose-adaptive-layouts**; for form fields and validation, **kmp-form-validation**; for testing behaviour, **kmp-ui-testing**; for the approved libraries, **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack). The design-system spec mechanics are in [references/design-system-spec.md](references/design-system-spec.md).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,14 +16,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Compose]** | General Compose and Material 3 practice: true in any Compose codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (`DesignSystemSpecParityTest` / `TokensParityTest` in `core:designsystem`, the version catalog, ktlint/Detekt), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (`DesignSystemSpecParityTest` / `TokensParityTest` in `core:designsystem`, the version catalog, ktlint/Detekt), otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:designsystem`, `core:presentation` and `:composeApp`, which every project keeps.
-- **`articles`** examples (`ArticleRow`, `articles_*` strings) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
+- **`articles`** examples (`ArticleRow`, `articles_*` strings) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
 - Every other name (`NoteItem`, `NoteFilterInput`, `TintedIconButton`, and strings such as `cd_delete`, `cd_edit_note`, `note_title_label`) is **illustrative**: those strings would live in the feature's own module.
 
-Versions the template had when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 1.12.0-alpha03 (Expressive). Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 1.12.0-alpha03 (Expressive). Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ A *design system component* is an app-wide UI primitive in `:core:designsystem`,
   - a destructive prompt starts from `AlertDialog` (live `ConfirmDialog`), not a hand-built `Surface`.
 - **[Compose]** Raw `Box` / `Column` / `Row` composition is the fallback, only when no M3 component can model the design. Starting from primitives means re-implementing 48dp touch targets, paddings, ripple and state layers, and accessibility semantics, and usually getting some of it subtly wrong.
 
-The template's components follow this (live): `CircleIconButton` / `SquareIconButton` sit on the internal `IconButtonCore`, which is M3's `OutlinedIconButton` (or `OutlinedIconToggleButton` when `checked` is set) with the colors, border and expressive shapes of each `IconButtonStyle` (`Standard`, `Filled`, `Tonal`, `Outlined`) passed in, one base for all four so pressed and checked shape morphs behave the same; `ContentCard` is `ElevatedCard` / `Card` / `OutlinedCard` per `CardStyle`; `ConfirmDialog` is an `AlertDialog`. The example below shows only the principle:
+This project's components follow this (live): `CircleIconButton` / `SquareIconButton` sit on the internal `IconButtonCore`, which is M3's `OutlinedIconButton` (or `OutlinedIconToggleButton` when `checked` is set) with the colors, border and expressive shapes of each `IconButtonStyle` (`Standard`, `Filled`, `Tonal`, `Outlined`) passed in, one base for all four so pressed and checked shape morphs behave the same; `ContentCard` is `ElevatedCard` / `Card` / `OutlinedCard` per `CardStyle`; `ConfirmDialog` is an `AlertDialog`. The example below shows only the principle:
 
 ```kotlin
 // Illustrative, simplified — Good: a circular tinted icon button wraps the right M3 variant
@@ -185,7 +185,7 @@ fun TintedIconButton(icon: Painter, contentDescription: String?, onClick: () -> 
 
 ## Icons — Project Icon Object First
 
-**[Project]** Every icon comes from `AppIcons` (`core:designsystem`, `icon/AppIcons.kt`, about 70 icons). The template has **no Material Icons artifact** (`material-icons-core` / `-extended` are in neither the version catalog nor any convention plugin), so `Icons.Default.*` doesn't compile. Adding one would be a catalog change and an ADR; add the missing vector to `AppIcons` instead.
+**[Project]** Every icon comes from `AppIcons` (`core:designsystem`, `icon/AppIcons.kt`, about 70 icons). This project has **no Material Icons artifact** (`material-icons-core` / `-extended` are in neither the version catalog nor any convention plugin), so `Icons.Default.*` doesn't compile. Adding one would be a catalog change and an ADR; add the missing vector to `AppIcons` instead.
 
 ```kotlin
 // core/designsystem — icon/AppIcons.kt (live code, abridged)
@@ -355,7 +355,7 @@ When in doubt, start `private` and widen only when reuse actually happens.
 
 ## Modifier Extensions
 
-**[Compose]** Write modifier extensions as plain functions that chain existing modifiers. When a modifier needs its own state or animation, implement it with `Modifier.Node` (a `ModifierNodeElement` + `Modifier.Node`). Never make a modifier extension `@Composable`, and never use `composed {}`: both tie it to composition, and `composed` allocates on every recomposition. **[Project]** The template has no `composed` anywhere.
+**[Compose]** Write modifier extensions as plain functions that chain existing modifiers. When a modifier needs its own state or animation, implement it with `Modifier.Node` (a `ModifierNodeElement` + `Modifier.Node`). Never make a modifier extension `@Composable`, and never use `composed {}`: both tie it to composition, and `composed` allocates on every recomposition. **[Project]** This project has no `composed` anywhere.
 
 ```kotlin
 // core/designsystem — component/ChatBubble.kt (live code): a plain extension over an existing modifier
@@ -443,7 +443,7 @@ fun LoadingOverlay(
 - **Width and font scale** when the layout can reflow: `@Preview(widthDp = 320)` / `@Preview(widthDp = 840)`, and `@Preview(fontScale = 2f)` when large text could break it.
 - **Dark theme** when the component draws its own colors in a way that could fail there (custom containers, scrims, tints, extended colors): `AppTheme(themeMode = ThemeMode.DARK, dynamicColor = false)`.
 
-How the template writes them (all 97 previews in `core:designsystem` follow this):
+How this project writes them (all 97 previews in `core:designsystem` follow this):
 
 - **[Project] Grouping:** all values of **one** enum may share one preview, laid out with `entries.forEach` so variants compare side by side. Each other state (disabled, checked, long text, empty, a width or font scale) gets its own `@Preview` function. No `PreviewParameter`.
 - **[Project] Theme:** every preview is wrapped in `AppTheme(dynamicColor = false)`, so it shows the spec's colors, not the wallpaper colors of the machine that renders it. Dark previews use `themeMode = ThemeMode.DARK`, which runs the same theme logic as the app (not `uiMode`, which only Android understands).

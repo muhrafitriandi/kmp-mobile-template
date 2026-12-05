@@ -1,19 +1,18 @@
 # Architecture
 
-An overview of the **target** architecture of the KMP mobile template, for people. Most of it isn't built yet; see [ROADMAP.md](ROADMAP.md) for progress. The rules are kept in the skills, and this document links to them instead of restating them:
+An overview of the architecture, for people. The rules are kept in the skills, and this document links to them instead of restating them:
 
 | Topic | Source of truth |
 | --- | --- |
-| Approved stack, golden rules, feature checklist | `.claude/skills/kmp-mobile-app-template` |
+| Approved stack, golden rules, feature checklist | `.claude/skills/kmp-project-conventions` |
 | Layer rules | `.claude/skills/kmp-clean-architecture` |
 | Modules and allowed dependencies | `.claude/skills/kmp-module-structure` |
 | Build setup | `.claude/skills/kmp-build-logic` |
 | Decisions and their reasons | [`docs/adr/`](adr/README.md) |
-| Research behind adopted patterns | [`docs/research/`](research/advanced-multi-modular-architecture.md) |
 
 ## Goals
 
-- **Reusable**: you start a new app by renaming the package and removing the reference feature.
+- **Reusable**: a new feature copies the shape of the reference feature (`articles`); the rules hold for every feature.
 - **Scalable**: features are isolated Gradle modules, so the build and the team scale with features, not with the size of the codebase.
 - **Maintainable**: one way to do each thing, enforced by convention plugins, a dependency-rule check, Konsist and tests.
 - **Multiplatform by default**: Android and iOS share UI, logic and tests. Platform code is limited to small `actual`s behind `commonMain` interfaces.
@@ -125,10 +124,10 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Settings | typed DataStore (JSON) with a `StateFlow` cache; theme mode feeds `AppTheme` | `kmp-data-layer` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
-| Logging | Kermit behind `core:observability` | `kmp-mobile-app-template` |
+| Logging | Kermit behind `core:observability` | `kmp-project-conventions` |
 | Testing | `commonTest` first; JVM host + iOS simulator; device for UI and Room | `kmp-*-testing` |
 
-## Target repository layout
+## Repository layout
 
 ```text
 .
@@ -139,7 +138,8 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 ├── feature/<name>/{domain,data,presentation,testing}/
 ├── build-logic/convention/     convention plugins
 ├── gradle/libs.versions.toml   version catalog
-├── docs/                       ARCHITECTURE, ROADMAP, adr/, research/
+├── docs/                       ARCHITECTURE (this file), adr/, design-system/ (component spec and playground)
+├── scripts/                    check-skills.mjs (skill checker)
 ├── env.properties              local build config, git-ignored (module-scoped keys, see kmp-build-logic)
 └── .claude/skills/             agent skills (see .claude/skills/README.md)
 ```

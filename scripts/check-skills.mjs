@@ -46,24 +46,27 @@ if (process.argv.includes('--self-test')) {
   process.exit(0);
 }
 
-// The project's identity, read from the rename script so this check follows a renamed project.
-const renameScript = fs.readFileSync(path.join(root, 'scripts', 'rename-template.sh'), 'utf8');
-const shellVar = (name) => new RegExp(`^${name}="([^"]+)"`, 'm').exec(renameScript)?.[1] ?? fail(`${name} not found in rename-template.sh`);
-const basePackage = shellVar('OLD_PACKAGE');
-const appName = shellVar('OLD_IDENTIFIER');
-const lastSegment = basePackage.split('.').pop();
-const banned = new RegExp([basePackage, basePackage.replaceAll('.', '/'), appName, lastSegment].map((s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|'), 'i');
+// The project's identity: the root package from the version catalog, the class prefix from `<AppName>Application.kt`.
+const catalog = fs.readFileSync(path.join(root, 'gradle', 'libs.versions.toml'), 'utf8');
+const basePackage = /^project-namespace\s*=\s*"([^"]+)"/m.exec(catalog)?.[1] ?? fail('project-namespace not found in gradle/libs.versions.toml');
+const applicationFile = walk(path.join(root, 'androidApp', 'src', 'main'), (n) => n.endsWith('Application.kt'))[0] ?? fail('no <AppName>Application.kt in androidApp');
+const appName = path.basename(applicationFile).replace(/Application\.kt$/, '');
+const banned = new RegExp([basePackage, basePackage.replaceAll('.', '/'), appName].map((s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|'), 'i');
+// Once a project deletes the reference feature, excerpts quoting it can't be verified any more and are skipped.
+const referenceFeatureGone = !fs.existsSync(path.join(root, 'feature', 'articles'));
 
 function fail(message) {
   console.error(message);
   process.exit(1);
 }
 
-const walk = (dir, keep) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-  const p = path.join(dir, e.name);
-  if (e.isDirectory()) return e.name === 'build' || e.name.startsWith('.') ? [] : walk(p, keep);
-  return keep(e.name) ? [p] : [];
-});
+function walk(dir, keep) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return e.name === 'build' || e.name.startsWith('.') ? [] : walk(p, keep);
+    return keep(e.name) ? [p] : [];
+  });
+}
 
 const problems = [];
 const report = (file, line, message) => problems.push(`${path.relative(root, file).replace(/\\/g, '/')}:${line}: ${message}`);
@@ -119,6 +122,7 @@ for (const f of walk(root, (n) => SOURCE_FILES.test(n))) {
 }
 const placeholders = (s) => s.replaceAll('<base package>', basePackage).replaceAll('<AppName>', appName);
 const isLabelOrElision = (l) => /^\s*(\/\/|#).*(live code|abridged|[Ii]llustrative)/.test(l) || /^\s*(\/\/|#) …/.test(l);
+let skippedReferenceBlocks = 0;
 for (const file of mdFiles.filter((f) => path.basename(f) !== '_TEMPLATE.md' && path.basename(f) !== 'README.md')) {
   const lines = fs.readFileSync(file, 'utf8').split('\n');
   let inBlock = false;
@@ -127,6 +131,13 @@ for (const file of mdFiles.filter((f) => path.basename(f) !== '_TEMPLATE.md' && 
     if (/^\s*```/.test(l)) {
       inBlock = !inBlock;
       live = inBlock && /live code/.test(lines[i + 1] ?? '');
+      if (live && referenceFeatureGone) {
+        const end = lines.findIndex((x, j) => j > i && /^\s*```/.test(x));
+        if (/article/i.test(lines.slice(i, end).join('\n'))) {
+          live = false;
+          skippedReferenceBlocks++;
+        }
+      }
       return;
     }
     if (!live || isLabelOrElision(l)) return;
@@ -139,4 +150,4 @@ if (problems.length) {
   console.error(`${problems.join('\n')}\n\n${problems.length} problem(s) in .claude/skills`);
   process.exit(1);
 }
-console.log('skills OK');
+console.log(skippedReferenceBlocks ? `skills OK (${skippedReferenceBlocks} live blocks quoting the deleted reference feature were not checked)` : 'skills OK');

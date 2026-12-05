@@ -34,7 +34,7 @@ Goal: a consistent, non-overlapping set of skills and docs that describe the tar
 
 - [x] Review every skill in `.claude/skills`
   - [x] Remove the 19 Android-only `android-*` skills (11 duplicated a `kmp-*` skill) and `kmp-migration-analyzer`
-- [x] Make `kmp-mobile-app-template` the single source of truth for the stack (frontmatter, foundation-only, KMP-only stack)
+- [x] Make `kmp-project-conventions` the single source of truth for the stack (frontmatter, foundation-only, KMP-only stack)
 - [x] Add `kmp-clean-architecture` (owns the layer rules)
 - [x] Add `kmp-build-logic` (convention plugins + version catalog, merges the old version-catalog skill)
 - [x] Rewrite `kmp-module-structure` around `:androidApp` + `:composeApp` and the template's core modules
@@ -244,10 +244,10 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 
 - [x] `core:database`: `AppDatabase` with the first entities (moved from Phase 4), opened on device (simulator pending, needs macOS)
 - [x] `ArticlesRoute.List` becomes the start route; delete the placeholders `HomeRoute` (`core:navigation`) and `:composeApp/home` (`homeEntries`, `HomeScreen`)
-- [x] `feature:articles:{domain,data,presentation,testing}` following the `kmp-mobile-app-template` checklist
+- [x] `feature:articles:{domain,data,presentation,testing}` following the `kmp-project-conventions` checklist
 - [x] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)
 - [x] List + detail screens with their `ArticlesRoute` group in `core:navigation`
-- [x] Every test required by `kmp-mobile-app-template` [Testing requirements](../.claude/skills/kmp-mobile-app-template/SKILL.md#5-testing-requirements), plus a DB migration test (Android host + emulator; iOS simulator pending, needs macOS)
+- [x] Every test required by `kmp-project-conventions` [Testing requirements](../.claude/skills/kmp-project-conventions/SKILL.md#5-testing-requirements), plus a DB migration test (Android host + emulator; iOS simulator pending, needs macOS)
 - [x] Fix every skill that turns out wrong during the build
 - [x] **9a** data side (2026-12-03; owner decisions: public Spaceflight News API v4 as the backend, two batches, a real v1→v2 migration example):
   - `AppDatabase` v2 (`articles`, then `article_page_state` by auto-migration), both schemas exported; `CoreDatabaseModule` + platform bindings; placeholder `TestDatabase` removed
@@ -260,7 +260,7 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
   - Tests: both ViewModels and the UI mapper on the host; list, detail and `PullToRefresh` UI tests and `AppUiTest` (real graph, fake repository) on the emulator; merged coverage 81.9%
   - Checked by hand on the emulator (dev): list, load more, detail, airplane mode shows the cache and the offline message
 
-**Verify:** the definition of done (`kmp-mobile-app-template` [Definition of done](../.claude/skills/kmp-mobile-app-template/SKILL.md#6-definition-of-done-for-a-feature-pr)) passes in full, and the feature works offline after the first load on both platforms.
+**Verify:** the definition of done (`kmp-project-conventions` [Definition of done](../.claude/skills/kmp-project-conventions/SKILL.md#6-definition-of-done-for-a-feature-pr)) passes in full, and the feature works offline after the first load on both platforms.
 
 ---
 
@@ -283,6 +283,6 @@ Goal: one feature built end to end exactly as the template prescribes, to copy f
 - [x] Dokka 2 API docs (public API only, `.internal` packages suppressed, source links): Dokka 2.3.0 in `kmp.library`, aggregated by the new `:documentation` module (`./gradlew :documentation:dokkaGenerate`, 12 shipped modules, links to `<repo>/tree/main/<module>/src`; repo URL in the catalog as `project-repository-url`). Dokka compiles `commonMain` metadata, which exposed a real bug: `core:datastore` used Okio's `FileSystem.SYSTEM` in common code (not in Okio's common API), now an `expect`/`actual` `systemFileSystem`
 - [x] Module-graph task (Mermaid), kept in sync with `docs/ARCHITECTURE.md`: `checkModuleDependencies` also writes each module's main edges; `generateModuleGraph` renders them between markers in `ARCHITECTURE.md`, `checkModuleGraph` in `check` fails on drift (verified by removing an edge). Pure renderer with `ModuleGraphTest`
 - [x] "Start a new project from this template" guide (rename package/app id, strip `articles`): `docs/NEW_PROJECT.md` + `scripts/rename-template.sh` (owner decision: guide + script). Verified on a scratch copy: rename to `com.acme.demo` / "Acme Demo", no `kmplate` left in paths or text, `ktlintFormat` + `:androidApp:assembleDebug check` green. Replacing `articles` is a checklist (it needs your first feature: Room needs an entity, the app a start route), not run end to end. Renamed iOS app pending (needs macOS)
-- [x] Final consistency review of skills, docs and code: backticked names in skills/docs checked against the code; fixed the `App…`-prefixed adaptive layouts and their package (`compose-adaptive-layouts`), the stale CI claim in `kmp-mobile-app-template`, the `kmp-build-logic` plugin map and reference layout (Dokka, `documentation`, `spec.parity`, `dependency/`, `ios/`), the `kmp-module-structure` module map, README layout/test commands and CLAUDE.md. Still untracked: `docs/adr/0001–0004` and `docs/research/` (linked from docs; the owner commits them)
+- [x] Final consistency review of skills, docs and code: backticked names in skills/docs checked against the code; fixed the `App…`-prefixed adaptive layouts and their package (`compose-adaptive-layouts`), the stale CI claim in `kmp-project-conventions`, the `kmp-build-logic` plugin map and reference layout (Dokka, `documentation`, `spec.parity`, `dependency/`, `ios/`), the `kmp-module-structure` module map, README layout/test commands and CLAUDE.md. Still untracked: `docs/adr/0001–0004` and `docs/research/` (linked from docs; the owner commits them)
 
 **Verify:** a fresh clone followed by the guide produces a renamed, building app on both platforms.

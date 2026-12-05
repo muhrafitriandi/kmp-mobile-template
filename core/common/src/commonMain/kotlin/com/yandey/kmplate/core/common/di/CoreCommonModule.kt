@@ -14,7 +14,7 @@ import kotlin.time.Clock
 @ComponentScan("com.yandey.kmplate.core.common")
 @Configuration
 class CoreCommonModule {
-    /** Inject this, never `Clock.System`, so tests can control time (kmp-mobile-app-template golden rule 7). */
+    /** Inject this, never `Clock.System`, so tests can control time (kmp-project-conventions golden rule 7). */
     @Single
     fun clock(): Clock = Clock.System
 

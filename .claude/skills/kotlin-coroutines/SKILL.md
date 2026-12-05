@@ -1,7 +1,7 @@
 ---
 name: kotlin-coroutines
 description: |
-  Kotlin coroutines for this KMP (Android + iOS) template - suspend functions, cancellation safety and the CancellationException rule, structured concurrency, parallel work with Result-returning commands, synchronization (Mutex, limitedParallelism), scopes (viewModelScope, the injected app scope), the injected AppDispatchers and main safety, blocking code and one-shot callbacks (suspendCancellableCoroutine), timeouts, and runBlocking. Use it when writing or reviewing coroutines, suspend functions, scopes or any async code that is not mainly about Flows. Trigger on "coroutine", "suspend", "async", "launch", "withContext", "Dispatchers", "AppDispatchers", "CancellationException", "NonCancellable", "Mutex", "limitedParallelism", "coroutineScope", "supervisorScope", "viewModelScope", "appScope", "parallel execution", "blocking code", "suspendCancellableCoroutine", "withTimeout", "runBlocking", or "cancellation".
+  Kotlin coroutines for this KMP (Android + iOS) project - suspend functions, cancellation safety and the CancellationException rule, structured concurrency, parallel work with Result-returning commands, synchronization (Mutex, limitedParallelism), scopes (viewModelScope, the injected app scope), the injected AppDispatchers and main safety, blocking code and one-shot callbacks (suspendCancellableCoroutine), timeouts, and runBlocking. Use it when writing or reviewing coroutines, suspend functions, scopes or any async code that is not mainly about Flows. Trigger on "coroutine", "suspend", "async", "launch", "withContext", "Dispatchers", "AppDispatchers", "CancellationException", "NonCancellable", "Mutex", "limitedParallelism", "coroutineScope", "supervisorScope", "viewModelScope", "appScope", "parallel execution", "blocking code", "suspendCancellableCoroutine", "withTimeout", "runBlocking", or "cancellation".
 ---
 
 # Kotlin Coroutines (KMP)
@@ -14,19 +14,19 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kotlin]** | General kotlinx.coroutines behavior or best practice: true in any Kotlin project |
 | **[KMP]** | What changes because the code must compile and run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist, Detekt, module checks) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist, Detekt, module checks) |
 | *depends on use case* | A choice; the text says what decides it |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`(live code)`** marks code that exists in the template's `core:*` modules, which every project keeps. In code, `<base package>` stands for your project's root package.
-- **`feature/articles`** examples come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
+How to read its examples:
+- **`(live code)`** marks code that exists in the `core:*` modules, which every project keeps. In code, `<base package>` stands for your project's root package.
+- **`feature/articles`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
 - Every other class name (`UploadRepositoryImpl`, `ArticleSorter`, `LocationClient`, `DashboardUseCase`, …) is **illustrative**: it shows the pattern, it doesn't exist in the repo.
 
-Versions the template had when this skill was last checked: Kotlin 2.4.21, kotlinx-coroutines 1.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text. After a **major** coroutines upgrade, re-check the statements about library behavior (opt-in annotations, `limitedParallelism`, `viewModelScope`'s dispatcher).
+Versions in use when this skill was last checked: Kotlin 2.4.21, kotlinx-coroutines 1.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text. After a **major** coroutines upgrade, re-check the statements about library behavior (opt-in annotations, `limitedParallelism`, `viewModelScope`'s dispatcher).
 
 ## Principles
 
-- **[Project] Dispatchers are injected.** Production code uses `AppDispatchers` (`core:common`: `main`, `io`, `default`), e.g. `withContext(dispatchers.io)`, never `Dispatchers.IO`/`Default`/`Main`. `kmp-mobile-app-template` golden rule 7. Konsist enforces it (`CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`): `Dispatchers.` is allowed only in the files `AppDispatchers.kt` (which holds the `AppDispatchersImpl` binding) and `ObserveEffects.kt` (it needs `Dispatchers.Main.immediate`). Tests may call `Dispatchers.setMain(...)`. Library docs that say `Dispatchers.IO` mean `dispatchers.io` here.
+- **[Project] Dispatchers are injected.** Production code uses `AppDispatchers` (`core:common`: `main`, `io`, `default`), e.g. `withContext(dispatchers.io)`, never `Dispatchers.IO`/`Default`/`Main`. `kmp-project-conventions` golden rule 7. Konsist enforces it (`CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`): `Dispatchers.` is allowed only in the files `AppDispatchers.kt` (which holds the `AppDispatchersImpl` binding) and `ObserveEffects.kt` (it needs `Dispatchers.Main.immediate`). Tests may call `Dispatchers.setMain(...)`. Library docs that say `Dispatchers.IO` mean `dispatchers.io` here.
 - **[Project] No `GlobalScope`, no `runCatching`** in production code (Konsist: `noGlobalScope`, `noRunCatching_errorsAreTypedResults`). Work that must outlive a screen runs in the injected app scope ([Scopes](#scopes-and-the-app-scope)).
 - **[Project] Exceptions are caught only at the error boundary**: data sources, through `safeApiCall`/`safeRawApiCall` (`core:network`), `safeDbCall` (`core:database`), `safeDataStoreCall` (`core:datastore`), or a store's own boundary (`SecureStoreImpl`). Each one rethrows `CancellationException` first. Repositories, use cases and ViewModels never `try`/`catch`; they combine `Result`s (`kmp-error-handling` [Who catches what](../kmp-error-handling/SKILL.md#who-catches-what)). Bugs are not caught: they crash and reach `CrashReporter`.
 - **[Project] Room, DataStore and Ktor are already main-safe.** Room runs DAO calls on its query context (`dispatchers.io`, `buildAppDatabase`), DataStore on its own scope (`dispatchers.io`, `createDataStore`), Ktor engines do their own I/O. Don't wrap them in `withContext`. Only code that **blocks** or does **heavy CPU work** switches dispatchers, in the class that owns that work.
@@ -43,7 +43,7 @@ Versions the template had when this skill was last checked: Kotlin 2.4.21, kotli
 
 **[Kotlin]** Cancellation is delivered as a `CancellationException` thrown from a suspension point (any suspend call that suspends, `delay`, `yield`, `await`, …). A `catch (e: Exception)` or `catch (e: Throwable)` around **any** suspend call also catches it. If it is swallowed, the coroutine keeps running after it was cancelled: a screen that is gone keeps writing state, a refresh that was abandoned still writes rows, and structured concurrency breaks.
 
-### The template's rule: rethrow `CancellationException` first, at the boundary only
+### This project's rule: rethrow `CancellationException` first, at the boundary only
 
 **[Project]** The only `try`/`catch` around suspend calls is in the error-boundary helpers, and each starts with an explicit rethrow. The live helpers are `safeRawApiCall` (**kmp-network** [safeApiCall](../kmp-network/SKILL.md#safeapicall)) and `safeDbCall` (**kmp-error-handling** [safeDbCall](../kmp-error-handling/SKILL.md#safedbcall-coredatabase)); their shape:
 
@@ -64,7 +64,7 @@ suspend inline fun <T> safeSdkCall(crossinline block: suspend () -> T): Result<T
 Everything above the data sources receives a `Result` and has nothing to catch:
 
 ```kotlin
-// WRONG in this template — a repository catching: hides bugs, and swallows cancellation
+// WRONG in this project — a repository catching: hides bugs, and swallows cancellation
 override suspend fun refresh(): EmptyResult<ArticlesError> = try {
     val page = api.fetch()
     dao.replaceAll(page)
@@ -83,7 +83,7 @@ override suspend fun refresh(): EmptyResult<ArticlesError> = mutex.withLock {
 
 ### `ensureActive()` in a catch block: the general-Kotlin alternative
 
-**[Kotlin]** Outside this template you'll also see a check as the first line of a broad catch:
+**[Kotlin]** Outside this project you'll also see a check as the first line of a broad catch:
 
 ```kotlin
 } catch (e: Exception) {
@@ -95,7 +95,7 @@ override suspend fun refresh(): EmptyResult<ArticlesError> = mutex.withLock {
 It is weaker than the explicit rethrow. It only rethrows when the **current** coroutine is cancelled. A `CancellationException` from somewhere else, such as `await()` on a `Deferred` that was cancelled, or a `withTimeout` that fired inside the `try`, is then handled as an ordinary failure. **[Project]** Use the explicit `catch (e: CancellationException) { throw e }` at the boundary. Use `ensureActive()` for cooperative cancellation in loops ([Cooperative Cancellation](#cooperative-cancellation)).
 
 - **[Kotlin]** It applies whenever the `try` contains **any** suspension point, not only "several sequential suspend calls".
-- **[Kotlin]** `runCatching { suspendCall() }` catches `CancellationException` too: that is why the template bans it (Konsist).
+- **[Kotlin]** `runCatching { suspendCall() }` catches `CancellationException` too: that is why this project bans it (Konsist).
 - **[Kotlin]** In a `suspend fun`, read the context with `currentCoroutineContext()`. Inside a `CoroutineScope` lambda (`launch { }`, `async { }`, `coroutineScope { }`), `coroutineContext` is the scope's own property; that is correct there, but the two are easy to mix up.
 
 ---
@@ -193,8 +193,8 @@ class LoadDashboardUseCase(private val users: UserRepository, private val stats:
 ```
 
 - **[Kotlin]** In `coroutineScope`, a child that **throws** cancels its siblings and the scope rethrows: fail-fast.
-- **[Project]** In this template, expected failures are values (`Result.Failure`), not exceptions. A `Failure` does **not** cancel the sibling; both calls finish, and you combine the results. Only bugs throw, and a bug should crash. To stop early on a `Failure`, check the first result and `cancel()` the other `Deferred` yourself.
-- **[Kotlin]** `supervisorScope` lets one child fail without cancelling the others. You then handle each `await()`'s exception yourself. That is general Kotlin; in this template there's normally nothing to catch, so `coroutineScope` + `Result` is the default.
+- **[Project]** In this project, expected failures are values (`Result.Failure`), not exceptions. A `Failure` does **not** cancel the sibling; both calls finish, and you combine the results. Only bugs throw, and a bug should crash. To stop early on a `Failure`, check the first result and `cancel()` the other `Deferred` yourself.
+- **[Kotlin]** `supervisorScope` lets one child fail without cancelling the others. You then handle each `await()`'s exception yourself. That is general Kotlin; in this project there's normally nothing to catch, so `coroutineScope` + `Result` is the default.
 
 ### `awaitAll` for many results
 
@@ -230,7 +230,7 @@ viewModelScope.launch {
 
 ### `Mutex`
 
-**[Project]** The template serializes repository commands with a `Mutex` (live: `ArticleRepositoryImpl`, `refresh`/`refreshIfStale`/`loadNextPage` run inside `mutex.withLock`, so two refreshes can't interleave their writes). `SecureStoreImpl` combines both tools: `withContext(dispatchers.io) { mutex.withLock { … } }` around SharedPreferences.
+**[Project]** This project serializes repository commands with a `Mutex` (live: `ArticleRepositoryImpl`, `refresh`/`refreshIfStale`/`loadNextPage` run inside `mutex.withLock`, so two refreshes can't interleave their writes). `SecureStoreImpl` combines both tools: `withContext(dispatchers.io) { mutex.withLock { … } }` around SharedPreferences.
 
 ```kotlin
 // Illustrative
@@ -385,7 +385,7 @@ suspend fun LocationClient.currentLocation(): Location = suspendCancellableCorou
 
 **[Kotlin]** `runBlocking` blocks the calling thread until its coroutine finishes. It exists to bridge from blocking code (a `main()` function, a blocking callback that must return a value) into coroutines.
 
-**[Project]** Production code in this template doesn't need it. Everything that calls suspend code already runs in a coroutine (`viewModelScope`, `LaunchedEffect`, the app scope), and the network stack is Ktor, whose plugins and `Auth` token providers are `suspend` functions. Tests use `runTest`, never `runBlocking` (virtual time, uncaught-exception reporting).
+**[Project]** Production code in this project doesn't need it. Everything that calls suspend code already runs in a coroutine (`viewModelScope`, `LaunchedEffect`, the app scope), and the network stack is Ktor, whose plugins and `Auth` token providers are `suspend` functions. Tests use `runTest`, never `runBlocking` (virtual time, uncaught-exception reporting).
 
 Never use `runBlocking`:
 - **On the main thread** (Android main thread, iOS main queue): it freezes the UI and risks ANRs and watchdog kills.

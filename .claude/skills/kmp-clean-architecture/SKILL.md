@@ -1,14 +1,14 @@
 ---
 name: kmp-clean-architecture
 description: |
-  Clean Architecture layer rules for this KMP (Android + iOS) template - the dependency rule (presentation → domain ← data), what each layer may contain and import (Konsist LayerTest, checkModuleDependencies), <Verb><Noun>UseCase with operator invoke, the three model types (DTO/Entity → domain → UI model) and where mapping happens, the observe (Flow<T>) vs command (suspend Result) repository contract, how errors cross layers (DataError → <Feature>Error → UiText), and when shared domain/data modules are justified. Use it when deciding which layer a class belongs in, designing a domain model, repository interface or use case, or reviewing an import across a layer boundary. Trigger on "clean architecture", "which layer", "domain layer", "use case", "Interactor", "BaseUseCase", "repository interface", "domain model", "dependency rule", "where does this logic go", "Flow<Result>", "Resource<T>", "NetworkBoundResource", "core:domain", "core:data", or "ViewModel calls repository".
+  Clean Architecture layer rules for this KMP (Android + iOS) project - the dependency rule (presentation → domain ← data), what each layer may contain and import (Konsist LayerTest, checkModuleDependencies), <Verb><Noun>UseCase with operator invoke, the three model types (DTO/Entity → domain → UI model) and where mapping happens, the observe (Flow<T>) vs command (suspend Result) repository contract, how errors cross layers (DataError → <Feature>Error → UiText), and when shared domain/data modules are justified. Use it when deciding which layer a class belongs in, designing a domain model, repository interface or use case, or reviewing an import across a layer boundary. Trigger on "clean architecture", "which layer", "domain layer", "use case", "Interactor", "BaseUseCase", "repository interface", "domain model", "dependency rule", "where does this logic go", "Flow<Result>", "Resource<T>", "NetworkBoundResource", "core:domain", "core:data", or "ViewModel calls repository".
 ---
 
 # KMP Clean Architecture
 
 This skill owns **the layer rules**: what each layer is for, what it may know about, and how data and errors move between layers. The layers live in `feature:<name>:{domain,data,presentation}` and, when two features share a business concept, in `domain:<name>` / `data:<name>`. All of it is `commonMain` and runs on Android and iOS.
 
-> For the Gradle modules each layer lives in and the dependency matrix, see **kmp-module-structure**; for the patterns inside a layer, **kmp-data-layer**, **kmp-presentation-mvi** and **kmp-form-validation**; for `Result`, `DataError` and feature errors, **kmp-error-handling**; for wiring the layers together, **kmp-di-koin**; for the approved stack and the feature checklist, **kmp-mobile-app-template**.
+> For the Gradle modules each layer lives in and the dependency matrix, see **kmp-module-structure**; for the patterns inside a layer, **kmp-data-layer**, **kmp-presentation-mvi** and **kmp-form-validation**; for `Result`, `DataError` and feature errors, **kmp-error-handling**; for wiring the layers together, **kmp-di-koin**; for the approved stack and the feature checklist, **kmp-project-conventions**.
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -16,10 +16,10 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Architecture]** | General Clean Architecture practice: true in any codebase |
 | **[KMP]** | What changes because shared code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist `LayerTest` / `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist `LayerTest` / `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`), otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
-- **`articles`** examples (`ArticleRepository`, `ObserveArticleFeedUseCase`, `ArticlesError`) come from the template's reference feature. A new project copies it into its first feature and then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)).
+How to read its examples:
+- **`articles`** examples (`ArticleRepository`, `ObserveArticleFeedUseCase`, `ArticlesError`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
 - Every other name (`SignInParams`, `CommentsError.SubscriptionRequired`, an `auth` feature) is **illustrative**.
 
 ---

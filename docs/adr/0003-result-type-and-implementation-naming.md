@@ -1,11 +1,11 @@
 # 0003. `Result` type and `…Impl` implementation naming
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-01
 
 ## Context and problem statement
 
-The Phase 0 rewrite introduced `Outcome<T, E>` with an `AppError` marker, made remote data sources throw (repositories wrapped every call in `safeApiCall`), and named implementations after their library (`KtorArticleRemoteDataSource`, `RoomArticleLocalDataSource`, `OfflineFirstArticleRepository`). The project owner's earlier conventions, and the owner's Android reference project, use different ones. Two naming schemes in one template is the problem ADR 0002 set out to remove.
+An early draft of the skills used `Outcome<T, E>` with an `AppError` marker, made remote data sources throw (repositories wrapped every call in `safeApiCall`), and named implementations after their library (`KtorArticleRemoteDataSource`, `RoomArticleLocalDataSource`, `OfflineFirstArticleRepository`). Other conventions in use pointed the other way. Two naming schemes in one codebase is the problem ADR 0002 set out to remove.
 
 ## Decision
 
@@ -16,7 +16,7 @@ The Phase 0 rewrite introduced `Outcome<T, E>` with an `AppError` marker, made r
 
 ## Considered options
 
-- **`Outcome` / `AppError`** (the Phase 0 version): avoids shadowing `kotlin.Result`, but the project owner prefers `Result`. Shadowing is harmless because the template never uses `kotlin.Result` (`runCatching` swallows `CancellationException`).
+- **`Outcome` / `AppError`** (the early draft): avoids shadowing `kotlin.Result`, but `Result` reads more naturally. Shadowing is harmless because this project never uses `kotlin.Result` (`runCatching` swallows `CancellationException`).
 - **Descriptive implementation names** (`OfflineFirstArticleRepository`): they say how a class works, but they go stale when the technology changes and make two names to learn for every interface. `Impl` is uniform and searchable.
 - **Repositories as the error boundary**: data sources would be thinner, but every repository would deal with exceptions. Keeping the boundary at the data source means a repository can be read as pure orchestration.
 
@@ -24,5 +24,5 @@ The Phase 0 rewrite introduced `Outcome<T, E>` with an `AppError` marker, made r
 
 - Good: one naming rule for all implementations; `Result` reads naturally; repositories contain no exception handling.
 - Good: `DataError.Remote` (`Network` + `Api`) and `DataError.Local` make each data source's failure type precise.
-- Bad: files that import our `Result` must not also use `kotlin.Result`. Konsist (Phase 7) can enforce this.
-- Updated skills: `kmp-error-handling`, `kmp-data-layer`, `kmp-network`, `kmp-clean-architecture`, `kmp-mobile-app-template`, testing skills.
+- Bad: files that import our `Result` must not also use `kotlin.Result`. Konsist enforces this (`CodingRulesTest`).
+- Updated skills: `kmp-error-handling`, `kmp-data-layer`, `kmp-network`, `kmp-clean-architecture`, `kmp-project-conventions`, testing skills.

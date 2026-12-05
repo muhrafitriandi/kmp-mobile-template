@@ -1,12 +1,12 @@
 ---
 name: kmp-navigation
 description: |
-  Navigation 3 for this KMP (Android + iOS) template - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "back button", "NavController", or "NavHost".
+  Navigation 3 for this KMP (Android + iOS) project - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "back button", "NavController", or "NavHost".
 ---
 
 # KMP Navigation (Navigation 3)
 
-Navigation 3 using the JetBrains KMP artifacts (see `kmp-mobile-app-template` [Approved stack](../kmp-mobile-app-template/SKILL.md#7-approved-stack)). In Navigation 3 **the app owns the back stack**, a plain list of routes, and `NavDisplay` renders whatever is on top of it.
+Navigation 3 using the JetBrains KMP artifacts (see `kmp-project-conventions` [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack)). In Navigation 3 **the app owns the back stack**, a plain list of routes, and `NavDisplay` renders whatever is on top of it.
 
 > For how an `Entry` turns effects into navigation, see **kmp-presentation-mvi**; for `koinViewModel` and parameters, **kmp-di-koin**; for which module may depend on which, **kmp-module-structure**; for UI tests that navigate through the whole app, **kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e).
 
@@ -16,14 +16,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Navigation 3]** | Behavior of the Navigation 3 library: true in any project that uses it |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by its structure (`core:navigation` owns every route, the dependency rules) |
+| **[Project]** | A mandatory rule of this project, often enforced by its structure (`core:navigation` owns every route, the dependency rules) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core/navigation` and `:composeApp`, which every project keeps.
-- **`articles`** examples (`ArticlesRoute`, `articlesEntries`, `ArticleListEntry`, `ArticleDetailEntry`) come from the template's reference feature. A new project copies it into its first feature and then deletes it, together with `route/ArticlesRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt` (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`ArticlesRoute`, `articlesEntries`, `ArticleListEntry`, `ArticleDetailEntry`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy, together with `route/ArticlesRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`. The pattern holds for every feature; the names are the reference feature's.
 - Every other name (`settingsEntries`, `SettingsRoute`, sign-in and checkout flows, …) is **illustrative**.
 
-Versions the template had when this skill was last checked: `org.jetbrains.androidx.navigation3:navigation3-ui` 1.2.0 and `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` 2.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: `org.jetbrains.androidx.navigation3:navigation3-ui` 1.2.0 and `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` 2.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 **[Project] Dependencies.** `core:navigation` applies `cmp.library` + `serialization` and exposes `navigation3-ui` as `api` (`NavKey` and `EntryProviderScope` are part of its public API); `lifecycle-viewmodel-navigation3` is an `implementation` detail of `NavigationHost`. The `cmp.feature` plugin adds `core:navigation` and `navigation3-ui` to every feature `presentation` module, so a feature declares nothing for navigation.
 
@@ -180,11 +180,11 @@ Never use a global object as navigation or flow state.
 
 ---
 
-## Compared with AdvancedMultiModularArchitecture
+## Coming from another style
 
-The design took these patterns from that reference project and changed some; the decision is recorded in `docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md`.
+Common Navigation 3 patterns in Android-only codebases, and their form here ([ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md)):
 
-| Reference | Here |
+| Elsewhere | Here |
 | --- | --- |
 | `NavRoute : NavKey`, sealed destinations per feature in `core:navigation` | Adopted; `subclassesOfSealed` registers a whole group for restoration |
 | `authEntries(dispatcher)` extension functions called by the app | Adopted, with `Navigator` instead of a dispatcher |
@@ -198,13 +198,13 @@ The design took these patterns from that reference project and changed some; the
 ## Platform behavior
 
 - **[KMP] Back**: Android system back and predictive back reach `NavDisplay`'s `onBack`. On iOS, Compose Multiplatform handles the swipe-back gesture. iOS has no system back button, so **every non-root screen needs a visible back button** in its top bar. Live: `ArticleDetailScreen`'s top bar has `navigationIcon = AppIcons.ArrowBack`, which sends `ArticleDetailUiEvent.Back`; the ViewModel answers with `ArticleDetailUiEffect.NavigateBack`, and the Entry calls `navigator.goBack()`.
-- **[KMP] Intercepting back** inside a screen (unsaved changes): use the multiplatform back handler (`org.jetbrains.compose.ui:ui-backhandler`), never `androidx.activity.compose.BackHandler`. **[Project]** It is part of Compose Multiplatform but not yet in the template's version catalog: the first module that needs it adds it through the `kmp-build-logic` "add a library" workflow, versioned with `compose-multiplatform`.
+- **[KMP] Intercepting back** inside a screen (unsaved changes): use the multiplatform back handler (`org.jetbrains.compose.ui:ui-backhandler`), never `androidx.activity.compose.BackHandler`. **[Project]** It is part of Compose Multiplatform but not yet in this project's version catalog: the first module that needs it adds it through the `kmp-build-logic` "add a library" workflow, versioned with `compose-multiplatform`.
 - **[Project] Deep links** are out of foundation scope. When added (via ADR), the platform entry points (`Intent` in `:androidApp`, `onOpenURL` in `iosApp`) parse the URL into a `NavRoute` and hand it to `App()` (a parameter or a flow). They never see the `Navigator`, which exists only inside `NavigationHost`; `App()` passes the route to the code that owns it, which calls `goTo`. The exact mechanism, including a link that arrives before the first frame, is the ADR's decision. A URL that maps to a route without an entry is refused and logged like any other refusal.
 - `:androidApp` contains no navigation code. It only hosts `App()`.
 
 ### Not used here
 
-Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuilder.<feature>Graph(...)`, `navigation<Graph>(startDestination)`, `composable<Route>`, `backStackEntry.toRoute()`, routes declared in each feature's `presentation` module, and cross-feature navigation through lambda callbacks (`onNavigateToEditor: (String) -> Unit`). None of that exists in this template. When porting such code:
+Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuilder.<feature>Graph(...)`, `navigation<Graph>(startDestination)`, `composable<Route>`, `backStackEntry.toRoute()`, routes declared in each feature's `presentation` module, and cross-feature navigation through lambda callbacks (`onNavigateToEditor: (String) -> Unit`). None of that exists in this project. When porting such code:
 
 | Navigation 2 | Here |
 | --- | --- |
@@ -236,7 +236,7 @@ Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuil
 ## Checklist: adding a screen
 
 - [ ] Add the route to its feature's sealed group in `core:navigation/route/` (`data object` without arguments, `data class` with IDs/primitives only).
-- [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `RouteSerializersTest` (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
+- [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `RouteSerializersTest`. With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
 - [ ] Add an `entry<…> { … }` in the feature's `<feature>Entries`. A new feature also gets one `<feature>Entries(navigator = it)` line in `App()`; otherwise every `goTo` to it is refused and logged as "No entry for …".
 - [ ] The `Entry` creates the ViewModel with `koinViewModel` (with `parametersOf(route.…)` for arguments) and maps effects to `Navigator` calls in `ObserveEffects`.
 - [ ] Non-root screens have a visible back button that ends in `navigator.goBack()`.

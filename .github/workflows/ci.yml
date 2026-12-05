@@ -1,6 +1,6 @@
 # Lightweight gate (owner decision 2026-12-03): unit tests, Detekt and the Android debug build only. The full gate
 # (ktlint, Android Lint, Konsist, Kover, device and iOS tests) runs locally: `./gradlew check` on pre-push. Branch
-# protection on main requires `ci`. One-time repo setup: README §CI.
+# protection on main requires `ci`. One-time repo setup: README, "CI" section.
 name: CI
 
 on:
@@ -17,7 +17,7 @@ permissions:
 
 env:
   # Environment values from repo Variables (preferred: they end up in the app) or Secrets. Env vars win over env.properties
-  # (kmp-build-logic §Environments), so CI writes no file.
+  # (kmp-build-logic skill, "Environments" section), so CI writes no file.
   DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
   DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
   DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}

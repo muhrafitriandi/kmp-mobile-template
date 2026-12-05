@@ -1,12 +1,12 @@
 ---
 name: kmp-form-validation
 description: |
-  Forms and input validation for this KMP (Android + iOS) template - typed rules in the domain (requireNotBlank, requireMinLength, requireMatches, requireChecked in core:common, chained with flatMap, per-field error enums, <Form>Validator), the use case validating again, FormField<T> in core:presentation, validate on first submit then live, one FieldChanged(field, value) event, field errors as UiText, errors in InputField / PasswordField (supportingText, isError), backend field errors (DataError.Api) on the right input, and validation string names. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "validate input", "field error", "FormField", "TextFieldState", "ValidationResult", "isValid", "Validator<T>", "required field", "min length", "submit button", "FieldChanged", "isError", "supportingText", "server validation error", or "VALIDATION_ERROR".
+  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (requireNotBlank, requireMinLength, requireMatches, requireChecked in core:common, chained with flatMap, per-field error enums, <Form>Validator), the use case validating again, FormField<T> in core:presentation, validate on first submit then live, one FieldChanged(field, value) event, field errors as UiText, errors in InputField / PasswordField (supportingText, isError), backend field errors (DataError.Api) on the right input, and validation string names. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "validate input", "field error", "FormField", "TextFieldState", "ValidationResult", "isValid", "Validator<T>", "required field", "min length", "submit button", "FieldChanged", "isError", "supportingText", "server validation error", or "VALIDATION_ERROR".
 ---
 
 # KMP Forms & Validation
 
-Validation **rules** are domain logic, so they return typed errors: generic rules in `core:common`, a form's validator in `feature:<name>:domain`. Turning those errors into text and showing them is presentation: `FormField` in `core:presentation`, the screen's state, ViewModel and messages in `feature:<name>:presentation`. Everything is `commonMain` and runs on Android and iOS. This skill connects the two halves. Decision: [ADR 0004](../../../docs/adr/0004-patterns-adopted-from-advanced-multi-modular-architecture.md).
+Validation **rules** are domain logic, so they return typed errors: generic rules in `core:common`, a form's validator in `feature:<name>:domain`. Turning those errors into text and showing them is presentation: `FormField` in `core:presentation`, the screen's state, ViewModel and messages in `feature:<name>:presentation`. Everything is `commonMain` and runs on Android and iOS. This skill connects the two halves. Decision: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
 
 > For which layer owns what, see **kmp-clean-architecture**; for `Result`, `Error`, `DataError.Api` and feature errors, **kmp-error-handling**; for the Contract, `MviViewModel`, `UiText` and process death, **kmp-presentation-mvi**; for the `InputField` / `PasswordField` components and the string naming rule, **kmp-compose-components**; for testing validators and ViewModels, **kmp-unit-testing**; for testing error rendering, **kmp-ui-testing**.
 
@@ -16,11 +16,11 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kotlin]** | General Kotlin / form-UX practice: true in any codebase |
 | **[Compose]** | How the screen shows the state |
-| **[Project]** | A mandatory rule of this template, enforced by `RulesTest` (the rules), Konsist `LayerTest` in `:architecture-test` (no Compose or resources in the domain), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, enforced by `RulesTest` (the rules), Konsist `LayerTest` in `:architecture-test` (no Compose or resources in the domain), otherwise checked in review |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks `core:common`'s `validation/Rules.kt` and `core:presentation`'s `form/FormField.kt`, which every project keeps.
-- The template has **no form yet**, so every `auth` / `Login*` / `SignIn*` name (`LoginValidator`, `LoginUiState`, `LoginViewModel`, `SignInError`, `AuthApiCodes`, `auth_validation_*` strings) is **illustrative**: the shape every form follows.
+- This project has **no form yet**, so every `auth` / `Login*` / `SignIn*` name (`LoginValidator`, `LoginUiState`, `LoginViewModel`, `SignInError`, `AuthApiCodes`, `auth_validation_*` strings) is **illustrative**: the shape every form follows.
 
 ---
 

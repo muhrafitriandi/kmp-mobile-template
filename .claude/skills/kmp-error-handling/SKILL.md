@@ -1,7 +1,7 @@
 ---
 name: kmp-error-handling
 description: |
-  Typed error handling for this KMP (Android + iOS) template - Result<D, E> with Success/Failure and EmptyResult, the Error marker, DataError (Network / Api / Local), per-feature sealed <Feature>Error types, the map/mapError/flatMap/fold/onSuccess/onFailure helpers, who catches which exception (safeApiCall / safeRawApiCall, safeDbCall, safeDataStoreCall, SecureStore), platform exception mapping, CancellationException rules, crashes for bugs, and mapping errors to UiText with toMessage(). Use it when defining an error type, returning success or failure from a data source, repository, use case or validator, catching an exception, or showing an error to the user. Trigger on "Result", "Result.Success", "Result.Failure", "Result.Error", "EmptyResult", "error handling", "DataError", "typed errors", "onFailure", "mapError", "flatMap", "fold", "catch exception", "try/catch", "runCatching", "CancellationException", "safeApiCall", "server error code", "toUiText", or "error message".
+  Typed error handling for this KMP (Android + iOS) project - Result<D, E> with Success/Failure and EmptyResult, the Error marker, DataError (Network / Api / Local), per-feature sealed <Feature>Error types, the map/mapError/flatMap/fold/onSuccess/onFailure helpers, who catches which exception (safeApiCall / safeRawApiCall, safeDbCall, safeDataStoreCall, SecureStore), platform exception mapping, CancellationException rules, crashes for bugs, and mapping errors to UiText with toMessage(). Use it when defining an error type, returning success or failure from a data source, repository, use case or validator, catching an exception, or showing an error to the user. Trigger on "Result", "Result.Success", "Result.Failure", "Result.Error", "EmptyResult", "error handling", "DataError", "typed errors", "onFailure", "mapError", "flatMap", "fold", "catch exception", "try/catch", "runCatching", "CancellationException", "safeApiCall", "server error code", "toUiText", or "error message".
 ---
 
 # KMP Error Handling
@@ -16,11 +16,11 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kotlin]** | General typed-error practice: true in any Kotlin codebase |
 | **[KMP]** | What changes because the code must compile for Android **and** iOS |
-| **[Project]** | A mandatory rule of this template, often enforced by the build (Konsist in `:architecture-test`, Detekt) |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist in `:architecture-test`, Detekt) |
 
-This skill applies to the template and to every project created from it (`docs/NEW_PROJECT.md`). How to read its examples:
+How to read its examples:
 - **`(live code)`** marks code in `core:*` modules (`Result`, `DataError`, `safeDbCall`, `safeDataStoreCall`, `safeRawApiCall`, `DataError.toMessage()`), which every project keeps.
-- **`articles`** examples come from the template's reference feature. A new project copies it into its first feature, then deletes it (`docs/NEW_PROJECT.md` [Replace the articles reference feature](../../../docs/NEW_PROJECT.md#3-replace-the-articles-reference-feature)). `ArticlesError` has only technical errors (`Data`), because its public API has no business error codes.
+- **`articles`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. `ArticlesError` has only technical errors (`Data`), because its public API has no business error codes.
 - Every other name (`SubscriptionRequired`, `SignInError`, `InvalidCredentials`, `EmailError`, …) is **illustrative**.
 
 ---
@@ -51,7 +51,7 @@ sealed interface Result<out D, out E : Error> {
 typealias EmptyResult<E> = Result<Unit, E>
 ```
 
-**[Project]** Our `Result` and `Error` shadow `kotlin.Result` and `kotlin.Error` once imported. That is intended: the template never uses `kotlin.Result` (`runCatching` swallows `CancellationException`) and never throws `kotlin.Error`. Konsist enforces both: `CodingRulesTest.noRunCatching_errorsAreTypedResults` and `CodingRulesTest.filesUsingOurResult_neverMixInKotlinResult`.
+**[Project]** Our `Result` and `Error` shadow `kotlin.Result` and `kotlin.Error` once imported. That is intended: this project never uses `kotlin.Result` (`runCatching` swallows `CancellationException`) and never throws `kotlin.Error`. Konsist enforces both: `CodingRulesTest.noRunCatching_errorsAreTypedResults` and `CodingRulesTest.filesUsingOurResult_neverMixInKotlinResult`.
 
 **[Project] Naming:** the failure case is `Failure`, never `Error` (that name is the marker interface), and the success payload is `data` (ADR 0003).
 
@@ -211,7 +211,7 @@ sealed interface CommentsError : Error {
 - **[Project]** Only the boundary functions catch broad exceptions, and they say so with `@Suppress("TooGenericExceptionCaught", "SwallowedException")` and a reason. Anywhere else, Detekt's `TooGenericExceptionCaught` / `SwallowedException` findings are real problems.
 - Observing a Room `Flow` is not wrapped (live: `ArticleLocalDataSourceImpl.observeArticles() = dao.observeAll()`): reads that fail are bugs and should crash. Observations return `Flow<T>`, never `Flow<Result<…>>`.
 - **[Kotlin] `CancellationException` is always rethrown**, in the first `catch`. A swallowed cancellation breaks structured concurrency (`kotlin-coroutines`). Never use `runCatching` around suspend calls.
-- **[Project] Crashes:** a bug crashes the app. `CrashReporter` (`core:observability`) is an interface whose template implementation only logs through Kermit; there is no vendor SDK or uncaught-exception hook yet. Adding one (Crashlytics, Sentry) is an ADR. Call `crashReporter.recordException(e)` only for a caught exception that should never happen, never for an expected failure.
+- **[Project] Crashes:** a bug crashes the app. `CrashReporter` (`core:observability`) is an interface whose default implementation only logs through Kermit; there is no vendor SDK or uncaught-exception hook yet. Adding one (Crashlytics, Sentry) is an ADR. Call `crashReporter.recordException(e)` only for a caught exception that should never happen, never for an expected failure.
 - **[KMP]** `commonMain` can only catch exception types that exist in common Kotlin and multiplatform libraries. `java.net.*`, `java.io.*` and `android.database.sqlite.*` (`SQLiteFullException`) don't compile for iOS. So:
   - HTTP: `safeRawApiCall` catches the common Ktor and serialization types in `commonMain`, and hands anything else to `expect fun Exception.platformNetworkError(): DataError.Network`. The `actual`s map `UnknownHostException`, `UnresolvedAddressException`, `ConnectException`, `NoRouteToHostException` → `NO_INTERNET` and `SocketTimeoutException` → `REQUEST_TIMEOUT` on Android; on iOS they read the `NSError` inside `DarwinHttpRequestException` (`NSURLErrorNotConnectedToInternet`, `…NetworkConnectionLost`, `…CannotFindHost`, `…DNSLookupFailed`, `…CannotConnectToHost` → `NO_INTERNET`, `NSURLErrorTimedOut` → `REQUEST_TIMEOUT`). Checking only Kotlin types on iOS would report a lost connection as `UNKNOWN`.
   - Room: the bundled driver throws `androidx.sqlite.SQLiteException`, a multiplatform type, so `safeDbCall` lives in `commonMain`.
@@ -258,7 +258,7 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 }
 ```
 
-`localErrorFor` turns "No space left" (ENOSPC) into `DISK_FULL` and anything else into `UNKNOWN`. A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). The template ships the factory and this boundary but no store yet; the first typed store (settings, for example) wraps its `updateData` in `safeDataStoreCall`.
+`localErrorFor` turns "No space left" (ENOSPC) into `DISK_FULL` and anything else into `UNKNOWN`. A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). This project ships the factory and this boundary but no store yet; the first typed store (settings, for example) wraps its `updateData` in `safeDataStoreCall`.
 
 ### safeApiCall (`core:network`)
 
