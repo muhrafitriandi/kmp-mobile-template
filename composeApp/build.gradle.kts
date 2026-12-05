@@ -13,10 +13,14 @@ kotlin {
             implementation(projects.core.network)
             implementation(projects.core.security)
             implementation(projects.core.navigation)
+            implementation(projects.core.presentation)
             implementation(projects.core.database)
             implementation(projects.feature.articles.domain)
             implementation(projects.feature.articles.data)
             implementation(projects.feature.articles.presentation)
+            implementation(projects.feature.settings.domain)
+            implementation(projects.feature.settings.data)
+            implementation(projects.feature.settings.presentation)
 
             implementation(projects.core.designsystem)
             implementation(libs.bundles.compose.ui)
@@ -26,6 +30,7 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.core.testing)
             implementation(projects.feature.articles.testing)
+            implementation(projects.feature.settings.testing)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.koin.android)

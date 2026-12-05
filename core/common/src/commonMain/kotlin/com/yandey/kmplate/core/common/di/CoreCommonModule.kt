@@ -27,4 +27,7 @@ class CoreCommonModule {
 /** Qualifier names, so a definition and its injection point can't drift apart. */
 object KoinQualifiers {
     const val APP_SCOPE = "app_scope"
+
+    /** `DataStore<AppSettingsPreferences>` (feature:settings): Koin can't tell one `DataStore<T>` from another. */
+    const val APP_SETTINGS_STORE = "app_settings_store"
 }

@@ -356,8 +356,8 @@ class AppUiTest {
     @BeforeTest
     fun startKoin() {
         initKoin()
-        // Loaded after the app's modules, so it replaces ArticleRepositoryImpl.
-        loadKoinModules(fakeArticlesModule(repository))
+        // Loaded after the app's modules, so they replace ArticleRepositoryImpl and SettingsRepositoryImpl.
+        loadKoinModules(fakeRepositoriesModule(repository, FakeSettingsRepository()))
     }
 
     @AfterTest
@@ -374,11 +374,14 @@ class AppUiTest {
     }
 }
 
-private fun fakeArticlesModule(repository: ArticleRepository) = module { single<ArticleRepository> { repository } }
+private fun fakeRepositoriesModule(articles: ArticleRepository, settings: SettingsRepository) = module {
+    single<ArticleRepository> { articles }
+    single<SettingsRepository> { settings }
+}
 ```
 
 - `initKoin()` is the same function the apps call, so the test exercises the real DI graph, navigation, Entries, ViewModels and theme.
-- **[Project]** A `commonTest` can't call `androidContext(…)` (Android-only), so on Android this graph has **no `Context`**. Every binding that needs one (the file-based `AppDatabase`, DataStore, `SecureStore`, the `DeviceInfo` header behind `HttpClient`, …) fails as soon as something resolves it. That is why `AppUiTest` replaces the **repository**: nothing below it is ever built, and nothing leaves the device.
+- **[Project]** A `commonTest` can't call `androidContext(…)` (Android-only), so on Android this graph has **no `Context`**. Every binding that needs one (the file-based `AppDatabase`, DataStore, `SecureStore`, the `DeviceInfo` header behind `HttpClient`, …) fails as soon as something resolves it. That is why `AppUiTest` replaces the **repositories** (articles, and settings, whose DataStore needs the `Context`): nothing below them is ever built, and nothing leaves the device. A new feature whose screens `App()` reaches on start adds its fake here.
 - A module loaded after `initKoin()` **overrides** the app's binding of the same type. `stopKoin()` in `@AfterTest` is mandatory: the next test starts Koin again.
 - E2E tests live in `:composeApp`, because only it sees every feature and `App()`. Its `commonTest` already depends on `core:testing` and the features' `:testing` modules.
 

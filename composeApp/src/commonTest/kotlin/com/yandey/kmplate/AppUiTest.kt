@@ -9,6 +9,8 @@ import com.yandey.kmplate.di.initKoin
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
+import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
+import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -17,8 +19,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
- * The whole app with the real Koin graph, navigation and screens; only the articles repository is a fake, so nothing
- * leaves the device. Runs on a device (`connectedAndroidDeviceTest`) and the iOS simulator, never on the host JVM (`*UiTest`).
+ * The whole app with the real Koin graph, navigation and screens; only the repositories are fakes, so nothing leaves
+ * the device and nothing needs a `Context` (no DataStore file). Runs on a device (`connectedAndroidDeviceTest`) and the iOS simulator, never on the host JVM (`*UiTest`).
  */
 @OptIn(ExperimentalTestApi::class)
 class AppUiTest {
@@ -29,8 +31,8 @@ class AppUiTest {
     @BeforeTest
     fun startKoin() {
         initKoin()
-        // Loaded after the app's modules, so it replaces ArticleRepositoryImpl.
-        loadKoinModules(fakeArticlesModule(repository))
+        // Loaded after the app's modules, so they replace ArticleRepositoryImpl and SettingsRepositoryImpl.
+        loadKoinModules(fakeRepositoriesModule(repository, FakeSettingsRepository()))
     }
 
     @AfterTest
@@ -62,4 +64,7 @@ class AppUiTest {
     }
 }
 
-private fun fakeArticlesModule(repository: ArticleRepository) = module { single<ArticleRepository> { repository } }
+private fun fakeRepositoriesModule(articles: ArticleRepository, settings: SettingsRepository) = module {
+    single<ArticleRepository> { articles }
+    single<SettingsRepository> { settings }
+}
