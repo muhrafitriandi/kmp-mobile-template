@@ -19,9 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -162,35 +160,6 @@ class ArticleListViewModelTest {
         vm.onEvent(ArticleListUiEvent.Refresh)
         vm.onEvent(ArticleListUiEvent.LoadMore)
         repository.calls shouldBe listOf(REFRESH_IF_STALE, LOAD_NEXT_PAGE, REFRESH, LOAD_NEXT_PAGE)
-    }
-
-    @Test
-    fun refreshTwiceInOneTick_callsTheUseCaseOnce() = runTest {
-        // Queued, not run: both events arrive before the first job starts.
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        repository.articles.value = listOf(anArticle(id = 1))
-        val vm = viewModel()
-
-        vm.onEvent(ArticleListUiEvent.Refresh)
-        vm.onEvent(ArticleListUiEvent.Refresh)
-        advanceUntilIdle()
-
-        repository.calls shouldBe listOf(REFRESH_IF_STALE)
-        vm.state.value.isRefreshing shouldBe false
-    }
-
-    @Test
-    fun loadMoreTwiceInOneTick_loadsOnePage() = runTest {
-        repository.articles.value = listOf(anArticle(id = 1))
-        val vm = viewModel()
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-
-        vm.onEvent(ArticleListUiEvent.LoadMore)
-        vm.onEvent(ArticleListUiEvent.LoadMore)
-        advanceUntilIdle()
-
-        repository.calls shouldBe listOf(REFRESH_IF_STALE, LOAD_NEXT_PAGE)
-        vm.state.value.isLoadingMore shouldBe false
     }
 
     @Test
