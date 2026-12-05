@@ -1,13 +1,18 @@
 package com.yandey.kmplate
 
 import android.app.Application
+import com.yandey.kmplate.di.NetworkInspectionModule
 import com.yandey.kmplate.di.initKoin
 import org.koin.android.ext.koin.androidContext
+import org.koin.plugin.module.dsl.module
 
-/** Starts Koin once per process, before any Activity exists. */
+/** Starts Koin once per process, before any Activity exists. Adds the Android-shell bindings (ADR 0006) per build type. */
 class KmplateApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin { androidContext(this@KmplateApplication) }
+        initKoin {
+            androidContext(this@KmplateApplication)
+            module<NetworkInspectionModule>()
+        }
     }
 }
