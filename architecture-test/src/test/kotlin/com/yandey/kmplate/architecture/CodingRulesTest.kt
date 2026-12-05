@@ -3,6 +3,7 @@ package com.yandey.kmplate.architecture
 import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.code
+import com.yandey.kmplate.architecture.AppSources.repoPath
 import kotlin.test.Test
 
 /** Golden rules and "never do this" items of `kmp-project-conventions` that the compiler can't see. */
@@ -46,7 +47,20 @@ class CodingRulesTest {
             .assertTrue { file -> file.imports.none { it.name == KOTLIN_RESULT } && "kotlin.Result" !in file.code() }
     }
 
+    @Test
+    fun dataMappers_neverRepeatDtoDefaults() {
+        AppSources.production
+            .filter { "/data/" in it.repoPath && "/mapper/" in it.repoPath }
+            .assertFalse { MAPPER_FALLBACK.containsMatchIn(it.code()) }
+    }
+
     private companion object {
+        /**
+         * `?: ""` / `?: emptyList()` in a mapper: that fallback belongs in the DTO default (kmp-data-layer, Network models).
+         * A fallback after parsing (`parseOrNull(…) ?: 0`) is the mapper's job and stays allowed.
+         */
+        val MAPPER_FALLBACK = Regex("""\?:\s*(""|empty(List|Map|Set)\(\))""")
+
         /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` (`AppDispatchers` has no `immediate`). */
         val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects")
 
