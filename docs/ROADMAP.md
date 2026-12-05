@@ -1,288 +1,332 @@
 # Roadmap
 
-Step-by-step plan for building the KMP mobile template foundation (Android + iOS). **Scope: foundation only.** Product capabilities (analytics vendors, payments, maps, BLE, …) are out of scope and each one gets added later through an ADR.
+The long-term improvement plan for KMPlate, the KMP mobile template (Android + iOS). Foundation v1 (Phases 0–11) is built. This roadmap takes it to a production-ready, developer-friendly foundation: each phase builds on the ones before it, so nothing gets reworked. **Scope: foundation only.** Product capabilities (analytics or crash vendors, payments, maps, remote config, …) stay out of scope, and each one gets added later through an ADR.
 
 ## How to use this file
 
 - Work on **one phase at a time**. A phase starts only after the previous one is approved.
-- Tick a task (`- [x]`) when it's done **and** verified. Add the date when a phase is approved.
+- Tick a task (`- [x]`) only when it is done **and** verified. Add the date when a phase is approved.
 - Each phase ends with a **Verify** list. All of it must pass before asking for approval.
-- Rules and conventions live in the skills (`.claude/skills/README.md`) and in [ARCHITECTURE.md](ARCHITECTURE.md). This file only tracks progress.
+- Every phase also updates the skills it touches (`node scripts/check-skills.mjs`) and keeps `./gradlew check` green.
+- Every new library needs an ADR (`docs/adr/`) and a version-catalog entry, even when it is debug-only or Android-only.
+- Rules and conventions live in the skills (`.claude/skills/README.md`) and in [ARCHITECTURE.md](ARCHITECTURE.md). This file only tracks the plan and progress.
 
 **Status legend:** ✅ done · 🔄 in progress / awaiting approval · ⏳ not started
 
-| # | Phase | Status |
+| # | Phase | Depends on | Status |
+| --- | --- | --- | --- |
+| 0–11 | [Foundation v1](#foundation-v1-phases-011) | | ✅ (Phase 11 closes in 12) |
+| 12 | [Close-out & release safety](#phase-12-close-out--release-safety) | 0–11 | ⏳ |
+| 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ⏳ |
+| 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ⏳ |
+| 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ⏳ |
+| 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ⏳ |
+| 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ⏳ |
+| 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ⏳ |
+| 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
+| 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
+| 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
+| 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
+| 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ⏳ |
+
+Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
+
+---
+
+## Foundation v1 (Phases 0–11)
+
+The detailed v1 log is in git history (`docs/ROADMAP.md` before this rewrite).
+
+| # | Phase | Result | Status |
+| --- | --- | --- | --- |
+| 0 | Documentation & skills | Consistent `kmp-*` skills, ARCHITECTURE, ADR 0001–0004 | ✅ 2026-12-01 |
+| 1 | Build logic & version catalog | Convention plugins, `buildkonfig.flavor` environments, ktlint + Detekt | ✅ 2026-12-01 |
+| 2 | App modules | `:androidApp` + `:composeApp` + `iosApp` | ✅ 2026-12-01 |
+| 3 | Core foundation | `core:common`, `core:presentation`, `core:navigation` (Navigation 3) | ✅ 2026-12-01 |
+| 4 | Core data & platform | `core:network`, `database`, `datastore`, `security`, `observability` | ✅ 2026-12-01 |
+| 5 | DI & app wiring | Koin annotations + compiler plugin, graph checked at build time | ✅ 2026-12-02 |
+| 6 | Testing infrastructure | `core:testing`, host / device / simulator source sets | ✅ 2026-12-02 |
+| 7 | Quality gates | Konsist, dependency-rule check, Kover floor, Lefthook | ✅ 2026-12-02 |
+| 8 | Design system | `core:designsystem` from the spec, 59 components, parity tests | ✅ |
+| 9 | Reference feature `articles` | Offline-first list + detail on the Spaceflight News API | ✅ 2026-12-03 |
+| 10 | CI/CD | `ci` job, release-please, Renovate config | ✅ 2026-12-03 |
+| 11 | Documentation tooling & hand-off | Dokka, module graph, `NEW_PROJECT.md` + rename script | 🔄 closes in Phase 12 |
+
+### Carried-over open items
+
+These came out of v1 and are closed by the phase named:
+
+- [ ] iOS simulator runs: in-memory Room and `MockEngine` helpers, `AppUiTest`, design-system UI tests, `articles` tests (Phase 13)
+- [ ] iOS environments: `Debug-/Release-<Env>` configurations and the `KMPlate Dev|QA|Prod` schemes built and run in Xcode (Phase 13)
+- [ ] Renamed iOS app from `scripts/rename-template.sh` builds (Phase 13)
+- [ ] Android: launch through the `.run/` configurations on a device (Phase 12)
+- [ ] Renovate GitHub App installed and its Dependency Dashboard visible (owner step, Phase 12)
+- [ ] `lefthook install` run once and the hooks seen working (Phase 12)
+
+---
+
+## Phase 12: Close-out & release safety ⏳
+
+Goal: fix the real defects found in the audit before anything builds on them, and close Phase 11.
+
+Why first: these are cheap fixes. The release build has never run, and every later phase relies on a correct baseline.
+
+- [ ] **Release build actually works:** `./gradlew :androidApp:assembleRelease -Pbuildkonfig.flavor=prod`, install it, smoke-test it on a device (list, detail, offline). R8 is on and `androidApp/proguard-rules.pro` is still the empty stock file. Add only the keep / `-dontwarn` rules that R8 or a crash proves necessary, each with a one-line reason
+- [ ] **Backup rules:** `android:allowBackup="true"` has no rules. Add `dataExtractionRules` (API 31+) and `fullBackupContent` that exclude the `SecureStore` prefs (their Keystore key isn't backed up, so a restore can't decrypt them) and `app.db` (a re-fetchable cache)
+- [ ] **Delete `AppAndroidPreview`** in `MainActivity`: it renders `App()` without Koin, so it crashes in Studio
+- [ ] **iOS launch screen:** check that the build settings generate one (`INFOPLIST_KEY_UILaunchScreen_Generation` or a `UILaunchScreen` key). Without one, iOS runs the app letterboxed
+- [ ] **Busy flags survive cancellation:** move the `isRefreshing` / `isLoadingMore` resets in `ArticleListViewModel` into `finally` (Phase 14 later replaces the pattern)
+- [ ] **Build speed:** add `org.gradle.parallel=true` to the root `gradle.properties` (only `build-logic` has it). Time `./gradlew check` before and after
+- [ ] **Docs drift:** ARCHITECTURE.md says a typed DataStore feeds `AppTheme`, but `core:datastore` has no user yet. Mark it as planned (Phase 18)
+- [ ] Owner steps: install Lefthook (`lefthook install`) and the Renovate GitHub App; launch the `.run/` configurations on a device
+- [ ] Phase 11 approved
+
+**Verify:** a signed or unsigned prod release APK runs the articles flow on a device, `adb backup`/`bmgr` excludes the secure prefs, `./gradlew check` passes, and the parallel build time is recorded.
+
+---
+
+## Phase 13: CI parity & iOS verification ⏳
+
+Goal: every rule is enforced on every PR, and iOS is verified by a machine, not "pending, needs macOS".
+
+Why here: every later phase touches shared code. Without iOS in CI, each one would leave another "iOS pending" item. The rules are also only enforced by a local `check` that Lefthook doesn't run yet.
+
+- [ ] Linux `ci` job also runs the cheap JVM gates: `ktlintCheck`, Android Lint, `:architecture-test:test` (Konsist), `:coverage:koverVerify`, `checkModuleGraph`. Measure the extra minutes. If the job gets too slow, split it into parallel jobs instead of dropping gates
+- [ ] macOS job: `iosSimulatorArm64Test` for every module, plus `xcodebuild build` for the `KMPlate Dev` scheme. Trigger is an **owner decision** because macOS runners cost about 10× Linux minutes: proposed nightly + `workflow_dispatch` + PRs labelled `ios`
+- [ ] Kotlin/Native caches (`~/.konan`) cached in the macOS job
+- [ ] Close every carried-over "needs macOS" item above (tests, Xcode configurations, renamed iOS app)
+- [ ] Update `kmp-project-conventions` [Testing requirements](../.claude/skills/kmp-project-conventions/SKILL.md#5-testing-requirements) and README [CI](../README.md#ci) to the new split
+
+**Verify:** a deliberate ktlint, Konsist and iOS-only test failure each fail CI, and a green run shows iOS tests and the Xcode build.
+
+---
+
+## Phase 14: Interaction safety: spam clicks, duplicate and concurrent requests ⏳
+
+Goal: rapid taps, double submits and concurrent callers are safe by default, in the base classes, not by each feature remembering a flag.
+
+Why here: every feature after this copies the pattern, so the base has to be right first. The audit found:
+- `MviViewModel` has no in-flight guard. `ArticleListViewModel` guards with ad-hoc state flags.
+- `BackStackNavigator` drops the same route twice, but two *different* rows tapped quickly push two screens.
+- No single-flight helper exists.
+- `TokenProvider` asks for single-flight refresh, and nothing proves it.
+
+Approach: guard **where the work is**, in three layers, not with a global click debounce in every component (see [Decisions](#decisions-and-not-adopted)).
+
+- [ ] **ViewModel:** two `MviViewModel` helpers, keyed per action, each with a unit test
+  - `launchSingle(key) { … }`: ignores the call while a job with that key is running. The default for submit, refresh, load more and retry
+  - `launchLatest(key) { … }`: cancels the previous job. For search and filter input
+  - Busy flags stay in `UiState` only to *show* progress, not to guard
+- [ ] **Navigation:** `BackStackNavigator` ignores a second `goTo` within a short window after a push, using an injected monotonic `TimeSource` so tests can control it. This covers two different rows tapped at once. `goBack` is not throttled
+- [ ] **Data:** `SingleFlight<K, V>` in `core:common` (Mutex + map of `Deferred`), so concurrent callers of the same key share one call; failures and cancellation are not cached. Used for the articles refresh so two screens refreshing at once make one request. Tests cover concurrency, failure and cancellation
+- [ ] **Submissions:** rule in `kmp-presentation-mvi`: the submit button is `enabled = !state.isSubmitting`, *and* the event goes through `launchSingle`. The UI flag alone is too late for two taps within one frame
+- [ ] **Token refresh:** an integration test on `TestServer`: N concurrent requests get 401 → `TokenProvider.refresh()` runs once and every request retries with the new token. If Ktor's `Auth` plugin already guarantees this, the `TokenProvider` KDoc says so; otherwise the implementation contract requires `SingleFlight`
+- [ ] Migrate `articles` to the helpers; Konsist rule if a pattern is mechanically checkable (e.g. no `if (state.value.is…) return` guards)
+- [ ] Skills: `kmp-presentation-mvi`, `kmp-navigation`, `kmp-data-layer`, `kotlin-coroutines`
+
+**Verify:** ViewModel tests fire `Refresh` / `LoadMore` / `ArticleClicked` twice in one dispatcher tick and see one use-case call or one effect. A UI test double-taps two rows and sees one detail screen. The 401 test passes on JVM + iOS.
+
+---
+
+## Phase 15: Shared helpers & previews ⏳
+
+Goal: remove the boilerplate that every screen and component repeats, and let developers see screens at every font scale, screen size and theme.
+
+Why here: it uses Phase 14's helpers, and it settles the shapes before Phase 18 generates a second feature from them.
+
+Previews: `PreviewWrapper`, `PreviewLightDark`, `PreviewFontScale` and `PreviewScreenSizes` are all in common code in Compose Multiplatform 1.12.2 (checked in the iOS klib).
+- [ ] An `AppPreviewWrapper` (`@PreviewWrapper`) in `core:designsystem`, so previews drop the 110 inline `AppTheme(dynamicColor = false) { … }` wrappers. Check first that Android Studio renders it for `commonMain` previews; fall back to a `PreviewTheme { }` composable if it doesn't
+- [ ] Screens: `@PreviewScreenSizes`, `@PreviewFontScale` and `@PreviewLightDark` on the content state of each screen (`articles` list + detail); other states keep one plain `@Preview`
+- [ ] Components: `@PreviewLightDark` + `@PreviewFontScale` on one representative preview per component, not on every variant (that would be hundreds of renders)
+- [ ] Rule in `kmp-compose-components` / `kmp-compose-architecture`: which preview set goes where
+
+Helpers, added only with a real caller:
+- [ ] Cache policy: `isFresh(refreshedAt, ttl, clock)` in `core:common`, taken out of `ArticleRepositoryImpl` with its clock-skew rule (a future `refreshedAt` counts as stale). Every offline-first repository needs it
+- [ ] `Result` gaps in `core:common` that real code needs (`getOrElse`, `errorOrNull`), with tests
+- [ ] **No** extra `orEmpty()`-style extensions: the stdlib already covers `String?`/`List?`/`Map?`, and the data layer's rule is defaults in DTOs plus `explicitNulls = false`. Write that rule into `kmp-data-layer` so features don't add `?: ""` chains in mappers
+
+**Verify:** every screen preview renders at each font scale, size and theme in Android Studio, `DesignSystemSpecParityTest` still passes, and the articles repository uses the shared cache policy.
+
+---
+
+## Phase 16: Network developer tooling & DI decision ⏳
+
+Goal: developers can inspect every API call, and the DI approach for networking is decided on evidence.
+
+Why here: networking is stable after Phase 14. ADR 0006 also covers the Android-only libraries Phases 17 and 21 need.
+
+- [ ] **ADR 0005: Koin annotations stay, including for Ktor.** The case for the DSL doesn't hold here:
+  - Koin runs through the Koin **Compiler Plugin** (a Kotlin compiler plugin, no KSP or kapt; KSP is used by Room only), so there is no annotation-processing pass to save.
+  - `HttpClient` is already one `@Single` provider around `createHttpClient`, and Ktor's own config DSL lives inside that factory.
+  - The DSL would lose the build-time graph check (`KOIN-D001`) and mix two DI styles.
+  - Ktor's type-safe routing is a server feature and doesn't apply to the client.
+
+  Record compile times with and without the plugin as evidence, and the condition that would reopen the decision
+- [ ] **ADR 0006: Android-only libraries in the Android shell.** Debug tooling and platform integration (Chucker, `core-splashscreen`, `profileinstaller` / baseline profiles) may live in `:androidApp` only, never in `commonMain`, each listed in the ADR
+- [ ] **Chucker** (Android, debug builds): `debugImplementation` of Chucker and `releaseImplementation` of its `library-no-op`, added to the OkHttp engine through a hook in `core:network` `androidMain`. KMP library modules have no build types, so the interceptor comes from `:androidApp`. Spike first: how `:androidApp` hands it over without breaking Koin compile safety (the `@KoinApplication` lives in `:composeApp`). The HTTP log redaction stays as it is
+- [ ] **iOS inspection:** iOS has no Chucker. The documented path is a proxy (Proxyman / Charles) plus the existing Kermit network logs at debug level. A KMP inspector library is only considered through an ADR, if one is actively maintained
+- [ ] **Proxy on Android:** `network_security_config` in `androidApp/src/debug` with `<debug-overrides>` trusting user CAs, so Proxyman/Charles work on debug builds and release stays strict
+- [ ] **Certificate pins from the environment:** wire `<ENV>_CORE_NETWORK_CERT_PINS_STRING` in `NetworkConfig.fromBuildKonfig()` (today only the KDoc describes it), off when empty, with a test
+- [ ] Skills: `kmp-network`, `kmp-di-koin`, `kmp-build-logic`; README section "Inspecting network traffic"
+
+**Verify:** a debug build shows the articles calls in Chucker's notification. The release APK has no Chucker classes (`apkanalyzer`). A prod build with a wrong pin fails the request with a typed error.
+
+---
+
+## Phase 17: App shell & platform integration ⏳
+
+Goal: the app behaves like a production app at its edges: crashes are reported, startup is branded, links open screens, process death is survived.
+
+Why here: it needs ADR 0006 (splash) and the stable navigator from Phase 14.
+
+- [ ] **Uncaught exceptions → `CrashReporter`:** Android default `Thread.UncaughtExceptionHandler` (chaining the previous one), iOS `setUnhandledExceptionHook`; a vendor still comes later through an ADR
+- [ ] **Breadcrumbs:** navigation changes and refused routes logged to `CrashReporter.log`
+- [ ] **StrictMode** in Android debug builds (disk/network on main thread, leaked closeables)
+- [ ] **Splash:** `core-splashscreen` on Android (`installSplashScreen`), and the iOS launch screen with the app's colors
+- [ ] **Deep links:**
+  - `DeepLinkParser` in `core:navigation` turns a URL into a `NavRoute` list; each feature registers its own parser, and unknown links fall back to the start route
+  - Android: an intent-filter, handled both on cold start and through `onNewIntent`
+  - iOS: a URL scheme handled through `onOpenURL`
+  - Example: `kmplate://articles/{id}`. Universal / App Links wait for a real domain (owner decision)
+- [ ] **Process death:** a device test under "don't keep activities" restores the back stack and the detail screen. `SavedStateHandle` holds only what isn't in the route
+- [ ] Skills: `kmp-navigation` (deep links), `kmp-presentation-mvi` (process death)
+
+**Verify:** a forced crash is logged through `CrashReporter` on both platforms, `adb shell am start -d kmplate://articles/1` and `xcrun simctl openurl` open the detail, and the process-death test passes.
+
+---
+
+## Phase 18: Feature scaffolding & second reference feature `settings` ⏳
+
+Goal: a new feature starts from a generator, not from copying `articles` by hand. A second real feature proves the conventions and helpers hold beyond one example.
+
+Why here: the helpers from Phases 14–15 and the shell from Phase 17 are stable. Generating code earlier would bake in shapes that were about to change.
+
+- [ ] `scripts/new-feature.sh <name>` generates:
+  - the four modules with their build files and the `settings.gradle.kts` includes
+  - one `@Module @ComponentScan @Configuration` class per module
+  - the route group in `core:navigation` and its `RouteSerializers` line
+  - `<name>Entries`, an empty Contract / ViewModel / Entry / Screen, and test stubs
+  - the coverage entry, and the regenerated module graph
+
+  The generated tree passes `./gradlew check` untouched
+- [ ] `feature:settings`, generated with the script:
+  - theme mode and dynamic color in a typed DataStore store (first real use of `core:datastore`, with its Koin module)
+  - `AppTheme` in `:composeApp` reads it through a use case
+  - shows the app version and environment
+- [ ] Cross-feature navigation: a settings action in the articles top bar, through `core:navigation` routes only
+- [ ] Review the Phase 14–15 helpers against two features: keep, adjust or remove each one (rule of three for anything new)
+- [ ] Update `docs/NEW_PROJECT.md` (generate the first feature, then delete `articles` and/or `settings`), `kmp-module-structure` and the `kmp-project-conventions` checklist
+
+**Verify:** `new-feature.sh demo` followed by `./gradlew check` passes (the module is removed afterwards). The theme choice survives an app restart on both platforms.
+
+---
+
+## Phase 19: Localization & accessibility ⏳
+
+Goal: the template proves a second language, locale-aware formatting and accessibility rules, instead of just claiming them.
+
+Why here: settings (Phase 18) gives the language choice a home, and the font-scale previews (Phase 15) exist.
+
+- [ ] A second locale (`values-id`, Indonesian) for `core:presentation`, `core:designsystem` and both features, and `CFBundleLocalizations` in iOS `Info.plist`, so iOS offers the language
+- [ ] Locale-aware date and number formatting behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
+- [ ] RTL: `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
+- [ ] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`)
+- [ ] Optional, owner decision: per-app language from settings (Android 13 `localeConfig`, iOS per-app language in Settings)
+- [ ] Accessibility:
+  - audit touch targets (48 dp minimum) and content descriptions in both features
+  - turn on `enableAccessibilityChecks()` in the Android device UI tests
+  - check the screens at `@PreviewFontScale` 2.0
+- [ ] Skills: `kmp-compose-components` (strings, RTL, a11y), `kmp-presentation-mvi` (formatting)
+
+**Verify:** both apps switch to Indonesian with the device language, the dates are localized, the RTL previews render mirrored, and the device UI tests pass with accessibility checks on.
+
+---
+
+## Phase 20: Session & auth foundation ⏳
+
+Goal: the plumbing every app with accounts needs: a session, token refresh, expiry handling and a clean logout. No vendor and no product UI.
+
+**Owner decision gate:** start only if the template should ship auth plumbing; otherwise this phase moves to "not adopted". Decide too whether a reference sign-in screen against a fake backend (MockEngine in `dev`) is wanted.
+
+Why here: it needs single-flight (Phase 14), navigation events (Phase 17) and stores (Phase 18).
+
+- [ ] `SessionStore` on `SecureStore` (access and refresh tokens, expiry), and a real `TokenProvider` replacing `SignedOutTokenProvider`; refresh is single-flight; `BaseResponse.token` feeds it
+- [ ] Session expiry: a refresh failure or a 401 after refresh emits a session-expired event; the app calls `replaceAll` to the sign-in route
+- [ ] Logout cleanup: a `UserDataCleaner` multibinding (database, DataStore, `SecureStore`, in-memory caches), so a new store can't forget to clear itself; `CrashReporter.setUserId` set and cleared
+- [ ] Contract tests for the session flow on JVM + iOS; `kmp-network`, `kmp-data-layer` and `kmp-error-handling` skills updated
+
+**Verify:** concurrent requests with an expired token refresh once. A refused refresh lands on sign-in with all user data cleared, on both platforms.
+
+---
+
+## Phase 21: Performance & build health ⏳
+
+Goal: measured startup, rendering and build times, optimized only where the numbers show a problem.
+
+Why here: it measures the finished shell (Phases 16–17), so nothing gets optimized twice.
+
+- [ ] Compose compiler reports and metrics behind an opt-in flag (`-Pcompose.reports=true`) in the convention plugin. Add a stability config file only if the reports show unstable classes that cause real recomposition
+- [ ] Baseline profiles (ADR 0006): a `:baselineprofile` module with Macrobenchmark journeys (startup, scrolling the article list) and `profileinstaller` in `:androidApp`. Measure startup before and after
+- [ ] Kotlin/Native: measure `linkDebugFrameworkIosSimulatorArm64` and Xcode build time; tune `kotlin.native.cacheKind` and incremental native compilation only if it pays off
+- [ ] Release APK/AAB size and method count reported in CI, so regressions are visible
+- [ ] Build-time baseline (clean, incremental, configuration-cache hit) recorded in `docs/`, re-measured after big dependency upgrades
+- [ ] Skills: `kmp-build-logic`, `kmp-compose-architecture`
+
+**Verify:** the baseline profile is in the release AAB, startup improves measurably (or the profile is dropped with the numbers), and the metrics flag works on any module.
+
+---
+
+## Phase 22: Testing depth ⏳
+
+Goal: visual regressions and platform contracts are caught automatically.
+
+Why here: CI runs iOS (Phase 13), and the previews are stable (Phase 15), so screenshots won't churn.
+
+- [ ] Spike: Google's Compose Preview Screenshot Testing (layoutlib on the host JVM, no Robolectric) on the Phase 15 previews. Adopt it only if it works with the AGP KMP library plugin and `commonMain` previews (ADR). Otherwise record why it was rejected
+- [ ] Contract tests for every `expect`/`actual` pair that has behavior (`systemFileSystem`, `ConnectivityObserver`, platform error mapping, date formatter), run on Android device and iOS simulator
+- [ ] Flaky-test policy: quarantine tag, retry only in CI with a report, an issue for every quarantined test
+- [ ] Mokkery stays "only for types you don't own", added with its first real use
+- [ ] Skills: `kmp-ui-testing`, `kmp-integration-testing`
+
+**Verify:** a deliberate one-pixel change fails the screenshot check (if adopted), and the contract tests run on both platforms in CI.
+
+---
+
+## Phase 23: Release engineering ⏳
+
+Goal: a tagged release produces signed, store-ready Android and iOS builds from CI, repeatably.
+
+Why last: it needs the R8 rules (Phase 12), CI on macOS (Phase 13) and baseline profiles (Phase 21).
+
+- [ ] Release workflow on a release-please tag:
+  - signed AAB (keystore from secrets, the existing `ReleaseSigning` env vars)
+  - `versionCode` derived from the release version
+  - R8 mapping file archived with the release
+- [ ] iOS: `xcodebuild archive` + export with signing from secrets (certificate, profile), artifact attached to the release
+- [ ] Store upload (Play internal track, TestFlight): optional, through an ADR choosing the tool
+- [ ] `docs/RELEASE.md` checklist: environments, versioning, signing secrets, rollback
+- [ ] `NEW_PROJECT.md` updated with the secrets a new app must set
+
+**Verify:** a tag produces a signed AAB and an iOS archive in the GitHub release; the AAB installs through `bundletool` and runs.
+
+---
+
+## Decisions and not adopted
+
+Considered during the roadmap review and rejected for now, each with the reason. Revisit any of them through an ADR.
+
+| Option | Decision | Reason |
 | --- | --- | --- |
-| 0 | Documentation & skills preparation | ✅ approved 2026-12-01 |
-| 1 | Build logic & version catalog | ✅ approved 2026-12-01 |
-| 2 | App modules: `:composeApp` + `:androidApp` + iOS | ✅ approved 2026-12-01 |
-| 3 | Core foundation: common, presentation, navigation | ✅ approved 2026-12-01 |
-| 4 | Core data & platform foundation | ✅ approved 2026-12-01 |
-| 5 | DI & app wiring | ✅ approved 2026-12-02 |
-| 6 | Testing infrastructure | ✅ approved 2026-12-02 |
-| 7 | Quality gates | ✅ approved 2026-12-02 |
-| 8 | Design system | ✅ |
-| 9 | Reference feature: `articles` | ✅ approved 2026-12-03 |
-| 10 | CI/CD | ✅ approved 2026-12-03 |
-| 11 | Documentation tooling & template hand-off | 🔄 |
-
----
-
-## Phase 0: Documentation & skills preparation ✅ (approved 2026-12-01)
-
-Goal: a consistent, non-overlapping set of skills and docs that describe the target architecture. **No code.**
-
-- [x] Review every skill in `.claude/skills`
-  - [x] Remove the 19 Android-only `android-*` skills (11 duplicated a `kmp-*` skill) and `kmp-migration-analyzer`
-- [x] Make `kmp-project-conventions` the single source of truth for the stack (frontmatter, foundation-only, KMP-only stack)
-- [x] Add `kmp-clean-architecture` (owns the layer rules)
-- [x] Add `kmp-build-logic` (convention plugins + version catalog, merges the old version-catalog skill)
-- [x] Rewrite `kmp-module-structure` around `:androidApp` + `:composeApp` and the template's core modules
-- [x] Align `kmp-di-koin` (annotations), `kmp-navigation` (Navigation 3), `kmp-presentation-mvi` (Contract/Entry/Screen), `kmp-error-handling` (`Outcome`, later replaced by `Result` in ADR 0003), `kmp-data-layer`
-- [x] Align testing, Compose and Kotlin skills (Kotest assertions, `AppDispatchers`, no dangling references)
-- [x] Write `.claude/skills/README.md` (skills index)
-- [x] Write `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, ADR 0001 and ADR 0002
-- [x] Add `CLAUDE.md` and update `README.md`
-- [x] Restore the owner's naming: `Result` (`Success`/`Failure`) + `Error`, `…Impl` implementations, no technology-named classes, data sources as the error boundary (ADR 0003)
-- [x] Study `AdvancedMultiModularArchitecture` and adopt its patterns in KMP form (ADR 0004, `docs/research/`)
-- [x] Add `kmp-network` (envelope, headers, `safeApiCall`, connectivity, pinning) and `kmp-form-validation`
-- [x] **Approval**: reviewed and approved by the project owner
-
----
-
-## Phase 1: Build logic & version catalog ✅ (approved 2026-12-01)
-
-Goal: every module can be configured by applying a single convention plugin (`kmp-build-logic`).
-
-- [x] Remove the leftover, untracked `app/`, `core/` and `build-logic/` directories from the earlier attempt (they only contain build output), and clear the stale `AD app/*` entries from the git index
-- [x] Create the `build-logic` included build (`settings.gradle.kts`, `convention/build.gradle.kts`)
-- [x] Normalize `gradle/libs.versions.toml` to the catalog rules (kebab-case, `project-*` keys, `*-gradle-plugin` artifacts)
-- [x] Look up and add the current stable versions for the foundation stack (Gradle wrapper → 9.9.3, because AGP 9.5 needs ≥ 9.6)
-- [x] Implement the plugins `kmp.library`, `cmp.library`, `cmp.feature`, `cmp.application`, `android.application`, `android.application.compose`, `room`, `koin`, `buildkonfig`
-- [x] Environments: `buildkonfig.flavor` (dev/qa/prod) read by `buildkonfig` and `android.application`; local git-ignored `env.properties` (no example file); keys scoped per module (`<ENV>_<MODULE>_<NAME>_<TYPE>` + global `<MODULE>_<NAME>_<TYPE>`), mandatory type suffix, every misconfiguration fails the build (unit-tested resolver)
-- [x] `settings.gradle.kts`: `FAIL_ON_PROJECT_REPOS` and the `google()` content filter
-- [x] Enable type-safe project accessors and configuration cache
-- [x] No hardcoded values in build logic: typed models and constants in `convention/model` (owner decision 2026-12-01)
-- [x] Code style moved forward from Phase 7 (owner decision 2026-12-01): `.editorconfig`, `ktlint` + `detekt` convention plugins run by `check`, existing code fixed without a baseline
-- [x] Revision after owner review (2026-12-01): base plugins hold only what every module needs; `serialization` and `android.device.test` became opt-in plugins; Compose libraries via the `compose-ui` bundle; `.editorconfig` switched to `intellij_idea` style with no `=`-wrapping, no forced chain wrapping and no final newline
-- [x] Second revision (2026-12-01): the wizard modules use the convention plugins (`:androidApp` → `android.application.compose`, `:shared` → `cmp.application` + `android.device.test`), so no module build file has its own Android config or lint plugins
-- [x] Update `kmp-build-logic` and its reference file wherever the real code differs
-
-**Verify:** `./gradlew help` and `./gradlew :shared:assemble` still work, the configuration cache is reused on a second run, and `./gradlew check` passes. Every plugin was also built once in throwaway probe modules, removed afterwards.
-
----
-
-## Phase 2: App modules: `:composeApp` + `:androidApp` + iOS ✅ (approved 2026-12-01)
-
-Goal: the target app-module layout from ADR 0001, built with convention plugins.
-
-- [x] Rename `:shared` → `:composeApp` (package `com.yandey.kmplate`, iOS framework `ComposeApp`)
-- [x] Keep `cmp.application` (+ `android.device.test`) on the renamed module and point `:androidApp` at `projects.composeApp` (plugins already applied in Phase 1)
-- [x] Point `iosApp` (Xcode build phase, imports) at the `ComposeApp` framework; app name `KMPlate` and bundle id `com.yandey.kmplate` in `Config.xcconfig`
-- [x] Delete the wizard sample (`Greeting`, `Platform`, sample drawable, `1 + 2` placeholder tests); `App()` is a placeholder screen until Phase 3
-- [x] Fix the `:androidApp` lint warnings from the wizard resources (`mipmap-anydpi`, `drawable`, monochrome icon)
-- [x] Update the run/test commands in `README.md` and `CLAUDE.md`
-
-**Verify:** `./gradlew :androidApp:assembleDebug`, `./gradlew :composeApp:allTests`, and the iOS app builds and launches in Xcode.
-
----
-
-## Phase 3: Core foundation: common, presentation, navigation ✅ (approved 2026-12-01)
-
-Goal: the non-visual building blocks every later phase uses (`kmp-module-structure`). The design system waits for its own spec (Phase 8, owner decision 2026-12-01).
-
-- [x] `core:common`: `Result` + helpers, `Error`, `DataError` (`Remote`/`Network`/`Api`/`Local`), validation rules, `AppDispatchers` (`Clock` is the standard `kotlin.time.Clock`; its Koin binding comes in Phase 5)
-- [x] `core:presentation`: `MviViewModel`, `ObserveEffects`, `UiText`, `FormField`, `DataError.toMessage()`, shared strings, `DeviceConfiguration`
-- [x] `core:navigation`: `NavRoute`, every route (one sealed group per feature in `route/`), `Navigator`, `NavigationHost`
-- [x] `:composeApp`: root `App()` with `MaterialTheme` + `NavDisplay`, `BackStackNavigator`, unknown-route fallback and a placeholder start screen (`AppTheme` replaces `MaterialTheme` in Phase 8)
-- [x] Confirm the Navigation 3 KMP API and update `kmp-navigation` if it differs
-- [x] `cmp.library` derives each module's Compose resources package from its path (`com.yandey.kmplate.<module>.generated.resources`)
-- [x] Revision (owner review 2026-12-01): navigation mechanics (`NavigationHost`, `BackStackNavigator`, unknown-route screen, key registration) live in `core:navigation`; `:composeApp` only decides the start key and the installers. Each `EntryInstaller` registers its own route keys.
-- [x] Revision 2 (owner review 2026-12-01, after re-studying AdvancedMultiModularArchitecture): routes implement `NavRoute` and all live in `core:navigation`; features expose `<feature>Entries(navigator)` called from `App()` (no `EntryInstaller`); routes without an entry are refused instead of showing an unknown-route screen
-
-**Verify:** both apps show the placeholder screen through `NavDisplay`, `@Preview`s render in Android Studio, and the unit tests of `core:common`, `core:presentation` and `:composeApp` pass on JVM + iOS.
-
----
-
-## Phase 4: Core data & platform foundation ✅ (approved 2026-12-01)
-
-Goal: storage, networking and platform services, each behind a `commonMain` API.
-
-- [x] `core:network`: `createHttpClient` (timeouts, safe retries, logging per environment), `BaseResponse` envelope, `safeApiCall`/`safeRawApiCall` (+ Android/iOS actuals), `CommonHeaders` + header providers, `NetworkConfig` from BuildKonfig
-- [x] `core:network`: `ConnectivityObserver` (Android + iOS); certificate pinning hooks (off by default, `NetworkConfig.certificatePins`), `TokenProvider` interface
-- [x] `core:database`: builders for both platforms (bundled driver, IO dispatcher), schema export. `AppDatabase` moved to Phase 9: Room 3 needs at least one entity (owner decision 2026-12-01)
-- [x] `core:database`: `safeDbCall`
-- [x] `core:datastore`: typed DataStore factory, `JsonDataStoreSerializer`, `safeDataStoreCall`
-- [x] `core:security`: `SecureStore` (Android Keystore AES-GCM / iOS Keychain), one contract test run on both platforms
-- [x] `core:observability`: Kermit setup, `CrashReporter` + `Analytics` interfaces with logging-only implementations
-
-**Verify:** `safeApiCall` tests (success, error envelope, non-envelope error, platform exceptions) pass on JVM + iOS, DataStore works on a real file system, and a `SecureStore` round-trip works on both platforms (device + simulator).
-
----
-
-## Phase 5: DI & app wiring ✅ (approved 2026-12-02)
-
-Goal: a build-time-checked Koin graph (`kmp-di-koin`).
-
-- [x] One `@Module @ComponentScan @Configuration` class in every core module that binds something (`common`, `observability`, `network`, `security`); `database`, `datastore`, `presentation` and `navigation` get theirs with their first binding (owner decision 2026-12-01)
-- [x] `@KoinApplication` + `initKoin` in `:composeApp`, `SignedOutTokenProvider` until an auth feature exists
-- [x] Start Koin in `Application.onCreate` (Android) and `iOSApp.init` (iOS)
-- [x] Confirm the Koin compiler plugin API and update `kmp-di-koin` if it differs
-- [x] Log severity per environment (`<ENV>_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`), `KoinGraphTest` on device
-
-**Verify:** removing a binding fails the `:composeApp` build (`KOIN-D001`), `KoinGraphTest` passes on a device, and both apps start with Koin running.
-
----
-
-## Phase 6: Testing infrastructure ✅ (approved 2026-12-02)
-
-Goal: tests are cheap to write in every layer (`kmp-unit-testing`, `kmp-integration-testing`, `kmp-ui-testing`).
-
-- [x] `core:testing`: `TestAppDispatchers`, `TestClock` (fixed/advanceable), Turbine + coroutines-test via `core:testing`; Kotest assertions in every module's `commonTest` (`kmp.library`)
-- [x] Android host + device tests and iOS simulator tests enabled by convention plugins, with the `*UiTest`/`*IntegrationTest` host filter (`compose.ui.test` opt-in plugin for UI tests, applied by `cmp.feature` and `:composeApp`)
-- [ ] In-memory Room test builder (`expect`/`actual`) and a `MockEngine` helper (`TestServer`/`testHttpClient` moved from `core:network` tests) — green on the Android emulator; iOS simulator run pending (needs macOS)
-- [ ] A sample UI test with `runComposeUiTest` running on device + simulator (`AppUiTest`) — green on the Android emulator; iOS simulator run pending (needs macOS)
-- [x] Existing tests migrated from `kotlin.test` assertions to Kotest assertions (owner rule: code follows the skills); `room` runs KSP on test compilations
-
-**Verify:** `allTests` (host + iOS) and `connectedAndroidDeviceTest` all pass.
-
----
-
-## Phase 7: Quality gates ✅ (approved 2026-12-02)
-
-Goal: the rules from the skills are enforced by the build, not only in review.
-
-- [x] Detekt custom rules, if the skills need any: **none needed**. Those rules (dispatchers, clock, `GlobalScope`, `runCatching`, naming, layer imports) are Konsist tests; `detekt.yml` adds JVM `src/test` to the test excludes
-- [x] Konsist architecture tests in `:architecture-test` (`konsist` plugin): packages mirror modules, coding rules, `…Impl`/ViewModel/use-case naming, layer imports, `internal` DTOs, plus a guard that the scope isn't empty
-- [x] A Gradle dependency-rule check that applies the `kmp-module-structure` matrix: `checkModuleDependencies` per module (`DependencyRules` + `DependencyRulesTest`)
-- [x] Kover coverage + the `kmp-kover-setup` skill: one 70% line floor on the merged report in `:coverage`, per-module reports for monitoring, documented device-only exclusions (owner decision 2026-12-02); header-provider tests added
-- [ ] Lefthook pre-commit hooks (format, lint) + Conventional Commits check: `lefthook.yml` (pre-commit format + Detekt, commit-msg, pre-push `check`) and `config/git/check-commit-msg.sh` (14 cases verified); hooks not run yet because Lefthook isn't installed on the dev machine
-- [x] `./gradlew check` aggregates all of the above
-
-**Verify:** each gate fails on a deliberate violation, and `./gradlew check` passes on a clean tree.
-
-### Environment developer experience (owner request 2026-12-02, before Phase 8)
-
-Keep the single `buildkonfig.flavor` switch (ADR 0004 addendum), make running each environment easy on both platforms (`kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod)).
-
-- [x] Unknown or wrongly cased environment fails with the allowed keys and where to set them
-- [x] Android: `runDebug` (install + launch) and shared `.run/` configurations `androidApp DEV|QA|PROD`; per-environment package, app name and BuildKonfig values verified from the built APKs
-- [ ] Android: launch through the `.run/` configurations on a device (the emulator was offline to adb during the session)
-- [x] iOS: `{Dev,QA,Prod}.xcconfig` generated from `AppEnvironment` and drift-checked in `check`
-- [ ] iOS: `Debug-/Release-<Env>` configurations, `KMPlate Dev|QA|Prod` schemes, environment passed to Gradle; built and run in Xcode (needs macOS)
-
----
-
-## Phase 8: Design system ✅
-
-Goal: `core:designsystem` built from a design system spec the owner wrote and approved first (owner decision 2026-12-01).
-
-- [x] Design system spec written at the owner's request (2026-12-02): `docs/design-system/`, an interactive playground. It covers Material 3 Expressive tokens (seed color → light/dark roles with Kotlin export, type, shape, elevation, spacing, state layers, motion) and 29 components. Each component has every parameter as a control, a live preview, the Kotlin call, its interaction states and an API table. Component names describe look or function (`PillButton`, `BoxButton`, …); `scripts/spec.js` is the API contract. Also published as a private page.
-- [x] Round 2 (owner request 2026-12-02):
-  - configurable typography playground (fonts, scale, line height, tracking, weights, emphasized offset, per-role overrides; live on every component; `Type.kt` export)
-  - extended success/warning/info colors (`AppTheme.extendedColors`)
-  - 14 custom components beyond the M3 catalog (`Shimmer`, `ShimmerTemplate`, `CornerBadge`, `Avatar`, `AvatarGroup`, `StatusTag`, `InlineBanner`, `EmptyState`, `SectionHeader`, `QuantityStepper`, `RatingBar`, `StepIndicator`, `CodeInput`, `SearchField`)
-- [x] Round 3 (owner request 2026-12-02):
-  - `CurrencyField` for any currency (16 presets, every format rule overridable, Natural/Cents input, live typing in the preview) on a shared `MoneyFormat` (money as `Long` minor units)
-  - 14 more custom components (`PhoneField`, `PasswordStrengthMeter`, `CalendarStrip`, `ColorSwatchPicker`, `ExpandableSection`, `SwipeRevealRow`, `Timeline`, `StatCard`, `UsageBar`, `Countdown`, `CouponTicket`, `ReceiptSummary`, `FileAttachment`, `ChatBubble`)
-  - 58 components in total
-- [x] Theme: seed or brand color (owner request 2026-12-02):
-  - `colorSource` Seed/Brand, optional brand secondary/tertiary
-  - Exact / Accessible / Tonal brand fidelity, on-color choice, M3 contrast levels
-  - contrast report (light + dark), `Color.kt` export for either mode
-  - `PhoneField` gains `supportingText`
-  - Follow-up: brand fidelity applies to light **and** dark (Accessible checks the primary as a fill and as text on each scheme's background); light/dark samples side by side; `surface / primary` contrast row
-- [x] Spec reviewed and approved by the owner (2026-12-02): build with **Seed `#6750A4`**. Delivered in four batches, each reviewed (8a–8d)
-- [x] `kmp-compose-components` points at the spec as the API contract, with the naming rule; `LoadingOverlay` replaces `AppLoadingOverlay` in the skills
-- [x] **8a** foundation + Buttons:
-  - `core:designsystem` module (`cmp.library` + `compose.ui.test` + new opt-in `spec.parity`)
-  - `AppTheme` (`ThemeMode`, dynamic color on Android 12+, `MaterialExpressiveTheme` + expressive motion), `AppTheme.extendedColors`
-  - `Color.kt` / `Type.kt` generated by the spec's own exporters; shape, spacing, elevation and state tokens
-  - `AppIcons`: 69 Material Symbols Rounded vectors (Apache-2.0) bundled as resources
-  - `MoneyFormat` + `Currency` (16 presets, `Long` minor units)
-  - `PillButton`, `BoxButton`, `CircleIconButton`, `SquareIconButton`, `SegmentedControl`, `FloatingButton`, with previews per state
-- [x] Parity tests (`androidHostTest`):
-  - `DesignSystemSpecParityTest`: every implemented component has every spec parameter and callback; enums match entries and order (a renamed parameter / enum entry was shown to fail)
-  - `TokensParityTest`: sizes, style colors per toggle state, typography, spacing and corner radii equal `spec.js` / `tokens.css`
-- [x] `ButtonsUiTest` green on the Android emulator (7/7, 2026-12-03); iOS simulator run pending (needs macOS). Fixed two component bugs the first run exposed:
-  - `SegmentedControl` passed its icon as M3's `activeContent`: selected segments lost the check, and the empty slot kept M3's label-offset animation from settling (Compose never idle). Icons now go to `inactiveContent`, as in the spec
-  - `FloatingButton` had no accessible name while expanded (M3 clears the label's semantics). It now always sets `contentDescription ?: text`; the test checks the collapse by width
-- [x] **8b** text inputs + selection (17 components, 2026-12-03):
-  - `InputField`, `PasswordField`, `CurrencyField` (on `MoneyFormat`), `PhoneField` (`PhoneCountry` + mask), `PasswordStrengthMeter`, `CodeInput`, `SearchField` on a shared `InputFieldCore`
-  - `Chip`, `LabeledCheckbox`, `LabeledRadioButton`, `LabeledSwitch`, `ValueSlider`, `RangeValueSlider`, `PopupMenu`, `CalendarStrip` (kotlinx-datetime), `ColorSwatchPicker`, `RatingBar`, with previews per state
-  - Spec: `kotlinOnly` parameters for what a control can't express (`valueRange`, `eventDates`, `onCurrencyClick`; owner decision 2026-12-03), shown in the API table and checked by the parity test
-  - Parity tests cover all 23 components, slider track heights and phone countries; unit tests for strength scoring, phone mask offsets, week and rating math; `designsystem` strings in `composeResources`
-  - `TextInputsUiTest` + `SelectionUiTest` green on the Android emulator; iOS simulator run pending (needs macOS)
-  - Test names without spaces (D8 and Kotlin/Native reject them), incl. `MoneyFormatTest`, so the module's device tests build at all
-- [x] **8c** containment, navigation, communication (17 components, 2026-12-03):
-  - `ContentCard`, `ListRow`, `Separator`, `ConfirmDialog`, `BottomSheet`, `TopBar`, `BottomNavBar` (`NavItem`), `TabBar` (`TabItem`)
-  - `MessageBar`, `ProgressBar`, `ProgressRing`, `MorphLoader`, `LoadingOverlay`, `CountBadge`
-  - Custom (owner pick 2026-12-03): `InlineBanner`, `EmptyState`, `SectionHeader`, on a shared `StatusTone` color table (reused by `StatusTag` in 8d)
-  - Spec: `kotlinOnly` callbacks the playground can't express (TopBar navigation + `scrollBehavior`, MessageBar action/dismiss, banner/empty-state/section-header actions); `Orientation` is Compose's own enum, so its entries follow Compose's order (Vertical, Horizontal)
-  - Parity tests cover all 40 components, the StatusTone roles (light + dark) and TopBar title styles; `ComponentColorsDefaultsTest` checks every `<Name>Defaults.colors` argument lands in its own field; unit test for the 999+ badge cap
-  - `ContainmentUiTest`, `NavigationUiTest`, `CommunicationUiTest` green on the Android emulator (71 device tests in the module); iOS simulator run pending (needs macOS)
-  - Known limit: a non-clickable `ListRow` can't go below M3's fixed 16 dp inset (`shortcut:` comment in `ListRow.kt`)
-- [x] **8d** remaining custom components (18, 2026-12-03):
-  - Identity and status: `StatusTag` (on `StatusTone`), `Avatar` (presence via `stateDescription`), `AvatarGroup` ("+N", read as one group)
-  - Input and flow: `QuantityStepper`, `StepIndicator`, `Timeline` (shared step states), `ExpandableSection`, `SwipeRevealRow` (full swipe runs the first action; every action is also a screen-reader custom action)
-  - Data: `StatCard` (sparkline), `UsageBar`, `Countdown` (stateless: the caller ticks `remaining`), `ReceiptSummary` and `StatCard` money on `MoneyFormat`
-  - Commerce and messaging: `CouponTicket` (notched ticket shape), `FileAttachment`, `ChatBubble`, `CornerBadge`, `Shimmer` + `ShimmerTemplate` (one shared sweep, `animated = false` for reduced motion)
-- Spec (owner decisions 2026-12-03): Shimmer `cornerRadius` is Kotlin `cornerShape`; SwipeRevealRow `progress` is `previewOnly` (a playground-only control the snippet, API table and parity test skip); ReceiptSummary takes `discount` / `serviceFee` / `tax` amounts from the caller (`kotlinOnly`, no percent math); other `kotlinOnly`: Avatar `image`/`icon`/`contentDescription`, StatCard `sparkline`, SwipeRevealRow `content`
-  - Parity tests cover all 58 components and fail when the spec gains one without Kotlin; `CustomComponentTokensParityTest` checks Avatar sizes and presence colors (light + dark), StatusTag and QuantityStepper sizes, file type tints and the shared tone tables
-  - Unit tests for stepper bounds, step states, stat/delta/file-size/countdown/receipt/usage formatting, sparkline, shimmer band, bubble corners and swipe settling; `CustomInteractionUiTest` + `CustomDisplayUiTest` green on the Android emulator (105 device tests in the module); iOS simulator run pending (needs macOS)
-  - Kover: nested lambda classes of component files (`*Kt$*`) are excluded with their file, as composables already were
-  - Known limits (`shortcut:` comments): the `ChatBubble` tail is the small corner only; `ReceiptSummary` row labels are fixed ("Discount", no percentage)
-- [x] `:composeApp` switches from `MaterialTheme` to `AppTheme` (`App()` and the `HomeScreen` preview); `AppUiTest` green, the Android app renders on the emulator. iOS app run pending (needs macOS)
-
-**Verify:** every component has a preview per state, and both apps render with `AppTheme`.
-
----
-
-## Phase 9: Reference feature `articles` ✅ (approved 2026-12-03; iOS simulator run still to do on a Mac)
-
-Goal: one feature built end to end exactly as the template prescribes, to copy from later.
-
-- [x] `core:database`: `AppDatabase` with the first entities (moved from Phase 4), opened on device (simulator pending, needs macOS)
-- [x] `ArticlesRoute.List` becomes the start route; delete the placeholders `HomeRoute` (`core:navigation`) and `:composeApp/home` (`homeEntries`, `HomeScreen`)
-- [x] `feature:articles:{domain,data,presentation,testing}` following the `kmp-project-conventions` checklist
-- [x] Offline-first pagination (Room source of truth, `refresh`/`loadNextPage`, Mutex, page-state table)
-- [x] List + detail screens with their `ArticlesRoute` group in `core:navigation`
-- [x] Every test required by `kmp-project-conventions` [Testing requirements](../.claude/skills/kmp-project-conventions/SKILL.md#5-testing-requirements), plus a DB migration test (Android host + emulator; iOS simulator pending, needs macOS)
-- [x] Fix every skill that turns out wrong during the build
-- [x] **9a** data side (2026-12-03; owner decisions: public Spaceflight News API v4 as the backend, two batches, a real v1→v2 migration example):
-  - `AppDatabase` v2 (`articles`, then `article_page_state` by auto-migration), both schemas exported; `CoreDatabaseModule` + platform bindings; placeholder `TestDatabase` removed
-  - `feature:articles:domain` (`Article`, `ArticleFeed`, `ArticlesError`, `ArticleRepository`, 4 use cases), `:data` (remote on `safeRawApiCall`, local on `safeDbCall`, mappers, `ArticleRepositoryImpl` with Mutex and a 15-minute cache lifetime kept in the page-state row), `:testing` (`FakeArticleRepository`, `anArticle()`)
-  - Tests: use cases; repository (refresh, append, end of list, fresh/stale/future cache, errors, one-at-a-time); mappers; remote data source on MockEngine; DAO + 1→2 migration on the emulator (`core:testing` gains `testDatabasePath` / `fileDatabaseBuilder`); iOS simulator pending
-  - `env.properties` base URLs point at `https://api.spaceflightnewsapi.net/` (local file: other clones and CI set the same)
-- [x] **9b** UI side (2026-12-03; owner decision: `PullToRefresh` becomes design-system component 59):
-  - `PullToRefresh` in spec, playground and Kotlin (+ parity, UI test); `ArticlesRoute { List, Detail(articleId: Long) }` replaces `HomeRoute`; `:composeApp/home` removed
-  - `feature:articles:presentation`: list (pull to refresh, load more near the end, shimmer, empty and full-screen error with retry, offline message) and detail (cache only, not-found state, read on site); Coil images
-  - Tests: both ViewModels and the UI mapper on the host; list, detail and `PullToRefresh` UI tests and `AppUiTest` (real graph, fake repository) on the emulator; merged coverage 81.9%
-  - Checked by hand on the emulator (dev): list, load more, detail, airplane mode shows the cache and the offline message
-
-**Verify:** the definition of done (`kmp-project-conventions` [Definition of done](../.claude/skills/kmp-project-conventions/SKILL.md#6-definition-of-done-for-a-feature-pr)) passes in full, and the feature works offline after the first load on both platforms.
-
----
-
-## Phase 10: CI/CD ✅ (approved 2026-12-03; Renovate install and the iOS item still open)
-
-- [x] GitHub Actions: one `ci` job on Linux (host tests, Detekt, debug build); Lint, Konsist, Kover, device and iOS tests run in the local pre-push `check` (owner decision 2026-12-03)
-- [x] Gradle cache (`gradle/actions/setup-gradle`, written only from `main`); no Kotlin/Native cache, because CI has no iOS job
-- [ ] Renovate for dependency updates: `renovate.json` in place; open until the Renovate GitHub App is installed and its Dependency Dashboard appears (owner step, README [CI](../README.md#ci))
-- Verified on GitHub 2026-12-03: `ci` green on `main` and PRs; `main` protected with `ci` required (admins not enforced, so the release PR can be merged); Actions may open PRs; throwaway draft PR #5 with one failing assertion → `ci` failed in `:core:common:testAndroidHostTest`, merge state BLOCKED, then closed and the branch deleted; release-please opened PR #4 `release 1.1.0` (CHANGELOG, `project-version-name` and `MARKETING_VERSION` bumped)
-- Status 2026-12-03 (owner decisions: env values from repo Variables, every job on every PR, release-please for version + changelog only): `ci.yml`, `release-please.yml`, `release-please-config.json`, `renovate.json` written; the env-var path checked locally (prod release build with `env.properties` removed). Items stay open until the first GitHub run passes (needs the README [CI](../README.md#ci) setup and a push). Owner 2026-12-03: CI slimmed to one fast `ci` job (unit tests, Detekt, debug build); device, iOS, lint and coverage stay local (pre-push `check`), so the iOS-environments item stays open until run on a Mac.
-- [x] release-please for versioning and the changelog
-- [ ] iOS environments: Xcode configurations per environment (`Debug-Dev`, `Release-Prod`, …) passing `-Pbuildkonfig.flavor=$APP_ENV` (`kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod)). Moved from Phase 2 (owner decision 2026-12-01), needs Xcode on a Mac.
-
-**Verify:** a PR runs every job and passes, and a failing test or lint blocks the merge.
-
----
-
-## Phase 11: Documentation tooling & template hand-off 🔄
-
-- [x] Dokka 2 API docs (public API only, `.internal` packages suppressed, source links): Dokka 2.3.0 in `kmp.library`, aggregated by the new `:documentation` module (`./gradlew :documentation:dokkaGenerate`, 12 shipped modules, links to `<repo>/tree/main/<module>/src`; repo URL in the catalog as `project-repository-url`). Dokka compiles `commonMain` metadata, which exposed a real bug: `core:datastore` used Okio's `FileSystem.SYSTEM` in common code (not in Okio's common API), now an `expect`/`actual` `systemFileSystem`
-- [x] Module-graph task (Mermaid), kept in sync with `docs/ARCHITECTURE.md`: `checkModuleDependencies` also writes each module's main edges; `generateModuleGraph` renders them between markers in `ARCHITECTURE.md`, `checkModuleGraph` in `check` fails on drift (verified by removing an edge). Pure renderer with `ModuleGraphTest`
-- [x] "Start a new project from this template" guide (rename package/app id, strip `articles`): `docs/NEW_PROJECT.md` + `scripts/rename-template.sh` (owner decision: guide + script). Verified on a scratch copy: rename to `com.acme.demo` / "Acme Demo", no `kmplate` left in paths or text, `ktlintFormat` + `:androidApp:assembleDebug check` green. Replacing `articles` is a checklist (it needs your first feature: Room needs an entity, the app a start route), not run end to end. Renamed iOS app pending (needs macOS)
-- [x] Final consistency review of skills, docs and code: backticked names in skills/docs checked against the code; fixed the `App…`-prefixed adaptive layouts and their package (`compose-adaptive-layouts`), the stale CI claim in `kmp-project-conventions`, the `kmp-build-logic` plugin map and reference layout (Dokka, `documentation`, `spec.parity`, `dependency/`, `ios/`), the `kmp-module-structure` module map, README layout/test commands and CLAUDE.md. Still untracked: `docs/adr/0001–0004` and `docs/research/` (linked from docs; the owner commits them)
-
-**Verify:** a fresh clone followed by the guide produces a renamed, building app on both platforms.
+| Koin DSL for Ktor / networking | Not adopted (ADR 0005, Phase 16) | No KSP pass to save (Koin uses a compiler plugin); the DSL loses the build-time graph check and splits the DI style |
+| Global click debounce in every design-system component | Not adopted | It hides double-execution bugs instead of fixing them, delays legitimate fast taps and still misses programmatic triggers. Guards live in the ViewModel, navigator and data layer (Phase 14) |
+| More `orEmpty()`-style extensions | Not adopted | The stdlib has them; DTO defaults + `explicitNulls = false` already keep nulls out of mappers |
+| Ktor `HttpCache` | Not adopted | Room is the cache (offline-first); two caches would disagree |
+| AndroidX Paging 3 | Not adopted yet | The own offline-first pager is small and tested; revisit at the third paginated feature |
+| kotlinx.collections.immutable | Not adopted | Strong skipping makes `List` in `UiState` fine; re-check if the Phase 21 metrics show otherwise |
+| Roborazzi / Paparazzi | Not adopted | Roborazzi needs Robolectric (the rules forbid it); Phase 22 evaluates a layoutlib-based alternative |
+| Orbit, MVIKotlin | Not adopted | `MviViewModel` is about 40 lines and covers the contract |
+| Ktorfit | Not adopted | Adds KSP code generation for little gain over plain Ktor calls in data sources |
+| SQLDelight | Not adopted | Room 3 is KMP and already in place, with migrations and tests |
+| Decompose, Voyager | Not adopted | Navigation 3 (JetBrains KMP) is in place |
+| LeakCanary | Optional | Could be added to ADR 0006 if a leak hunt needs it; not part of the baseline |
+| Remote config, feature flags, analytics and crash vendors | Out of scope | Product capabilities; the `Analytics` and `CrashReporter` interfaces are the extension points |
