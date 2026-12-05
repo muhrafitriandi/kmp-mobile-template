@@ -88,4 +88,24 @@ class BackStackNavigatorTest {
 
         refused shouldBe listOf<NavRoute>(unregistered, unregistered)
     }
+
+    @Test
+    fun replaceStack_showsTheDeepLinkStack_andDropsRoutesWithoutAnEntry() {
+        val backStack = mutableListOf<NavRoute>(root, Route("old"))
+        val navigator = navigatorFor(backStack)
+
+        navigator.replaceStack(listOf(root, unregistered, detail))
+
+        backStack shouldBe listOf<NavRoute>(root, detail)
+        refused shouldBe listOf<NavRoute>(unregistered)
+    }
+
+    @Test
+    fun replaceStack_withNothingRegistered_leavesTheStackAsItWas() {
+        val backStack = mutableListOf<NavRoute>(root, detail)
+
+        navigatorFor(backStack).replaceStack(listOf(unregistered))
+
+        backStack shouldBe listOf<NavRoute>(root, detail)
+    }
 }
