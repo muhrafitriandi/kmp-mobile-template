@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.convention.cmp.library)
     alias(libs.plugins.convention.serialization)
+    alias(libs.plugins.convention.compose.ui.test)
 }
 
 kotlin {
