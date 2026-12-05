@@ -1,10 +1,12 @@
 package com.yandey.kmplate.core.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -15,11 +17,20 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
+import com.yandey.kmplate.core.navigation.deeplink.resolveDeepLink
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.serialization.PolymorphicSerializer
 
 /**
  * The app's navigation host. The app decides only what is app-specific: the [startRoute] and which [entries] exist
- * (`articlesEntries(navigator)`, …), plus what happens to a refused route ([onRefusedRoute], e.g. log it). The back stack, its
+ * (`articlesEntries(navigator)`, …), plus what happens to a refused route ([onRefusedRoute], e.g. log it) and to each route
+ * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
+ * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
+ * ([resolveDeepLink]). The back stack, its
  * restoration, ViewModel scoping and the refusal of routes without an entry are the same for every app.
  */
 @Composable
@@ -27,6 +38,9 @@ fun NavigationHost(
     startRoute: NavRoute,
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},
+    onRouteShown: (NavRoute) -> Unit = {},
+    deepLinks: Flow<String> = emptyFlow(),
+    deepLinkParsers: List<DeepLinkParser> = emptyList(),
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val backStack = rememberSerializable(
@@ -35,6 +49,10 @@ fun NavigationHost(
     ) { NavBackStack(startRoute) }
 
     val currentOnRefusedRoute by rememberUpdatedState(onRefusedRoute)
+    val currentOnRouteShown by rememberUpdatedState(onRouteShown)
+    LaunchedEffect(backStack) {
+        snapshotFlow { backStack.lastOrNull() }.filterNotNull().distinctUntilChanged().collect { currentOnRouteShown(it) }
+    }
     val (navigator, provideEntry) = remember(backStack) {
         // The entries need the navigator, and the navigator asks the entries whether a route exists: one is read lazily.
         lateinit var provider: (NavRoute) -> NavEntry<NavRoute>
@@ -47,6 +65,11 @@ fun NavigationHost(
         navigator to provider
     }
     require(provideEntry(startRoute).contentKey != Unregistered) { "No entry for the start route $startRoute" }
+
+    val currentParsers by rememberUpdatedState(deepLinkParsers)
+    LaunchedEffect(navigator, deepLinks) {
+        deepLinks.collect { url -> navigator.replaceStack(resolveDeepLink(url, currentParsers, startRoute)) }
+    }
 
     NavDisplay(
         backStack = backStack,

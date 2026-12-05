@@ -4,6 +4,17 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kmplate</string>
+			</array>
+		</dict>
+	</array>
 	<!-- The app background (LaunchBackground: Color.kt light/dark background) until the first Compose frame. -->
 	<key>UILaunchScreen</key>
 	<dict>

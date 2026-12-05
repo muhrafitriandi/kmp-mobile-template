@@ -11,6 +11,8 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // Deep links (kmplate://…, CFBundleURLTypes in Info.plist), on cold start and while running.
+                .onOpenURL { url in DeepLinksKt.openDeepLink(url: url.absoluteString) }
         }
     }
 }
