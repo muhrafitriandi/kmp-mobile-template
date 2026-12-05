@@ -10,6 +10,8 @@ import org.koin.plugin.module.dsl.module
 class KmplateApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // First, so StrictMode also sees what start-up does on the main thread.
+        enableDebugChecks()
         initKoin {
             androidContext(this@KmplateApplication)
             module<NetworkInspectionModule>()

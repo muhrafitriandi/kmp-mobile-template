@@ -142,7 +142,7 @@ A transaction is the only thing on this list that is **atomic** (all writes or n
 
 ## Blocking Code and Main Safety
 
-**[Kotlin]** A suspend function must be **main-safe**: callable from the main thread without blocking it. Blocking calls (file I/O through a blocking API, a blocking SDK, `Thread.sleep`) and CPU-heavy work must run on the right dispatcher. **[Project]** The class that owns the blocking or heavy work switches, with the injected `AppDispatchers`. Callers (ViewModels, use cases) never switch dispatchers.
+**[Kotlin]** A suspend function must be **main-safe**: callable from the main thread without blocking it. Blocking calls (file I/O through a blocking API, a blocking SDK, `Thread.sleep`) and CPU-heavy work must run on the right dispatcher. **[Project]** The class that owns the blocking or heavy work switches, with the injected `AppDispatchers`. Callers (ViewModels, use cases) never switch dispatchers. **[Project]** Android debug builds run StrictMode (`androidApp/src/debug/.../DebugChecks.kt`): disk or network access on the main thread shows as a `StrictMode` line in Logcat. Treat a new one as a bug.
 
 | Work type | Dispatcher |
 |---|---|

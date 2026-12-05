@@ -100,7 +100,7 @@ ktlint, detekt         code style and static analysis (every module)
 
 | Module | Plugins |
 | --- | --- |
-| `:androidApp` | `android.application.compose` + `koin` (Android-shell bindings only, ADR 0006: `debugImplementation(libs.chucker)` with `NetworkInspectionModule` in `src/debug` and an empty one in `src/release`) |
+| `:androidApp` | `android.application.compose` + `koin` (Android-shell bindings only, ADR 0006: `debugImplementation(libs.chucker)` with `NetworkInspectionModule` in `src/debug` and an empty one in `src/release`). Debug-only code follows the same split: a declaration in `src/debug` and a no-op twin in `src/release` (`enableDebugChecks()`: StrictMode) |
 | `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) + `compose.ui.test` (app UI tests, `KoinGraphTest`) |
 | `core:common` | `kmp.library` + `koin` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
