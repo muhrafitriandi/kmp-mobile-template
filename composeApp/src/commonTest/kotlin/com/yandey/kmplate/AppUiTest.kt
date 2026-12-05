@@ -22,7 +22,9 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class AppUiTest {
-    private val repository = FakeArticleRepository(listOf(anArticle(id = 1, title = "Starship clears its 12th flight")))
+    private val repository = FakeArticleRepository(
+        listOf(anArticle(id = 1, title = "Starship clears its 12th flight"), anArticle(id = 2, title = "Europa Clipper sends first images")),
+    )
 
     @BeforeTest
     fun startKoin() {
@@ -42,6 +44,21 @@ class AppUiTest {
 
         // The detail shows the article's summary, which the list doesn't.
         onNodeWithText("Summary of article 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun twoRowsTappedInOneFrame_openOneDetailScreen() = runComposeUiTest {
+        setContent { App() }
+        onNodeWithText("Europa Clipper sends first images").assertIsDisplayed()
+
+        // No frame between the taps: both rows are still on screen for the second tap.
+        mainClock.autoAdvance = false
+        onNodeWithText("Starship clears its 12th flight").performClick()
+        onNodeWithText("Europa Clipper sends first images").performClick()
+        mainClock.autoAdvance = true
+
+        onNodeWithText("Summary of article 1").assertIsDisplayed()
+        onNodeWithText("Summary of article 2").assertDoesNotExist()
     }
 }
 
