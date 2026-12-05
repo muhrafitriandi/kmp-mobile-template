@@ -2,6 +2,7 @@ package com.yandey.kmplate
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -46,6 +47,17 @@ class AppUiTest {
 
         // The detail shows the article's summary, which the list doesn't.
         onNodeWithText("Summary of article 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun theSettingsAction_opensAnotherFeature_andBackReturns() = runComposeUiTest {
+        setContent { App() }
+
+        onNodeWithContentDescription("Settings").performClick()
+        onNodeWithText("Appearance").assertIsDisplayed()
+        onNodeWithContentDescription("Back").performClick()
+
+        onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
     }
 
     @Test

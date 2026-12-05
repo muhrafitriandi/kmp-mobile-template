@@ -215,4 +215,14 @@ class ArticleListViewModelTest {
             awaitItem() shouldBe ArticleListUiEffect.OpenArticle(41_033)
         }
     }
+
+    @Test
+    fun theSettingsAction_opensSettings() = runTest {
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onEvent(ArticleListUiEvent.SettingsClicked)
+            awaitItem() shouldBe ArticleListUiEffect.OpenSettings
+        }
+    }
 }
