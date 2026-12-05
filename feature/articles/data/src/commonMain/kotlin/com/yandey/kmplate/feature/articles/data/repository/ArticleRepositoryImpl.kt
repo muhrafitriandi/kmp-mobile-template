@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
+import com.yandey.kmplate.core.common.coroutines.SingleFlight
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -28,7 +29,8 @@ import kotlin.time.Instant
 /**
  * Offline-first (kmp-data-layer skill, "Offline-first pagination" section): Room is the source of truth, the server only fills it. The page
  * state (next offset, last refresh) is written in the same transaction as the articles; the [mutex] runs refresh and
- * load-more one at a time, so a load-more can't append to a list a refresh is replacing.
+ * load-more one at a time, so a load-more can't append to a list a refresh is replacing. Concurrent [refresh] calls (two
+ * screens, a double pull) share one request ([refreshFlight]).
  */
 @Single // owns the Mutex: one instance
 internal class ArticleRepositoryImpl(
@@ -37,6 +39,7 @@ internal class ArticleRepositoryImpl(
     private val clock: Clock,
 ) : ArticleRepository {
     private val mutex = Mutex()
+    private val refreshFlight = SingleFlight<Unit, EmptyResult<ArticlesError>>()
 
     override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
 
@@ -44,7 +47,7 @@ internal class ArticleRepositoryImpl(
 
     override fun observeEndReached(): Flow<Boolean> = local.observePageState().map { it != null && it.nextOffset == null }.distinctUntilChanged()
 
-    override suspend fun refresh(): EmptyResult<ArticlesError> = mutex.withLock { loadFirstPage() }
+    override suspend fun refresh(): EmptyResult<ArticlesError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
 
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = mutex.withLock {
         val refreshedAt = local.pageState().getOrNull()?.refreshedAtMillis?.let(Instant::fromEpochMilliseconds)

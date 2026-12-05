@@ -10,7 +10,6 @@ import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 /**
@@ -44,10 +43,10 @@ class ArticleListViewModel(
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
     }
 
+    // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
-        if (state.value.isRefreshing) return
-        updateState { copy(isRefreshing = true, fullScreenError = null) }
-        viewModelScope.launch {
+        launchSingle(Work.REFRESH) {
+            updateState { copy(isRefreshing = true, fullScreenError = null) }
             try {
                 refreshArticles(onlyIfStale).onFailure { error ->
                     if (state.value.articles.isEmpty()) {
@@ -57,16 +56,17 @@ class ArticleListViewModel(
                     }
                 }
             } finally {
-                // Also on cancellation, or the flag would block every later refresh.
+                // Also on cancellation, or the spinner would stay.
                 updateState { copy(isRefreshing = false) }
             }
         }
     }
 
     private fun loadMore() {
-        if (!state.value.canLoadMore) return
-        updateState { copy(isLoadingMore = true) }
-        viewModelScope.launch {
+        // A page loaded while a refresh replaces the list belongs to the old list: the next scroll asks again.
+        if (isRunning(Work.REFRESH) || !state.value.hasMore) return
+        launchSingle(Work.LOAD_MORE) {
+            updateState { copy(isLoadingMore = true) }
             try {
                 loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
             } finally {
@@ -74,4 +74,6 @@ class ArticleListViewModel(
             }
         }
     }
+
+    private enum class Work { REFRESH, LOAD_MORE }
 }
