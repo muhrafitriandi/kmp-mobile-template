@@ -16,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults as M3PullToRefreshDefaults
@@ -67,14 +71,17 @@ private fun SampleList() = LazyColumn(verticalArrangement = Arrangement.spacedBy
     items(3) { ListRow(headline = "Article ${it + 1}", supportingText = "SpaceNews", modifier = Modifier.fillMaxWidth()) }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PullToRefreshRefreshingPreview() = AppTheme(dynamicColor = false) {
+private fun PullToRefreshRefreshingPreview() {
     PullToRefresh(isRefreshing = true, onRefresh = {}) { SampleList() }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PullToRefreshIdlePreview() = AppTheme(dynamicColor = false) {
+private fun PullToRefreshIdlePreview() {
     Box { PullToRefresh(isRefreshing = false, onRefresh = {}) { SampleList() } }
 }

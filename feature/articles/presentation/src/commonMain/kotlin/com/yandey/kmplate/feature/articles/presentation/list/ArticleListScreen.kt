@@ -24,6 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.EmptyState
@@ -35,6 +39,7 @@ import com.yandey.kmplate.core.designsystem.component.ShimmerLayout
 import com.yandey.kmplate.core.designsystem.component.ShimmerTemplate
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -156,26 +161,32 @@ internal val SampleArticles = listOf(
     ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", "2 Dec 2026", "https://example.com/2"),
 )
 
-@Preview
+@PreviewScreenSizes
+@PreviewFontScale
+@PreviewLightDark
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListContentPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListContentPreview() {
     ArticleListScreen(ArticleListUiState(articles = SampleArticles, isLoadingMore = true), onEvent = {})
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListEmptyPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListEmptyPreview() {
     ArticleListScreen(ArticleListUiState(), onEvent = {})
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListErrorPreview() = AppTheme(dynamicColor = false) {
+private fun ArticleListErrorPreview() {
     ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = {})
 }

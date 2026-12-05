@@ -12,9 +12,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.common_character_counter
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
@@ -86,9 +90,11 @@ internal fun SupportingRow(text: String?, counter: String? = null) {
     }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun InputFieldStatesPreview() = AppTheme(dynamicColor = false) {
+private fun InputFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         InputFieldStyle.entries.forEach { style ->
             InputField(value = "", onValueChange = {}, label = "Empty", placeholder = "Placeholder", style = style)

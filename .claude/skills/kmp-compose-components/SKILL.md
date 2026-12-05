@@ -42,7 +42,7 @@ Versions in use when this skill was last checked: Compose Multiplatform 1.12.2, 
 - **[Project] Material 3 is the base** of every design-system component; raw `Box`/`Row`/`Column` only when no M3 component fits ([Design System Components — Material 3 First](#design-system-components--material-3-first)).
 - **[Compose] State in, events out.** A component takes only the values it shows and reports what happened through named lambdas ([Parameter Design](#parameter-design), [No Local State](#no-local-state)).
 - **[Project] Tokens and theme only:** `Spacing`, `Elevation`, `ShapeTokens`, `MaterialTheme.colorScheme`, `AppTheme.extendedColors`, `AppIcons`, `Res.string.*`. No raw colors, sizes or strings.
-- **[Project] Previews for every distinct state**, all in `AppTheme(dynamicColor = false)` ([Previews — Every Distinct State, Always](#previews--every-distinct-state-always)).
+- **[Project] Previews for every distinct state**, all with `@PreviewWrapper(AppPreviewWrapper::class)` ([Previews — Every Distinct State, Always](#previews--every-distinct-state-always)).
 
 ---
 
@@ -441,29 +441,42 @@ fun LoadingOverlay(
 - **Each value of every UI-affecting `Boolean` / `enum` parameter**: `selected` true *and* false, `enabled` true *and* false, each enum entry. If two booleans both change the look, preview the meaningful combinations.
 - **Each content variation**: empty, one item, many; loading, error, success; short *and* long text that wraps or truncates.
 - **Width and font scale** when the layout can reflow: `@Preview(widthDp = 320)` / `@Preview(widthDp = 840)`, and `@Preview(fontScale = 2f)` when large text could break it.
-- **Dark theme** when the component draws its own colors in a way that could fail there (custom containers, scrims, tints, extended colors): `AppTheme(themeMode = ThemeMode.DARK, dynamicColor = false)`.
+- **Dark theme and font scale** come from the representative preview's `@PreviewLightDark` + `@PreviewFontScale` (below). Add a separate one only for a state that looks different in the dark and isn't in the representative preview.
 
-How this project writes them (all 97 previews in `core:designsystem` follow this):
+How this project writes them (every preview in `core:designsystem` and the features follows this; Konsist: `CodingRulesTest.previews_useAppPreviewWrapper_neverAnInlineTheme`):
 
 - **[Project] Grouping:** all values of **one** enum may share one preview, laid out with `entries.forEach` so variants compare side by side. Each other state (disabled, checked, long text, empty, a width or font scale) gets its own `@Preview` function. No `PreviewParameter`.
-- **[Project] Theme:** every preview is wrapped in `AppTheme(dynamicColor = false)`, so it shows the spec's colors, not the wallpaper colors of the machine that renders it. Dark previews use `themeMode = ThemeMode.DARK`, which runs the same theme logic as the app (not `uiMode`, which only Android understands).
-- **[Project] Names:** `private fun <Component><State>Preview()`, as an expression body: `= AppTheme(dynamicColor = false) { … }`.
+- **[Project] Theme:** every preview carries `@PreviewWrapper(AppPreviewWrapper::class)` (`core:designsystem`, `preview/AppPreviewWrapper.kt`), which renders it in `AppTheme(dynamicColor = false)`: the spec's colors, not the wallpaper colors of the machine that renders it. Never write the theme call inline.
+- **[Project] Which preview set goes where:**
+
+  | Preview | Annotations |
+  | --- | --- |
+  | One representative preview per component (usually the first: all variants side by side) | `@PreviewLightDark` + `@PreviewFontScale` |
+  | Every other component preview | `@Preview` (with `widthDp`, `fontScale`, `locale` when that state needs it) |
+  | A screen's content state (`<Screen>ContentPreview`) | `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark` |
+  | A screen's other states (loading, empty, error) | `@Preview` |
+
+  Light/dark and font scale on every variant would mean hundreds of renders for little extra information.
+- **[Project] Names:** `private fun <Component><State>Preview()`, with a block body.
 - **[Project] Sample data:** realistic, short literals. Previews are the one place where hardcoded text is fine (they aren't shipped UI). Padding around the sample uses `Spacing` tokens.
 - **[KMP]** Previews live in `commonMain`, next to the component, with `androidx.compose.ui.tooling.preview.Preview` (`ui-tooling-preview` from `cmp.library`; Android Studio renders them through the Android target, iOS ships nothing extra). The common annotation has `name`, `group`, `widthDp`, `heightDp`, `locale`, `fontScale`, `showBackground`, `backgroundColor`, `showSystemUi`, `uiMode`, `device`, `apiLevel` and `wallpaper`; prefer the ones that mean the same on both platforms (`widthDp`, `heightDp`, `fontScale`, `locale`) and drive the theme through `AppTheme`.
 
 ```kotlin
 // core/designsystem — component/ContentCard.kt (live code)
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardStylesPreview() = AppTheme(dynamicColor = false) {
+private fun ContentCardStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CardStyle.entries.forEach { ContentCard(style = it, title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardDisabledPreview() = AppTheme(dynamicColor = false) {
+private fun ContentCardDisabledPreview() {
     ContentCard(modifier = Modifier.padding(Spacing.L), title = "Sold out", body = "Next date opens in May.", onClick = {}, enabled = false)
 }
 ```
@@ -471,19 +484,13 @@ private fun ContentCardDisabledPreview() = AppTheme(dynamicColor = false) {
 ```kotlin
 // Illustrative — the extra previews a component adds when they show something new
 @Preview(name = "Long title")
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun NoteItemLongTitlePreview() = AppTheme(dynamicColor = false) {
+private fun NoteItemLongTitlePreview() {
     NoteItem(title = "Quarterly planning sync with the whole product and design org", formattedDate = "Mar 15, 2026", onNoteClick = {}, onDeleteClick = {})
 }
 
-@Preview(name = "Dark")
-@Composable
-private fun NoteItemDarkPreview() = AppTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
-    NoteItem(title = "Meeting notes", formattedDate = "Mar 15, 2026", onNoteClick = {}, onDeleteClick = {})
-}
-
-// Same shape for the others: @Preview(name = "Font scale 2x", fontScale = 2f) → NoteItemLargeFontPreview,
-// @Preview(name = "Expanded width", widthDp = 840) → NoteItemWidePreview
+// Same shape for the others: @Preview(name = "Expanded width", widthDp = 840) → NoteItemWidePreview
 ```
 
 - Skip only states the component cannot render, and a width, font-scale or dark preview that would look exactly like an existing one. When in doubt, add it: a missing preview is the common failure, not an extra one.
@@ -551,8 +558,8 @@ Row {
 | `R.string.*`, `stringResource(R.string.x)`, `androidMain/res` | `Res.string.*` from the module's `commonMain/composeResources` |
 | `Modifier.composed { … }`, `@Composable fun Modifier.x()` | A plain modifier chain, or `Modifier.Node` |
 | `@PreviewParameter` providers | One preview per state; one enum's values in one preview via `entries.forEach` |
-| Dark preview via `uiMode = UI_MODE_NIGHT_YES` | `AppTheme(themeMode = ThemeMode.DARK, dynamicColor = false)` |
-| `MaterialTheme { … }` / a project theme with `App…` names in previews | `AppTheme(dynamicColor = false)` |
+| Dark preview via `uiMode = UI_MODE_NIGHT_YES`, or a `ThemeMode.DARK` copy of a preview | `@PreviewLightDark` on the representative preview |
+| `MaterialTheme { … }` / `AppTheme(…)` written inside a preview | `@PreviewWrapper(AppPreviewWrapper::class)` |
 | `TabRow` | `PrimaryTabRow` / `SecondaryTabRow` (live `TabBar`) |
 | `AppButton`, `AppCard` (project-prefixed components) | Named by look or function: `PillButton`, `BoxButton`, `ContentCard` |
 | `Icon(…, Modifier.clickable { })` | `CircleIconButton` / `SquareIconButton` (or `IconButton` inside the design system) |
@@ -590,6 +597,6 @@ Row {
 - [ ] No Android-only APIs (`R`, `LocalContext`, `android.*`) in `commonMain`; platform needs go behind `expect`/`actual`.
 - [ ] Modifier extensions are plain chains or `Modifier.Node`, never `@Composable` or `composed {}`.
 - [ ] Animations read in `graphicsLayer {}` / `offset {}`; no effect handlers unless Compose-internal.
-- [ ] Previews for every distinct state (every UI-affecting `Boolean`/`enum` value, content variations, short *and* long text, plus dark, width and `fontScale` where they show something new), all in `AppTheme(dynamicColor = false)`, named `<Component><State>Preview`.
+- [ ] Previews for every distinct state (every UI-affecting `Boolean`/`enum` value, content variations, short *and* long text, plus a width where it shows something new), all with `@PreviewWrapper(AppPreviewWrapper::class)`, the representative one with `@PreviewLightDark` + `@PreviewFontScale`, named `<Component><State>Preview`.
 - [ ] Decorative elements have `contentDescription = null`; interactive ones have a role and a 48dp target; behaviour covered by a UI test (**kmp-ui-testing**).
 - [ ] Visibility as narrow as possible: `private` → `internal` → `public` (only in core modules).

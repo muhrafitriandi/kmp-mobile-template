@@ -29,10 +29,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -191,17 +195,20 @@ private val SampleEvents
         TimelineEvent("Delivered", "—", icon = AppIcons.CheckCircle),
     )
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TimelineMarkersPreview() = AppTheme(dynamicColor = false) {
+private fun TimelineMarkersPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
         TimelineMarker.entries.forEach { Timeline(events = SampleEvents, currentIndex = 2, modifier = Modifier.weight(1f), marker = it, showDescriptions = false) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TimelineTimeStartDashedPreview() = AppTheme(dynamicColor = false) {
+private fun TimelineTimeStartDashedPreview() {
     Timeline(
         events = SampleEvents,
         currentIndex = 3,

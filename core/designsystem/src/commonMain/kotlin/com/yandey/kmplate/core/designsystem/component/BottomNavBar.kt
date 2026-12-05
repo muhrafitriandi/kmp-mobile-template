@@ -16,7 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
@@ -107,16 +111,19 @@ private val SampleItems
         NavItem("Profile", AppIcons.Person, AppIcons.PersonFilled, badgeCount = 0),
     )
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BottomNavBarLabelsPreview() = AppTheme(dynamicColor = false) {
+private fun BottomNavBarLabelsPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         NavLabelVisibility.entries.forEach { BottomNavBar(items = SampleItems, selectedIndex = 0, onItemSelected = {}, labels = it) }
     }
 }
 
 @Preview
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BottomNavBarThreeItemsPreview() = AppTheme(dynamicColor = false) {
+private fun BottomNavBarThreeItemsPreview() {
     BottomNavBar(items = SampleItems.take(3), selectedIndex = 2, onItemSelected = {})
 }
