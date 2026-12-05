@@ -192,7 +192,7 @@ class TokensParityTest {
     }
 }
 
-/** Token tables of the Phase 8c components: the StatusTone roles (InlineBanner `tokens.tones`) and TopBar title styles. */
+/** Token tables of the status and top bar components: the StatusTone roles (InlineBanner `tokens.tones`) and TopBar title styles. */
 class StatusAndBarTokensParityTest {
     @Test
     fun statusTones_useTheSpecRoles_inLightAndDark() {
@@ -218,7 +218,7 @@ class StatusAndBarTokensParityTest {
     }
 }
 
-/** Token tables of the Phase 8d custom components: Avatar sizes and presence colors, StatusTag and QuantityStepper sizes, file type tints, shared tones. */
+/** Token tables of the custom display components: Avatar sizes and presence colors, StatusTag and QuantityStepper sizes, file type tints, shared tones. */
 class CustomComponentTokensParityTest {
     @Test
     fun avatarSizesAndPresenceColors_matchTheSpec() {

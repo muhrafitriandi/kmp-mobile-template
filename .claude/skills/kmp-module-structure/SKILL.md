@@ -1,17 +1,38 @@
 ---
 name: kmp-module-structure
 description: |
-  Gradle module layout and module dependency rules for this Kotlin Multiplatform (Android + iOS) template - the :androidApp / :composeApp split, the core:* modules, feature:<name>:{domain,data,presentation,testing}, shared domain:/data: modules, the allowed-dependency matrix, and deciding where new code or a new module belongs. Use this skill whenever adding a module, creating a feature's modules, deciding "where does X live", adding a project(...) dependency, splitting or merging modules, or reviewing a dependency-rule violation. Trigger on phrases like "add a module", "create a feature", "new core module", "where does X live", "how should I structure", "project structure", "module dependency", "composeApp", "androidApp", "dependency rule", or "can module A depend on B".
+  Gradle module layout and dependency rules for this KMP (Android + iOS) project - the :androidApp / :composeApp split, the core:* modules and what each owns, feature:<name>:{domain,data,presentation,testing}, shared domain:/data: modules, test-only modules, which convention plugins each module applies, the allowed-dependency matrix enforced by checkModuleDependencies, the Konsist rules in :architecture-test, package naming, and why there is no feature database module. Use it when adding a module or a feature's modules, deciding where code lives, adding a project(...) dependency, splitting or merging modules, or reviewing a dependency-rule violation. Trigger on "add a module", "create a feature", "new core module", "where does X live", "project structure", "module dependency", "composeApp", "androidApp", "dependency rule", "checkModuleDependencies", "core:domain", "core:data", or "can module A depend on B".
 ---
 
 # KMP Module Structure
 
-Owns **which Gradle modules exist and who may depend on whom**. Related skills:
-- `kmp-clean-architecture`: what goes *inside* each layer
-- `kmp-build-logic`: how modules are built (convention plugins, catalog)
-- `kmp-mobile-app-template`: approved stack and feature checklist
+This skill owns **which Gradle modules exist and who may depend on whom**.
 
-Root package: `com.yandey.kmplate`. A module's package mirrors its path, so `:feature:articles:data` uses `com.yandey.kmplate.feature.articles.data`.
+> For what goes *inside* each layer, see **kmp-clean-architecture**; for how modules are built (convention plugins, version catalog, source sets), **kmp-build-logic**; for the approved stack and the feature checklist, **kmp-project-conventions** [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist); for routes and `<feature>Entries`, **kmp-navigation**; for entities, DAOs and stores, **kmp-data-layer**; for one Koin module per Gradle module, **kmp-di-koin**.
+
+Rules in this skill carry a level, so you know which ones are negotiable:
+
+| Tag | Meaning |
+|---|---|
+| **[Arch]** | General modularization practice: true in any layered, multi-module codebase |
+| **[KMP]** | What changes because of Kotlin Multiplatform, AGP 9 and Gradle 9 |
+| **[Project]** | A mandatory rule of this project, enforced by the build (`checkModuleDependencies`, Konsist in `:architecture-test`) |
+
+The `articles` modules are the **reference feature**: a new project copies them into its first feature, then deletes them. Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
+
+**Root package:** `<base package>` stands for your project's root package; every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
+
+**Platforms:** Android and iOS. There is no desktop or web target; adding one needs an ADR.
+
+---
+
+## Principles
+
+- **[Project] Modules follow the layers:** a feature is `:feature:<name>:{domain,data,presentation,testing}`; cross-cutting capabilities are `:core:*` modules ([Module map](#module-map)).
+- **[Project] The dependency matrix is enforced, not advised:** `checkModuleDependencies` and Konsist fail `./gradlew check` ([Allowed dependencies](#allowed-dependencies)).
+- **[Project] Features never depend on each other:** they meet through the routes in `core:navigation` and shared `:domain:*` modules ([Allowed dependencies](#allowed-dependencies)).
+- **[Project] One database:** every entity and DAO lives in `core:database`; there is no feature database module ([Why there is no `feature:<name>:database`](#why-there-is-no-featurenamedatabase)).
+- **[Arch] A new core module needs real surface area;** a single helper goes into an existing one ([When to create a new `core:*` module](#when-to-create-a-new-core-module)).
 
 ---
 
@@ -19,31 +40,64 @@ Root package: `com.yandey.kmplate`. A module's package mirrors its path, so `:fe
 
 ```text
 :androidApp                    thin Android shell: Application (starts Koin with androidContext), MainActivity, manifest, launcher resources
-:composeApp                    shared KMP app (library, not application): @KoinApplication, App() (theme + NavigationHost with the start key), iOS MainViewController
-iosApp/                        Xcode project; calls the :composeApp framework (not a Gradle module)
+:composeApp                    shared KMP app (library, not application): @KoinApplication, App() (theme + NavigationHost with the start route), iOS MainViewController
+iosApp/                        Xcode project; uses :composeApp as the ComposeApp framework (not a Gradle module)
 
-:core:common                   Result, Error, DataError, validation rules, AppDispatchers, Clock binding, small pure helpers
-:core:network                  HttpClient factory, BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, ConnectivityObserver, NetworkConfig (BuildKonfig), optional pinning
-:core:database                 AppDatabase, every entity and DAO (one package per feature), migrations, safeDbCall
-:core:datastore                typed DataStore factory, JsonDataStoreSerializer, safeDataStoreCall (one file per concern)
+:core:common                   Result, Error, DataError, validation rules (requireNotBlank…), AppDispatchers, the Clock binding (CoreCommonModule)
+:core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (BuildKonfig), certificate pinning when pins are set
+:core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
+:core:datastore                typed DataStore factory, JsonDataStoreSerializer, safeDataStoreCall, platform file paths
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
-:core:observability            Kermit logger setup, CrashReporter / Analytics interfaces (no vendor SDKs yet)
-:core:navigation               NavRoute, every route (one sealed group per feature), Navigator, NavigationHost (back stack, restoration)
-:core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DataError.toMessage(), shared strings
-:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), icons
-:core:testing                  TestAppDispatchers, TestClock, TestServer (MockEngine), in-memory Room builder (test source sets only)
+:core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet)
+:core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
+:core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DeviceConfiguration, DataError.toMessage() and the shared error_* strings
+:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
+:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
-:feature:<name>:presentation   screens, ViewModels, UI models, nav entries, strings
-:feature:<name>:testing        fakes + builders for the feature's domain contracts (test source sets only)
+:feature:<name>:presentation   screens, ViewModels, UI models, mappers, <feature>Entries, strings
+:feature:<name>:testing        fakes (Fake<Name>Repository) + builders for the feature's domain contracts (test source sets only)
 
 :domain:<name>, :data:<name>   shared business domain used by 2+ features (created only when needed)
-:build-logic                   included build with the convention plugins
+build-logic/                   included build with the convention plugins (not a project of the main build)
+:architecture-test             Konsist rules over every source file (JVM, test only)
+:coverage                      merged Kover report + the coverage floor
+:documentation                 Dokka site of every shipped module + the generated module graph in docs/ARCHITECTURE.md
 ```
 
+The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md` by `./gradlew generateModuleGraph`, and `check` fails when it's out of date. Never edit the graph by hand.
+
 ### Why `:composeApp` + `:androidApp`
-AGP 9 doesn't allow `com.android.application` inside a Kotlin Multiplatform module. So the shared app code goes in `:composeApp`, a KMP library, and `:androidApp` is a thin application module that depends on it. iOS consumes `:composeApp` as a framework. See [ADR 0001](../../../docs/adr/0001-feature-layered-modularization.md).
+**[KMP]** AGP 9 doesn't allow `com.android.application` (or Android-only plugins such as Google Services) inside a Kotlin Multiplatform module; KMP library modules use `com.android.kotlin.multiplatform.library` instead. So the shared app code goes in `:composeApp`, a KMP library, and `:androidApp` is a thin application module that depends on it. iOS consumes `:composeApp` as a framework. The split is a hard requirement, not a style choice. See [ADR 0001](../../../docs/adr/0001-feature-layered-modularization.md).
+
+### Which convention plugins each module applies
+
+**[Project]** Every module applies one base plugin and only the opt-in plugins it needs (`kmp-build-logic`). This project's modules today:
+
+| Module | Plugins (`libs.plugins.convention.*`) |
+| --- | --- |
+| `feature:<name>:domain` | `kmp.library` + `koin` (use cases are `@Factory`) |
+| `feature:<name>:data` | `kmp.library` + `serialization` + `koin` (+ `buildkonfig` only for a module-scoped env key) |
+| `feature:<name>:presentation` | `cmp.feature` (brings `cmp.library`, `koin`, `compose.ui.test`, and `core:presentation`, `core:designsystem`, `core:navigation`) |
+| `feature:<name>:testing` | `kmp.library` |
+| `core:common` | `kmp.library` + `koin` |
+| `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
+| `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
+| `core:datastore` | `kmp.library` + `serialization` + `android.device.test` |
+| `core:security` | `kmp.library` + `koin` + `android.device.test` |
+| `core:observability` | `kmp.library` + `koin` + `buildkonfig` |
+| `core:navigation` | `cmp.library` + `serialization` |
+| `core:presentation` | `cmp.library` |
+| `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |
+| `core:testing` | `kmp.library` |
+| `:composeApp` | `cmp.application` + `koin` + `compose.ui.test` |
+| `:androidApp` | `android.application.compose` |
+| `:architecture-test` / `:coverage` / `:documentation` | `konsist` / `coverage` / `documentation` |
+
+A shared `domain:<name>` / `data:<name>` module applies the same plugins as a feature's `domain` / `data`.
+
+**[Project]** Modules that own a lower layer expose `core:common` with `api(projects.core.common)` (every `core:*` that uses it, and each feature `domain`), so `data`, `presentation` and `testing` get `Result` and `DataError` without declaring it again.
 
 ---
 
@@ -51,22 +105,34 @@ AGP 9 doesn't allow `com.android.application` inside a Kotlin Multiplatform modu
 
 | Module | May depend on | Must never depend on |
 | --- | --- | --- |
-| `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, Ktor, Room, DataStore, Compose, Android/iOS APIs |
-| `feature:x:data` | `feature:x:domain`, shared `domain:*`/`data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability` | any presentation module, other features' `data`, Compose |
-| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability` | any `data` module, `core:network`, `core:database`, `core:datastore`, other features' modules |
-| `feature:x:testing` | `feature:x:domain`, `core:common` | anything else; only test source sets may depend on it |
+| `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, any other core, Ktor, Room, DataStore, Compose, Android/iOS APIs |
+| `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability` | any presentation module, the UI cores, other features' modules, Compose |
+| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
+| `feature:x:testing` | `feature:x:domain`, `core:common`, `core:testing` | anything else |
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
-| `data:x` | `domain:x`, the same `core:*` set as `feature:x:data` | presentation, features |
-| `core:*` | `core:common`; UI cores (`navigation`, `presentation`, `designsystem`) may use each other and `core:designsystem` | feature, `domain:*`, `data:*` modules |
-| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02) | production code: only test source sets may depend on it |
+| `data:x` | `domain:x`, other shared `data:*`, the same `core:*` set as `feature:x:data` | presentation, features, the UI cores |
+| `core:common` | nothing | everything |
+| other `core:*` | `core:common` only; the UI cores (`navigation`, `presentation`, `designsystem`) may also use each other | other non-UI cores (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries) | features or cores directly |
 
-Every module may use `core:common`. **Features never depend on each other.** A feature reaches another feature's screens only through the routes in `core:navigation`, and shares business logic only through a shared `domain:*` module.
+**Test-only modules** (`core:testing` and every `feature:*:testing`) may be used **from any module's test source sets** (`commonTest`, `androidHostTest`, `androidDeviceTest`, `iosTest`; any configuration whose name contains `test`), and from nowhere else: a production dependency on them fails. Live: `feature:articles:presentation` and `:composeApp` use `core:testing` + `feature:articles:testing` in `commonTest`.
 
-These rules are enforced by the build: every module's `checkModuleDependencies` task (in `./gradlew check`, added by `kmp.library` and `android.application`) reads its own `project(...)` dependencies and fails on any pair this matrix forbids, listing all of them at once. A module path that fits none of the shapes above also fails. The matrix lives in code in `build-logic/.../dependency/DependencyRules.kt` (unit-tested in `DependencyRulesTest`): change the table here and the code together. An exception needs an ADR.
+**[Project] Features never depend on each other** in production code. A feature reaches another feature's screens only through the routes in `core:navigation`, and shares business logic only through a shared `domain:*` module. (Tests may use another feature's `testing` fakes, but that's rarely needed: prefer the feature's own fakes.)
 
-Konsist tests in `:architecture-test` add what a module dependency can't express: framework imports in `domain`, `internal` network models, packages that mirror the module path.
+**[Project] Enforced by the build.** Every module's `checkModuleDependencies` task (part of `./gradlew check`, registered by `kmp.library`, and so by `cmp.library`, `cmp.feature` and `cmp.application`, and by `android.application`) reads its own `project(...)` dependencies, including the ones a convention plugin adds, and fails on any pair the matrix forbids, listing all of them at once. A module path that fits none of the shapes above (`:core:<n>`, `:feature:<f>:{domain,data,presentation,testing}`, `:domain:<n>`, `:data:<n>`, `:composeApp`, `:androidApp`) also fails. Only direct dependencies are checked; an `api` dependency passes through, which is why `core:common` is exported with `api`. The matrix lives in code: `build-logic/convention/src/main/kotlin/.../dependency/DependencyRules.kt`, with the core sets in `model/ModuleKind.kt` (`CoreModules.FOR_DATA`, `FOR_PRESENTATION`, `UI`, `FOR_TESTING`) and unit tests in `DependencyRulesTest`. Change this table and that code together. An exception needs an ADR.
+
+**[Project] Konsist** (`:architecture-test`, part of `check`) adds what a module dependency can't express:
+
+| Test | Rule |
+| --- | --- |
+| `LayerTest.domain_importsNoFrameworkAndNoOtherLayer` | `domain` imports no framework (Ktor, Room, Compose, Android…) and no `data` / `presentation` package |
+| `LayerTest.presentation_neverSeesData` | a feature's `presentation` never imports a `.data.` package |
+| `LayerTest.networkModels_areInternalToTheirDataModule` | DTOs stay `internal` to their `data` module |
+| `PackageTest.everyFile_isInThePackageOfItsModule` | the package mirrors the module path |
+| `NamingTest.*` | `…Impl` implements the interface it's named after, no class named after a library, ViewModels extend `MviViewModel`, use cases live in `usecase` packages and end in `UseCase` |
+| `CodingRulesTest.*` | no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
 
 ---
 
@@ -76,30 +142,78 @@ Konsist tests in `:architecture-test` add what a module dependency can't express
 | --- | --- |
 | Something only one feature uses | that feature's modules (the layer comes from `kmp-clean-architecture`) |
 | A domain model or rule needed by 2+ features | a new `:domain:<name>` (plus `:data:<name>` if it needs storage) |
-| A Room entity or DAO | `core:database`, in the feature's package |
-| Any route (a screen destination) | `core:navigation` (`route/<Feature>Route.kt`, one sealed group per feature) |
-| Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route and the `<feature>Entries` calls are in `:composeApp` |
+| A Room entity or DAO | `core:database`, in the feature's package (`articles/ArticleDao.kt`), registered in `AppDatabase` and `CoreDatabaseModule` |
+| Any route (a screen destination) | `core:navigation` (`route/<Feature>Route.kt`, one sealed group per feature), registered in `RouteSerializers.kt` |
+| Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route, the `<feature>Entries` calls and what to do with a refused route (`onRefusedRoute`, logged) are in `:composeApp` |
 | A reusable composable, color or icon, or a string a shared component shows | `core:designsystem` |
-| A shared message string (`error_*`, `common_*`) and its mapper (`DataError.toMessage()`) | `core:presentation` |
-| A ViewModel base or effect-collection helper | `core:presentation` |
-| A platform capability (secure storage, logging) | the matching `core:*` module: interface in `commonMain`, `actual` code in `androidMain`/`iosMain` |
+| A shared message string (`error_*`; `common_*` when the first one is needed) and its mapper (`DataError.toMessage()`) | `core:presentation` |
+| A ViewModel base, effect-collection helper, form field state, device configuration | `core:presentation` |
+| A platform capability (secure storage, logging, connectivity) | the matching `core:*` module: interface in `commonMain`, implementation in `androidMain`/`iosMain` (`expect`/`actual` only for top-level functions or platform builders) |
 | A header every request needs, the API envelope, connectivity | `core:network` (`kmp-network`) |
 | An endpoint path or a request/response model | the feature's `data` module (`remote/`) |
 | A generic validation rule (`requireNotBlank`) | `core:common`; a form's validator goes in the feature's `domain` |
+| A fake or test-data builder for a feature's contracts | `feature:<name>:testing` |
+| A shared test helper (dispatchers, clock, MockEngine, Room builders) | `core:testing` |
 | App settings (theme mode, onboarding flag) | a `settings` feature: typed DataStore store in its `data`, read by `:composeApp` through a use case |
 | App startup, DI root, root navigation | `:composeApp` |
-| Activity, manifest, Android-only Gradle plugins | `:androidApp` |
+| Activity, manifest, splash-screen setup, Android-only Gradle plugins (Google Services, Firebase Crashlytics) | `:androidApp`: AGP 9 refuses them in a KMP module, so they can't go in `:composeApp` |
+
+### Why there is no `feature:<name>:database`
+Other KMP layouts give a feature its own Room database module when only that feature stores data. Here every entity and DAO lives in the one `AppDatabase` in `core:database`, under the feature's package. Reasons:
+- one database file and one schema history (`core/database/schemas`)
+- one migration chain with one migration test suite
+- one Room/KSP setup (the `room` plugin on one module)
+- a cross-feature query or transaction never needs two databases
+
+The path shape doesn't exist in the dependency matrix, so `checkModuleDependencies` fails on a `:feature:<name>:database` module. A feature that truly needs its own database (a separate encrypted store, a downloadable dataset) needs an ADR first.
 
 ### When to create a new `core:*` module
-Create one only for a self-contained concern with real surface area: several classes, its own configuration, and a clear API. A single class or helper goes into an existing core module (usually `core:common`). Every new module needs a row in the matrix above and an entry in `docs/ARCHITECTURE.md`.
+**[Arch]** Create one only for a self-contained concern with real surface area: several classes, its own configuration, and a clear API (a location or payments SDK wrapper, for example). A single class or helper goes into an existing core module (usually `core:common`).
+
+**[Project]** A new `:core:<name>` path is recognized automatically, but no feature may use it until you add its name to `CoreModules` in `ModuleKind.kt` and to the right set (`FOR_DATA` for a data-side capability, `FOR_PRESENTATION` for a UI-side one, `UI` if it's a UI core). Update the matrix here, `DependencyRulesTest`, and write an ADR. Then add it to `settings.gradle.kts`, to `coverage/build.gradle.kts` (`kover(projects.core.<name>)`), and wire its Koin module through `:composeApp` (`kmp-di-koin`). Run `./gradlew generateModuleGraph`.
+
+---
+
+## Coming from another layout
+
+Older versions of this skill and many KMP guides use a different module set. None of these exist here:
+
+| Elsewhere | Here |
+| --- | --- |
+| `:core:domain` (Result, errors, shared models) | `:core:common` for `Result`/`Error`/`DataError`/rules; shared business models in a `:domain:<name>` |
+| `:core:data` (HttpClient, DataStore, shared data logic) | `:core:network`, `:core:datastore`, `:core:database`, `:core:security`; shared repositories in a `:data:<name>` |
+| `:feature:<name>:database` (feature-owned Room DB) | the feature's package in `:core:database` ([Why there is no `feature:<name>:database`](#why-there-is-no-featurenamedatabase)) |
+| Cross-feature UI in `core:presentation` | shared components in `core:designsystem`; MVI and text helpers in `core:presentation` |
+| `ObserveAsEvents`, `State`/`Action`/`Event` | `ObserveEffects`, `UiState`/`UiEvent`/`UiEffect` (`kmp-presentation-mvi`) |
+| Navigation routes owned by each feature | every route in `core:navigation` (`kmp-navigation`) |
+| A desktop (JVM) target in `kmp.library` | not in this project; needs an ADR |
+| Adding `core:*` dependencies by hand in each presentation build file | `cmp.feature` adds `core:presentation`, `core:designsystem`, `core:navigation` |
+
+---
+
+## Naming
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Feature modules | `:feature:<name>:{domain,data,presentation,testing}` | `:feature:articles:data` |
+| Shared business modules | `:domain:<name>`, `:data:<name>` | `:domain:account` (illustrative) |
+| Core module | `:core:<name>`, registered in `CoreModules` (`ModuleKind.kt`) | `:core:network` |
+| Package | `<base package>` + the module path (Konsist `PackageTest`) | `<base package>.feature.articles.data` |
+| Test-only modules | `:core:testing`, `:feature:<name>:testing` | `:feature:articles:testing` |
+| Koin module class per module | **kmp-di-koin** [Naming](../kmp-di-koin/SKILL.md#naming) | `ArticlesDataModule` |
 
 ---
 
 ## Checklist: adding a feature's modules
 
-- [ ] Create `feature/<name>/{domain,data,presentation,testing}` with the plugins from `kmp-build-logic`.
+Copy `feature/articles/{domain,data,presentation,testing}` as the starting point, then:
+
+- [ ] Create `feature/<name>/{domain,data,presentation,testing}` with the plugins from [Which convention plugins each module applies](#which-convention-plugins-each-module-applies); rename packages so they mirror the new paths.
 - [ ] `include(...)` them in `settings.gradle.kts`.
-- [ ] Declare only the dependencies the matrix allows. No dependency on another feature.
-- [ ] Add `domain`, `data` and `presentation` to `:composeApp` (Koin finds their `@Configuration` modules there).
-- [ ] Put entities and DAOs in `core:database`, and cross-feature routes in `core:navigation`.
-- [ ] Then follow the feature checklist in `kmp-mobile-app-template`.
+- [ ] Declare only the dependencies the matrix allows: `domain` `api(projects.core.common)`, `data` and `presentation` → own `domain`, `testing` `api(own domain)`, tests → `core:testing` + own `testing`. No dependency on another feature.
+- [ ] Add `domain`, `data` and `presentation` to `:composeApp` `commonMain` (Koin finds their `@Configuration` modules there) and the feature's `testing` to its `commonTest` if the app tests need the fakes.
+- [ ] Add `kover(projects.feature.<name>.{domain,data,presentation})` to `coverage/build.gradle.kts`.
+- [ ] Put the route group in `core:navigation` (`route/`, registered in `RouteSerializers.kt`), and entities and DAOs in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration).
+- [ ] Call `<feature>Entries(navigator)` from `App()` in `:composeApp`.
+- [ ] Run `./gradlew generateModuleGraph`, then `./gradlew check` (dependency check, Konsist, module graph).
+- [ ] Then follow the feature checklist in `kmp-project-conventions` [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist).

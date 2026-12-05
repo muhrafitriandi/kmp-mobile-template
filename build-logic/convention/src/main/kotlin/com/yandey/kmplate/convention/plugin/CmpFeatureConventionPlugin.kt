@@ -18,7 +18,7 @@ class CmpFeatureConventionPlugin : Plugin<Project> {
         applyPlugins(
             Plugins.CONVENTION_CMP_LIBRARY,
             Plugins.CONVENTION_KOIN,
-            // Every feature screen gets UI tests (kmp-mobile-app-template, testing per layer).
+            // Every feature screen gets UI tests (kmp-project-conventions, testing per layer).
             Plugins.CONVENTION_COMPOSE_UI_TEST,
         )
 

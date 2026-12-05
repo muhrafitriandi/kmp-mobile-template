@@ -1,7 +1,9 @@
 package com.yandey.kmplate.core.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -17,13 +19,14 @@ import kotlinx.serialization.PolymorphicSerializer
 
 /**
  * The app's navigation host. The app decides only what is app-specific: the [startRoute] and which [entries] exist
- * (`homeEntries()`, `articlesEntries(navigator)`, …). The back stack, its restoration, ViewModel scoping and the handling of
- * routes without an entry are the same for every app.
+ * (`articlesEntries(navigator)`, …), plus what happens to a refused route ([onRefusedRoute], e.g. log it). The back stack, its
+ * restoration, ViewModel scoping and the refusal of routes without an entry are the same for every app.
  */
 @Composable
 fun NavigationHost(
     startRoute: NavRoute,
     modifier: Modifier = Modifier,
+    onRefusedRoute: (NavRoute) -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val backStack = rememberSerializable(
@@ -31,10 +34,15 @@ fun NavigationHost(
         serializer = NavBackStackSerializer(PolymorphicSerializer(NavRoute::class)),
     ) { NavBackStack(startRoute) }
 
+    val currentOnRefusedRoute by rememberUpdatedState(onRefusedRoute)
     val (navigator, provideEntry) = remember(backStack) {
         // The entries need the navigator, and the navigator asks the entries whether a route exists: one is read lazily.
         lateinit var provider: (NavRoute) -> NavEntry<NavRoute>
-        val navigator = BackStackNavigator(backStack) { route -> provider(route).contentKey != Unregistered }
+        val navigator = BackStackNavigator(
+            backStack = backStack,
+            isRegistered = { route -> provider(route).contentKey != Unregistered },
+            onRefused = { route -> currentOnRefusedRoute(route) },
+        )
         provider = entryProvider(fallback = { route -> NavEntry(route, contentKey = Unregistered) {} }) { entries(navigator) }
         navigator to provider
     }

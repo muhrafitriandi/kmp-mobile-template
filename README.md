@@ -1,17 +1,20 @@
-# KMP Mobile Template
+# KMPlate
 
-A Kotlin Multiplatform template for **Android + iOS** with a shared Compose Multiplatform UI. It aims to be a reusable, scalable and maintainable starting point for new apps: feature-layered modules, Clean Architecture, MVI, offline-first data, Koin and Navigation 3.
+A Kotlin Multiplatform app for **Android + iOS** with a shared Compose Multiplatform UI: feature-layered modules, Clean Architecture, MVI, offline-first data, Koin and Navigation 3.
+
+<!-- template-only -->
+> **This repository is the KMP Mobile Template**, a reusable starting point for new apps. To start one, follow [Start a new project from this template](docs/NEW_PROJECT.md): the rename script turns this README into your app's README and removes the template-only files. The template's own progress is in the [roadmap](docs/ROADMAP.md).
+<!-- /template-only -->
 
 [![CI](https://github.com/muhrafitriandi/kmp-mobile-template/actions/workflows/ci.yml/badge.svg)](https://github.com/muhrafitriandi/kmp-mobile-template/actions/workflows/ci.yml)
 
-> **Status:** the core modules, the design system and the reference feature `articles` are in place; CI/CD is being set up. See the [roadmap](docs/ROADMAP.md) for what's done and what's next.
-
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md): target module structure, layers, cross-cutting concerns
-- [Roadmap](docs/ROADMAP.md): phases and checklists
+- [Architecture](docs/ARCHITECTURE.md): module graph (generated), layers, cross-cutting concerns
+- API docs: `./gradlew :documentation:dokkaGenerate`, then open `documentation/build/dokka/html/index.html`
 - [Architecture decisions](docs/adr/README.md)
-- [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-mobile-app-template`)
+- [Design system spec](docs/design-system/README.md): the component API contract and an interactive playground
+- [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-project-conventions`)
 
 ## CI
 
@@ -22,13 +25,16 @@ One-time repo setup:
 1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
-4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when a test, Detekt or the build fails.
+4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when a test, Detekt or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
 
-## Current layout
+## Layout
 
 * [/androidApp](./androidApp): the Android application.
 * [/composeApp](./composeApp/src): the shared Compose Multiplatform app entry (`App()`, iOS `MainViewController`). Built with the `cmp.application` convention plugin.
 * [/iosApp](./iosApp/iosApp): the iOS application entry point (Xcode).
+* [/core](./core): shared foundation modules (`common`, `presentation`, `navigation`, `designsystem`, `network`, `database`, `datastore`, `security`, `observability`, `testing`).
+* [/feature](./feature): features as `<name>/{domain,data,presentation,testing}`; `articles` is the reference feature, the shape to copy for new ones.
+* [/build-logic](./build-logic): the convention plugins every module uses. [/coverage](./coverage), [/documentation](./documentation) and [/architecture-test](./architecture-test) aggregate coverage, API docs + module graph, and Konsist rules.
 
 ### Running the apps
 
@@ -40,7 +46,7 @@ Every build targets one environment: **DEV**, **QA** or **PROD**. A single Gradl
 | Terminal (build, install, launch) | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… =qa` | `… =prod` |
 | Xcode ([/iosApp](./iosApp)) | scheme `KMPlate Dev` | scheme `KMPlate QA` | scheme `KMPlate Prod` |
 
-The Build Variants panel only switches debug/release: environments aren't Android flavors (the KMP library modules can't have flavors). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` §Environments.
+The Build Variants panel only switches debug/release: environments aren't Android flavors (the KMP library modules can't have flavors). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` [Environments](.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod).
 
 Other commands:
 
@@ -54,9 +60,10 @@ Other commands:
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
-- All tests: `./gradlew :composeApp:allTests`
-- Android tests: `./gradlew :composeApp:testAndroidHostTest`
-- iOS tests: `./gradlew :composeApp:iosSimulatorArm64Test`
+- All tests (host + iOS simulator on macOS): `./gradlew allTests`
+- Android host tests: `./gradlew testAndroidHostTest`
+- Android device tests (emulator or device): `./gradlew connectedAndroidDeviceTest`
+- iOS simulator tests: `./gradlew iosSimulatorArm64Test`
 
 ---
 

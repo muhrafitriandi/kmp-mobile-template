@@ -1,7 +1,7 @@
 /*
  * THE CONTRACT between this playground and core:designsystem (Kotlin). Pure JSON after the one assignment below.
  * Every component, parameter, enum entry and range here exists in the Compose API with the same name, and nothing else does.
- * Phase 8's parity test reads this file. Change it together with the Kotlin code. How: docs/design-system/README.md.
+ * DesignSystemSpecParityTest reads this file. Change it together with the Kotlin code. How: docs/design-system/README.md.
  */
 window.DS_SPEC = {
   "version": 1,
@@ -2767,7 +2767,7 @@ window.DS_SPEC = {
       "id": "loading-overlay",
       "name": "LoadingOverlay",
       "group": "Communication",
-      "m3": "Box + scrim + MorphLoader (template overlay, kmp-compose-components §Loading overlay)",
+      "m3": "Box + scrim + MorphLoader (kmp-compose-components skill, Loading overlay section)",
       "description": "Blocking dims the screen and stops input while a command runs, so it can't be submitted twice. Inline shows only the indicator, for a region that is loading. Drawn inside the layout, never as a dialog window.",
       "callbacks": [],
       "states": ["Enabled"],

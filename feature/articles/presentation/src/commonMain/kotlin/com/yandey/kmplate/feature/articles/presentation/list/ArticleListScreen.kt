@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
 
-/** LoadMore is sent when the last visible row is this close to the end (kmp-data-layer §Offline-first pagination). */
+/** LoadMore is sent when the last visible row is this close to the end (kmp-data-layer skill, "Offline-first pagination" section). */
 private const val LOAD_MORE_THRESHOLD = 5
 private val ThumbnailSize = 56.dp
 

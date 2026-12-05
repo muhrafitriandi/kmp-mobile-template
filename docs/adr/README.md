@@ -1,13 +1,13 @@
 # Architecture Decision Records
 
-Decisions that shape this template, written in the [MADR](https://adr.github.io/madr/) format.
+Decisions that shape this project, written in the [MADR](https://adr.github.io/madr/) format.
 
 | # | Title | Status |
 | --- | --- | --- |
-| [0001](0001-feature-layered-modularization.md) | Feature-layered modularization with `:composeApp` + `:androidApp` | Proposed |
-| [0002](0002-single-source-of-truth-for-stack-and-conventions.md) | Single source of truth for stack and conventions | Proposed |
-| [0003](0003-result-type-and-implementation-naming.md) | `Result` type and `…Impl` implementation naming | Proposed |
-| [0004](0004-patterns-adopted-from-advanced-multi-modular-architecture.md) | Patterns adopted from the AdvancedMultiModularArchitecture project | Proposed |
+| [0001](0001-feature-layered-modularization.md) | Feature-layered modularization with `:composeApp` + `:androidApp` | Accepted |
+| [0002](0002-single-source-of-truth-for-stack-and-conventions.md) | Single source of truth for stack and conventions | Accepted |
+| [0003](0003-result-type-and-implementation-naming.md) | `Result` type and `…Impl` implementation naming | Accepted |
+| [0004](0004-network-config-and-storage-patterns.md) | Network, configuration, storage and UI patterns | Accepted |
 
 ## Writing an ADR
 

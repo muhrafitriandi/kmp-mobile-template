@@ -14,7 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 
-/** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network §safeApiCall). */
+/** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network skill, "safeApiCall" section). */
 suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
     safeRawApiCall<BaseResponse<T>> { request() }.flatMap { envelope ->
         val payload = envelope.payload ?: (Unit as? T)

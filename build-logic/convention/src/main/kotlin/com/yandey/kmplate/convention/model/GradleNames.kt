@@ -147,3 +147,24 @@ object ProjectPaths {
     const val CORE_DESIGNSYSTEM = ":core:designsystem"
     const val CORE_NAVIGATION = ":core:navigation"
 }
+
+/** Dokka API docs (`dokka` in every library module, aggregated by `:documentation`) and the generated module graph. */
+object DocumentationConfig {
+    /** `.internal` packages are implementation detail: left out of the API docs. */
+    const val INTERNAL_PACKAGES_REGEX = """.*\.internal(\..*)?"""
+    const val SOURCE_BRANCH = "main"
+    const val SOURCE_LINE_SUFFIX = "#L"
+    const val DOKKA_CONFIGURATION = "dokka"
+
+    const val ARCHITECTURE_DOC = "docs/ARCHITECTURE.md"
+    const val GRAPH_START_MARKER = "<!-- module-graph:start -->"
+    const val GRAPH_END_MARKER = "<!-- module-graph:end -->"
+    const val GENERATE_GRAPH_TASK = "generateModuleGraph"
+    const val CHECK_GRAPH_TASK = "checkModuleGraph"
+    const val CHECK_GRAPH_REPORT = "reports/module-graph.txt"
+
+    /** Where every module's `checkModuleDependencies` writes its edges, one file per module, under the root build directory. */
+    const val ROOT_BUILD_DIR = "build"
+    const val EDGES_DIR = "module-graph"
+    const val EDGES_EXTENSION = ".txt"
+}

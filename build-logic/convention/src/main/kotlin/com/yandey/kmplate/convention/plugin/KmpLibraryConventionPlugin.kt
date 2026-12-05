@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.plugin
 
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.configureCoverage
+import com.yandey.kmplate.convention.configureDokka
 import com.yandey.kmplate.convention.configureKotlinMultiplatform
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
@@ -9,7 +10,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 
 /**
- * Base of every KMP module: Android + iOS targets, host tests, kotlin.test + Kotest, ktlint, Detekt, Kover and the module
+ * Base of every KMP module: Android + iOS targets, host tests, kotlin.test + Kotest, ktlint, Detekt, Kover, Dokka and the module
  * dependency check. Capabilities are separate opt-in plugins.
  */
 class KmpLibraryConventionPlugin : Plugin<Project> {
@@ -23,6 +24,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         )
         configureKotlinMultiplatform()
         configureCoverage()
+        configureDokka()
         registerModuleDependencyCheck()
     }
 }

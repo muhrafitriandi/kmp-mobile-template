@@ -1,0 +1,63 @@
+# AppDatabase and its builders
+
+Detail for **kmp-data-layer** [The database and its builders](../SKILL.md#the-database-and-its-builders). The rules stay in `SKILL.md`; this file holds the live code.
+
+```kotlin
+// core/database — AppDatabase.kt (live code)
+/**
+ * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
+ * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
+ * v1: articles. v2: article_page_state.
+ */
+@Database(
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
+@ConstructedBy(AppDatabaseConstructor::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun articleDao(): ArticleDao
+}
+
+@Suppress("KotlinNoActualForExpect")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
+}
+```
+
+```kotlin
+// core/database — commonMain/DatabaseBuilder.kt (live code, abridged: KDoc left out)
+fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: AppDispatchers): T = setDriver(BundledSQLiteDriver())
+    .setQueryCoroutineContext(dispatchers.io)
+    .build()
+
+object DatabaseFiles {
+    const val APP_DATABASE = "app.db"
+}
+
+// androidMain — DatabaseBuilder.android.kt (live code, abridged)
+inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> {
+    // …
+}
+
+// iosMain — DatabaseBuilder.ios.kt (live code, abridged)
+inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> =
+    Room.databaseBuilder<T>(name = documentDirectoryPath() + "/" + fileName)
+
+// androidMain — di/PlatformDatabaseBindings.android.kt (live code)
+@Single
+fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+
+// commonMain — di/CoreDatabaseModule.kt (live code, abridged)
+class CoreDatabaseModule {
+    @Single
+    fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+}
+```
+
+- Android puts the file in the app's private database directory; iOS in the app's Documents directory (backed up, kept across updates).
+- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `CoreDatabaseModule` has one provider per DAO.
+
+- **[KMP]** `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them, which is why the `expect` carries `@Suppress("KotlinNoActualForExpect")`.
+- **[Project]** `buildAppDatabase` is generic, so tests build their own `@Database` the same way (**kmp-integration-testing**).
+- **[Project]** There is **one** `AppDatabase` for the app. Never call `Dispatchers.IO` or build a second database in a feature.

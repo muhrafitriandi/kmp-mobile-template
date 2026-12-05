@@ -6,7 +6,7 @@ enum class ConnectivityStatus { AVAILABLE, UNAVAILABLE, UNKNOWN }
 
 /**
  * For UI and scheduling only (offline banner, refresh when back online). Never gate a request on it: the status lags, and
- * "connected" doesn't mean the API is reachable. The request itself is the check (kmp-network §Connectivity).
+ * "connected" doesn't mean the API is reachable. The request itself is the check (kmp-network skill, "Connectivity" section).
  */
 interface ConnectivityObserver {
     /** Starts at [ConnectivityStatus.UNKNOWN], which means "assume online". */

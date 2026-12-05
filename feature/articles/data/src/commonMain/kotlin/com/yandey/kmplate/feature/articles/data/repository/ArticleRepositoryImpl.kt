@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Offline-first (kmp-data-layer §Offline-first pagination): Room is the source of truth, the server only fills it. The page
+ * Offline-first (kmp-data-layer skill, "Offline-first pagination" section): Room is the source of truth, the server only fills it. The page
  * state (next offset, last refresh) is written in the same transaction as the articles; the [mutex] runs refresh and
  * load-more one at a time, so a load-more can't append to a list a refresh is replacing.
  */

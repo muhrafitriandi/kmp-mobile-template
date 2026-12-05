@@ -22,7 +22,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     private val mutableState = MutableStateFlow(initialState)
     val state: StateFlow<S> = mutableState.asStateFlow()
 
-    // A Channel, not a SharedFlow: an effect sent while nobody collects (configuration change) waits and is delivered once.
+    // A Channel, not a SharedFlow: an effect sent while nobody collects (configuration change) waits and is delivered at most once.
     private val effectChannel = Channel<F>(Channel.BUFFERED)
     val effects: Flow<F> = effectChannel.receiveAsFlow()
 
@@ -30,7 +30,10 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     protected fun updateState(reduce: S.() -> S) = mutableState.update(reduce)
 
-    /** Suspends instead of dropping when the buffer is full, so no effect is ever lost. */
+    /**
+     * Suspends instead of dropping when the buffer is full. Not "never lost": pending sends die with [viewModelScope], and an
+     * effect received just as the collector is cancelled is gone (kotlin-flows skill, "Channel" section).
+     */
     protected fun sendEffect(effect: F) {
         viewModelScope.launch { effectChannel.send(effect) }
     }

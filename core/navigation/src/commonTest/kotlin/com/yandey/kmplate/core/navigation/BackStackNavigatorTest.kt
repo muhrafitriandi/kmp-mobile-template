@@ -10,7 +10,9 @@ class BackStackNavigatorTest {
     private val detail = Route("detail")
     private val unregistered = Route("unregistered")
 
-    private fun navigatorFor(backStack: MutableList<NavRoute>) = BackStackNavigator(backStack, isRegistered = { it != unregistered })
+    private val refused = mutableListOf<NavRoute>()
+
+    private fun navigatorFor(backStack: MutableList<NavRoute>) = BackStackNavigator(backStack, isRegistered = { it != unregistered }, onRefused = { refused += it })
 
     @Test
     fun goTo_pushesANewRoute_butIgnoresTheRouteAlreadyOnTop() {
@@ -73,5 +75,17 @@ class BackStackNavigatorTest {
         navigatorFor(backStack).replaceAll(unregistered)
 
         backStack shouldBe listOf<NavRoute>(root, detail)
+    }
+
+    @Test
+    fun aRouteWithoutAnEntry_isReportedOncePerAttempt_butADoubleTapIsNot() {
+        val backStack = mutableListOf<NavRoute>(root, detail)
+        val navigator = navigatorFor(backStack)
+
+        navigator.goTo(detail) // already on top: a double tap, not an error
+        navigator.goTo(unregistered)
+        navigator.replaceAll(unregistered)
+
+        refused shouldBe listOf<NavRoute>(unregistered, unregistered)
     }
 }

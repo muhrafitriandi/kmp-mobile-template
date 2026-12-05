@@ -5,7 +5,7 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
 
-/** `kmp-mobile-app-template` §3 naming and ADR 0003. */
+/** `kmp-project-conventions` skill, "Naming" section, and ADR 0003. */
 class NamingTest {
     @Test
     fun everyImpl_implementsTheInterfaceItIsNamedAfter() {
