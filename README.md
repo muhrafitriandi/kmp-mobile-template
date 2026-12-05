@@ -22,7 +22,7 @@ GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github
 
 One-time repo setup:
 
-1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
+1. **Settings → Secrets and variables → Actions → Variables:** add every key from your `env.properties` (`DEV_`/`QA_`/`PROD_` × `CORE_NETWORK_BASE_URL_STRING`, `CORE_NETWORK_CLIENT_ID_STRING`, `CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `CORE_NETWORK_CERT_PINS_STRING`, `CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`). `CERT_PINS` is `none` (no pinning) or at least two `sha256/…` pins; CI uses `none` when the variable isn't set. They are not secrets (they end up in the app), but CI also reads them from the Secrets tab.
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
 4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when any gate of `check` or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
