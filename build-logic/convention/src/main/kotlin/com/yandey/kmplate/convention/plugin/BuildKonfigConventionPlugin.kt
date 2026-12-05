@@ -4,6 +4,7 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec
 import com.codingfeline.buildkonfig.gradle.BuildKonfigExtension
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.env.EnvironmentConfigResolver
+import com.yandey.kmplate.convention.env.GeneratedFields
 import com.yandey.kmplate.convention.model.AppEnvironment
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
 import com.yandey.kmplate.convention.model.EnvFiles
@@ -17,7 +18,8 @@ import org.gradle.kotlin.dsl.configure
 import java.util.Properties
 
 /**
- * Generates `BuildKonfig` with only this module's keys for the active environment (`buildkonfig.flavor`).
+ * Generates `BuildKonfig` with only this module's keys for the active environment (`buildkonfig.flavor`), plus
+ * [GeneratedFields.ENVIRONMENT].
  * Keys: `<ENV>_<SCOPE>_<NAME>_<TYPE>` or global `<SCOPE>_<NAME>_<TYPE>`, from env vars (win) and `env.properties`.
  * Every rule lives in [EnvironmentConfigResolver]; any problem fails configuration with the full list.
  */
@@ -44,6 +46,7 @@ class BuildKonfigConventionPlugin : Plugin<Project> {
             packageName.set(pathToPackageName())
             defaultConfigs {
                 resolution.fields.forEach { buildConfigField(it.type.fieldSpecType, it.name, it.value) }
+                buildConfigField(FieldSpec.Type.STRING, GeneratedFields.ENVIRONMENT, environment.key)
             }
         }
     }
