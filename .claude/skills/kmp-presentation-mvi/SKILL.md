@@ -369,7 +369,11 @@ Loading is state, so it lives in `UiState` as booleans, and the screen derives w
 
 ## Process death
 
-Save only critical user input (half-filled forms) in `SavedStateHandle`. Everything else gets reloaded from the repositories.
+After process death (on Android, also what "don't keep activities" causes), **only saved state survives**: the back stack, `rememberSaveable` values and `SavedStateHandle`. Every ViewModel is built again.
+
+- **[Project] The route is the screen's saved argument.** `NavigationHost` saves and restores the back stack, so a ViewModel that takes its argument from the route (`@InjectedParam articleId` from `ArticlesRoute.Detail`) comes back with nothing in `SavedStateHandle`. Never copy a route argument into the handle.
+- Save only critical user input (half-filled forms) in `SavedStateHandle`. Everything else gets reloaded from the repositories.
+- `ProcessDeathUiTest` (`core:navigation`) proves the mechanics once for every feature. It uses `StateRestorationTester` with a `ViewModelStoreOwner` inside the restored content, so the ViewModels are thrown away like in a real process death. A feature needs its own restoration test only for what it puts in the handle.
 
 ```kotlin
 // Illustrative
@@ -395,7 +399,7 @@ class EditProfileViewModel(private val savedState: SavedStateHandle, /* use case
 - **[Project]** Keys are constants, not repeated literals.
 - Koin passes the handle in; no module binds it (`kmp-di-koin` [Injecting into the UI](../kmp-di-koin/SKILL.md#injecting-into-the-ui)).
 - **[KMP]** Android restores the handle after process death. **iOS restores nothing after the app is killed**: there the handle lives only as long as its back-stack entry. Anything that must survive an iOS kill is persisted in DataStore or Room.
-- Test restoration by building the ViewModel with a pre-filled `SavedStateHandle(mapOf(...))` (`kmp-unit-testing` [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
+- Test what a ViewModel puts in the handle by building it with a pre-filled `SavedStateHandle(mapOf(...))` (`kmp-unit-testing` [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
 
 ---
 

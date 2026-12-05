@@ -1,0 +1,69 @@
+package com.yandey.kmplate.core.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.StateRestorationTester
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+/**
+ * Process death, as Android's "don't keep activities" causes it: only saved state survives, every object in memory
+ * (ViewModels included) is built again. [StateRestorationTester] saves the composition's state, throws the
+ * composition away and restores it; the [ViewModelStoreOwner] lives inside it, so its ViewModels go too.
+ * On a device and the iOS simulator (`*UiTest` never runs on the host JVM).
+ */
+@OptIn(ExperimentalTestApi::class)
+class ProcessDeathUiTest {
+    @Test
+    fun theBackStackAndTheDetailScreen_areRestored_fromTheRouteAlone() = runComposeUiTest {
+        val created = mutableListOf<Long>()
+        lateinit var navigator: Navigator
+        val restoration = StateRestorationTester(this)
+        restoration.setContent {
+            val owner = remember { FreshViewModelStoreOwner() }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                NavigationHost(startRoute = ArticlesRoute.List) {
+                    navigator = it
+                    entry<ArticlesRoute.List> { Marker("list") }
+                    entry<ArticlesRoute.Detail> { route ->
+                        // The detail ViewModel takes its argument from the route, the one thing that is saved.
+                        val viewModel = viewModel { DetailViewModel(route.articleId).also { created += it.articleId } }
+                        Marker("detail ${viewModel.articleId}")
+                    }
+                }
+            }
+        }
+        runOnIdle { navigator.goTo(ArticlesRoute.Detail(articleId = 42)) }
+        onNodeWithTag("detail 42").assertExists()
+
+        restoration.emulateSaveAndRestore()
+
+        onNodeWithTag("detail 42").assertExists()
+        created shouldBe listOf(42L, 42L) // built again, not kept in memory
+        runOnIdle { navigator.goBack() }
+        onNodeWithTag("list").assertExists() // the stack under the detail came back too
+    }
+
+    /** A node to find by tag; `core:navigation` has no foundation (text) dependency. */
+    @Composable
+    private fun Marker(tag: String) = Layout(modifier = Modifier.testTag(tag)) { _, _ -> layout(0, 0) {} }
+
+    private class DetailViewModel(val articleId: Long) : ViewModel()
+
+    private class FreshViewModelStoreOwner : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
+    }
+}
