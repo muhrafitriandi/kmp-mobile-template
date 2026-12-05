@@ -23,10 +23,14 @@ sealed interface ArticleListUiEvent {
     data object LoadMore : ArticleListUiEvent
 
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
+
+    data object SettingsClicked : ArticleListUiEvent
 }
 
 sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
+
+    data object OpenSettings : ArticleListUiEffect
 
     data class ShowMessage(val message: UiText) : ArticleListUiEffect
 }
