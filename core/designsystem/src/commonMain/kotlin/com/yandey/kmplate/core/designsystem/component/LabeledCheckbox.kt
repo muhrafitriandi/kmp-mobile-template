@@ -29,10 +29,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
@@ -86,9 +90,11 @@ fun LabeledCheckbox(
     }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
+@PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun LabeledCheckboxStatesPreview() = AppTheme(dynamicColor = false) {
+private fun LabeledCheckboxStatesPreview() {
     Column(Modifier.padding(Spacing.L)) {
         ToggleableState.entries.forEach { LabeledCheckbox(label = "Checkbox ${it.name}", onClick = {}, state = it) }
         LabeledCheckbox(label = "Error", onClick = {}, isError = true)

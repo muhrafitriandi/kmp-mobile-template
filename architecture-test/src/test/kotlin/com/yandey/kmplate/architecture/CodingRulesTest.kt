@@ -40,6 +40,13 @@ class CodingRulesTest {
     }
 
     @Test
+    fun previews_useAppPreviewWrapper_neverAnInlineTheme() {
+        AppSources.production
+            .filterNot { it.name == PREVIEW_WRAPPER }
+            .assertFalse { "AppTheme(dynamicColor = false" in it.code() }
+    }
+
+    @Test
     fun filesUsingOurResult_neverMixInKotlinResult() {
         AppSources.all
             .filter { file -> file.imports.any { it.name == OUR_RESULT } }
@@ -54,6 +61,9 @@ class CodingRulesTest {
         val CLOCK_OWNERS = setOf("CoreCommonModule")
 
         val BUSY_FLAG_GUARD = Regex("""if\s*\(\s*!?\s*state\.value\.(is|can)[A-Z]\w*\s*\)\s*return""")
+
+        /** The one place that themes previews (kmp-compose-components, "Previews"). */
+        const val PREVIEW_WRAPPER = "AppPreviewWrapper"
 
         const val OUR_RESULT = "com.yandey.kmplate.core.common.result.Result"
         const val KOTLIN_RESULT = "kotlin.Result"
