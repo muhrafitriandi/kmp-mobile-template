@@ -159,7 +159,7 @@ Create the modules first (`kmp-module-structure` checklist). Then work **from th
 
 ## 7. Approved stack
 
-Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and a version-catalog entry (`kmp-build-logic`). **Scope: foundation only, Kotlin Multiplatform only.** Every library must work in `commonMain` for Android and iOS, or sit behind a `commonMain` interface. Product capabilities (analytics vendors, payments, maps, BLE, ML, remote config, and so on) are deliberately left out. Each one gets added later through an ADR.
+Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and a version-catalog entry (`kmp-build-logic`). **Scope: foundation only, Kotlin Multiplatform only.** Every library must work in `commonMain` for Android and iOS, or sit behind a `commonMain` interface. The one exception is the Android-shell row below (ADR 0006). Product capabilities (analytics vendors, payments, maps, BLE, ML, remote config, and so on) are deliberately left out. Each one gets added later through an ADR.
 
 "Own …" means an interface in `commonMain` with Android and iOS implementations in this repo, not a third-party library.
 
@@ -180,3 +180,4 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Quality | ktlint, Detekt, Konsist architecture tests, Android Lint, Lefthook, Conventional Commits |
 | CI/CD | GitHub Actions, Renovate, release-please |
 | Docs | Dokka 2, MADR ADRs, Mermaid, own module-graph task |
+| Android shell only ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)) | Chucker (debug builds only), `core-splashscreen`, `profileinstaller` + baseline profiles. Only in `:androidApp` (or `:baselineprofile`), never in shared modules |
