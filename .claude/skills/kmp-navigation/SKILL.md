@@ -84,6 +84,7 @@ fun NavigationHost(
     startRoute: NavRoute,
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},
+    onRouteShown: (NavRoute) -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     // …
@@ -142,11 +143,17 @@ The ViewModel decides *that* the user moves on (it sends an effect); only the En
 fun App() {
     val appLogger = koinInject<Logger>()
     val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
+    val crashReporter = koinInject<CrashReporter>()
     AppTheme {
         NavigationHost(
             startRoute = ArticlesRoute.List,
             // A route without an entry: a feature's entries not wired below, or a bad deep link.
-            onRefusedRoute = { route -> logger.w { "No entry for $route: navigation ignored" } },
+            onRefusedRoute = { route ->
+                logger.w { "No entry for $route: navigation ignored" }
+                crashReporter.log("Navigation refused: ${route.breadcrumb()}")
+            },
+            // Breadcrumbs: the screens before a crash, by type only (never route arguments).
+            onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
         ) {
             // One line per feature.
             articlesEntries(navigator = it)
@@ -162,7 +169,8 @@ Nothing else about navigation lives in `:composeApp`. A route argument is the id
 
 ### Safety nets
 
-- **Route without an entry** (a feature's `…Entries` not called in `App()`, a bad deep link). `goTo` and `replaceAll` refuse it, the user stays where they are, and the route goes to `onRefusedRoute`, which `App()` logs as a warning with the `Navigation` tag (Logcat / Console.app). Whether a route has an entry is asked of the same `entryProvider` that `NavDisplay` uses (its fallback marks the entry), so there is no separate registry to keep in sync.
+- **[Project] Breadcrumbs.** `onRouteShown` fires for every route that comes on top of the back stack (the start route, pushes and back); `App()` sends it to `CrashReporter.log`, so a crash report shows the screens before it. Only `route.breadcrumb()` (the type, e.g. `ArticlesRoute.Detail`) is logged, never `toString()`: route arguments can hold ids or personal data. `NavigationHostUiTest` covers it on device and simulator.
+- **Route without an entry** (a feature's `…Entries` not called in `App()`, a bad deep link). `goTo` and `replaceAll` refuse it, the user stays where they are, and the route goes to `onRefusedRoute`, which `App()` logs as a warning with the `Navigation` tag (Logcat / Console.app) and records as a crash breadcrumb. Whether a route has an entry is asked of the same `entryProvider` that `NavDisplay` uses (its fallback marks the entry), so there is no separate registry to keep in sync.
 - **Start route without an entry** is a programming error and fails fast (`require` in `NavigationHost`).
 - **Restored route whose screen was removed** in an app update: a restored back stack that still holds it renders an empty entry instead of crashing.
 - **Back at the root.** `goBack()` with one entry left does nothing and returns `false`. `NavDisplay`'s `onBack` then lets the platform handle it (Android finishes the activity, iOS has no root back). Never pop the last route, because an empty back stack renders nothing.
