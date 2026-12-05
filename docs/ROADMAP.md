@@ -23,7 +23,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ✅ 2026-12-05 (owner steps open) |
-| 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ⏳ |
+| 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ✅ 2026-12-05 (owner steps open) |
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
@@ -209,13 +209,13 @@ Done here: `./gradlew check` on every branch; host tests for the hook (`Uncaught
 
 ---
 
-## Phase 18: Feature scaffolding & second reference feature `settings` ⏳
+## Phase 18: Feature scaffolding & second reference feature `settings` ✅
 
 Goal: a new feature starts from a generator, not from copying `articles` by hand. A second real feature proves the conventions and helpers hold beyond one example.
 
 Why here: the helpers from Phases 14–15 and the shell from Phase 17 are stable. Generating code earlier would bake in shapes that were about to change.
 
-- [ ] `scripts/new-feature.sh <name>` generates:
+- [x] `scripts/new-feature.sh <name>` (KMP-1801; reads the base package from the code, fails loudly on a missing anchor) generates:
   - the four modules with their build files and the `settings.gradle.kts` includes
   - one `@Module @ComponentScan @Configuration` class per module
   - the route group in `core:navigation` and its `RouteSerializers` line
@@ -223,15 +223,18 @@ Why here: the helpers from Phases 14–15 and the shell from Phase 17 are stable
   - the coverage entry, and the regenerated module graph
 
   The generated tree passes `./gradlew check` untouched
-- [ ] `feature:settings`, generated with the script:
+- [x] `feature:settings` (KMP-1802; `AppInfo` with an `ENVIRONMENT` field generated for every BuildKonfig, `App()` waits for the stored theme), generated with the script:
   - theme mode and dynamic color in a typed DataStore store (first real use of `core:datastore`, with its Koin module)
   - `AppTheme` in `:composeApp` reads it through a use case
   - shows the app version and environment
-- [ ] Cross-feature navigation: a settings action in the articles top bar, through `core:navigation` routes only
-- [ ] Review the Phase 14–15 helpers against two features: keep, adjust or remove each one (rule of three for anything new)
-- [ ] Update `docs/NEW_PROJECT.md` (generate the first feature, then delete `articles` and/or `settings`), `kmp-module-structure` and the `kmp-project-conventions` checklist
+- [x] Cross-feature navigation (KMP-1803, with an `AppUiTest` E2E): a settings action in the articles top bar, through `core:navigation` routes only
+- [x] Review the Phase 14–15 helpers against two features (KMP-1804: all kept; `launchLatest` now used by settings; table in `ARCHITECTURE.md`): keep, adjust or remove each one (rule of three for anything new)
+- [x] Update `docs/NEW_PROJECT.md` (KMP-1805; the steps to delete `settings` were followed on a scratch copy) (generate the first feature, then delete `articles` and/or `settings`), `kmp-module-structure` and the `kmp-project-conventions` checklist
 
 **Verify:** `new-feature.sh demo` followed by `./gradlew check` passes (the module is removed afterwards). The theme choice survives an app restart on both platforms.
+Done here: `new-feature.sh demo` + `./gradlew check` passed and `demo` was removed; `settings` itself came from the script; host tests for the store mapping, repository, use cases and both ViewModels; `AppSettingsStoreIntegrationTest`, `SettingsHomeUiTest` and the `AppUiTest` cases compile for iOS. Base: KMP-1800 (#41) merges the open Phase 12–17 branches. Owner steps:
+- [ ] On both platforms: choose Dark, kill the app, start it: dark from the first frame
+- [ ] `./gradlew connectedAndroidDeviceTest` (store integration test, settings UI test, `AppUiTest`)
 
 ---
 
