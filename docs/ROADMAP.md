@@ -293,20 +293,30 @@ Why here: it needs single-flight (Phase 14), navigation events (Phase 17) and st
 
 ---
 
-## Phase 21: Performance & build health ⏳
+## Phase 21: Performance & build health ✅
 
 Goal: measured startup, rendering and build times, optimized only where the numbers show a problem.
 
 Why here: it measures the finished shell (Phases 16–17), so nothing gets optimized twice.
 
-- [ ] Compose compiler reports and metrics behind an opt-in flag (`-Pcompose.reports=true`) in the convention plugin. Add a stability config file only if the reports show unstable classes that cause real recomposition
-- [ ] Baseline profiles (ADR 0006): a `:baselineprofile` module with Macrobenchmark journeys (startup, scrolling the article list) and `profileinstaller` in `:androidApp`. Measure startup before and after
-- [ ] Kotlin/Native: measure `linkDebugFrameworkIosSimulatorArm64` and Xcode build time; tune `kotlin.native.cacheKind` and incremental native compilation only if it pays off
-- [ ] Release APK/AAB size and method count reported in CI, so regressions are visible
-- [ ] Build-time baseline (clean, incremental, configuration-cache hit) recorded in `docs/`, re-measured after big dependency upgrades
-- [ ] Skills: `kmp-build-logic`, `kmp-compose-architecture`
+- [x] Compose compiler reports (KMP-2101: all 228 restartable composables are skippable; the unstable classes are ViewModels, the Activity and the navigator, which are never parameters, so no stability config) and metrics behind an opt-in flag (`-Pcompose.reports=true`) in the convention plugin. Add a stability config file only if the reports show unstable classes that cause real recomposition
+- [x] Baseline profiles (KMP-2106: median cold start 1340 ms with the profile vs 1444 ms without on the CI emulator, −7 %, so the profile stays) (ADR 0006): a `:baselineprofile` module with Macrobenchmark journeys (startup, scrolling the article list) and `profileinstaller` in `:androidApp`. Measure startup before and after
+- [x] Kotlin/Native (KMP-2104 / KMP-2105, `docs/BUILD_TIMES.md`: `cacheKind=none` changed iOS test time by 2 %, noise, so nothing tuned): measure `linkDebugFrameworkIosSimulatorArm64` and Xcode build time; tune `kotlin.native.cacheKind` and incremental native compilation only if it pays off
+- [x] Release APK/AAB size (KMP-2103: `scripts/app-size.mjs`, 6860 KiB and 20 723 method references, warning above +5 %) and method count reported in CI, so regressions are visible
+- [x] Build-time baseline (KMP-2104: `docs/BUILD_TIMES.md`) (clean, incremental, configuration-cache hit) recorded in `docs/`, re-measured after big dependency upgrades
+- [x] Skills: `kmp-build-logic`, `kmp-compose-architecture`
 
 **Verify:** the baseline profile is in the release AAB, startup improves measurably (or the profile is dropped with the numbers), and the metrics flag works on any module.
+
+Done here:
+- **The baseline profile is in the release AAB:** `bundleRelease` contains `BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof` (10.8 KB) and `baseline.profm`.
+- **Startup improves measurably:** `baseline-profile.yml` run 48047210883 (API 34 emulator), `timeToInitialDisplayMs` median 1339.5 ms with the profile, 1443.9 ms without.
+- **The metrics flag works on any module:** `-Pcompose.reports=true` writes reports for every Compose module (`cmp.library`, `cmp.feature`, `cmp.application`, `android.application.compose`); verified on `:androidApp` and every Compose module (KMP-2101).
+- Also: build-logic's ktlint, Detekt and tests now run in `./gradlew check` (KMP-2102).
+
+Owner steps:
+- [ ] Run `StartupBenchmarks` on a real low-end device (the emulator numbers are noisy) and keep the profile if it still helps
+- [ ] Re-label a PR `baseline-profile` after big UI or dependency changes, so the profile follows the code
 
 ---
 

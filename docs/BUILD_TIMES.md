@@ -42,7 +42,21 @@ Linux container, 4 cores (Intel Xeon 2.3 GHz), 15 GB RAM, JDK 21, Gradle 9.9.3, 
 | iOS: booting the simulator | 2.5 min | same run |
 
 Kotlin/Native linking takes most of the iOS time. Each module links its own test binary, and the first link also builds the
-per-library caches. Whether `kotlin.native.cacheKind` changes that is measured in KMP-2105.
+per-library caches.
+
+### Kotlin/Native cache experiment (KMP-2105)
+
+Same workflow on a branch with `kotlin.native.cacheKind=none` (no per-library caches):
+
+| Step | Default (`static` caches) | `cacheKind=none` |
+| --- | --- | --- |
+| Simulator tests of every module | 2447 s (run 48030494752) | 2404 s (run 48041573119) |
+| Xcode build of `KMPlate Dev` (debug framework link included) | 3 min | 3 min 8 s |
+
+The 2 % difference is within the run-to-run noise of a hosted macOS runner, so the default stays and the experiment
+branch was not merged. The caches pay off locally, where `~/.konan` persists between builds. On CI the cost is the
+number of test binaries (one per module), not the cache. If iOS CI time becomes a problem, run fewer modules' iOS tests
+on PRs rather than tuning the compiler.
 
 ## What keeps it fast
 
