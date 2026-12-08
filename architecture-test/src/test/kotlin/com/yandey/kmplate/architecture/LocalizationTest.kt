@@ -1,0 +1,130 @@
+package com.yandey.kmplate.architecture
+
+import io.kotest.matchers.collections.shouldBeEmpty
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.Test
+
+/**
+ * Every module with strings ships them in every supported locale, with the same keys, the same placeholders and the
+ * same array sizes (kmp-compose-components, "String resources"). A missing translation fails here, not in front of a user.
+ */
+class LocalizationTest {
+    private val repoRoot = File("..").canonicalFile // the test runs in architecture-test/
+
+    /** `AppLanguages.supported` in core:common, read from its source: the one list of the app's languages. */
+    private val appLanguages: List<String> by lazy {
+        val source = File(repoRoot, APP_LANGUAGES_SOURCE).readText()
+        val list = checkNotNull(SUPPORTED_DECLARATION.find(source)) { "no `val supported = listOf(...)` in $APP_LANGUAGES_SOURCE" }
+        QUOTED.findAll(list.groupValues[1]).map { it.groupValues[1] }.toList()
+    }
+
+    /** Every language but the default, which lives in `values/`. */
+    private val translatedLocales: List<String> get() = appLanguages.drop(1)
+
+    private val defaultFiles: List<File> by lazy {
+        repoRoot.walkTopDown()
+            .onEnter { it.name != BUILD_DIRECTORY && !it.name.startsWith(".") }
+            .filter { it.name == STRINGS_FILE && it.parentFile.name == DEFAULT_VALUES && it.parentFile.parentFile.name == COMPOSE_RESOURCES }
+            .toList()
+    }
+
+    @Test
+    fun stringResources_areFound() {
+        (if (defaultFiles.isEmpty()) listOf("no composeResources/values/strings.xml under $repoRoot") else emptyList()).shouldBeEmpty()
+    }
+
+    @Test
+    fun everyLocale_hasEveryKey_withTheSamePlaceholders() {
+        val problems = defaultFiles.flatMap { default ->
+            val english = Strings.read(default)
+            translatedLocales.flatMap { locale ->
+                val file = File(default.parentFile.parentFile, "$DEFAULT_VALUES-$locale/$STRINGS_FILE")
+                val where = file.relativeTo(repoRoot).invariantSeparatorsPath
+                if (!file.exists()) return@flatMap listOf("$where is missing")
+                english.differencesTo(Strings.read(file)).map { "$where: $it" }
+            }
+        }
+
+        problems.shouldBeEmpty()
+    }
+
+    @Test
+    fun legacyLocaleCodes_areExactCopies() {
+        val problems = defaultFiles.flatMap { default ->
+            LEGACY_CODES.mapNotNull { (locale, legacy) ->
+                val file = File(default.parentFile.parentFile, "$DEFAULT_VALUES-$locale/$STRINGS_FILE")
+                val copy = File(default.parentFile.parentFile, "$DEFAULT_VALUES-$legacy/$STRINGS_FILE")
+                val where = copy.relativeTo(repoRoot).invariantSeparatorsPath
+                when {
+                    !copy.exists() -> "$where is missing (copy of $DEFAULT_VALUES-$locale)"
+                    file.exists() && copy.readText() != file.readText() -> "$where differs from $DEFAULT_VALUES-$locale: copy it again"
+                    else -> null
+                }
+            }
+        }
+
+        problems.shouldBeEmpty()
+    }
+
+    @Test
+    fun ios_declaresTheAppLanguages() {
+        val plist = File(repoRoot, IOS_INFO_PLIST).readText()
+        val declared = BUNDLE_LOCALIZATIONS.find(plist)?.groupValues?.get(1)?.let { array -> PLIST_STRING.findAll(array).map { it.groupValues[1] }.toList() }
+
+        val problems = if (declared == appLanguages) emptyList() else listOf("$IOS_INFO_PLIST CFBundleLocalizations is $declared, not $appLanguages")
+        problems.shouldBeEmpty()
+    }
+
+    /** Keys to text (with placeholders) and arrays to their sizes. */
+    private data class Strings(
+        val texts: Map<String, String>,
+        val arrays: Map<String, Int>,
+    ) {
+        fun differencesTo(other: Strings): List<String> = buildList {
+            (texts.keys - other.texts.keys).forEach { add("missing string $it") }
+            (other.texts.keys - texts.keys).forEach { add("string $it is not in the default locale") }
+            texts.keys.intersect(other.texts.keys).filter { placeholders(texts.getValue(it)) != placeholders(other.texts.getValue(it)) }
+                .forEach { add("string $it has other placeholders than the default locale") }
+            (arrays.keys - other.arrays.keys).forEach { add("missing string-array $it") }
+            arrays.keys.intersect(other.arrays.keys).filter { arrays[it] != other.arrays[it] }
+                .forEach { add("string-array $it has ${other.arrays[it]} items, not ${arrays[it]}") }
+        }
+
+        companion object {
+            private val PLACEHOLDER = Regex("""%\d+\$[a-z]""")
+
+            fun placeholders(text: String): Set<String> = PLACEHOLDER.findAll(text).map { it.value }.toSet()
+
+            fun read(file: File): Strings {
+                val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+                fun elements(tag: String) = root.getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
+                return Strings(
+                    texts = elements("string").associate { it.getAttribute("name") to it.textContent },
+                    arrays = elements("string-array").associate { it.getAttribute("name") to it.getElementsByTagName("item").length },
+                )
+            }
+        }
+    }
+
+    private companion object {
+        /** Add a language to `AppLanguages.supported`; this test then lists every file it needs and checks iOS. */
+        const val APP_LANGUAGES_SOURCE = "core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/locale/AppLanguages.kt"
+        const val IOS_INFO_PLIST = "iosApp/iosApp/Info.plist"
+        val SUPPORTED_DECLARATION = Regex("""val supported: List<String> = listOf\(([^)]*)\)""")
+        val QUOTED = Regex(""""([^"]+)"""")
+        val BUNDLE_LOCALIZATIONS = Regex("""<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>""", RegexOption.DOT_MATCHES_ALL)
+        val PLIST_STRING = Regex("""<string>([^<]+)</string>""")
+
+        /**
+         * Android's `java.util.Locale` reports some languages by their old ISO code (Indonesian as `in`), and Compose
+         * resources match that code as is; iOS uses the new one. So `values-in` is an exact copy of `values-id`.
+         */
+        val LEGACY_CODES = mapOf("id" to "in")
+        const val STRINGS_FILE = "strings.xml"
+        const val DEFAULT_VALUES = "values"
+        const val COMPOSE_RESOURCES = "composeResources"
+        const val BUILD_DIRECTORY = "build"
+    }
+}

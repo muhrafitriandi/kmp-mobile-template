@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="articles_list_title">Berita antariksa</string>
+    <string name="articles_list_empty_title">Belum ada artikel</string>
+    <string name="articles_list_empty_body">Tarik ke bawah atau ketuk Coba lagi untuk memuat berita terbaru.</string>
+    <string name="articles_list_error_body">Berita akan tampil di sini setelah berhasil dimuat.</string>
+    <string name="articles_list_retry">Coba lagi</string>
+    <string name="articles_source_and_date">%1$s · %2$s</string>
+    <string name="articles_detail_back">Kembali</string>
+    <string name="articles_detail_read_on_site">Baca di %1$s</string>
+    <string name="articles_detail_not_found_title">Artikel ini tidak tersedia</string>
+    <string name="articles_detail_not_found_body">Artikel ini mungkin telah dihapus saat pembaruan terakhir.</string>
+    <string name="articles_list_settings">Pengaturan</string>
+</resources>
