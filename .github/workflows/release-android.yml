@@ -1,0 +1,130 @@
+# Signed, store-ready Android build of a release (docs/RELEASE.md):
+# - called by release-please.yml when a release is created (tags made with the workflow token start no workflow, so the
+#   release job can't listen for the tag): prod flavor, signed with the upload key from secrets, and the AAB plus the R8
+#   mapping file attached to the GitHub release;
+# - on a PR labelled `release-dry-run`: the same build, signed with a throwaway key, then installed on an emulator with
+#   bundletool and started. Nothing is published.
+name: Release Android
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag (vX.Y.Z) to build and attach the files to.
+        required: true
+        type: string
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+
+env:
+  PROD_CORE_NETWORK_BASE_URL_STRING: ${{ vars.PROD_CORE_NETWORK_BASE_URL_STRING || secrets.PROD_CORE_NETWORK_BASE_URL_STRING }}
+  PROD_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.PROD_CORE_NETWORK_CLIENT_ID_STRING || secrets.PROD_CORE_NETWORK_CLIENT_ID_STRING }}
+  PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  PROD_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.PROD_CORE_NETWORK_CERT_PINS_STRING || secrets.PROD_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  # The dry run builds dev (prod values may not be set yet); the build steps are the same.
+  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
+  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
+  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  DEV_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.DEV_CORE_NETWORK_CERT_PINS_STRING || secrets.DEV_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  JAVA_DISTRIBUTION: zulu
+  JAVA_VERSION: "21"
+  BUNDLETOOL_VERSION: "1.18.1"
+  IS_DRY_RUN: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android-release:
+    name: android release
+    if: github.event_name != 'pull_request' || github.event.label.name == 'release-dry-run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      # The upload key: base64 keystore + passwords from repo secrets (docs/RELEASE.md). A dry run makes a throwaway key.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/upload.jks"
+          if [ "$IS_DRY_RUN" = "true" ]; then
+            KEYSTORE_PASSWORD=dry-run-only; KEY_ALIAS=dry-run; KEY_PASSWORD=dry-run-only
+            keytool -genkeypair -keystore "$keystore" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Dry run"
+            echo "FLAVOR=dev" >> "$GITHUB_ENV"
+          else
+            for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+              if [ -z "${!name}" ]; then echo "::error::Repo secret ANDROID_$name is missing (docs/RELEASE.md, Signing)"; exit 1; fi
+            done
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            echo "FLAVOR=prod" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "ANDROID_KEYSTORE_PATH=$keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build the signed AAB
+        run: ./gradlew :androidApp:bundleRelease -Pbuildkonfig.flavor="$FLAVOR"
+      - name: Check the signature and collect the files
+        run: |
+          aab=androidApp/build/outputs/bundle/release/androidApp-release.aab
+          mapping=androidApp/build/outputs/mapping/release/mapping.txt
+          jarsigner -verify "$aab" | tee verify.log
+          grep -q "jar verified" verify.log
+          test -s "$mapping"
+          read -r name code < <(./gradlew -q :androidApp:printAppVersion -Pbuildkonfig.flavor="$FLAVOR")
+          mkdir -p release
+          cp "$aab" "release/kmplate-$name-$code.aab"
+          cp "$mapping" "release/kmplate-$name-$code-mapping.txt"
+          ls -l release
+          echo "### Android release $name ($code), $FLAVOR" >> "$GITHUB_STEP_SUMMARY"
+          ls -l release >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach to the GitHub release
+        if: env.IS_DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" release/* --clobber --repo "$GITHUB_REPOSITORY"
+      # Dry run only: the AAB really installs and starts (Verify of Phase 23).
+      - name: Enable KVM
+        if: env.IS_DRY_RUN == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: bundletool
+        if: env.IS_DRY_RUN == 'true'
+        run: curl -sSfL -o "$RUNNER_TEMP/bundletool.jar" "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+      - name: Install with bundletool and start the app
+        if: env.IS_DRY_RUN == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            java -jar $RUNNER_TEMP/bundletool.jar build-apks --bundle=$(ls release/*.aab) --output=$RUNNER_TEMP/app.apks --connected-device --ks=$ANDROID_KEYSTORE_PATH --ks-pass=pass:$ANDROID_KEYSTORE_PASSWORD --ks-key-alias=$ANDROID_KEY_ALIAS --key-pass=pass:$ANDROID_KEY_PASSWORD
+            java -jar $RUNNER_TEMP/bundletool.jar install-apks --apks=$RUNNER_TEMP/app.apks
+            java -jar $RUNNER_TEMP/bundletool.jar dump manifest --bundle=$(ls release/*.aab) --xpath=/manifest/@package > app-id.txt
+            adb shell monkey -p $(cat app-id.txt) -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb shell pidof $(cat app-id.txt)
+            adb logcat -d -b crash > crash.log; cat crash.log
+            test ! -s crash.log
