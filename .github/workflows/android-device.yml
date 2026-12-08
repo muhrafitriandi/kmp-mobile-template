@@ -64,6 +64,9 @@ jobs:
           api-level: ${{ env.EMULATOR_API_LEVEL }}
           arch: x86_64
           target: default
+          # A real phone screen (411 dp wide): the default AVD is narrower than any supported phone, and the
+          # accessibility checks need room for 48 dp touch targets (a 7-day CalendarStrip needs 336 dp).
+          profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           # The action runs each line with sh (no pipefail): keep the exit code in a file, show the log, then fail with it.
