@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.plugin
 
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
+import com.yandey.kmplate.convention.android.registerPrintAppVersionTask
 import com.yandey.kmplate.convention.android.registerRunTasks
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
@@ -10,6 +11,7 @@ import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.AndroidResources
 import com.yandey.kmplate.convention.model.AppBuildType
 import com.yandey.kmplate.convention.model.AppEnvironment
+import com.yandey.kmplate.convention.model.AppVersion
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
 import com.yandey.kmplate.convention.model.ProguardFiles
@@ -34,6 +36,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
         registerModuleDependencyCheck()
         registerRunTasks()
+        registerPrintAppVersionTask()
 
         val environment = AppEnvironment.of(this)
         val jvmTarget = libs.version(Versions.JVM_TARGET)
@@ -49,8 +52,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 applicationIdSuffix = environment.applicationIdSuffix
                 minSdk = libs.intVersion(Versions.MIN_SDK)
                 targetSdk = libs.intVersion(Versions.TARGET_SDK)
-                versionCode = libs.intVersion(Versions.VERSION_CODE)
                 versionName = libs.version(Versions.VERSION_NAME)
+                versionCode = AppVersion.code(libs.version(Versions.VERSION_NAME))
                 resValue(
                     AndroidResources.TYPE_STRING,
                     AndroidResources.APP_NAME,

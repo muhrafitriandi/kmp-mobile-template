@@ -49,7 +49,7 @@ echo "Renaming $OLD_PACKAGE → $package, \"$OLD_APP_NAME\" → \"$app_name\", $
 git rm -q --ignore-unmatch docs/ROADMAP.md CHANGELOG.md
 perl -0pi -e 's{<!-- template-only -->.*?<!-- /template-only -->\r?\n(?:\r?\n)?}{}gs' README.md CLAUDE.md docs/ARCHITECTURE.md
 perl -pi -e 's/("\.":\s*)"[^"]+"/${1}"0.1.0"/' .release-please-manifest.json
-perl -pi -e 's/^(project-version-name = )"[^"]+"/${1}"0.1.0"/; s/^(project-version-code = )"[^"]+"/${1}"1"/' gradle/libs.versions.toml
+perl -pi -e 's/^(project-version-name = )"[^"]+"/${1}"0.1.0"/' gradle/libs.versions.toml
 perl -pi -e 's/^MARKETING_VERSION=[^ ]+/MARKETING_VERSION=0.1.0/; s/^CURRENT_PROJECT_VERSION=.*/CURRENT_PROJECT_VERSION=1/' iosApp/Configuration/Config.xcconfig
 
 # 1. Move every source folder of the old package (all modules and build-logic).

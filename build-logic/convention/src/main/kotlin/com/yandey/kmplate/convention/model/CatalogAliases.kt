@@ -7,7 +7,6 @@ object CatalogAliases {
         const val NAMESPACE = "project-namespace"
         const val APP_NAME = "project-app-name"
         const val VERSION_NAME = "project-version-name"
-        const val VERSION_CODE = "project-version-code"
         const val MIN_SDK = "project-min-sdk"
         const val TARGET_SDK = "project-target-sdk"
         const val COMPILE_SDK = "project-compile-sdk"
