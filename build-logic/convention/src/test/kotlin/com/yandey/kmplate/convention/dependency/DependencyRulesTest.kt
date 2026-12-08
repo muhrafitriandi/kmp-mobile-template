@@ -84,6 +84,16 @@ class DependencyRulesTest {
     }
 
     @Test
+    fun `only androidApp sees the baseline-profile module, which sees only the app it tests`() {
+        assertAllowed(":androidApp", ":baselineprofile", configuration = "baselineProfile")
+        assertForbidden(":composeApp", ":baselineprofile")
+        assertForbidden(":feature:auth:presentation", ":baselineprofile")
+        assertAllowed(":baselineprofile", ":androidApp", configuration = "testedApks")
+        assertForbidden(":baselineprofile", ":composeApp")
+        assertForbidden(":baselineprofile", ":core:common")
+    }
+
+    @Test
     fun `test-only modules are allowed from any test configuration and from nowhere else`() {
         listOf("commonTestImplementation", "androidHostTestImplementation", "androidDeviceTestImplementation", "iosTestImplementation", "testImplementation")
             .forEach { assertAllowed(":core:common", ":core:testing", ":feature:auth:testing", configuration = it) }

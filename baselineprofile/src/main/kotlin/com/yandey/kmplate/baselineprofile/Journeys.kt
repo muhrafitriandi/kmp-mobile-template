@@ -1,0 +1,30 @@
+package com.yandey.kmplate.baselineprofile
+
+import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.Until
+
+/** How long the article list may take to show up: the first start reads the network. */
+private const val LIST_TIMEOUT_MS = 15_000L
+private const val FLINGS = 3
+
+/** Keeps the fling away from the system gesture areas at the screen edges. */
+private const val GESTURE_MARGIN_FRACTION = 5
+
+/** The app under test. Its id depends on the environment (`.dev`, `.qa`), so the baseline-profile plugin passes it in. */
+internal val targetPackage: String
+    get() = InstrumentationRegistry.getArguments().getString("targetAppId")
+        ?: error("No targetAppId instrumentation argument: run through :androidApp:generateBaselineProfile or :baselineprofile:connected*AndroidTest")
+
+/** The reference journey: the article list (start route) appears, then gets scrolled. */
+internal fun MacrobenchmarkScope.scrollArticleList() {
+    val list = device.wait(Until.findObject(By.scrollable(true)), LIST_TIMEOUT_MS)
+        ?: error("No scrollable article list after $LIST_TIMEOUT_MS ms. Is the device online?")
+    list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_FRACTION)
+    repeat(FLINGS) {
+        list.fling(Direction.DOWN)
+        device.waitForIdle()
+    }
+}

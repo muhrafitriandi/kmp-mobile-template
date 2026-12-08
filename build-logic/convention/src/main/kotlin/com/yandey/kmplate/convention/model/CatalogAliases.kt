@@ -14,6 +14,7 @@ object CatalogAliases {
         const val JVM_TARGET = "project-jvm-target"
         const val REPOSITORY_URL = "project-repository-url"
         const val KTLINT = "ktlint"
+        const val BASELINE_PROFILE_MIN_SDK = "project-baseline-profile-min-sdk"
     }
 
     object Libraries {
@@ -44,6 +45,11 @@ object CatalogAliases {
         const val ROOM_RUNTIME = "room-runtime"
         const val ROOM_COMPILER = "room-compiler"
         const val SQLITE_BUNDLED = "sqlite-bundled"
+
+        const val ANDROIDX_PROFILEINSTALLER = "androidx-profileinstaller"
+        const val ANDROIDX_BENCHMARK_MACRO_JUNIT4 = "androidx-benchmark-macro-junit4"
+        const val ANDROIDX_TEST_UIAUTOMATOR = "androidx-test-uiautomator"
+        const val ANDROIDX_TEST_EXT_JUNIT = "androidx-test-ext-junit"
     }
 
     object Bundles {
@@ -66,6 +72,8 @@ object CatalogAliases {
         const val BUILDKONFIG = "buildkonfig"
         const val KTLINT = "ktlint"
         const val DETEKT = "detekt"
+        const val ANDROID_TEST = "android-test"
+        const val ANDROIDX_BASELINE_PROFILE = "androidx-baselineprofile"
 
         const val CONVENTION_KMP_LIBRARY = "convention-kmp-library"
         const val CONVENTION_CMP_LIBRARY = "convention-cmp-library"

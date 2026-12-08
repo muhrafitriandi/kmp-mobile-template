@@ -181,3 +181,16 @@ object IosTesting {
     /** A booted simulator (name or UDID) to run the tests on instead of a standalone one, which has no Keychain. */
     const val SIMULATOR_DEVICE_PROPERTY = "ios.simulator.device"
 }
+/** Baseline profiles (ADR 0006, `kmp-build-logic`). */
+object BaselineProfileConfig {
+    /** `:baselineprofile`'s namespace: the app namespace plus this. */
+    const val NAMESPACE_SUFFIX = ".baselineprofile"
+
+    /**
+     * Build types the baseline-profile plugin adds to `:androidApp`, copies of `release`. They don't get `src/release`, so
+     * the release-only sources (the empty `NetworkInspectionModule`) are added to them by hand.
+     */
+    val GENERATED_RELEASE_BUILD_TYPES = listOf("benchmarkRelease", "nonMinifiedRelease")
+
+    const val RELEASE_KOTLIN_SOURCES = "src/release/kotlin"
+}

@@ -101,6 +101,7 @@ ktlint, detekt         code style and static analysis (every module)
 | Module | Plugins |
 | --- | --- |
 | `:androidApp` | `android.application.compose` + `koin` (Android-shell bindings only, ADR 0006: `debugImplementation(libs.chucker)` with `NetworkInspectionModule` in `src/debug` and an empty one in `src/release`). Debug-only code follows the same split: a declaration in `src/debug` and a no-op twin in `src/release` (`enableDebugChecks()`: StrictMode) |
+| `:baselineprofile` | `baselineprofile` (`com.android.test` + the baseline-profile producer, `targetProjectPath = :androidApp`, minSdk 28; ADR 0006). `:androidApp` declares `baselineProfile(projects.baselineprofile)` |
 | `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) + `compose.ui.test` (app UI tests, `KoinGraphTest`) |
 | `core:common` | `kmp.library` + `koin` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
@@ -169,6 +170,17 @@ kotlin {
 ## Compose previews in KMP modules
 
 **[KMP]** `com.android.kotlin.multiplatform.library` has no build types, so `debugImplementation` does not exist in KMP modules. `cmp.library` adds the Compose UI tooling artifact to `androidRuntimeClasspath` (`GradleConfigurations.ANDROID_RUNTIME_CLASSPATH`), as the KMP wizard does, so `@Preview` renders in Android Studio; `cmp.feature` and `cmp.application` inherit it. `ui-tooling-preview` (the annotation) goes to `commonMain`. `:androidApp` is a normal Android module and keeps using `debugImplementation`.
+
+---
+
+## Baseline profiles
+
+**[Project]** ADR 0006. `android.application` applies the baseline-profile consumer plugin and adds `profileinstaller`; `:baselineprofile` (`baselineprofile` convention plugin) holds the Macrobenchmark journeys:
+- `BaselineProfileGenerator`: start-up, then scrolling the article list. `./gradlew :androidApp:generateBaselineProfile` with a device or emulator (API 28+) connected writes `androidApp/src/release/generated/baselineProfiles/`, which is committed and compiled into the release build.
+- `StartupBenchmarks`: cold start-up without and with the profile (`timeToInitialDisplayMs`). The profile stays only while it measurably helps.
+- CI: `.github/workflows/baseline-profile.yml`, by hand or on a PR labelled `baseline-profile`. It generates the profile on an emulator, commits it to the PR branch, and writes the benchmark table to the run summary (`scripts/benchmark-summary.mjs`). Re-run it after a big UI or dependency change.
+- **[Project]** The plugin adds the `benchmarkRelease` and `nonMinifiedRelease` build types to `:androidApp`. They don't get `src/release`, so the convention plugin adds the release-only sources to them (`BaselineProfileConfig`).
+- **[Project]** A new user journey worth profiling (a second start route, a heavy screen) gets a step in the generator, not a second generator.
 
 ---
 
