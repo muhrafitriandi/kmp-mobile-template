@@ -40,6 +40,7 @@ The `articles` modules are the **reference feature**: a new project copies them 
 
 ```text
 :androidApp                    thin Android shell: Application (starts Koin with androidContext), MainActivity, manifest, launcher resources
+:baselineprofile               Android-only test module: Macrobenchmark journeys that generate :androidApp's baseline profile (ADR 0006)
 :composeApp                    shared KMP app (library, not application): @KoinApplication, App() (theme + NavigationHost with the start route), iOS MainViewController
 iosApp/                        Xcode project; uses :composeApp as the ComposeApp framework (not a Gradle module)
 
@@ -93,6 +94,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:testing` | `kmp.library` |
 | `:composeApp` | `cmp.application` + `koin` + `compose.ui.test` |
 | `:androidApp` | `android.application.compose` |
+| `:baselineprofile` | `baselineprofile` |
 | `:architecture-test` / `:coverage` / `:documentation` | `konsist` / `coverage` / `documentation` |
 
 A shared `domain:<name>` / `data:<name>` module applies the same plugins as a feature's `domain` / `data`.
@@ -115,7 +117,8 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | other `core:*` | `core:common` only; the UI cores (`navigation`, `presentation`, `designsystem`) may also use each other | other non-UI cores (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
 | `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
-| `:androidApp` | `:composeApp` (and Android-only libraries) | features or cores directly |
+| `:androidApp` | `:composeApp` (and Android-only libraries), `:baselineprofile` through `baselineProfile(...)` only | features or cores directly |
+| `:baselineprofile` | `:androidApp` only, as the app under test (`targetProjectPath`, which AGP records as `testedApks`) | everything else |
 
 **Test-only modules** (`core:testing` and every `feature:*:testing`) may be used **from any module's test source sets** (`commonTest`, `androidHostTest`, `androidDeviceTest`, `iosTest`; any configuration whose name contains `test`), and from nowhere else: a production dependency on them fails. Live: `feature:articles:presentation` and `:composeApp` use `core:testing` + `feature:articles:testing` in `commonTest`.
 

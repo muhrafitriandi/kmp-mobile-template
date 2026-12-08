@@ -54,7 +54,7 @@ class DocumentationConventionPlugin : Plugin<Project> {
     }
 
     private val ModuleKind.isShippedLibrary: Boolean
-        get() = !isTestOnly && this != ModuleKind.App && this != ModuleKind.AndroidApp
+        get() = !isTestOnly && this != ModuleKind.App && this != ModuleKind.AndroidApp && this != ModuleKind.BaselineProfile
 
     private companion object {
         const val DOCUMENTATION_GROUP = "documentation"
