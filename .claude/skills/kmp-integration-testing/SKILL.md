@@ -387,6 +387,22 @@ class SecureStoreTest : SecureStoreContractTest() {
 
 The Android test uses the real dispatchers because the Keystore is real I/O. Platform test source sets may use platform APIs (`InstrumentationRegistry`, Foundation); `commonTest` never does.
 
+**[Project]** Every `expect`/`actual` pair with behavior has a test on both platforms. When there is no interface to subclass, a `commonTest` class named `*ContractIntegrationTest` (device and simulator only) calls the `expect` directly. When the platforms must differ, there is one small test per platform source set.
+
+| `expect` / `actual` | Test | Runs on |
+| --- | --- | --- |
+| `SecureStore` (Keystore, Keychain) | `SecureStoreContractTest` → `SecureStoreTest` | device, simulator |
+| `ConnectivityObserver` (`ConnectivityManager`, `nw_path_monitor`) | `ConnectivityObserverContractTest` → `ConnectivityObserverTest` (the device must be online) | device, simulator |
+| `createPlatformEngine` + `platformNetworkError` (OkHttp, Darwin) | `PlatformEngineContractIntegrationTest`: an unresolvable host and a refused connection are both `NO_INTERNET`, with no request leaving the device | device, simulator |
+| `currentLanguageTag`, `currentDeviceInfo` | `PlatformInfoContractIntegrationTest`: a BCP 47 tag, complete device info | device, simulator |
+| `systemFileSystem` | `JsonDataStoreIntegrationTest` | device, simulator |
+| `dynamicColorScheme` | `DynamicColorSchemeUiTest` per platform: wallpaper schemes from Android 12, null on iOS | device, simulator |
+| `installUncaughtExceptionHook` | `UncaughtExceptionReporterTest` (Android, host JVM), `UncaughtExceptionHookTest` (iOS): report first, then the previous hook | host, simulator |
+| `currentLocaleTag`, `platformMediumDate`, `platformDecimal` (`java.time`, `NSDateFormatter`) | `LocaleFormatTest`: the same strings for `en` and `id` on both | host, simulator |
+| `platformNetworkError` mapping table | `PlatformNetworkErrorTest` per platform | host, simulator |
+
+A new `expect` with behavior gets a row here and a test in the same PR.
+
 ---
 
 ## DataStore + a temp file
