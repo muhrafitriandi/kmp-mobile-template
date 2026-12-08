@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +31,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.format.LocaleFormat
@@ -39,6 +41,7 @@ import com.yandey.kmplate.core.designsystem.generated.resources.cd_rate_value
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_rating_value
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
@@ -58,8 +61,8 @@ object RatingBarDefaults {
 }
 
 /**
- * Shows or picks a rating out of [max], in whole or (with [allowHalf]) half steps. Tapping the left half of an icon
- * picks the half step. [readOnly] shows the rating only; [showValue] adds the number ("3.5").
+ * Shows or picks a rating out of [max], in whole or (with [allowHalf]) half steps. Tapping the start half of an icon
+ * (the left, or the right in right-to-left layouts) picks the half step. [readOnly] shows the rating only; [showValue] adds the number ("3.5").
  */
 @Composable
 fun RatingBar(
@@ -117,20 +120,22 @@ private fun RatingGlyph(
 ) {
     Icon(glyph, contentDescription = null, tint = inactive, modifier = Modifier.size(size))
     if (fill > 0f) {
-        // shortcut: the fill clips from the left edge, also in right-to-left layouts; mirror it when an RTL locale ships.
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         Icon(
             glyph,
             contentDescription = null,
             tint = active,
             modifier = Modifier.size(size).drawWithContent {
-                clipRect(right = this.size.width * fill) { this@drawWithContent.drawContent() }
+                val span = RatingMath.fillSpan(this.size.width, fill, rtl)
+                clipRect(left = span.start, right = span.endInclusive) { this@drawWithContent.drawContent() }
             },
         )
     }
 }
 
 /**
- * Tap targets over one icon: the right half (or the whole icon) picks the whole step, the left half picks the half step.
+ * Tap targets over one icon: the end half (or the whole icon) picks the whole step, the start half picks the half step.
+ * The Row mirrors them in right-to-left layouts, like the icons.
  * Screen readers get one button per whole step; the half step is a touch shortcut.
  */
 @Composable
@@ -161,6 +166,13 @@ internal object RatingMath {
     /** The value as shown: to the nearest half (or whole) step. */
     fun round(value: Float, allowHalf: Boolean): Float = if (allowHalf) (value * 2).roundToInt() / 2f else value.roundToInt().toFloat()
 
+    /** The part of an icon [width] wide that the active color covers: [fill] (0..1) from the start edge, the right one in RTL. */
+    fun fillSpan(
+        width: Float,
+        fill: Float,
+        rtl: Boolean,
+    ): ClosedFloatingPointRange<Float> = if (rtl) width * (1 - fill)..width else 0f..width * fill
+
     /** One decimal in the locale's style: "3.5" in en-US, "3,5" in id-ID. */
     fun format(value: Float, localeTag: String = currentLocaleTag()): String = LocaleFormat.decimal(value.toDouble(), 1, localeTag)
 }
@@ -171,6 +183,7 @@ private val DefaultSpacing = 4.dp
 
 @PreviewLightDark
 @PreviewFontScale
+@PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun RatingBarStatesPreview() {
