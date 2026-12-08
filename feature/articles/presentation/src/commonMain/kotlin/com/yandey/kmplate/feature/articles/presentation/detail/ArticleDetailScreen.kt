@@ -27,6 +27,7 @@ import com.yandey.kmplate.core.designsystem.component.EmptyState
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -103,6 +104,7 @@ private fun ArticleContent(
 @PreviewScreenSizes
 @PreviewFontScale
 @PreviewLightDark
+@PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleDetailContentPreview() {

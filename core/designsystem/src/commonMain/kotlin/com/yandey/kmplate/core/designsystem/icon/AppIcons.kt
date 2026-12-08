@@ -78,6 +78,8 @@ import org.jetbrains.compose.resources.painterResource
  * Every icon of the design system: Material Symbols Rounded (weight 400, optical size 24) by Google, Apache License 2.0,
  * as vector drawables in composeResources/drawable. Names match the spec (AppIcons.<PascalCase of the symbol name>);
  * <Name>Filled is the filled variant, used for selected and rated states. Use these, never Material Icons.
+ * The icons that point somewhere (ArrowBack, ChevronLeft/Right, Send, Trending*, DirectionsRun, ReceiptLong) carry
+ * `android:autoMirrored`, so they flip in right-to-left layouts; DirectionalIconsTest keeps that list.
  */
 object AppIcons {
     val Add: Painter @Composable get() = painterResource(Res.drawable.ic_add)

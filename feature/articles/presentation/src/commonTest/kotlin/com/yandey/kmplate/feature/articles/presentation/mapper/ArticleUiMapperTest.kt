@@ -11,8 +11,13 @@ class ArticleUiMapperTest {
 
     @Test
     fun thePublishDate_isTheReadersCalendarDay() {
-        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.UTC).publishedLabel shouldBe "3 Dec 2026"
-        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.of("Asia/Jakarta")).publishedLabel shouldBe "4 Dec 2026"
+        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.UTC, "en-US").publishedLabel shouldBe "Dec 3, 2026"
+        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.of("Asia/Jakarta"), "en-US").publishedLabel shouldBe "Dec 4, 2026"
+    }
+
+    @Test
+    fun thePublishDate_isWrittenInTheReadersLanguage() {
+        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.UTC, "id-ID").publishedLabel shouldBe "3 Des 2026"
     }
 
     @Test

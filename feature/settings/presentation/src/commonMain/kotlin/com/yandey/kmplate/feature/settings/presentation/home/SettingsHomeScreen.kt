@@ -24,6 +24,7 @@ import com.yandey.kmplate.core.designsystem.component.SegmentedControl
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
@@ -91,6 +92,7 @@ private val ThemePreference.label: StringResource
 
 @PreviewFontScale
 @PreviewLightDark
+@PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun SettingsHomeScreenPreview() {

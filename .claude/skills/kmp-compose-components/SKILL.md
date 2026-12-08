@@ -453,9 +453,9 @@ How this project writes them (every preview in `core:designsystem` and the featu
 
   | Preview | Annotations |
   | --- | --- |
-  | One representative preview per component (usually the first: all variants side by side) | `@PreviewLightDark` + `@PreviewFontScale` |
+  | One representative preview per component (usually the first: all variants side by side) | `@PreviewLightDark` + `@PreviewFontScale`, + `@PreviewRtl` when it draws or gestures by direction |
   | Every other component preview | `@Preview` (with `widthDp`, `fontScale`, `locale` when that state needs it) |
-  | A screen's content state (`<Screen>ContentPreview`) | `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark` |
+  | A screen's content state (`<Screen>ContentPreview`) | `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark` + `@PreviewRtl` |
   | A screen's other states (loading, empty, error) | `@Preview` |
 
   Light/dark and font scale on every variant would mean hundreds of renders for little extra information.
@@ -528,6 +528,15 @@ Live: `ExpandableSection` rotates its arrow with `graphicsLayer { rotationZ = ro
 **[Compose]** Avoid `LaunchedEffect`, `SideEffect` and `DisposableEffect` in components. If a component needs to react to a value change, that reaction almost always belongs in the caller or the ViewModel. The rare exceptions are Compose-internal concerns: requesting focus on first composition, cleaning up a callback registration. Screen-level effects: **kmp-compose-architecture** [Side effects](../kmp-compose-architecture/SKILL.md#side-effects).
 
 ---
+
+## Right to left
+
+Compose mirrors layouts on its own in a right-to-left locale (Arabic, Hebrew, Persian). The template ships no RTL language, but its components and screens must stay correct for a project that adds one:
+
+- **[Compose]** Write directions as start and end, never left and right: `padding(start = …)`, `Alignment.Start`, `Arrangement.Start`, `TextAlign.Start`. `Row`, `LazyRow` and the Material components mirror by themselves.
+- **[Compose]** Drawing and gestures don't mirror. Read `LocalLayoutDirection.current` wherever a component clips, draws or drags by direction. `RatingBar` fills from the start edge (`RatingMath.fillSpan`, unit-tested), and `SwipeRevealRow` reverses its drag.
+- **[Project]** Icons that point somewhere carry `android:autoMirrored="true"` in their vector XML (`ArrowBack`, `ChevronLeft` / `ChevronRight`, `Send`, `Trending*`, `DirectionsRun`, `ReceiptLong`, the set Material mirrors). Compose resources reads the attribute on both platforms. `DirectionalIconsTest` fails when an icon loses it, for example after regenerating the drawables from the spec, or gains it by mistake. A new directional icon gets the attribute and an entry in that test.
+- **[Project]** `@PreviewRtl` (`core:designsystem`, `preview/`) renders a preview with `locale = "ar"`. Put it on every screen's content preview and on the representative preview of every component that draws or gestures by direction (see the table in "Previews"). The strings fall back to English, and the layout mirrors.
 
 ## Accessibility
 
