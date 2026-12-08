@@ -39,7 +39,7 @@ object DependencyRules {
     }
 
     private fun isAllowed(from: ModuleKind, to: ModuleKind): Boolean = when (from) {
-        App -> to != AndroidApp
+        App -> to != AndroidApp && to != BaselineProfile
         AndroidApp -> to == App || to == BaselineProfile
         // AGP turns `targetProjectPath` into a `testedApks` dependency on the app; nothing else.
         BaselineProfile -> to == AndroidApp
