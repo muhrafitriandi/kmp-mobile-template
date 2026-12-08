@@ -206,7 +206,7 @@ Default checklist:
 - Rapid double-clicks (debouncing / disabled state on submit buttons).
 - Back navigation mid-flow.
 - Configuration change (rotation) preserves state: Android-only behavior; cover it in an Android-only test in `androidDeviceTest` when it matters.
-- Process death: the back stack and the ViewModels rebuilt from the route are covered once by `ProcessDeathUiTest` in `core:navigation` (`StateRestorationTester` with a fresh `ViewModelStoreOwner`). Restoring from `SavedStateHandle` is Android-only at runtime, so that logic is unit-tested in `commonTest` (**kmp-unit-testing** [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
+- Process death: the back stack and the ViewModels rebuilt from the route are covered once by `ProcessDeathUiTest` in `core:navigation`'s `androidDeviceTest` (`StateRestorationTester` with a fresh `ViewModelStoreOwner`). It is Android only: process death is an Android lifecycle, and Compose on iOS has no `StateRestorationTester`. Restoring from `SavedStateHandle` is Android-only at runtime, so that logic is unit-tested in `commonTest` (**kmp-unit-testing** [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
 - iOS-specific: content is not hidden behind the notch / home indicator (safe area insets), and every non-root screen has a visible back button.
 - Accessibility (every interactive node has `contentDescription` or visible text).
 - RTL layout, but only when the screen has directional layout that matters.

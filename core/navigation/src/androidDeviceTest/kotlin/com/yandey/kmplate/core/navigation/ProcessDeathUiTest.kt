@@ -24,7 +24,8 @@ import kotlin.test.Test
  * Process death, as Android's "don't keep activities" causes it: only saved state survives, every object in memory
  * (ViewModels included) is built again. [StateRestorationTester] saves the composition's state, throws the
  * composition away and restores it; the [ViewModelStoreOwner] lives inside it, so its ViewModels go too.
- * On a device and the iOS simulator (`*UiTest` never runs on the host JVM).
+ * Android only (`androidDeviceTest`): process death is an Android lifecycle, and Compose on iOS has no
+ * [StateRestorationTester] (it throws `NotImplementedError`).
  */
 @OptIn(ExperimentalTestApi::class)
 class ProcessDeathUiTest {

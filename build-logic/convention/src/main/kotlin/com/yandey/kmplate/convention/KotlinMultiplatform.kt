@@ -12,6 +12,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 internal fun Project.kotlinMultiplatform(action: KotlinMultiplatformExtension.() -> Unit) = extensions.configure<KotlinMultiplatformExtension>(action)
@@ -32,7 +33,16 @@ internal fun Project.configureKotlinMultiplatform() {
 
     kotlinMultiplatform {
         iosArm64()
-        iosSimulatorArm64()
+        iosSimulatorArm64 {
+            // A simulator binary carries its entitlements in a __TEXT,__entitlements section (what Xcode does): without
+            // keychain-access-groups, Keychain calls fail with errSecMissingEntitlement (-34018).
+            val entitlements = layout.projectDirectory.file(IosTesting.TEST_ENTITLEMENTS).asFile
+            if (entitlements.exists()) {
+                binaries.withType<TestExecutable>().configureEach {
+                    linkerOpts("-sectcreate", "__TEXT", "__entitlements", entitlements.absolutePath)
+                }
+            }
+        }
 
         sourceSets.commonTest.dependencies {
             implementation(libs.library(Libraries.KOTLIN_TEST))
