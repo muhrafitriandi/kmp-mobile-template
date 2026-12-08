@@ -33,6 +33,7 @@ dependencies {
     compileOnly(libs.kover.gradle.plugin)
     compileOnly(libs.dokka.gradle.plugin)
     compileOnly(libs.test.retry.gradle.plugin)
+    compileOnly(libs.androidx.baselineprofile.gradle.plugin)
 
     testImplementation(libs.kotlin.test)
 }
@@ -71,6 +72,7 @@ gradlePlugin {
             convention(coverage, "CoverageConventionPlugin")
             convention(spec.parity, "SpecParityConventionPlugin")
             convention(documentation, "DocumentationConventionPlugin")
+            convention(baselineprofile, "BaselineProfileConventionPlugin")
         }
     }
 }

@@ -5,6 +5,7 @@ import com.yandey.kmplate.convention.model.FeatureLayer
 import com.yandey.kmplate.convention.model.ModuleKind
 import com.yandey.kmplate.convention.model.ModuleKind.AndroidApp
 import com.yandey.kmplate.convention.model.ModuleKind.App
+import com.yandey.kmplate.convention.model.ModuleKind.BaselineProfile
 import com.yandey.kmplate.convention.model.ModuleKind.Core
 import com.yandey.kmplate.convention.model.ModuleKind.Feature
 import com.yandey.kmplate.convention.model.ModuleKind.SharedData
@@ -38,8 +39,10 @@ object DependencyRules {
     }
 
     private fun isAllowed(from: ModuleKind, to: ModuleKind): Boolean = when (from) {
-        App -> to != AndroidApp
-        AndroidApp -> to == App
+        App -> to != AndroidApp && to != BaselineProfile
+        AndroidApp -> to == App || to == BaselineProfile
+        // AGP turns `targetProjectPath` into a `testedApks` dependency on the app; nothing else.
+        BaselineProfile -> to == AndroidApp
         is Core -> to is Core && to.name in coreDependencies(from.name)
         is SharedDomain -> to.isCore(CoreModules.COMMON) || to is SharedDomain
         is SharedData -> to == SharedDomain(from.name) || to is SharedData || to.isCoreIn(CoreModules.FOR_DATA)

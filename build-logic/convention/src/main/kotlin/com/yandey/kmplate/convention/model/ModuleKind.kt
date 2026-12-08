@@ -8,6 +8,9 @@ sealed interface ModuleKind {
     /** `:androidApp`: the thin Android application module. */
     data object AndroidApp : ModuleKind
 
+    /** `:baselineprofile`: the Macrobenchmark test module that generates `:androidApp`'s baseline profile (ADR 0006). */
+    data object BaselineProfile : ModuleKind
+
     /** `:core:<name>`. */
     data class Core(val name: String) : ModuleKind
 
@@ -33,6 +36,7 @@ sealed interface ModuleKind {
             return when {
                 segments == listOf(ModulePaths.APP) -> App
                 segments == listOf(ModulePaths.ANDROID_APP) -> AndroidApp
+                segments == listOf(ModulePaths.BASELINE_PROFILE) -> BaselineProfile
                 segments.size == 2 && segments[0] == ModulePaths.CORE -> Core(segments[1])
                 segments.size == 2 && segments[0] == ModulePaths.DOMAIN -> SharedDomain(segments[1])
                 segments.size == 2 && segments[0] == ModulePaths.DATA -> SharedData(segments[1])
@@ -56,6 +60,7 @@ object ModulePaths {
     const val SEPARATOR = ":"
     const val APP = "composeApp"
     const val ANDROID_APP = "androidApp"
+    const val BASELINE_PROFILE = "baselineprofile"
     const val CORE = "core"
     const val FEATURE = "feature"
     const val DOMAIN = "domain"

@@ -1,0 +1,98 @@
+# Generates :androidApp's baseline profile on an emulator and measures cold start-up with and without it (ADR 0006,
+# kmp-build-logic "Baseline profiles"). By hand (Actions → Baseline profile → Run workflow) or on PRs labelled
+# `baseline-profile`; on a PR the new profile is committed to the PR branch. Re-run it after a big UI or dependency change.
+name: Baseline profile
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: baseline-profile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  # Same keys as ci.yml: the dev build needs every DEV_ key.
+  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
+  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
+  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  DEV_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.DEV_CORE_NETWORK_CERT_PINS_STRING || secrets.DEV_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  JAVA_DISTRIBUTION: zulu
+  JAVA_VERSION: "21"
+  # Macrobenchmark refuses emulators unless told: the numbers show the direction, a real phone shows the size.
+  BENCHMARK_ARGS: -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+
+jobs:
+  baseline-profile:
+    name: baseline profile
+    if: github.event_name != 'pull_request' || github.event.label.name == 'baseline-profile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR branch itself (not the merge commit), so the new profile can be pushed back to it.
+          ref: ${{ github.head_ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the app and the journeys
+        run: ./gradlew :androidApp:assembleNonMinifiedRelease :androidApp:assembleBenchmarkRelease :baselineprofile:assemble
+      - name: Generate the profile and benchmark start-up on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_7_pro
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Each line runs in its own sh: keep the exit codes in files.
+          script: |
+            ./gradlew :androidApp:generateBaselineProfile $BENCHMARK_ARGS > generate.log 2>&1; echo $? > generate.exit
+            tail -40 generate.log
+            ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest $BENCHMARK_ARGS -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark > benchmark.log 2>&1; echo $? > benchmark.exit
+            tail -40 benchmark.log
+            exit $(( $(cat generate.exit) + $(cat benchmark.exit) ))
+      # The test failures in the log, so the cause shows without downloading the artifact.
+      - name: Test failures
+        if: failure()
+        run: |
+          find . -path '*/build/outputs/androidTest-results/*' -name '*.xml' -print0 | xargs -0 -r grep -h -A12 '<failure' | head -120
+      - name: Report
+        if: always()
+        run: |
+          node scripts/benchmark-summary.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          wc -l androidApp/src/release/generated/baselineProfiles/*.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Commit the profile to the PR branch
+        if: github.event_name == 'pull_request'
+        run: |
+          git add androidApp/src/release/generated/baselineProfiles
+          if git diff --cached --quiet; then echo "Profile unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: regenerate the baseline profile"
+          git push
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-profile
+          path: |
+            androidApp/src/release/generated/baselineProfiles/
+            baselineprofile/build/outputs/connected_android_test_additional_output/
+            generate.log
+            benchmark.log
+          retention-days: 14

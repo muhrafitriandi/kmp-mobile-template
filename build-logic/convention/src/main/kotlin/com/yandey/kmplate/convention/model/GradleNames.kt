@@ -213,3 +213,20 @@ object ComposeCompilerReports {
     /** Only `true` (any case) turns them on, so a typo never makes a normal build slower. */
     fun isEnabled(value: String?): Boolean = value.toBoolean()
 }
+
+/** Baseline profiles (ADR 0006, `kmp-build-logic`). */
+object BaselineProfileConfig {
+    /** `:baselineprofile`'s namespace: the app namespace plus this. */
+    const val NAMESPACE_SUFFIX = ".baselineprofile"
+
+    /** Instrumentation argument with the application id under test, read by `targetPackage` in the journeys. */
+    const val TARGET_APP_ID_ARGUMENT = "targetAppId"
+
+    /**
+     * Build types the baseline-profile plugin adds to `:androidApp`, copies of `release`. They don't get `src/release`, so
+     * the release-only sources (the empty `NetworkInspectionModule`) are added to them by hand.
+     */
+    val GENERATED_RELEASE_BUILD_TYPES = listOf("benchmarkRelease", "nonMinifiedRelease")
+
+    const val RELEASE_KOTLIN_SOURCES = "src/release/kotlin"
+}

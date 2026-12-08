@@ -6,12 +6,16 @@ import com.yandey.kmplate.convention.android.registerRunTasks
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.intVersion
+import com.yandey.kmplate.convention.library
 import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.AndroidResources
 import com.yandey.kmplate.convention.model.AppBuildType
 import com.yandey.kmplate.convention.model.AppEnvironment
+import com.yandey.kmplate.convention.model.BaselineProfileConfig
+import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
+import com.yandey.kmplate.convention.model.GradleConfigurations
 import com.yandey.kmplate.convention.model.ProguardFiles
 import com.yandey.kmplate.convention.model.ReleaseSigning
 import com.yandey.kmplate.convention.version
@@ -19,6 +23,7 @@ import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -28,6 +33,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         applyPlugins(
             Plugins.ANDROID_APPLICATION,
+            // Consumes the profile `:baselineprofile` generates (ADR 0006); the build file adds `baselineProfile(projects.baselineprofile)`.
+            Plugins.ANDROIDX_BASELINE_PROFILE,
             Plugins.CONVENTION_KTLINT,
             Plugins.CONVENTION_DETEKT,
         )
@@ -65,6 +72,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
             packaging.resources.excludes += AndroidResources.PACKAGING_EXCLUDES
 
+            sourceSets.matching { it.name in BaselineProfileConfig.GENERATED_RELEASE_BUILD_TYPES }.configureEach {
+                kotlin.directories.add(BaselineProfileConfig.RELEASE_KOTLIN_SOURCES)
+            }
+
             val releaseSigning = releaseSigningConfig(this)
             AppBuildType.all.forEach { type ->
                 buildTypes.getByName(type.name) {
@@ -76,6 +87,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     if (type == AppBuildType.Release) signingConfig = releaseSigning
                 }
             }
+        }
+
+        dependencies {
+            // Installs the baseline profile on devices where Play doesn't (sideloads, older Play Store).
+            add(GradleConfigurations.IMPLEMENTATION, libs.library(Libraries.ANDROIDX_PROFILEINSTALLER))
         }
 
         tasks.withType<KotlinJvmCompile>().configureEach {
