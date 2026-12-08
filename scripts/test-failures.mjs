@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Prints every failed test of the JUnit XML reports under **/build/test-results/ as a GitHub Actions error annotation,
+// Prints every failed test of the JUnit XML reports under **/build/test-results/ (and the device runs'
+// **/build/outputs/androidTest-results/) as a GitHub Actions error annotation,
 // with its message, so a failed CI run shows *why* without downloading the report artifact.
 // Usage (CI, on failure): node scripts/test-failures.mjs [maxFailures=30]
 import { readdirSync, readFileSync } from "node:fs";
@@ -12,7 +13,7 @@ function* reports(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory() || skip.has(entry.name)) continue;
     const path = join(dir, entry.name);
-    if (entry.name === "test-results") {
+    if (entry.name === "test-results" || entry.name === "androidTest-results") {
       for (const file of readdirSync(path, { recursive: true })) if (String(file).endsWith(".xml")) yield join(path, String(file));
     } else {
       yield* reports(path);

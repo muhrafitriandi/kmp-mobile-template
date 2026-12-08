@@ -139,7 +139,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
 
 - Prefer fakes over mocks. Use Mokkery only for types you don't own.
 - Assert on public state and effects, not on private calls. The exception is proving something was *not* done, for example no network call while the cache is fresh.
-- CI runs the whole JVM gate (`./gradlew check`, which includes the Android host tests) on every PR (`ci` job). iOS simulator tests and the Xcode build run in the `iOS` workflow (macOS: nightly, by hand, and on PRs labelled `ios`; label every PR that changes shared code). Device tests run locally (`connectedAndroidDeviceTest`) before a feature is done.
+- CI runs the whole JVM gate (`./gradlew check`, which includes the Android host tests) on every PR (`ci` job). iOS simulator tests and the Xcode build run in the `iOS` workflow (macOS: nightly, by hand, and on PRs labelled `ios`; label every PR that changes shared code). Device tests (`connectedAndroidDeviceTest`) run in the `Android device` workflow (an emulator: nightly, by hand, and on PRs labelled `android-device`) or locally before a feature is done.
 - Coverage: one 70% line floor on the merged report of all shipped modules, per-module reports for monitoring only (`kmp-kover-setup`). Write tests for behavior from this table, not for the number.
 
 ---

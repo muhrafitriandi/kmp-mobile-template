@@ -117,7 +117,7 @@ class LoginScreenUiTest {
 
 A UI test is done when it is green on **both**.
 
-**[Project] Who runs what.** Neither CI's `ci` job (`.github/workflows/ci.yml`: `./gradlew check` and the debug build) nor the pre-push `./gradlew check` runs device tests: they need an attached emulator/device. Run `connectedAndroidDeviceTest` (with an emulator started) yourself before calling a UI test done. The iOS simulator run is the `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) or `iosSimulatorArm64Test` on a Mac. Kover measures only the host tests, so UI tests don't count toward the coverage floor; logic that only a UI test covers needs a unit test too.
+**[Project] Who runs what.** Neither CI's `ci` job (`.github/workflows/ci.yml`: `./gradlew check` and the debug build) nor the pre-push `./gradlew check` runs device tests: they need an attached emulator/device. The `Android device` workflow (`.github/workflows/android-device.yml`: an x86_64 emulator on a Linux runner; nightly, by hand, PRs labelled `android-device`) runs `connectedAndroidDeviceTest`; locally, run it with an emulator started. Label a PR `android-device` when it changes a UI or device test. The iOS simulator run is the `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) or `iosSimulatorArm64Test` on a Mac. Kover measures only the host tests, so UI tests don't count toward the coverage floor; logic that only a UI test covers needs a unit test too.
 
 ---
 
