@@ -42,4 +42,12 @@ class SelectionMathTest {
         RatingMath.format(0f, "en-US") shouldBe "0.0"
         RatingMath.format(3.5f, "id-ID") shouldBe "3,5"
     }
+
+    @Test
+    fun ratingFill_startsAtTheStartEdge_inBothDirections() {
+        RatingMath.fillSpan(width = 24f, fill = 0.5f, rtl = false) shouldBe 0f..12f
+        RatingMath.fillSpan(width = 24f, fill = 0.5f, rtl = true) shouldBe 12f..24f
+        RatingMath.fillSpan(width = 24f, fill = 1f, rtl = true) shouldBe 0f..24f
+        RatingMath.fillSpan(width = 24f, fill = 0f, rtl = false) shouldBe 0f..0f
+    }
 }
