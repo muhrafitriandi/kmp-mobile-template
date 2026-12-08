@@ -198,3 +198,12 @@ object BaselineProfileConfig {
 
     const val RELEASE_KOTLIN_SOURCES = "src/release/kotlin"
 }
+
+/** Opt-in Compose compiler reports and metrics (`./gradlew <task> -Pcompose.reports=true`). */
+object ComposeCompilerReports {
+    const val GRADLE_PROPERTY = "compose.reports"
+    const val DIRECTORY = "compose-compiler"
+
+    /** Only `true` (any case) turns them on, so a typo never makes a normal build slower. */
+    fun isEnabled(value: String?): Boolean = value.toBoolean()
+}

@@ -184,6 +184,12 @@ kotlin {
 
 ---
 
+## Compose compiler reports
+
+**[Project]** `cmp.library` (and so `cmp.feature` and `cmp.application`) and `android.application.compose` call `configureComposeCompilerReports()`. It is off by default. With `-Pcompose.reports=true` (`ComposeCompilerReports.GRADLE_PROPERTY`), every Compose module writes its reports and metrics to `build/compose-compiler/`, and its Kotlin compile tasks re-run and skip the build cache: the report folders are not task outputs, so an up-to-date compile would write nothing. What to do with the reports: **kmp-compose-architecture** [Stability & recomposition](../kmp-compose-architecture/SKILL.md#stability--recomposition).
+
+---
+
 ## Test source sets
 
 **[KMP]** AGP's KMP plugin has no Android test compilations by default. `kmp.library` turns on **host tests** (every module has unit tests) and adds `kotlin-test` + Kotest assertions to `commonTest`. Async helpers (coroutines-test, Turbine, test `AppDispatchers`, `TestClock`, `TestServer`, `inMemoryDatabaseBuilder`) come from `commonTest { implementation(projects.core.testing) }`. **Device tests** are opt-in through `android.device.test` (integration tests) or `compose.ui.test` (UI tests, applies `android.device.test`):
