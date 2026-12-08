@@ -62,6 +62,9 @@ jobs:
       # shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
       - shell: bash
         run: ./gradlew check :androidApp:assembleDebug --continue 2>&1 | tee gradle.log
+      # Host tests get one retry on CI (ADR 0008): one that passed only on the retry becomes a warning here.
+      - if: always()
+        run: node scripts/flaky-tests.mjs
       # Gradle's "What went wrong" blocks as annotations, so the cause shows on the PR without opening the log.
       - if: failure()
         run: |
