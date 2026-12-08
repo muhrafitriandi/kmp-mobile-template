@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.observability.AppInfo
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import com.yandey.kmplate.core.testing.ui.withoutPlatformAccessibilityChecks
 import com.yandey.kmplate.di.initKoin
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
@@ -71,11 +72,14 @@ class AppUiTest {
         setContent { App() }
         onNodeWithText("Europa Clipper sends first images").assertIsDisplayed()
 
-        // No frame between the taps: both rows are still on screen for the second tap.
-        mainClock.autoAdvance = false
-        onNodeWithText("Starship clears its 12th flight").performClick()
-        onNodeWithText("Europa Clipper sends first images").performClick()
-        mainClock.autoAdvance = true
+        // No frame between the taps: both rows are still on screen for the second tap. The accessibility checks would
+        // let a frame pass before the second tap, so they are off for these two taps only.
+        withoutPlatformAccessibilityChecks {
+            mainClock.autoAdvance = false
+            onNodeWithText("Starship clears its 12th flight").performClick()
+            onNodeWithText("Europa Clipper sends first images").performClick()
+            mainClock.autoAdvance = true
+        }
 
         onNodeWithText("Summary of article 1").assertIsDisplayed()
         onNodeWithText("Summary of article 2").assertDoesNotExist()

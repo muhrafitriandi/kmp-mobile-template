@@ -12,3 +12,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
  */
 @OptIn(ExperimentalTestApi::class)
 expect fun ComposeUiTest.enablePlatformAccessibilityChecks()
+
+/**
+ * Runs [block] with the accessibility checks off, then turns them on again. Only for input that must land without a
+ * frame in between (`mainClock.autoAdvance = false`): on Android the checks inspect the screen before every `perform*`,
+ * and that lets a frame pass. Say in a comment why the test needs it.
+ */
+@OptIn(ExperimentalTestApi::class)
+expect fun ComposeUiTest.withoutPlatformAccessibilityChecks(block: ComposeUiTest.() -> Unit)
