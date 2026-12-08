@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -83,6 +85,7 @@ private fun ArticleContent(
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (article.imageUrl != null) {
+            // Decorative: the title below says what the article is.
             AsyncImage(
                 model = article.imageUrl,
                 contentDescription = null,
@@ -90,7 +93,12 @@ private fun ArticleContent(
                 modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO).clip(ShapeTokens.Large).background(MaterialTheme.colorScheme.surfaceContainerHighest),
             )
         }
-        Text(article.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            article.title,
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         Text(
             stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
             style = MaterialTheme.typography.labelLarge,

@@ -24,10 +24,10 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ✅ 2026-12-05 (owner steps open) |
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ✅ 2026-12-05 (owner steps open) |
-| 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
+| 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ✅ 2026-12-08 (owner steps open) |
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
-| 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
+| 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ✅ 2026-12-08 (owner steps open) |
 | 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ⏳ |
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
@@ -245,24 +245,34 @@ Done here: `new-feature.sh demo` + `./gradlew check` passed and `demo` was remov
 
 ---
 
-## Phase 19: Localization & accessibility ⏳
+## Phase 19: Localization & accessibility ✅
 
 Goal: the template proves a second language, locale-aware formatting and accessibility rules, instead of just claiming them.
 
 Why here: settings (Phase 18) gives the language choice a home, and the font-scale previews (Phase 15) exist.
 
-- [ ] A second locale (`values-id`, Indonesian) for `core:presentation`, `core:designsystem` and both features, and `CFBundleLocalizations` in iOS `Info.plist`, so iOS offers the language
-- [ ] Locale-aware date and number formatting behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
-- [ ] RTL: `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
-- [ ] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`)
+- [x] A second locale (KMP-1901; `values-in` is a copy because Android can report Indonesian as `in`; `LocalizationTest` checks every key in both) (`values-id`, Indonesian) for `core:presentation`, `core:designsystem` and both features, and `CFBundleLocalizations` in iOS `Info.plist`, so iOS offers the language
+- [x] Locale-aware date and number formatting (KMP-1902: `LocaleFormat` in `core:designsystem`, `LocaleFormatTest` passes on the JVM and the iOS simulator) behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
+- [x] RTL (KMP-1903: `@PreviewRtl`, `RatingBar` mirrored, nine auto-mirrored icons guarded by `DirectionalIconsTest`): `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
+- [x] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`; KMP-1904: `AppLanguages` sends a supported language only)
 - [ ] Optional, owner decision: per-app language from settings (Android 13 `localeConfig`, iOS per-app language in Settings)
-- [ ] Accessibility:
+- [x] Accessibility (KMP-1905 / KMP-1906: emulator workflow `android-device.yml`; `enablePlatformAccessibilityChecks()` in every UI test, enforced by `CodingRulesTest`; touch targets fixed in five components; ADR 0007):
   - audit touch targets (48 dp minimum) and content descriptions in both features
   - turn on `enableAccessibilityChecks()` in the Android device UI tests
-  - check the screens at `@PreviewFontScale` 2.0
-- [ ] Skills: `kmp-compose-components` (strings, RTL, a11y), `kmp-presentation-mvi` (formatting)
+  - check the screens at `@PreviewFontScale` 2.0 (owner step below: previews need Android Studio)
+- [x] Skills: `kmp-compose-components` (strings, RTL, a11y), `kmp-presentation-mvi` (formatting)
 
 **Verify:** both apps switch to Indonesian with the device language, the dates are localized, the RTL previews render mirrored, and the device UI tests pass with accessibility checks on.
+Done here:
+- **Device UI tests with accessibility checks on:** Android device run 48037170234 (KMP-1906) is green on a Pixel 7 Pro emulator.
+- **Dates localized:** `LocaleFormatTest` expects "Dec 3, 2026" and "3 Des 2026" and passes on Android and iOS.
+- **Every string in both languages:** `LocalizationTest` (Konsist) checks the keys of every `values` folder and the iOS `CFBundleLocalizations`.
+
+The per-app language stays an owner decision. Owner steps:
+- [ ] Set the device language to Indonesian on Android and iOS: both apps show Indonesian (on Android also check a device that reports `in`)
+- [ ] Open the RTL and `@PreviewFontScale` previews in Android Studio: mirrored layouts, nothing clipped at 2.0
+- [ ] Accept or reject [ADR 0007](adr/0007-android-test-libraries-in-test-code.md) (an Android-only test library in test code)
+- [ ] Choose how often `android-device.yml` runs (now nightly, by hand and on PRs labelled `android-device`)
 
 ---
 
@@ -300,19 +310,28 @@ Why here: it measures the finished shell (Phases 16–17), so nothing gets optim
 
 ---
 
-## Phase 22: Testing depth ⏳
+## Phase 22: Testing depth ✅
 
 Goal: visual regressions and platform contracts are caught automatically.
 
 Why here: CI runs iOS (Phase 13), and the previews are stable (Phase 15), so screenshots won't churn.
 
-- [ ] Spike: Google's Compose Preview Screenshot Testing (layoutlib on the host JVM, no Robolectric) on the Phase 15 previews. Adopt it only if it works with the AGP KMP library plugin and `commonMain` previews (ADR). Otherwise record why it was rejected
-- [ ] Contract tests for every `expect`/`actual` pair that has behavior (`systemFileSystem`, `ConnectivityObserver`, platform error mapping, date formatter), run on Android device and iOS simulator
-- [ ] Flaky-test policy: quarantine tag, retry only in CI with a report, an issue for every quarantined test
-- [ ] Mokkery stays "only for types you don't own", added with its first real use
-- [ ] Skills: `kmp-ui-testing`, `kmp-integration-testing`
+- [x] Spike (KMP-2203: not adopted, see "Decisions and not adopted"; no tasks on the KMP library plugin, `commonMain` previews are private): Google's Compose Preview Screenshot Testing (layoutlib on the host JVM, no Robolectric) on the Phase 15 previews. Adopt it only if it works with the AGP KMP library plugin and `commonMain` previews (ADR). Otherwise record why it was rejected
+- [x] Contract tests (KMP-2201: `PlatformEngineContractIntegrationTest`, `ConnectivityObserverContractTest`, `PlatformInfoContractIntegrationTest`, `DynamicColorSchemeUiTest`, `UncaughtExceptionHookTest`; the existing `JsonDataStoreIntegrationTest` and `LocaleFormatTest` cover the file system and the formatter; table in `kmp-integration-testing`) for every `expect`/`actual` pair that has behavior (`systemFileSystem`, `ConnectivityObserver`, platform error mapping, date formatter), run on Android device and iOS simulator
+- [x] Flaky-test policy (KMP-2202: `org.gradle.test-retry` on CI only, `scripts/flaky-tests.mjs` report, `CodingRulesTest` requires an issue on every `@Ignore`; ADR 0008): quarantine tag, retry only in CI with a report, an issue for every quarantined test
+- [x] Mokkery stays (`kmp-unit-testing`, `kmp-project-conventions`: not in the catalog until a real use) "only for types you don't own", added with its first real use
+- [x] Skills: `kmp-ui-testing`, `kmp-integration-testing`, `kmp-unit-testing`
 
 **Verify:** a deliberate one-pixel change fails the screenshot check (if adopted), and the contract tests run on both platforms in CI.
+
+Done here:
+- **Screenshot check:** not adopted, so there is no check to fail. In the spike, inside `:androidApp`, a 1 dp padding change did fail `validateDebugScreenshotTest`.
+- **Contract tests on both platforms in CI:** Android device run 48047243350 (KMP-2201) is green on the emulator. iOS simulator run 48047243370 (KMP-2201) is green.
+- Also: the fix of the iOS `currentLanguageTag` fallback (`en_US` → `en-US`) came out of the contract tests.
+
+Owner steps:
+- [ ] Accept or reject [ADR 0008](adr/0008-flaky-tests-retry-on-ci-and-quarantine.md) (one retry on CI)
+- [ ] Revisit Compose Preview Screenshot Testing when it supports the KMP library plugin
 
 ---
 
@@ -348,6 +367,7 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | AndroidX Paging 3 | Not adopted yet | The own offline-first pager is small and tested; revisit at the third paginated feature |
 | kotlinx.collections.immutable | Not adopted | Strong skipping makes `List` in `UiState` fine; re-check if the Phase 21 metrics show otherwise |
 | Roborazzi / Paparazzi | Not adopted | Roborazzi needs Robolectric (the rules forbid it); Phase 22 evaluates a layoutlib-based alternative |
+| Compose Preview Screenshot Testing (`com.android.compose.screenshot`) | Not adopted (Phase 22 spike, KMP-2203, 2026-12-08, `0.0.1-alpha16`) | Applied to a module on `com.android.kotlin.multiplatform.library` (`core:designsystem`), it registers no `update`/`validate` tasks at all. It works only in `:androidApp`: there it rendered `PillButton`, and `validateDebugScreenshotTest` failed on a 1 dp padding change. But the `commonMain` previews are `private` in their modules, so each one would be copied into `androidApp/src/screenshotTest`, and `:androidApp` would depend on the cores directly. Still alpha. **Revisit** when the plugin supports the KMP library plugin and `commonMain` previews |
 | Orbit, MVIKotlin | Not adopted | `MviViewModel` is about 40 lines and covers the contract |
 | Ktorfit | Not adopted | Adds KSP code generation for little gain over plain Ktor calls in data sources |
 | SQLDelight | Not adopted | Room 3 is KMP and already in place, with migrations and tests |

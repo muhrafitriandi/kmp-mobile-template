@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -26,6 +27,7 @@ import kotlin.test.Test
 class SelectionUiTest {
     @Test
     fun labeledCheckbox_wholeRowToggles() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             var state by remember { mutableStateOf(ToggleableState.Off) }
             AppTheme(dynamicColor = false) {
@@ -41,6 +43,7 @@ class SelectionUiTest {
 
     @Test
     fun labeledRadioButton_exposesSelection() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { LabeledRadioButton(label = "Card", onClick = { clicks++ }, selected = true) } }
 
@@ -51,6 +54,7 @@ class SelectionUiTest {
 
     @Test
     fun labeledSwitch_reportsTheNewValue() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var checked = false
         setContent { AppTheme(dynamicColor = false) { LabeledSwitch(label = "Wi-Fi", onCheckedChange = { checked = it }) } }
 
@@ -61,6 +65,7 @@ class SelectionUiTest {
 
     @Test
     fun disabledSwitch_ignoresTaps() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var changes = 0
         setContent { AppTheme(dynamicColor = false) { LabeledSwitch(label = "Sync", onCheckedChange = { changes++ }, enabled = false) } }
 
@@ -71,6 +76,7 @@ class SelectionUiTest {
 
     @Test
     fun filterChip_exposesItsSelectedState() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { Chip(text = "Open now", onClick = { clicks++ }, type = ChipType.Filter, selected = true) } }
 
@@ -81,6 +87,7 @@ class SelectionUiTest {
 
     @Test
     fun popupMenu_itemClick_runsThatItem() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var tapped = ""
         setContent {
             AppTheme(dynamicColor = false) {
@@ -95,6 +102,7 @@ class SelectionUiTest {
 
     @Test
     fun calendarStrip_tapReportsThatDay() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var picked: LocalDate? = null
         setContent {
             AppTheme(dynamicColor = false) { CalendarStrip(selectedDate = LocalDate(2026, 6, 18), onDateSelected = { picked = it }, showWeekdayLabels = false) }
@@ -107,6 +115,7 @@ class SelectionUiTest {
 
     @Test
     fun colorSwatchPicker_tapReportsTheIndex() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var picked = -1
         setContent {
             AppTheme(dynamicColor = false) {
@@ -121,6 +130,7 @@ class SelectionUiTest {
 
     @Test
     fun ratingBar_tapPicksAWholeStar() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var rating = 0f
         setContent { AppTheme(dynamicColor = false) { RatingBar(value = rating, onValueChange = { rating = it }, allowHalf = false) } }
 

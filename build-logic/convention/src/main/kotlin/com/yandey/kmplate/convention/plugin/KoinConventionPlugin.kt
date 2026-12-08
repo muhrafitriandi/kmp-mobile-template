@@ -3,11 +3,11 @@ package com.yandey.kmplate.convention.plugin
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.kotlinMultiplatform
 import com.yandey.kmplate.convention.library
-import com.yandey.kmplate.convention.pluginId
 import com.yandey.kmplate.convention.libs
-import com.yandey.kmplate.convention.model.GradleConfigurations
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
+import com.yandey.kmplate.convention.model.GradleConfigurations
+import com.yandey.kmplate.convention.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 

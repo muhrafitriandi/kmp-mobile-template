@@ -76,7 +76,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
    - [ ] Strings in `composeResources/values/strings.xml`, named by the rule in `kmp-compose-components` [String Resources](../kmp-compose-components/SKILL.md#string-resources).
 7. **App wiring** (`:composeApp`)
    - [ ] Generated: the three dependencies and the `<name>Entries` line. `@KoinApplication` loads every `@Configuration` module and the compiler plugin checks the graph.
-   - [ ] If `App()` reaches the feature's screens on start, `AppUiTest` binds its fake repository (no `Context` there).
+   - [ ] If `AppUiTest` reaches the feature's screens (on start or by navigating), it binds the feature's fake repository and a fake for every other binding that needs a `Context` (the test has none; `AppInfo` is one).
 8. **Tests**: everything required by [Testing requirements](#5-testing-requirements).
 
 ---
@@ -139,7 +139,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
 
 - Prefer fakes over mocks. Use Mokkery only for types you don't own.
 - Assert on public state and effects, not on private calls. The exception is proving something was *not* done, for example no network call while the cache is fresh.
-- CI runs the whole JVM gate (`./gradlew check`, which includes the Android host tests) on every PR (`ci` job). iOS simulator tests and the Xcode build run in the `iOS` workflow (macOS: nightly, by hand, and on PRs labelled `ios`; label every PR that changes shared code). Device tests run locally (`connectedAndroidDeviceTest`) before a feature is done.
+- CI runs the whole JVM gate (`./gradlew check`, which includes the Android host tests) on every PR (`ci` job). iOS simulator tests and the Xcode build run in the `iOS` workflow (macOS: nightly, by hand, and on PRs labelled `ios`; label every PR that changes shared code). Device tests (`connectedAndroidDeviceTest`) run in the `Android device` workflow (an emulator: nightly, by hand, and on PRs labelled `android-device`) or locally before a feature is done.
 - Coverage: one 70% line floor on the merged report of all shipped modules, per-module reports for monitoring only (`kmp-kover-setup`). Write tests for behavior from this table, not for the number.
 
 ---
@@ -177,7 +177,7 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Persistence | Room 3 + bundled SQLite driver (auto-migrations + migration tests), typed DataStore (`datastore-core-okio` + kotlinx.serialization JSON), local-first repositories |
 | Security | own `SecureStore` (Keychain / Android Keystore), optional certificate pinning through the Ktor engines (OkHttp `CertificatePinner`, Darwin `CertificatePinner`) |
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |
-| Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`), Kover, Konsist, own Gradle dependency-rule check |
+| Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`; on Android the androidx test libraries, ADR 0007), Kover, Konsist, own Gradle dependency-rule check, `org.gradle.test-retry` (one retry on CI, ADR 0008) |
 | Quality | ktlint, Detekt, Konsist architecture tests, Android Lint, Lefthook, Conventional Commits |
 | CI/CD | GitHub Actions, Renovate, release-please |
 | Docs | Dokka 2, MADR ADRs, Mermaid, own module-graph task |

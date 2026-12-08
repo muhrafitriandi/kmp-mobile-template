@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
@@ -22,6 +23,7 @@ class ArticleDetailUiTest {
 
     @Test
     fun theArticle_isShown_withItsActions() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleDetailUiEvent>()
         setContent { AppTheme(dynamicColor = false) { ArticleDetailScreen(ArticleDetailUiState(article = article, isLoading = false), onEvent = { events += it }) } }
 
@@ -34,6 +36,7 @@ class ArticleDetailUiTest {
 
     @Test
     fun aMissingArticle_saysSo_andOffersBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleDetailUiEvent>()
         setContent { AppTheme(dynamicColor = false) { ArticleDetailScreen(ArticleDetailUiState(isLoading = false), onEvent = { events += it }) } }
 

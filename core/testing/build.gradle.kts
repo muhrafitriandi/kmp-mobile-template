@@ -15,10 +15,14 @@ kotlin {
             api(libs.kotest.assertions.core)
             api(libs.ktor.client.mock)
             api(libs.kermit)
+            // ComposeUiTest, for enablePlatformAccessibilityChecks.
+            api(libs.compose.ui.test)
         }
         androidMain.dependencies {
             // InstrumentationRegistry: the device-test Context for the in-memory Room builder.
             implementation(libs.androidx.test.runner)
+            // Google's Accessibility Test Framework for Compose UI tests (ADR 0007).
+            implementation(libs.androidx.compose.ui.test.accessibility)
         }
     }
 }

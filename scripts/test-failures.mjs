@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Prints every failed test of the JUnit XML reports under **/build/test-results/ as a GitHub Actions error annotation,
+// Prints every failed test of the JUnit XML reports under **/build/test-results/ (and the device runs'
+// **/build/outputs/androidTest-results/) as a GitHub Actions error annotation,
 // with its message, so a failed CI run shows *why* without downloading the report artifact.
 // Usage (CI, on failure): node scripts/test-failures.mjs [maxFailures=30]
 import { readdirSync, readFileSync } from "node:fs";
@@ -12,7 +13,7 @@ function* reports(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory() || skip.has(entry.name)) continue;
     const path = join(dir, entry.name);
-    if (entry.name === "test-results") {
+    if (entry.name === "test-results" || entry.name === "androidTest-results") {
       for (const file of readdirSync(path, { recursive: true })) if (String(file).endsWith(".xml")) yield join(path, String(file));
     } else {
       yield* reports(path);
@@ -27,8 +28,10 @@ const escape = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace
 const failures = [];
 for (const file of reports(".")) {
   const xml = readFileSync(file, "utf8");
-  for (const match of xml.matchAll(/<testcase name="([^"]*)" classname="([^"]*)"[^>]*>\s*<(failure|error) message="([^"]*)"/g)) {
-    failures.push({ test: `${match[2]}.${match[1]}`, message: decode(match[4]).split("\n").slice(0, 15).join("\n") });
+  // Host runs put the text in message="…"; device runs (AGP) leave it out and write the stack trace as the body.
+  for (const match of xml.matchAll(/<testcase name="([^"]*)" classname="([^"]*)"[^>]*>\s*<(failure|error)(?: message="([^"]*)")?[^>]*>([^<]*)/g)) {
+    const text = match[4] ?? match[5];
+    failures.push({ test: `${match[2]}.${match[1]}`, message: decode(text).trim().split("\n").slice(0, 15).join("\n") });
   }
 }
 

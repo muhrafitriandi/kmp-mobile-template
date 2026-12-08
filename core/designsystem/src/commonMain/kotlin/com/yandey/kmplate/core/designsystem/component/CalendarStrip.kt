@@ -2,6 +2,8 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -142,14 +147,19 @@ private fun DayCell(
         selected -> content
         else -> colors.eventColor.takeOrElse { scheme.tertiary }
     }
+    // The 48 dp touch target is the selectable box; the cell inside keeps its size, and the ripple stays in its shape.
+    // Seven 48 dp targets need 336 dp: on a narrower window the last days get less (every supported phone is wider).
+    val interactions = remember { MutableInteractionSource() }
     Column(
         Modifier
+            .minimumInteractiveComponentSize()
+            .selectable(selected = selected, interactionSource = interactions, indication = null, onClick = onClick, role = Role.Tab)
             .width(size)
             .heightIn(min = if (cellShape == CellShape.Pill) size * PILL_HEIGHT_RATIO else size)
             .clip(shape)
             .background(if (selected) colors.selectedContainerColor.takeOrElse { scheme.primary } else Color.Transparent)
             .then(if (isToday && !selected) Modifier.border(TodayBorderWidth, content, shape) else Modifier)
-            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .indication(interactions, ripple())
             .padding(vertical = Spacing.Xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs, Alignment.CenterVertically),

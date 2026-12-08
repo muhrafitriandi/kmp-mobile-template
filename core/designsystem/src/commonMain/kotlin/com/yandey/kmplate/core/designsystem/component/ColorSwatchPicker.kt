@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +82,7 @@ fun ColorSwatchPicker(
             // The ring sits outside the swatch with a surface-colored gap, so every swatch keeps the same footprint.
             Box(
                 Modifier
+                    .minimumInteractiveComponentSize()
                     .size(size + RingInset * 2)
                     .then(if (selected && selectionStyle == SwatchSelection.Ring) Modifier.border(RingWidth, ringColor.takeOrElse { scheme.onSurface }, swatchShape) else Modifier)
                     .padding(RingInset)

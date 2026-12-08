@@ -61,11 +61,44 @@ class CodingRulesTest {
             .assertFalse { MAPPER_FALLBACK.containsMatchIn(it.code()) }
     }
 
+    @Test
+    fun uiTests_turnOnTheAccessibilityChecks_inEveryTest() {
+        AppSources.all
+            .filter { it.name.endsWith(UI_TEST_SUFFIX) }
+            .assertTrue { file ->
+                val code = file.code()
+                UI_TEST_START.findAll(code).count() == UI_TEST_START_WITH_CHECKS.findAll(code).count()
+            }
+    }
+
+    @Test
+    fun ignoredTests_areQuarantined_withAnIssue() {
+        // `@Ignore` only as a quarantine: the line above names the issue that tracks the fix (kmp-unit-testing, "Flaky tests").
+        AppSources.all
+            .filter { IGNORE in it.text }
+            .assertTrue { file ->
+                val lines = file.text.lines()
+                lines.indices.filter { IGNORE.matches(lines[it].trim()) }.all { index -> QUARANTINE.matches(lines.getOrNull(index - 1)?.trim().orEmpty()) }
+            }
+    }
+
     private companion object {
+        /** `*UiTest` files (kmp-ui-testing): each `runComposeUiTest {` starts with `enablePlatformAccessibilityChecks()`. */
+        const val UI_TEST_SUFFIX = "UiTest"
+        val UI_TEST_START = Regex("""runComposeUiTest(\([^)]*\))? \{""")
+        val UI_TEST_START_WITH_CHECKS = Regex("""runComposeUiTest(\([^)]*\))? \{\s*enablePlatformAccessibilityChecks\(\)""")
+
+        /** An `@Ignore` annotation line, with or without arguments. */
+        val IGNORE = Regex("""@(kotlin\.test\.)?Ignore\b.*""")
+
+        /** `// Quarantined: https://github.com/<owner>/<repo>/issues/<n>`, right above the `@Ignore`. */
+        val QUARANTINE = Regex("""// Quarantined: https://github\.com/[\w.-]+/[\w.-]+/issues/\d+.*""")
+
         /**
          * `?: ""` / `?: emptyList()` in a mapper: that fallback belongs in the DTO default (kmp-data-layer, Network models).
          * A fallback after parsing (`parseOrNull(…) ?: 0`) is the mapper's job and stays allowed.
          */
+
         val MAPPER_FALLBACK = Regex("""\?:\s*(""|empty(List|Map|Set)\(\))""")
 
         /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` (`AppDispatchers` has no `immediate`). */

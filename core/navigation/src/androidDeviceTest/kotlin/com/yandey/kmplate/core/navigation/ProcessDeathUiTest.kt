@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -30,6 +31,7 @@ import kotlin.test.Test
 class ProcessDeathUiTest {
     @Test
     fun theBackStackAndTheDetailScreen_areRestored_fromTheRouteAlone() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val created = mutableListOf<Long>()
         lateinit var navigator: Navigator
         val restoration = StateRestorationTester(this)

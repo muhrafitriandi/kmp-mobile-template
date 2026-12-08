@@ -117,9 +117,17 @@ class LoginScreenUiTest {
 
 A UI test is done when it is green on **both**.
 
-**[Project] Who runs what.** Neither CI's `ci` job (`.github/workflows/ci.yml`: `./gradlew check` and the debug build) nor the pre-push `./gradlew check` runs device tests: they need an attached emulator/device. Run `connectedAndroidDeviceTest` (with an emulator started) yourself before calling a UI test done. The iOS simulator run is the `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) or `iosSimulatorArm64Test` on a Mac. Kover measures only the host tests, so UI tests don't count toward the coverage floor; logic that only a UI test covers needs a unit test too.
+**[Project] Who runs what.** Neither CI's `ci` job (`.github/workflows/ci.yml`: `./gradlew check` and the debug build) nor the pre-push `./gradlew check` runs device tests: they need an attached emulator/device. The `Android device` workflow (`.github/workflows/android-device.yml`: an x86_64 emulator on a Linux runner; nightly, by hand, PRs labelled `android-device`) runs `connectedAndroidDeviceTest`; locally, run it with an emulator started. Label a PR `android-device` when it changes a UI or device test. The iOS simulator run is the `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) or `iosSimulatorArm64Test` on a Mac. Kover measures only the host tests, so UI tests don't count toward the coverage floor; logic that only a UI test covers needs a unit test too.
 
 ---
+
+## Accessibility checks — first line of every test
+
+**[Project]** Every `runComposeUiTest { }` starts with `enablePlatformAccessibilityChecks()` (`core:testing`, `ui/`). On Android it turns on Google's Accessibility Test Framework (`androidx.compose.ui:ui-test-accessibility`, [ADR 0007](../../../docs/adr/0007-android-test-libraries-in-test-code.md)). From then on, every `perform*` call checks the whole screen: touch targets of at least 48 dp, missing labels, text contrast. The test fails on an error. Compose on iOS has no such checker, so the call does nothing there, and VoiceOver stays a manual check before a release. `CodingRulesTest.uiTests_turnOnTheAccessibilityChecks_inEveryTest` fails when a `*UiTest` leaves it out.
+
+- **[Compose]** The checks run only on interactions. A state test that only asserts what is displayed checks nothing. Its screen still gets checked through the tests that click on it.
+- **[Compose]** The check lets a frame pass before each `perform*` (seen on the emulator). Input that must land in one frame (`mainClock.autoAdvance = false`, live: `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen`) goes inside `withoutPlatformAccessibilityChecks { }`, with a comment saying why. The checks are back on right after the block.
+- **[Project]** Don't switch the checks off for a failing component. Fix the component (`kmp-compose-components`, Accessibility). If the framework is wrong, write a test-specific suppression with a comment that says why.
 
 ## Synchronization — the v2 dispatcher rules
 
@@ -263,6 +271,7 @@ class ArticleListUiTest {
     // …
     @Test
     fun anError_fillsTheScreen_andRetryRefreshes() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
             AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
@@ -279,7 +288,7 @@ class ArticleListUiTest {
 
 The error is a `UiText.Dynamic` because the shared `error_*` strings belong to `core:presentation`, whose `Res` is `internal` to it. Which message a `DataError` maps to is the mapper's job, already covered by its own test; the screen test only checks that whatever message is in state is shown. `events` is asserted right after `performClick()` because the click handler sends the event synchronously; an event sent from a `LaunchedEffect` needs `waitForIdle()` first ([Synchronization](#synchronization--the-v2-dispatcher-rules)).
 
-These replace screenshot tests: one test per state the screen can be in. The live suite has content + click (`articles_areListed_andAClickOpensOne`), loading (`theFirstLoad_showsPlaceholders`), error + retry, empty (`nothingToShow_saysSo`) and paging (`aShortList_asksForMore`). The Screen is `internal`, so its test lives in the same module.
+These replace screenshot tests (no screenshot tool is adopted: Robolectric-based ones are forbidden, and Google's layoutlib plugin doesn't support KMP library modules yet; ROADMAP, "Decisions and not adopted"): one test per state the screen can be in. The live suite has content + click (`articles_areListed_andAClickOpensOne`), loading (`theFirstLoad_showsPlaceholders`), error + retry, empty (`nothingToShow_saysSo`) and paging (`aShortList_asksForMore`). The Screen is `internal`, so its test lives in the same module.
 
 ---
 
@@ -548,8 +557,9 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 
 - [ ] It tests screen behavior (one test per meaningful state, the events its controls send) or an E2E path; it doesn't re-test ViewModel logic or snapshot stateless components ([What to test (and what NOT to test)](#what-to-test-and-what-not-to-test)).
 - [ ] `commonTest` with `androidx.compose.ui.test.v2.runComposeUiTest`; the class ends in `UiTest`, method names have no spaces, and the module has `convention.compose.ui.test` ([Tools](#tools)).
+- [ ] `enablePlatformAccessibilityChecks()` is the first line of the test ([Accessibility checks](#accessibility-checks--first-line-of-every-test)).
 - [ ] Content wrapped in `AppTheme(dynamicColor = false)`.
 - [ ] Nodes found by text, then content description, test tag only as a last resort; strings read with `getString(Res.string.x)` ([Selecting nodes — text > content description > test tag](#selecting-nodes--text--content-description--test-tag)).
 - [ ] Synchronization by the v2 rules: `waitForIdle()` before non-UI assertions, `waitUntil` for work outside Compose, `mainClock.autoAdvance = false` only for endless animations or controlled time; no fixed sleeps ([Synchronization — the v2 dispatcher rules](#synchronization--the-v2-dispatcher-rules)).
 - [ ] E2E: the real Koin graph with only the device boundary replaced through `loadKoinModules`, `stopKoin()` in `@AfterTest`, the Robot pattern for suites ([E2E](#e2e), [Robot pattern (E2E only)](#robot-pattern-e2e-only)).
-- [ ] Green on an Android device (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`): CI runs neither.
+- [ ] Green on an Android device (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`): label the PR `android-device` and `ios`, so their workflows run them.

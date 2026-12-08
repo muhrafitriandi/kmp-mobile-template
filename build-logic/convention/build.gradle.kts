@@ -32,6 +32,7 @@ dependencies {
     compileOnly(libs.detekt.gradle.plugin)
     compileOnly(libs.kover.gradle.plugin)
     compileOnly(libs.dokka.gradle.plugin)
+    compileOnly(libs.test.retry.gradle.plugin)
 
     testImplementation(libs.kotlin.test)
 }

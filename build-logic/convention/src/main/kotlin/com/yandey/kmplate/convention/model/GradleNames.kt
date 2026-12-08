@@ -192,3 +192,15 @@ object IosTesting {
     /** Entitlements linked into a module's iOS simulator test binary, e.g. Keychain access for `core:security`. */
     const val TEST_ENTITLEMENTS = "src/iosTest/entitlements.plist"
 }
+
+/** Flaky tests (ADR 0008, `kmp-unit-testing` "Flaky tests"). */
+object FlakyTests {
+    /** GitHub Actions sets it; retries happen only there, so a local run always shows the real failure. */
+    const val CI_ENVIRONMENT_VARIABLE = "CI"
+
+    /** One retry: a test that needs more than that is broken, not flaky. */
+    const val MAX_RETRIES = 1
+
+    /** More failures than this in one task is a real break: no retries at all. */
+    const val MAX_FAILURES_TO_RETRY = 5
+}

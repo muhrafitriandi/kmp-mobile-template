@@ -50,4 +50,14 @@ class SelectionMathTest {
         RatingMath.fillSpan(width = 24f, fill = 1f, rtl = true) shouldBe 0f..24f
         RatingMath.fillSpan(width = 24f, fill = 0f, rtl = false) shouldBe 0f..0f
     }
+
+    @Test
+    fun ratingTap_theStartHalfPicksTheHalfStep_inBothDirections() {
+        RatingMath.pick(index = 2, x = 5f, width = 24f, allowHalf = true, rtl = false) shouldBe 2.5f
+        RatingMath.pick(index = 2, x = 20f, width = 24f, allowHalf = true, rtl = false) shouldBe 3f
+        RatingMath.pick(index = 2, x = 20f, width = 24f, allowHalf = true, rtl = true) shouldBe 2.5f
+        RatingMath.pick(index = 2, x = 12f, width = 24f, allowHalf = true, rtl = false) shouldBe 3f
+        RatingMath.pick(index = 0, x = -10f, width = 24f, allowHalf = true, rtl = false) shouldBe 0.5f
+        RatingMath.pick(index = 2, x = 5f, width = 24f, allowHalf = false, rtl = false) shouldBe 3f
+    }
 }

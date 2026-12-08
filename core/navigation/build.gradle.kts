@@ -10,4 +10,7 @@ kotlin {
         api(libs.jetbrains.navigation3.ui)
         implementation(libs.jetbrains.lifecycle.viewmodel.navigation3)
     }
+    sourceSets.commonTest.dependencies {
+        implementation(projects.core.testing)
+    }
 }
