@@ -52,6 +52,28 @@ class PullToRefreshUiTest {
         assertEquals(1, refreshes, "PTR-PROBE slowSwipe refreshes=$refreshes")
     }
 
+    @Test
+    fun probe_waitForIdle() = runComposeUiTest {
+        var refreshes = 0
+        setList { PullToRefresh(isRefreshing = false, onRefresh = { refreshes++ }) { it() } }
+
+        onNodeWithTag(LIST).performTouchInput { swipeDown(startY = top, endY = bottom) }
+        waitForIdle()
+
+        assertEquals(1, refreshes, "PTR-PROBE waitForIdle refreshes=$refreshes")
+    }
+
+    @Test
+    fun probe_waitUntil() = runComposeUiTest {
+        var refreshes = 0
+        setList { PullToRefresh(isRefreshing = false, onRefresh = { refreshes++ }) { it() } }
+
+        onNodeWithTag(LIST).performTouchInput { swipeDown(startY = top, endY = bottom) }
+        val reached = runCatching { waitUntil(timeoutMillis = 3_000) { refreshes > 0 } }.isSuccess
+
+        assertEquals(1, refreshes, "PTR-PROBE waitUntil reached=$reached refreshes=$refreshes")
+    }
+
     private fun ComposeUiTest.setList(wrapper: @Composable (list: @Composable () -> Unit) -> Unit) = setContent {
         AppTheme(dynamicColor = false) {
             wrapper { LazyColumn(Modifier.fillMaxSize().testTag(LIST)) { items(20) { Text("Row $it") } } }
