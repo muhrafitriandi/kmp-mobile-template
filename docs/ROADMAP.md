@@ -28,7 +28,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
 | 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
-| 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ✅ 2026-12-08 (owner steps open) |
+| 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ⏳ |
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
