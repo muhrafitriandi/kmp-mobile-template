@@ -551,7 +551,7 @@ Row {
 }
 ```
 
-- **[Compose]** Interactive elements need a touch target of at least 48dp (M3 components and the design system's buttons give it by default) and a semantics role when built from primitives (`Modifier.clickable(role = Role.Button)`, `toggleable`, `selectable`). On Android, the UI tests check this automatically (`enablePlatformAccessibilityChecks`, **kmp-ui-testing**).
+- **[Compose]** Interactive elements need a touch target of at least 48dp (M3 components and the design system's buttons give it by default) and a semantics role when built from primitives (`Modifier.clickable(role = Role.Button)`, `toggleable`, `selectable`). On Android, the UI tests check this automatically (`enablePlatformAccessibilityChecks`, **kmp-ui-testing**). A control smaller than 48 dp puts `Modifier.minimumInteractiveComponentSize()` **outermost**, before its `size(…)`: behind an explicit size it can't grow, and the touch-target check fails (live: `IconButtonCore`, `CalendarStrip`, `ColorSwatchPicker`, `QuantityStepper`). Several targets inside one small icon (`RatingBar`'s half steps) become one target that reads the tap position.
 - **[Compose]** A screen's title is a heading (`Modifier.semantics { heading() }`), so screen readers can jump to it: `TopBar`'s title and `SectionHeader` set it, and a title inside the content (the article detail) sets it itself.
 - **[Project]** Check every screen at the largest font scale: the screens' content previews carry `@PreviewFontScale`, which includes 200%.
 - **[Compose]** A decorative image says why it has no description in a comment (`// Decorative: the title says what the article is.`), so a reviewer doesn't add one.
