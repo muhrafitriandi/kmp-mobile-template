@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.plugin
 
 import com.yandey.kmplate.convention.androidLibraryTarget
 import com.yandey.kmplate.convention.applyPlugins
+import com.yandey.kmplate.convention.configureComposeCompilerReports
 import com.yandey.kmplate.convention.kotlinMultiplatform
 import com.yandey.kmplate.convention.library
 import com.yandey.kmplate.convention.libs
@@ -28,6 +29,8 @@ class CmpLibraryConventionPlugin : Plugin<Project> {
             Plugins.COMPOSE_MULTIPLATFORM,
             Plugins.COMPOSE_COMPILER,
         )
+
+        configureComposeCompilerReports()
 
         androidLibraryTarget {
             // Compose resources (strings, drawables) need Android resources; it is a target setting, not a dependency.

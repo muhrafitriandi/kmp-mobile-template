@@ -181,3 +181,12 @@ object IosTesting {
     /** A booted simulator (name or UDID) to run the tests on instead of a standalone one, which has no Keychain. */
     const val SIMULATOR_DEVICE_PROPERTY = "ios.simulator.device"
 }
+
+/** Opt-in Compose compiler reports and metrics (`./gradlew <task> -Pcompose.reports=true`). */
+object ComposeCompilerReports {
+    const val GRADLE_PROPERTY = "compose.reports"
+    const val DIRECTORY = "compose-compiler"
+
+    /** Only `true` (any case) turns them on, so a typo never makes a normal build slower. */
+    fun isEnabled(value: String?): Boolean = value.toBoolean()
+}
