@@ -18,7 +18,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | --- | --- | --- | --- |
 | 0–11 | [Foundation v1](#foundation-v1-phases-011) | | ✅ |
 | 12 | [Close-out & release safety](#phase-12-close-out--release-safety) | 0–11 | ✅ 2026-12-05 (owner steps open) |
-| 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ⏳ |
+| 13 | [CI parity & iOS verification](#phase-13-ci-parity--ios-verification) | 12 | ✅ 2026-12-08 |
 | 14 | [Interaction safety: spam clicks, duplicate and concurrent requests](#phase-14-interaction-safety-spam-clicks-duplicate-and-concurrent-requests) | 13 | ✅ 2026-12-05 |
 | 15 | [Shared helpers & previews](#phase-15-shared-helpers--previews) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
@@ -86,19 +86,26 @@ Why first: these are cheap fixes. The release build has never run, and every lat
 
 ---
 
-## Phase 13: CI parity & iOS verification ⏳
+## Phase 13: CI parity & iOS verification ✅
 
 Goal: every rule is enforced on every PR, and iOS is verified by a machine, not "pending, needs macOS".
 
 Why here: every later phase touches shared code. Without iOS in CI, each one would leave another "iOS pending" item. The rules are also only enforced by a local `check` that Lefthook doesn't run yet.
 
-- [ ] Linux `ci` job also runs the cheap JVM gates: `ktlintCheck`, Android Lint, `:architecture-test:test` (Konsist), `:coverage:koverVerify`, `checkModuleGraph`. Measure the extra minutes. If the job gets too slow, split it into parallel jobs instead of dropping gates
-- [ ] macOS job: `iosSimulatorArm64Test` for every module, plus `xcodebuild build` for the `KMPlate Dev` scheme. Trigger is an **owner decision** because macOS runners cost about 10× Linux minutes: proposed nightly + `workflow_dispatch` + PRs labelled `ios`
-- [ ] Kotlin/Native caches (`~/.konan`) cached in the macOS job
-- [ ] Close every carried-over "needs macOS" item above (tests, Xcode configurations, renamed iOS app)
-- [ ] Update `kmp-project-conventions` [Testing requirements](../.claude/skills/kmp-project-conventions/SKILL.md#5-testing-requirements) and README [CI](../README.md#ci) to the new split
+- [x] Linux `ci` job also runs the cheap JVM gates (KMP-1301: the job runs the whole `./gradlew check`): `ktlintCheck`, Android Lint, `:architecture-test:test` (Konsist), `:coverage:koverVerify`, `checkModuleGraph`. Measure the extra minutes. If the job gets too slow, split it into parallel jobs instead of dropping gates
+- [x] macOS job (KMP-1302 / KMP-1303 / KMP-1304: `ios.yml`, nightly + by hand + PRs labelled `ios`; tests on a booted simulator with Keychain entitlements): `iosSimulatorArm64Test` for every module, plus `xcodebuild build` for the `KMPlate Dev` scheme. Trigger is an **owner decision** because macOS runners cost about 10× Linux minutes: proposed nightly + `workflow_dispatch` + PRs labelled `ios`
+- [x] Kotlin/Native caches (`~/.konan`) cached in the macOS job
+- [x] Close every carried-over "needs macOS" item above (tests, Xcode configurations, renamed iOS app: the nightly `renamed ios app` job)
+- [x] Update `kmp-project-conventions` [Testing requirements](../.claude/skills/kmp-project-conventions/SKILL.md#5-testing-requirements) and README [CI](../README.md#ci) to the new split
 
 **Verify:** a deliberate ktlint, Konsist and iOS-only test failure each fail CI, and a green run shows iOS tests and the Xcode build.
+Done here:
+- **iOS-only failures fail CI:** the iOS runs on #54 failed on `SecureStoreTest` (Keychain) and `PullToRefreshUiTest`, which pass on the JVM.
+- **The green run:** run 48030494752 (KMP-1304) shows the simulator tests of every module and the `KMPlate Dev` Xcode build. The nightly `renamed ios app` job passed (run 47811424122).
+- **ktlint and Konsist:** they fail `./gradlew check`. Two Konsist rules were broken on purpose on 2026-12-08, and both failed. The `ci` job runs `check`.
+
+Owner step:
+- [ ] Break a ktlint rule on a throwaway PR and watch the `ci` job fail
 
 ---
 

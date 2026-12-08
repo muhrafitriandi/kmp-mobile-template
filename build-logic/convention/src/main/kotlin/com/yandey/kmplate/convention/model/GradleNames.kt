@@ -188,4 +188,7 @@ object DocumentationConfig {
 object IosTesting {
     /** A booted simulator (name or UDID) to run the tests on instead of a standalone one, which has no Keychain. */
     const val SIMULATOR_DEVICE_PROPERTY = "ios.simulator.device"
+
+    /** Entitlements linked into a module's iOS simulator test binary, e.g. Keychain access for `core:security`. */
+    const val TEST_ENTITLEMENTS = "src/iosTest/entitlements.plist"
 }

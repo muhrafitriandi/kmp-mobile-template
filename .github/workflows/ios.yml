@@ -53,6 +53,9 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
+      # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
+      - name: Download Gradle
+        run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
       # A booted simulator, not a standalone one: only a booted one has a Keychain (core:security tests).
       - name: Boot an iPhone simulator
         run: |
@@ -105,6 +108,9 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
+      # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
+      - name: Download Gradle
+        run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
       - name: Rename the template
         run: |
           scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" --repo-url https://github.com/acme/shop
