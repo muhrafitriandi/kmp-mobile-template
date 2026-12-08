@@ -1,7 +1,8 @@
 # Opens/updates a release PR from Conventional Commits on main; merging it tags the release, updates CHANGELOG.md and
 # bumps the version in libs.versions.toml and Config.xcconfig. Needs "Allow GitHub Actions to create and approve pull
-# requests" (README, "CI" section). When a release is created, the signed Android build runs (release-android.yml): a
-# tag pushed with the workflow token starts no workflow, so it is called from here.
+# requests" (README, "CI" section). When a release is created, the signed Android and iOS builds run
+# (release-android.yml, release-ios.yml): a tag pushed with the workflow token starts no workflow, so they are called
+# from here.
 name: release-please
 
 on:
@@ -29,6 +30,14 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     uses: ./.github/workflows/release-android.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets: inherit
+
+  release-ios:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/release-ios.yml
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
     secrets: inherit

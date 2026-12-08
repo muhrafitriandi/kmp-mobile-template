@@ -1,0 +1,159 @@
+# Signed iOS archive of a release (docs/RELEASE.md):
+# - called by release-please.yml when a release is created: scheme `KMPlate Prod` (Release-Prod), signed with the
+#   distribution certificate and App Store provisioning profile from secrets, exported as an .ipa and attached to the
+#   GitHub release together with the dSYMs;
+# - on a PR labelled `release-dry-run`: the same archive of `KMPlate Dev` (Release-Dev), unsigned (no secrets needed),
+#   with the version numbers checked and the archive uploaded as a workflow artifact. Nothing is published.
+# CFBundleVersion is the Android versionCode (`printAppVersion`), so both stores see the same build number.
+name: Release iOS
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag (vX.Y.Z) to build and attach the files to.
+        required: true
+        type: string
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+
+env:
+  PROD_CORE_NETWORK_BASE_URL_STRING: ${{ vars.PROD_CORE_NETWORK_BASE_URL_STRING || secrets.PROD_CORE_NETWORK_BASE_URL_STRING }}
+  PROD_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.PROD_CORE_NETWORK_CLIENT_ID_STRING || secrets.PROD_CORE_NETWORK_CLIENT_ID_STRING }}
+  PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  PROD_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.PROD_CORE_NETWORK_CERT_PINS_STRING || secrets.PROD_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  # The dry run builds dev (prod values may not be set yet); the build steps are the same.
+  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
+  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
+  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  DEV_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.DEV_CORE_NETWORK_CERT_PINS_STRING || secrets.DEV_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  JAVA_DISTRIBUTION: zulu
+  JAVA_VERSION: "21"
+  IS_DRY_RUN: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ios-release:
+    name: ios release
+    if: github.event_name != 'pull_request' || github.event.label.name == 'release-dry-run'
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+      - name: Version
+        run: |
+          read -r name code < <(./gradlew -q :androidApp:printAppVersion)
+          marketing=$(sed -n 's/^MARKETING_VERSION=\([0-9.]*\).*/\1/p' iosApp/Configuration/Config.xcconfig)
+          if [ "$marketing" != "$name" ]; then
+            echo "::error::MARKETING_VERSION ($marketing) differs from project-version-name ($name): release-please bumps both"
+            exit 1
+          fi
+          echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          if [ "$IS_DRY_RUN" = "true" ]; then env=Dev; else env=Prod; fi
+          echo "SCHEME=KMPlate $env" >> "$GITHUB_ENV"
+          echo "CONFIGURATION=Release-$env" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$(sed -n 's/^APP_BUNDLE_ID = //p' "iosApp/Configuration/$env.xcconfig")" >> "$GITHUB_ENV"
+      # Distribution certificate (.p12) and App Store provisioning profile from repo secrets (docs/RELEASE.md), in a
+      # throwaway keychain that the runner deletes with the machine.
+      - name: Signing
+        if: env.IS_DRY_RUN != 'true'
+        env:
+          CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ vars.IOS_TEAM_ID || secrets.IOS_TEAM_ID }}
+        run: |
+          for name in CERTIFICATE_P12_BASE64 CERTIFICATE_PASSWORD PROVISIONING_PROFILE_BASE64 TEAM_ID; do
+            if [ -z "${!name}" ]; then echo "::error::Repo secret IOS_$name is missing (docs/RELEASE.md, Signing)"; exit 1; fi
+          done
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          keychain_password=$(uuidgen)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          echo "$CERTIFICATE_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          security import "$RUNNER_TEMP/distribution.p12" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.mobileprovision"
+          profile_uuid=$(security cms -D -i "$RUNNER_TEMP/release.mobileprovision" | plutil -extract UUID raw -)
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$RUNNER_TEMP/release.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/"$profile_uuid.mobileprovision"
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+          echo "PROFILE_UUID=$profile_uuid" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$profile_uuid</string></dict>
+          </dict>
+          </plist>
+          EOF
+      - name: Archive
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ "$IS_DRY_RUN" = "true" ]; then
+            signing=(CODE_SIGNING_ALLOWED=NO)
+          else
+            signing=(DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID")
+          fi
+          # PRODUCT_BUNDLE_IDENTIFIER: without the TEAM_ID suffix Config.xcconfig adds for local builds without a team.
+          xcodebuild archive -project iosApp/iosApp.xcodeproj -scheme "$SCHEME" -configuration "$CONFIGURATION" \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/KMPlate.xcarchive" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CURRENT_PROJECT_VERSION="$VERSION_CODE" "${signing[@]}" | tee xcodebuild.log
+          plist="$RUNNER_TEMP/KMPlate.xcarchive/Products/Applications/KMPlate.app/Info.plist"
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$VERSION_NAME"
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = "$VERSION_CODE"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "$BUNDLE_ID"
+          echo "### iOS archive $VERSION_NAME ($VERSION_CODE), $SCHEME, $BUNDLE_ID" >> "$GITHUB_STEP_SUMMARY"
+      - name: Export the .ipa
+        if: env.IS_DRY_RUN != 'true'
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/KMPlate.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
+          mkdir -p release
+          cp "$RUNNER_TEMP"/export/*.ipa "release/kmplate-$VERSION_NAME-$VERSION_CODE.ipa"
+          (cd "$RUNNER_TEMP/KMPlate.xcarchive" && zip -qr - dSYMs) > "release/kmplate-$VERSION_NAME-$VERSION_CODE-dSYMs.zip"
+          ls -l release | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Attach to the GitHub release
+        if: env.IS_DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" release/* --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Upload the unsigned archive
+        if: env.IS_DRY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-archive-dry-run
+          path: ${{ runner.temp }}/KMPlate.xcarchive
+          retention-days: 3
+      - name: Show the failure
+        if: failure()
+        run: |
+          (grep -A12 "What went wrong" xcodebuild.log; grep -E "error:" xcodebuild.log) 2>/dev/null | head -60 || true
