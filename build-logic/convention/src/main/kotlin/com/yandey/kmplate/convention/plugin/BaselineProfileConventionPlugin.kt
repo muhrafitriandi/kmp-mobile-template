@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.plugin
 
 import androidx.baselineprofile.gradle.producer.BaselineProfileProducerExtension
 import com.android.build.api.dsl.TestExtension
+import com.android.build.api.variant.TestAndroidComponentsExtension
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.intVersion
@@ -63,6 +64,17 @@ class BaselineProfileConventionPlugin : Plugin<Project> {
         extensions.configure<BaselineProfileProducerExtension> {
             // The device or emulator that is plugged in, not a Gradle managed device: CI starts its own emulator.
             useConnectedDevices = true
+        }
+
+        // The journeys need the id of the APK under test, which differs per environment (`.dev`, `.qa`); the plugin doesn't pass it.
+        extensions.configure<TestAndroidComponentsExtension> {
+            onVariants { variant ->
+                val apks = variant.artifacts.getBuiltArtifactsLoader()
+                variant.instrumentationRunnerArguments.put(
+                    BaselineProfileConfig.TARGET_APP_ID_ARGUMENT,
+                    variant.testedApks.map { apks.load(it)?.applicationId.orEmpty() },
+                )
+            }
         }
 
         tasks.withType<KotlinJvmCompile>().configureEach {
