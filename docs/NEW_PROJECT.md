@@ -78,6 +78,13 @@ Mentions of articles in comments and docs (design-system components, skills, `AR
 
 Follow README [CI](../README.md#ci) once: repo Variables for every `env.properties` key, the Renovate app, "Allow GitHub Actions to create and approve pull requests", and branch protection on `main` that requires `ci`.
 
+Before the first release, add the signing secrets ([RELEASE.md, Signing secrets](RELEASE.md#signing-secrets)):
+
+- [ ] Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (your own upload key, never the template's)
+- [ ] iOS: `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` (for your prod bundle id) and the Variable `IOS_TEAM_ID`
+- [ ] The `PROD_*` Variables: the release builds `prod`
+- [ ] Label a PR `release-dry-run` once to check both release builds
+
 ## 5. Keep in sync
 
 - After adding or rewiring a module: `./gradlew generateModuleGraph` (`check` fails otherwise).
