@@ -1,6 +1,7 @@
 # The full JVM gate on every PR: `./gradlew check` (ktlint, Detekt, Android Lint, host tests, module dependency check,
 # Konsist, the merged Kover floor, iOS xcconfigs and the module graph) plus the Android debug build. iOS runs in
 # ios.yml (macOS); device tests stay local. Branch protection on main requires `ci`. One-time repo setup: README, "CI".
+# The `app size` job reports the release APK size; it is not required.
 name: CI
 
 on:
@@ -79,3 +80,40 @@ jobs:
             **/build/reports/
             **/build/test-results/
           retention-days: 7
+  # Release APK size and dex method count in the job summary, compared with the last main build, so a regression shows on
+  # the PR (a warning above +5 %). Not required by branch protection: it reports, it doesn't gate. scripts/app-size.mjs.
+  app-size:
+    name: app size
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # The dev release build: R8 on, unsigned without the signing secrets (same size as signed, give or take META-INF).
+      - run: ./gradlew :androidApp:assembleRelease
+      - name: Baseline from the last main build
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -n "$run" ]; then gh run download "$run" --repo "$GITHUB_REPOSITORY" --name app-size --dir baseline || echo "No baseline in run $run"; fi
+      - name: Report
+        run: |
+          apk=$(ls androidApp/build/outputs/apk/release/*.apk | head -1)
+          node scripts/app-size.mjs "$apk" app-size.json baseline/app-size.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-size
+          path: app-size.json
+          retention-days: 90
