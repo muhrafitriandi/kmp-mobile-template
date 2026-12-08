@@ -361,6 +361,7 @@ Names follow [Naming](#naming).
 5. Add the version key, the library alias and, if needed, a bundle and a plugin entry ([Naming](#naming)).
 6. **Needs real Gradle config** (KSP, a compiler plugin, per-target setup, or config copied into 2+ modules)? Put that config in a convention plugin, not in module build files.
 7. Sync and build the affected module.
+8. **A toolchain upgrade** (Kotlin, AGP, Compose, Gradle, KSP) or a build-logic change: re-measure the table in `docs/BUILD_TIMES.md` the way it describes and update it. Look into anything that got much worse before accepting it.
 
 ---
 
