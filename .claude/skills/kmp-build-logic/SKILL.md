@@ -305,7 +305,18 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 
 - **[Project]** `release` (`AppBuildType.Release`) has `isMinifyEnabled = true` and `isShrinkResources = true`. `android.application` adds `getDefaultProguardFile("proguard-android-optimize.txt")` plus the build type's `proguard-rules.pro` (`androidApp/proguard-rules.pro`). KMP library modules don't minify themselves; keep rules that a library module needs ship as consumer rules from that module.
 - **[Project]** Release signing comes from environment variables (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; `ReleaseSigning`). If they are missing, the release build stays unsigned. Keystores and passwords are never committed.
+- **[Project]** `versionCode` is derived, never set by hand: `AppVersion.code(versionName)` = `major * 1_000_000 + minor * 1_000 + patch` (minor and patch below 1000). release-please bumps `project-version-name` in the catalog; the code follows. `./gradlew -q :androidApp:printAppVersion` prints `<name> <code>` for scripts.
+- **[Project]** CI release: `release-please.yml` calls `release-android.yml` when a release is created (a tag pushed with the workflow token starts no workflow). It builds the prod AAB signed with the upload key from the repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, verifies the signature and attaches the AAB and the R8 `mapping.txt` to the GitHub release. The `release-dry-run` PR label runs the same build with a throwaway key, then installs it with bundletool on an emulator and starts it.
 - **[Project]** `debug` keeps `applicationIdSuffix` from the environment only. Don't add a second `.debug` suffix unless debug and release must be installed side by side.
+
+### iOS release build
+
+Secrets, the checklist and rollback: `docs/RELEASE.md`.
+
+- **[Project]** `release-please.yml` also calls `release-ios.yml`: `xcodebuild archive` of scheme `<AppName> Prod` (`Release-Prod`) on macOS, signed manually with the distribution certificate and App Store profile from the repo secrets `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` and the variable `IOS_TEAM_ID`, then `-exportArchive` (`app-store-connect`); the `.ipa` and the dSYMs go to the GitHub release.
+- **[Project]** Versions: `MARKETING_VERSION` in `Config.xcconfig` is bumped by release-please and must equal `project-version-name` (the workflow fails otherwise). `CURRENT_PROJECT_VERSION` is passed on the command line as the Android `versionCode`, so both stores get the same build number; the `1` in `Config.xcconfig` is for local builds only.
+- **[Project]** The release overrides `PRODUCT_BUNDLE_IDENTIFIER` with the plain `APP_BUNDLE_ID` (no `TEAM_ID` suffix, which only exists so local builds work without a team).
+- **[Project]** The `release-dry-run` label archives `<AppName> Dev` unsigned, checks the version numbers and bundle id in the archive's `Info.plist`, and uploads the archive as a workflow artifact.
 
 ---
 

@@ -14,12 +14,13 @@ A Kotlin Multiplatform app for **Android + iOS** with a shared Compose Multiplat
 - API docs: `./gradlew :documentation:dokkaGenerate`, then open `documentation/build/dokka/html/index.html`
 - [Architecture decisions](docs/adr/README.md)
 - [Build times](docs/BUILD_TIMES.md): the measured baseline (local and CI) and how to re-measure it
+- [Releasing](docs/RELEASE.md): versioning, signing secrets, the dry run, checklist and rollback
 - [Design system spec](docs/design-system/README.md): the component API contract and an interactive playground
 - [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-project-conventions`)
 
 ## CI
 
-GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. A second job, `app size`, builds the release APK and writes its size and dex method count to the run summary, compared with the last `main` build (a warning above +5 %; it reports and doesn't gate). A second workflow, `iOS` (`.github/workflows/ios.yml`, macOS), runs the iOS simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme nightly, by hand (Actions → iOS → Run workflow) and on pull requests labelled `ios`; the nightly run also builds the iOS app of a renamed template. Label a PR `ios` when it touches shared or iOS code. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
+GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. A second workflow, `iOS` (`.github/workflows/ios.yml`, macOS), runs the iOS simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme nightly, by hand (Actions → iOS → Run workflow) and on pull requests labelled `ios`; the nightly run also builds the iOS app of a renamed template. Label a PR `ios` when it touches shared or iOS code. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
 
 One-time repo setup:
 
@@ -27,6 +28,8 @@ One-time repo setup:
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
 4. **Settings → Branches:** protect `main` and require the `ci` check. This is what blocks a merge when any gate of `check` or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
+
+Releases: merging the release PR builds the signed AAB and the iOS archive and attaches them to the GitHub release; the `release-dry-run` PR label checks both without publishing. Setup and checklist: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Layout
 

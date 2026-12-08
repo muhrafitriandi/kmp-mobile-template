@@ -4,7 +4,6 @@ project-application-id = "com.yandey.kmplate"
 project-namespace = "com.yandey.kmplate"
 project-app-name = "KMPlate"
 project-version-name = "1.0.0" # x-release-please-version
-project-version-code = "1"
 project-min-sdk = "26"
 # Macrobenchmark and baseline-profile generation need API 28+ (the :baselineprofile test module only)
 project-baseline-profile-min-sdk = "28"
