@@ -542,7 +542,10 @@ Row {
 }
 ```
 
-- **[Compose]** Interactive elements need a touch target of at least 48dp (M3 components and the design system's buttons give it by default) and a semantics role when built from primitives (`Modifier.clickable(role = Role.Button)`, `toggleable`, `selectable`).
+- **[Compose]** Interactive elements need a touch target of at least 48dp (M3 components and the design system's buttons give it by default) and a semantics role when built from primitives (`Modifier.clickable(role = Role.Button)`, `toggleable`, `selectable`). On Android, the UI tests check this automatically (`enablePlatformAccessibilityChecks`, **kmp-ui-testing**).
+- **[Compose]** A screen's title is a heading (`Modifier.semantics { heading() }`), so screen readers can jump to it: `TopBar`'s title and `SectionHeader` set it, and a title inside the content (the article detail) sets it itself.
+- **[Project]** Check every screen at the largest font scale: the screens' content previews carry `@PreviewFontScale`, which includes 200%.
+- **[Compose]** A decorative image says why it has no description in a comment (`// Decorative: the title says what the article is.`), so a reviewer doesn't add one.
 - **[Compose]** A layer that only swallows touches or decorates (a scrim, a shimmer) clears its semantics so it isn't announced (live: `LoadingOverlay`).
 - **[Project]** Behaviour and semantics are asserted in UI tests (**kmp-ui-testing**).
 

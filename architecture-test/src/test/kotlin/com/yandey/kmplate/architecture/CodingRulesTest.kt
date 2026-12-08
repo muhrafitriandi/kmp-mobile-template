@@ -61,7 +61,22 @@ class CodingRulesTest {
             .assertFalse { MAPPER_FALLBACK.containsMatchIn(it.code()) }
     }
 
+    @Test
+    fun uiTests_turnOnTheAccessibilityChecks_inEveryTest() {
+        AppSources.all
+            .filter { it.name.endsWith(UI_TEST_SUFFIX) }
+            .assertTrue { file ->
+                val code = file.code()
+                UI_TEST_START.findAll(code).count() == UI_TEST_START_WITH_CHECKS.findAll(code).count()
+            }
+    }
+
     private companion object {
+        /** `*UiTest` files (kmp-ui-testing): each `runComposeUiTest {` starts with `enablePlatformAccessibilityChecks()`. */
+        const val UI_TEST_SUFFIX = "UiTest"
+        val UI_TEST_START = Regex("""runComposeUiTest(\([^)]*\))? \{""")
+        val UI_TEST_START_WITH_CHECKS = Regex("""runComposeUiTest(\([^)]*\))? \{\s*enablePlatformAccessibilityChecks\(\)""")
+
         /**
          * `?: ""` / `?: emptyList()` in a mapper: that fallback belongs in the DTO default (kmp-data-layer, Network models).
          * A fallback after parsing (`parseOrNull(…) ?: 0`) is the mapper's job and stays allowed.

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -13,6 +14,7 @@ import kotlin.test.Test
 class NavigationHostUiTest {
     @Test
     fun everyRouteThatComesOnTop_isReportedOnce_includingTheStartRouteAndBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val shown = mutableListOf<NavRoute>()
         lateinit var navigator: Navigator
         setContent {
@@ -32,6 +34,7 @@ class NavigationHostUiTest {
 
     @Test
     fun aDeepLink_replacesTheBackStack_andAnUnknownOneShowsTheStartRoute() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val shown = mutableListOf<NavRoute>()
         val inbox = DeepLinkInbox()
         val parser = DeepLinkParser { link ->

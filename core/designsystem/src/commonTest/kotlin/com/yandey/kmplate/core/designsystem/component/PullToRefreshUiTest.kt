@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,6 +24,7 @@ import kotlin.test.assertEquals
 class PullToRefreshUiTest {
     @Test
     fun pullingDown_asksForARefresh() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var refreshes = 0
         setList { PullToRefresh(isRefreshing = false, onRefresh = { refreshes++ }) { it() } }
 
@@ -34,6 +36,7 @@ class PullToRefreshUiTest {
     // TEMPORARY probes (KMP-1303): which part stops the pull on iOS.
     @Test
     fun probe_withoutOverscroll() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var refreshes = 0
         setList { CompositionLocalProvider(LocalOverscrollFactory provides null) { PullToRefresh(isRefreshing = false, onRefresh = { refreshes++ }) { it() } } }
 
@@ -44,6 +47,7 @@ class PullToRefreshUiTest {
 
     @Test
     fun probe_slowSwipe() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var refreshes = 0
         setList { PullToRefresh(isRefreshing = false, onRefresh = { refreshes++ }) { it() } }
 

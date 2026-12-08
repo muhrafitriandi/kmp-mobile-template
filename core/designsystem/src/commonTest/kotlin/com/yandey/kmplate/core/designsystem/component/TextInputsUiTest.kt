@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -22,6 +23,7 @@ import kotlin.test.Test
 class TextInputsUiTest {
     @Test
     fun inputField_cutsInputAtMaxLength_andCountsCharacters() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var value = ""
         setContent {
             var text by remember { mutableStateOf("") }
@@ -41,6 +43,7 @@ class TextInputsUiTest {
 
     @Test
     fun passwordField_eyeIcon_reportsTheFlippedVisibility() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var visible = false
         setContent {
             AppTheme(dynamicColor = false) { PasswordField(value = "secret", onValueChange = {}, onVisibilityChange = { visible = it }, label = "Password") }
@@ -53,6 +56,7 @@ class TextInputsUiTest {
 
     @Test
     fun currencyField_typedDigits_becomeMinorUnits() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var amount = 0L
         setContent {
             var current by remember { mutableStateOf(0L) }
@@ -72,6 +76,7 @@ class TextInputsUiTest {
 
     @Test
     fun phoneField_keepsDigitsOnly_andShowsTheMask() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var number = ""
         setContent {
             var current by remember { mutableStateOf("") }
@@ -91,6 +96,7 @@ class TextInputsUiTest {
 
     @Test
     fun codeInput_stopsAtItsLength() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var code = ""
         setContent {
             var current by remember { mutableStateOf("") }
@@ -109,6 +115,7 @@ class TextInputsUiTest {
 
     @Test
     fun searchField_clearButton_emptiesTheQuery() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var query = "hiking"
         setContent {
             AppTheme(dynamicColor = false) { SearchField(query = query, onQueryChange = { query = it }, trailing = SearchTrailing.Clear) }

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.di.initKoin
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
@@ -41,6 +42,7 @@ class AppUiTest {
 
     @Test
     fun app_startsOnTheArticleList_andOpensAnArticle() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { App() }
 
         onNodeWithText("Starship clears its 12th flight").assertIsDisplayed().performClick()
@@ -51,6 +53,7 @@ class AppUiTest {
 
     @Test
     fun theSettingsAction_opensAnotherFeature_andBackReturns() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { App() }
 
         onNodeWithContentDescription("Settings").performClick()
@@ -62,6 +65,7 @@ class AppUiTest {
 
     @Test
     fun twoRowsTappedInOneFrame_openOneDetailScreen() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { App() }
         onNodeWithText("Europa Clipper sends first images").assertIsDisplayed()
 

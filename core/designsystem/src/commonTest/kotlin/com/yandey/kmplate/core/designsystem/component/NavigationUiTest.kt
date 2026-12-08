@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -22,6 +23,7 @@ import kotlin.test.Test
 class NavigationUiTest {
     @Test
     fun topBar_navigationIcon_callsBack_underItsDescription() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent {
             AppTheme(dynamicColor = false) {
@@ -36,6 +38,7 @@ class NavigationUiTest {
 
     @Test
     fun bottomNavBar_selectsTheTappedItem_andShowsItsBadge() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             var selected by remember { mutableIntStateOf(0) }
             AppTheme(dynamicColor = false) {
@@ -57,6 +60,7 @@ class NavigationUiTest {
 
     @Test
     fun bottomNavBar_withoutLabels_namesItemsForScreenReaders() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var selected = -1
         setContent {
             AppTheme(dynamicColor = false) {
@@ -76,6 +80,7 @@ class NavigationUiTest {
 
     @Test
     fun tabBar_reportsTheTappedTab() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var selected = 0
         setContent {
             AppTheme(dynamicColor = false) {

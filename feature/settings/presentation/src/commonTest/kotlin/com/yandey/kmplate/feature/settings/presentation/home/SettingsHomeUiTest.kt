@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
@@ -21,6 +22,7 @@ import kotlin.test.Test
 class SettingsHomeUiTest {
     @Test
     fun theSettingsAndAppInfo_areShown_andEveryControlSendsItsEvent() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<SettingsHomeUiEvent>()
         val state = SettingsHomeUiState(themePreference = ThemePreference.SYSTEM, dynamicColor = true, appVersion = "2.0.1", environment = "qa")
         setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(state, onEvent = { events += it }) } }

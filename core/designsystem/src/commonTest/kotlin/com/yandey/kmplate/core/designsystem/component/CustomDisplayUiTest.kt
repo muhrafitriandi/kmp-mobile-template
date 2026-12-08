@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -24,6 +25,7 @@ import kotlin.time.Duration.Companion.seconds
 class CustomDisplayUiTest {
     @Test
     fun avatar_showsInitials_andAnnouncesPresence() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { Avatar(initials = "al", status = PresenceStatus.Online) } }
 
         onNodeWithText("AL").assertIsDisplayed()
@@ -32,6 +34,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun avatarGroup_readsAsOneGroupOfPeople() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { AvatarGroup(avatars = List(6) { AvatarData("P$it") }, maxVisible = 4) } }
 
         onNodeWithContentDescription("6 people").assertIsDisplayed()
@@ -39,6 +42,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun stepIndicator_announcesEachStepsState() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { StepIndicator(steps = listOf(StepItem("Cart"), StepItem("Payment"), StepItem("Review")), currentStep = 1) } }
 
         onNodeWithText("Cart").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Completed"))
@@ -48,6 +52,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun countdown_readsTheWholeTimeAtOnce() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { Countdown(remaining = 93_784.seconds) } }
 
         onNodeWithContentDescription("1 days 2 hours 3 min 4 sec").assertIsDisplayed()
@@ -55,6 +60,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun shimmerAndTemplate_announceLoadingOnce_each() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         mainClock.autoAdvance = false
         setContent {
             AppTheme(dynamicColor = false) {
@@ -70,6 +76,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun receiptSummary_totalsWhatIsShown() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             AppTheme(dynamicColor = false) {
                 // Tax is switched on without an amount: no tax row.
@@ -84,6 +91,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun statCardAndUsageBar_showTheirNumbers() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             AppTheme(dynamicColor = false) {
                 Column {
@@ -100,6 +108,7 @@ class CustomDisplayUiTest {
 
     @Test
     fun chatBubbleAndCornerBadge_showTheirText() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             AppTheme(dynamicColor = false) {
                 Column {

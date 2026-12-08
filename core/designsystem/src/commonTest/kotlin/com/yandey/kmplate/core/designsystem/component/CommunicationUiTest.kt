@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -24,6 +25,7 @@ import kotlin.test.Test
 class CommunicationUiTest {
     @Test
     fun messageBar_actionAndDismiss_callBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val calls = mutableListOf<String>()
         setContent {
             AppTheme(dynamicColor = false) {
@@ -39,6 +41,7 @@ class CommunicationUiTest {
 
     @Test
     fun blockingLoadingOverlay_swallowsTaps_andAnnouncesLoading() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         mainClock.autoAdvance = false
         var clicks = 0
         setContent {
@@ -58,6 +61,7 @@ class CommunicationUiTest {
 
     @Test
     fun inlineLoadingOverlay_letsTapsThrough() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         mainClock.autoAdvance = false
         var clicks = 0
         setContent {
@@ -77,6 +81,7 @@ class CommunicationUiTest {
 
     @Test
     fun hiddenLoadingOverlay_drawsNothing() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         mainClock.autoAdvance = false
         setContent { AppTheme(dynamicColor = false) { LoadingOverlay(visible = false) } }
 
@@ -85,6 +90,7 @@ class CommunicationUiTest {
 
     @Test
     fun countBadge_capsAt999() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { BadgedBox(badge = { CountBadge(count = 1200) }) { Icon(AppIcons.Notifications, contentDescription = null) } } }
 
         onNodeWithText("999+").assertIsDisplayed()
@@ -92,6 +98,7 @@ class CommunicationUiTest {
 
     @Test
     fun inlineBanner_actionsAndDismiss_callBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val calls = mutableListOf<String>()
         setContent {
             AppTheme(dynamicColor = false) {
