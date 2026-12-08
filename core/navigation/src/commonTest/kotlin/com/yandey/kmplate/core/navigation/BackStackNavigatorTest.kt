@@ -24,8 +24,9 @@ class BackStackNavigatorTest {
         pushWindow = 300.milliseconds,
     )
 
-    /** A deliberate next tap, after the screen opened. */
-    private fun later() {
+    /** A deliberate next tap, after the screen opened: the push has been drawn and the window has passed. */
+    private fun BackStackNavigator.later() {
+        onPushShown()
         time += 1_000.milliseconds
     }
 
@@ -47,9 +48,9 @@ class BackStackNavigatorTest {
         val navigator = navigatorFor(backStack)
 
         navigator.goTo(detail)
-        later()
+        navigator.later()
         navigator.goTo(Route("other"))
-        later()
+        navigator.later()
         navigator.goTo(detail)
 
         backStack shouldBe listOf<NavRoute>(root, detail, Route("other"), detail)
@@ -65,9 +66,28 @@ class BackStackNavigatorTest {
         navigator.goTo(Route("other")) // a second row tapped in the same gesture
 
         backStack shouldBe listOf<NavRoute>(root, detail)
+        navigator.onPushShown()
         time += 1.milliseconds
         navigator.goTo(Route("other"))
         backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
+    }
+
+    @Test
+    fun goTo_ignoresASecondPush_untilTheFirstIsDrawn_evenAfterThePushWindow() {
+        val backStack = mutableListOf<NavRoute>(root)
+        var pushes = 0
+        val navigator = BackStackNavigator(backStack, isRegistered = { true }, timeSource = time, onPush = { pushes++ })
+
+        navigator.goTo(detail)
+        time += 1_000.milliseconds // a device so slow that the frame takes longer than the window
+        navigator.goTo(Route("other"))
+
+        backStack shouldBe listOf<NavRoute>(root, detail)
+        pushes shouldBe 1
+        navigator.onPushShown()
+        navigator.goTo(Route("other"))
+        backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
+        pushes shouldBe 2
     }
 
     @Test
