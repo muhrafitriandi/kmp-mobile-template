@@ -26,7 +26,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ✅ 2026-12-05 (owner steps open) |
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
-| 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ✅ 2026-12-08 (owner steps open) |
+| 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
 | 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
 | 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ⏳ |
 
