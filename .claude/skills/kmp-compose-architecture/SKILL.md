@@ -134,7 +134,8 @@ internal fun ArticleListScreen(
 - **[Compose]** Never put `@Stable` or `@Immutable` on a class that is actually mutated outside the snapshot system: Compose would skip and show stale UI.
 - **[Compose]** `List`, `Set`, `Map` stay plain Kotlin collections in UI models and state. **[Project]** `kotlinx.collections.immutable` is **not** in the approved stack; adding it needs an ADR. A `List` parameter is compared by instance, and `copy()` keeps the same list instance unless that field changed, so skipping still works.
 - **[Compose]** Read state as late and as low as possible: a value read in the Screen recomposes the whole Screen; read inside the child that needs it, or inside a lambda ([Animations & deferred reads](#animations--deferred-reads)).
-- **[Project]** Diagnose with Android Studio's Layout Inspector (recomposition counts) on a debug build. Compose compiler stability reports are not configured in `build-logic`; enabling them is a build-logic change (**kmp-build-logic**), not a line in a feature's build file.
+- **[Project]** Diagnose with Android Studio's Layout Inspector (recomposition counts) on a debug build. For stability, use the Compose compiler reports: `./gradlew compileAndroidMain -Pcompose.reports=true` writes `<module>/build/compose-compiler/` (**kmp-build-logic**). Read `*-classes.txt` for `unstable class` and `*-composables.txt` for a `restartable` function that isn't `skippable`.
+- **[Project]** There is no stability config file. Add one only when a report shows an unstable class that causes real recomposition (Layout Inspector counts), never just to turn report lines green. The baseline (2026-12-08) has all 228 restartable composables skippable. The unstable classes are ViewModels, the Activity, `BackStackNavigator` and `AppearanceUiState`; Compose never compares any of them as a parameter, or compares them by instance.
 
 ---
 
