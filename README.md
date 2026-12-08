@@ -13,12 +13,13 @@ A Kotlin Multiplatform app for **Android + iOS** with a shared Compose Multiplat
 - [Architecture](docs/ARCHITECTURE.md): module graph (generated), layers, cross-cutting concerns
 - API docs: `./gradlew :documentation:dokkaGenerate`, then open `documentation/build/dokka/html/index.html`
 - [Architecture decisions](docs/adr/README.md)
+- [Releasing](docs/RELEASE.md): versioning, signing secrets, the dry run, checklist and rollback
 - [Design system spec](docs/design-system/README.md): the component API contract and an interactive playground
 - [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-project-conventions`)
 
 ## CI
 
-GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. A second workflow, `iOS` (`.github/workflows/ios.yml`, macOS), runs the iOS simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme nightly, by hand (Actions → iOS → Run workflow) and on pull requests labelled `ios`; the nightly run also builds the iOS app of a renamed template. Label a PR `ios` when it touches shared or iOS code. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; Renovate opens dependency updates.
+GitHub Actions runs one job, `ci`, on every pull request and on `main` (`.github/workflows/ci.yml`): the whole JVM gate (`./gradlew check`: ktlint, Detekt, Android Lint, host tests, module dependency check, Konsist, the merged Kover floor, the module graph) and the Android debug build. A second workflow, `iOS` (`.github/workflows/ios.yml`, macOS), runs the iOS simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme nightly, by hand (Actions → iOS → Run workflow) and on pull requests labelled `ios`; the nightly run also builds the iOS app of a renamed template. Label a PR `ios` when it touches shared or iOS code. Device tests run locally (`connectedAndroidDeviceTest`). release-please keeps a release PR with the next version and `CHANGELOG.md` from Conventional Commits; merging it builds the signed AAB and iOS archive and attaches them to the GitHub release ([docs/RELEASE.md](docs/RELEASE.md)). Renovate opens dependency updates.
 
 One-time repo setup:
 
