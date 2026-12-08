@@ -291,6 +291,13 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 - **[Project]** CI release: `release-please.yml` calls `release-android.yml` when a release is created (a tag pushed with the workflow token starts no workflow). It builds the prod AAB signed with the upload key from the repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, verifies the signature and attaches the AAB and the R8 `mapping.txt` to the GitHub release. The `release-dry-run` PR label runs the same build with a throwaway key, then installs it with bundletool on an emulator and starts it.
 - **[Project]** `debug` keeps `applicationIdSuffix` from the environment only. Don't add a second `.debug` suffix unless debug and release must be installed side by side.
 
+### iOS release build
+
+- **[Project]** `release-please.yml` also calls `release-ios.yml`: `xcodebuild archive` of scheme `KMPlate Prod` (`Release-Prod`) on macOS, signed manually with the distribution certificate and App Store profile from the repo secrets `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` and the variable `IOS_TEAM_ID`, then `-exportArchive` (`app-store-connect`); the `.ipa` and the dSYMs go to the GitHub release.
+- **[Project]** Versions: `MARKETING_VERSION` in `Config.xcconfig` is bumped by release-please and must equal `project-version-name` (the workflow fails otherwise). `CURRENT_PROJECT_VERSION` is passed on the command line as the Android `versionCode`, so both stores get the same build number; the `1` in `Config.xcconfig` is for local builds only.
+- **[Project]** The release overrides `PRODUCT_BUNDLE_IDENTIFIER` with the plain `APP_BUNDLE_ID` (no `TEAM_ID` suffix, which only exists so local builds work without a team).
+- **[Project]** The `release-dry-run` label archives `KMPlate Dev` unsigned, checks the version numbers and bundle id in the archive's `Info.plist`, and uploads the archive as a workflow artifact.
+
 ---
 
 ## Repositories and settings
