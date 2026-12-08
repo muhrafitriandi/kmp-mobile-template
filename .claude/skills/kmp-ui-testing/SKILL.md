@@ -126,6 +126,7 @@ A UI test is done when it is green on **both**.
 **[Project]** Every `runComposeUiTest { }` starts with `enablePlatformAccessibilityChecks()` (`core:testing`, `ui/`). On Android it turns on Google's Accessibility Test Framework (`androidx.compose.ui:ui-test-accessibility`, [ADR 0007](../../../docs/adr/0007-android-test-libraries-in-test-code.md)). From then on, every `perform*` call checks the whole screen: touch targets of at least 48 dp, missing labels, text contrast. The test fails on an error. Compose on iOS has no such checker, so the call does nothing there, and VoiceOver stays a manual check before a release. `CodingRulesTest.uiTests_turnOnTheAccessibilityChecks_inEveryTest` fails when a `*UiTest` leaves it out.
 
 - **[Compose]** The checks run only on interactions. A state test that only asserts what is displayed checks nothing. Its screen still gets checked through the tests that click on it.
+- **[Compose]** The check lets a frame pass before each `perform*` (seen on the emulator). Input that must land in one frame (`mainClock.autoAdvance = false`, live: `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen`) goes inside `withoutPlatformAccessibilityChecks { }`, with a comment saying why. The checks are back on right after the block.
 - **[Project]** Don't switch the checks off for a failing component. Fix the component (`kmp-compose-components`, Accessibility). If the framework is wrong, write a test-specific suppression with a comment that says why.
 
 ## Synchronization — the v2 dispatcher rules
