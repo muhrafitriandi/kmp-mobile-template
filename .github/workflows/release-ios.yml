@@ -127,7 +127,8 @@ jobs:
           xcodebuild archive -project iosApp/iosApp.xcodeproj -scheme "$SCHEME" -configuration "$CONFIGURATION" \
             -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/KMPlate.xcarchive" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CURRENT_PROJECT_VERSION="$VERSION_CODE" "${signing[@]}" | tee xcodebuild.log
-          plist="$RUNNER_TEMP/KMPlate.xcarchive/Products/Applications/KMPlate.app/Info.plist"
+          app=$(find "$RUNNER_TEMP/KMPlate.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          plist="$app/Info.plist"
           test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$VERSION_NAME"
           test "$(plutil -extract CFBundleVersion raw "$plist")" = "$VERSION_CODE"
           test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "$BUNDLE_ID"
