@@ -475,6 +475,24 @@ If a mutation survives because the production behavior it changes is not observa
 
 ---
 
+## Flaky tests
+
+**[Project]** ADR 0008. A test that sometimes fails without a code change is a bug, in the test or in the code:
+- **CI retries host tests once** (`org.gradle.test-retry`, applied by `kmp.library` only when `CI=true`). A test that passed only on the retry shows as a "Flaky test" warning on the PR (`scripts/flaky-tests.mjs`). Treat the warning as a bug report, not as noise.
+- **Locally there is no retry.** Reproduce with `--rerun-tasks` in a loop and look for the usual causes: a real clock or real dispatcher in a unit test, shared mutable state between tests, unordered collections, test order, or a `delay` racing a coroutine.
+- **Quarantine** only when the fix can't be made now. Open an issue, then:
+  ```kotlin
+  // Quarantined: https://github.com/<owner>/<repo>/issues/<n>
+  @Ignore
+  @Test
+  fun …
+  ```
+  `CodingRulesTest.ignoredTests_areQuarantined_withAnIssue` fails on any `@Ignore` without that line above it. Closing the issue means removing the `@Ignore`.
+- Device and iOS simulator tests have no automatic retry: re-run the job once by hand. A test that fails twice is investigated or quarantined.
+- **Never** retry inside the test, raise a timeout until it passes, or delete it.
+
+---
+
 ## Naming
 
 | Thing | Pattern | Example |
