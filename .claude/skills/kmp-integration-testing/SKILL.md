@@ -98,6 +98,12 @@ commonTest.dependencies {
 | Keychain / Keystore | the real platform store on the device / simulator, cleared before and after each test |
 | Time | `TestClock`, injected wherever production takes a `kotlin.time.Clock` (**[Project]** production never reads `Clock.System`; Konsist `CodingRulesTest`) |
 
+**[Project] The Keychain on the iOS simulator.** Kotlin/Native's default test run starts a *standalone* simulator, which has no Keychain (`errSecNotAvailable`, -25291). Two settings fix it:
+- With `-Pios.simulator.device=<name or UDID>`, the tests run on that already booted device instead (`KotlinMultiplatform.kt`; `ios.yml` boots one).
+- A booted device then needs the `keychain-access-groups` entitlement (`errSecMissingEntitlement`, -34018). A module whose iOS tests use the Keychain ships `src/iosTest/entitlements.plist` (live: `core:security`), and the convention plugin links it into the simulator test binary (`-sectcreate __TEXT __entitlements`, `IosTesting.TEST_ENTITLEMENTS`).
+
+Locally: `xcrun simctl boot "iPhone 16"`, then `./gradlew iosSimulatorArm64Test -Pios.simulator.device="iPhone 16"`.
+
 If you find yourself faking a *repository* or *data source* in an integration test, the test is actually a unit test: move it.
 
 **[KMP]** Background work (WorkManager, `BGTaskScheduler`) has no shared test harness: they are platform APIs. Test the common logic a worker delegates to here; test the platform wiring in a platform-only device test.
