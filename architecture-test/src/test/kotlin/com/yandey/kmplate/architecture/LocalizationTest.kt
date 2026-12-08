@@ -13,6 +13,16 @@ import kotlin.test.Test
 class LocalizationTest {
     private val repoRoot = File("..").canonicalFile // the test runs in architecture-test/
 
+    /** `AppLanguages.supported` in core:common, read from its source: the one list of the app's languages. */
+    private val appLanguages: List<String> by lazy {
+        val source = File(repoRoot, APP_LANGUAGES_SOURCE).readText()
+        val list = checkNotNull(SUPPORTED_DECLARATION.find(source)) { "no `val supported = listOf(...)` in $APP_LANGUAGES_SOURCE" }
+        QUOTED.findAll(list.groupValues[1]).map { it.groupValues[1] }.toList()
+    }
+
+    /** Every language but the default, which lives in `values/`. */
+    private val translatedLocales: List<String> get() = appLanguages.drop(1)
+
     private val defaultFiles: List<File> by lazy {
         repoRoot.walkTopDown()
             .onEnter { it.name != BUILD_DIRECTORY && !it.name.startsWith(".") }
@@ -29,7 +39,7 @@ class LocalizationTest {
     fun everyLocale_hasEveryKey_withTheSamePlaceholders() {
         val problems = defaultFiles.flatMap { default ->
             val english = Strings.read(default)
-            SUPPORTED_LOCALES.flatMap { locale ->
+            translatedLocales.flatMap { locale ->
                 val file = File(default.parentFile.parentFile, "$DEFAULT_VALUES-$locale/$STRINGS_FILE")
                 val where = file.relativeTo(repoRoot).invariantSeparatorsPath
                 if (!file.exists()) return@flatMap listOf("$where is missing")
@@ -55,6 +65,15 @@ class LocalizationTest {
             }
         }
 
+        problems.shouldBeEmpty()
+    }
+
+    @Test
+    fun ios_declaresTheAppLanguages() {
+        val plist = File(repoRoot, IOS_INFO_PLIST).readText()
+        val declared = BUNDLE_LOCALIZATIONS.find(plist)?.groupValues?.get(1)?.let { array -> PLIST_STRING.findAll(array).map { it.groupValues[1] }.toList() }
+
+        val problems = if (declared == appLanguages) emptyList() else listOf("$IOS_INFO_PLIST CFBundleLocalizations is $declared, not $appLanguages")
         problems.shouldBeEmpty()
     }
 
@@ -90,8 +109,13 @@ class LocalizationTest {
     }
 
     private companion object {
-        /** Add a locale here and to iOS `CFBundleLocalizations`; this test then lists every file it needs. */
-        val SUPPORTED_LOCALES = listOf("id")
+        /** Add a language to `AppLanguages.supported`; this test then lists every file it needs and checks iOS. */
+        const val APP_LANGUAGES_SOURCE = "core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/locale/AppLanguages.kt"
+        const val IOS_INFO_PLIST = "iosApp/iosApp/Info.plist"
+        val SUPPORTED_DECLARATION = Regex("""val supported: List<String> = listOf\(([^)]*)\)""")
+        val QUOTED = Regex(""""([^"]+)"""")
+        val BUNDLE_LOCALIZATIONS = Regex("""<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>""", RegexOption.DOT_MATCHES_ALL)
+        val PLIST_STRING = Regex("""<string>([^<]+)</string>""")
 
         /**
          * Android's `java.util.Locale` reports some languages by their old ISO code (Indonesian as `in`), and Compose

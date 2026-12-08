@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.network.header
 
+import com.yandey.kmplate.core.common.locale.AppLanguages
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
@@ -12,8 +13,8 @@ import kotlin.test.Test
 
 class HeaderProvidersTest {
     @Test
-    fun acceptLanguage_sendsThePlatformLanguageTag() = runTest {
-        AcceptLanguageHeaderProvider().provide() shouldBe (HttpHeaders.AcceptLanguage to currentLanguageTag())
+    fun acceptLanguage_sendsTheLanguageTheUiShows() = runTest {
+        AcceptLanguageHeaderProvider().provide() shouldBe (HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag()))
     }
 
     @Test
