@@ -311,10 +311,10 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 
 ### iOS release build
 
-- **[Project]** `release-please.yml` also calls `release-ios.yml`: `xcodebuild archive` of scheme `KMPlate Prod` (`Release-Prod`) on macOS, signed manually with the distribution certificate and App Store profile from the repo secrets `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` and the variable `IOS_TEAM_ID`, then `-exportArchive` (`app-store-connect`); the `.ipa` and the dSYMs go to the GitHub release.
+- **[Project]** `release-please.yml` also calls `release-ios.yml`: `xcodebuild archive` of scheme `<AppName> Prod` (`Release-Prod`) on macOS, signed manually with the distribution certificate and App Store profile from the repo secrets `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` and the variable `IOS_TEAM_ID`, then `-exportArchive` (`app-store-connect`); the `.ipa` and the dSYMs go to the GitHub release.
 - **[Project]** Versions: `MARKETING_VERSION` in `Config.xcconfig` is bumped by release-please and must equal `project-version-name` (the workflow fails otherwise). `CURRENT_PROJECT_VERSION` is passed on the command line as the Android `versionCode`, so both stores get the same build number; the `1` in `Config.xcconfig` is for local builds only.
 - **[Project]** The release overrides `PRODUCT_BUNDLE_IDENTIFIER` with the plain `APP_BUNDLE_ID` (no `TEAM_ID` suffix, which only exists so local builds work without a team).
-- **[Project]** The `release-dry-run` label archives `KMPlate Dev` unsigned, checks the version numbers and bundle id in the archive's `Info.plist`, and uploads the archive as a workflow artifact.
+- **[Project]** The `release-dry-run` label archives `<AppName> Dev` unsigned, checks the version numbers and bundle id in the archive's `Info.plist`, and uploads the archive as a workflow artifact.
 
 ---
 
