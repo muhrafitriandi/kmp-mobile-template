@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import com.yandey.kmplate.core.observability.AppInfo
 import com.yandey.kmplate.di.initKoin
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
@@ -21,8 +22,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
- * The whole app with the real Koin graph, navigation and screens; only the repositories are fakes, so nothing leaves
- * the device and nothing needs a `Context` (no DataStore file). Runs on a device (`connectedAndroidDeviceTest`) and the iOS simulator, never on the host JVM (`*UiTest`).
+ * The whole app with the real Koin graph, navigation and screens; only the repositories and `AppInfo` are fakes, so
+ * nothing leaves the device and nothing needs a `Context` (no DataStore file, no PackageManager). Runs on a device
+ * (`connectedAndroidDeviceTest`) and the iOS simulator, never on the host JVM (`*UiTest`).
  */
 @OptIn(ExperimentalTestApi::class)
 class AppUiTest {
@@ -83,4 +85,6 @@ class AppUiTest {
 private fun fakeRepositoriesModule(articles: ArticleRepository, settings: SettingsRepository) = module {
     single<ArticleRepository> { articles }
     single<SettingsRepository> { settings }
+    // The Android provider reads the PackageManager, and this test has no Context.
+    single { AppInfo(version = "1.0.0", environment = "test") }
 }
