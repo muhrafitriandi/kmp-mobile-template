@@ -279,7 +279,7 @@ class ArticleListUiTest {
 
 The error is a `UiText.Dynamic` because the shared `error_*` strings belong to `core:presentation`, whose `Res` is `internal` to it. Which message a `DataError` maps to is the mapper's job, already covered by its own test; the screen test only checks that whatever message is in state is shown. `events` is asserted right after `performClick()` because the click handler sends the event synchronously; an event sent from a `LaunchedEffect` needs `waitForIdle()` first ([Synchronization](#synchronization--the-v2-dispatcher-rules)).
 
-These replace screenshot tests: one test per state the screen can be in. The live suite has content + click (`articles_areListed_andAClickOpensOne`), loading (`theFirstLoad_showsPlaceholders`), error + retry, empty (`nothingToShow_saysSo`) and paging (`aShortList_asksForMore`). The Screen is `internal`, so its test lives in the same module.
+These replace screenshot tests (no screenshot tool is adopted: Robolectric-based ones are forbidden, and Google's layoutlib plugin doesn't support KMP library modules yet; ROADMAP, "Decisions and not adopted"): one test per state the screen can be in. The live suite has content + click (`articles_areListed_andAClickOpensOne`), loading (`theFirstLoad_showsPlaceholders`), error + retry, empty (`nothingToShow_saysSo`) and paging (`aShortList_asksForMore`). The Screen is `internal`, so its test lives in the same module.
 
 ---
 

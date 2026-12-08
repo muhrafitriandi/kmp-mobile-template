@@ -341,6 +341,7 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | AndroidX Paging 3 | Not adopted yet | The own offline-first pager is small and tested; revisit at the third paginated feature |
 | kotlinx.collections.immutable | Not adopted | Strong skipping makes `List` in `UiState` fine; re-check if the Phase 21 metrics show otherwise |
 | Roborazzi / Paparazzi | Not adopted | Roborazzi needs Robolectric (the rules forbid it); Phase 22 evaluates a layoutlib-based alternative |
+| Compose Preview Screenshot Testing (`com.android.compose.screenshot`) | Not adopted (Phase 22 spike, KMP-2203, 2026-12-08, `0.0.1-alpha16`) | Applied to a module on `com.android.kotlin.multiplatform.library` (`core:designsystem`), it registers no `update`/`validate` tasks at all. It works only in `:androidApp`: there it rendered `PillButton`, and `validateDebugScreenshotTest` failed on a 1 dp padding change. But the `commonMain` previews are `private` in their modules, so each one would be copied into `androidApp/src/screenshotTest`, and `:androidApp` would depend on the cores directly. Still alpha. **Revisit** when the plugin supports the KMP library plugin and `commonMain` previews |
 | Orbit, MVIKotlin | Not adopted | `MviViewModel` is about 40 lines and covers the contract |
 | Ktorfit | Not adopted | Adds KSP code generation for little gain over plain Ktor calls in data sources |
 | SQLDelight | Not adopted | Room 3 is KMP and already in place, with migrations and tests |
