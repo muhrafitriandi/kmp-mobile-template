@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlinx.coroutines.launch
@@ -240,6 +241,7 @@ private fun SampleRow() = ListRow(headline = "Flight to Lisbon", supportingText 
 @Preview(widthDp = 360)
 @PreviewLightDark
 @PreviewFontScale
+@PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun SwipeRevealRowStatesPreview() {

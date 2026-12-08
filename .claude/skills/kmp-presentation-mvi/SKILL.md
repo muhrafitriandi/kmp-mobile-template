@@ -294,23 +294,17 @@ data class ArticleUiModel(
 )
 
 // mapper/ArticleUiMapper.kt (live code)
-// shortcut: English month names ("3 Dec 2026"); use a platform date formatter when the app gets a second language.
-private val PublishedFormat = LocalDate.Format {
-    day(Padding.NONE)
-    chars(" ")
-    monthName(MonthNames.ENGLISH_ABBREVIATED)
-    chars(" ")
-    year()
-}
-
-/** The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar. */
-internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault()) = ArticleUiModel(
+/**
+ * The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar,
+ * written in [localeTag]'s medium date style ("Dec 3, 2026", "3 Des 2026").
+ */
+internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault(), localeTag: String = currentLocaleTag()) = ArticleUiModel(
     id = id,
     title = title,
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = PublishedFormat.format(publishedAt.toLocalDateTime(timeZone).date),
+    publishedLabel = LocaleFormat.mediumDate(publishedAt.toLocalDateTime(timeZone).date, localeTag),
     url = url,
 )
 
@@ -328,10 +322,10 @@ internal fun CommentsError.toMessage(): UiText = when (this) {
 }
 ```
 
-- `publishedLabel` is already formatted ("3 Dec 2026"). `ArticlesError.Data` delegates to the shared `DataError` mapping in `core:presentation`.
+- `publishedLabel` is already formatted in the reader's language ("Dec 3, 2026", "3 Des 2026"). `ArticlesError.Data` delegates to the shared `DataError` mapping in `core:presentation`.
 
 - **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are formatted for display in `mapper/`, never inside composables.
-- **[KMP]** Format dates with kotlinx-datetime (`LocalDate.Format`, `toLocalDateTime(timeZone)`), because `java.time` and `SimpleDateFormat` don't exist in `commonMain`. Take the `TimeZone` as a parameter with the device's as default, so a test can pin it.
+- **[KMP]** Convert time with kotlinx-datetime (`toLocalDateTime(timeZone)`), but write user-visible dates and decimals with `LocaleFormat` (`core:designsystem`, `format/`): `mediumDate(date)` and `decimal(value, fractionDigits)` call the platform formatter (java.time / java.text, Foundation), because kotlinx-datetime has no localized month names and `"$a.$b"` hardcodes the separator. Money stays with `MoneyFormat`. Take the `TimeZone` and the locale tag as parameters with the device's as default, so a test can pin them.
 - User-visible text always comes from `Res.string.*` (Compose resources). Dynamic values (names, amounts, formatted dates) are plain `String` fields in the UI model.
 - Full-screen error when nothing is cached. Snackbar message when cached content is already visible.
 - **[Project]** `DataError.toMessage()` (`core:presentation/error/DataErrorMapper.kt`, live) maps every technical error to a shared `error_*` string. It never shows a backend message (`DataError.Api.message`) by default: only a feature mapper may opt in, with `UiText.Dynamic`, when the API promises text written for users (`kmp-error-handling`).

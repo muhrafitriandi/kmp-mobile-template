@@ -1,29 +1,22 @@
 package com.yandey.kmplate.feature.articles.presentation.mapper
 
+import com.yandey.kmplate.core.designsystem.format.LocaleFormat
+import com.yandey.kmplate.core.designsystem.format.currentLocaleTag
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format.MonthNames
-import kotlinx.datetime.format.Padding
 import kotlinx.datetime.toLocalDateTime
 
-// shortcut: English month names ("3 Dec 2026"); use a platform date formatter when the app gets a second language.
-private val PublishedFormat = LocalDate.Format {
-    day(Padding.NONE)
-    chars(" ")
-    monthName(MonthNames.ENGLISH_ABBREVIATED)
-    chars(" ")
-    year()
-}
-
-/** The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar. */
-internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault()) = ArticleUiModel(
+/**
+ * The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar,
+ * written in [localeTag]'s medium date style ("Dec 3, 2026", "3 Des 2026").
+ */
+internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault(), localeTag: String = currentLocaleTag()) = ArticleUiModel(
     id = id,
     title = title,
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = PublishedFormat.format(publishedAt.toLocalDateTime(timeZone).date),
+    publishedLabel = LocaleFormat.mediumDate(publishedAt.toLocalDateTime(timeZone).date, localeTag),
     url = url,
 )
