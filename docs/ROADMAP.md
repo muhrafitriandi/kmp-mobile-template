@@ -29,8 +29,15 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
 | 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
 | 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ⏳ |
+| 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | 🔄 proposed |
+| 25 | [Supply chain & security baseline](#phase-25-supply-chain--security-baseline) | 23, 24 | 🔄 proposed |
+| 26 | [CI efficiency](#phase-26-ci-efficiency) | 21, 24 | 🔄 proposed |
+| 27 | [Template lifecycle](#phase-27-template-lifecycle) | 24 | 🔄 proposed |
+| 28 | [Background work & app lifecycle (owner decision)](#phase-28-background-work--app-lifecycle-owner-decision) | 14, 24 | 🔄 proposed, owner gate |
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
+
+**Next cycle (Phases 24–28), proposed 2026-12-08, awaiting the owner's approval.** Phases 12–23 are done apart from Phase 20, which still waits for its owner decision, and the open owner steps listed in each phase. No task of Phases 24–28 starts before the owner approves this list. Phase 24 comes first: it lands the open pull requests on `main`.
 
 ---
 
@@ -325,6 +332,83 @@ Why last: it needs the R8 rules (Phase 12), CI on macOS (Phase 13) and baseline 
 - [ ] `NEW_PROJECT.md` updated with the secrets a new app must set
 
 **Verify:** a tag produces a signed AAB and an iOS archive in the GitHub release; the AAB installs through `bundletool` and runs.
+
+---
+
+## Phase 24: Land and stabilize v2 ⏳
+
+Goal: everything from Phases 12–23 is on `main`, green, and measured again there, before anything new is built on it.
+
+Why first: about 25 stacked PRs are open. New work on top of them would only grow the stack and the merge conflicts.
+
+- [ ] Owner merges the open PRs in the order their descriptions give. When a PR conflicts with what is already on `main`, Claude merges `main` into it and resolves the conflict, never force-pushing. Known ahead of time: the Phase 21 stack (#62–#66) and the Phase 19/22/23 stacks touch the same build-logic files (`GradleNames.kt`, `AndroidApplicationConventionPlugin.kt`, the `build-logic` and root build files, `kmp-build-logic`)
+- [ ] After the merges: `ci`, `iOS`, `Android device` and `release-dry-run` are green on `main`. Re-run `baseline-profile` and the app-size and build-time baselines from `main`
+- [ ] The status table matches the phase sections. Rows 13, 21 and 23 are updated here on purpose: adjacent rows edited in separate close-out PRs would conflict
+- [ ] Delete merged branches and the unmerged experiment branch (KMP-2105)
+- [ ] Koin compiler plugin: a release verified for Kotlin 2.4.21, or an ADR that records the warning as accepted
+
+**Verify:** `main` passes every workflow in one run of each, and the numbers in `docs/BUILD_TIMES.md` and the app-size baseline come from `main`.
+
+---
+
+## Phase 25: Supply chain & security baseline ⏳
+
+Goal: a dependency or a secret can't get into the app unnoticed, and the app meets the OWASP MASVS-L1 basics.
+
+Why here: it guards the release pipeline from Phase 23.
+
+- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated by Renovate PRs, explained in `kmp-build-logic`
+- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps them current)
+- [ ] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (owner setting)
+- [ ] MASVS-L1 checklist in `docs/SECURITY.md`, each item linked to the code or the test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release)
+- [ ] One ADR for the new tools (dependency verification, dependency review, gitleaks), with what each catches and costs
+- [ ] Android `networkSecurityConfig` and iOS ATS: cleartext refused in every environment except where `dev` needs it, with a test
+
+**Verify:** a PR that adds an unverified dependency, a known-vulnerable one or a fake secret fails CI, and every MASVS-L1 row has a link.
+
+---
+
+## Phase 26: CI efficiency ⏳
+
+Goal: a PR gets its answer in minutes, and the expensive runs only test what changed.
+
+Why here: Phase 21 measured it. iOS tests take about 41 minutes because every module links its own test binary.
+
+- [ ] Affected-module selection: a script maps changed files to modules through the module graph (`generateModuleGraph` data). The `ios` and `android-device` PR runs test only those modules and their dependents. Nightly runs everything
+- [ ] Merge the iOS test binaries where possible, or shard the iOS job across two runners. Keep whichever measures faster
+- [ ] A Gradle remote build cache is not adopted unless the measurements show the CI cache is the bottleneck (ADR either way)
+- [ ] `docs/BUILD_TIMES.md` updated with before and after
+
+**Verify:** a PR that touches only `feature:settings` runs the iOS tests of `settings` and `composeApp` only, and the median PR wall time drops.
+
+---
+
+## Phase 27: Template lifecycle ⏳
+
+Goal: apps made from the template can take its later improvements, and the template knows what it promises.
+
+Why here: after Phase 24 the template has a stable, versioned `main` worth syncing from.
+
+- [ ] Template version and a `TEMPLATE_CHANGELOG.md` (what changed for derived apps, with the steps to apply), generated from Conventional Commits scoped to the template
+- [ ] `docs/UPGRADING.md`: how a derived app pulls template changes (a `template` git remote and cherry-pick by tag, or a patch per release), tried once on a renamed copy in CI
+- [ ] The nightly renamed-template build also runs `check` and the unit tests, not just the build
+- [ ] Skill drift check: `check-skills.mjs` also checks that every class, task and file a skill names in backticks still exists
+
+**Verify:** a renamed copy made from an older tag takes a newer template release by following `UPGRADING.md`, and its `check` passes.
+
+---
+
+## Phase 28: Background work & app lifecycle (owner decision) ⏳
+
+Goal: the plumbing for periodic background sync without a vendor: Android WorkManager, iOS `BGTaskScheduler`, behind one `BackgroundScheduler` in `core`.
+
+**Owner decision gate:** start only if the template should ship background work. Otherwise it moves to "Decisions and not adopted".
+
+- [ ] `BackgroundScheduler` (`expect`/`actual`), and `articles` refreshes once a day in the background through its existing repository
+- [ ] Constraints (network, battery), single-flight with foreground refresh, and logging through `core:observability`
+- [ ] Contract tests on device and simulator, plus a `kmp-data-layer` section
+
+**Verify:** a forced background run refreshes the articles on both platforms (Android: `adb shell cmd jobscheduler run`; iOS: the debugger's simulated `BGTaskScheduler` launch).
 
 ---
 
