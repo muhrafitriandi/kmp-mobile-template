@@ -24,7 +24,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 16 | [Network developer tooling & DI decision](#phase-16-network-developer-tooling--di-decision) | 14 | ✅ 2026-12-05 (owner steps open) |
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ✅ 2026-12-05 (owner steps open) |
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ✅ 2026-12-05 (owner steps open) |
-| 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ⏳ |
+| 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ✅ 2026-12-08 (owner steps open) |
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
 | 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
@@ -238,24 +238,34 @@ Done here: `new-feature.sh demo` + `./gradlew check` passed and `demo` was remov
 
 ---
 
-## Phase 19: Localization & accessibility ⏳
+## Phase 19: Localization & accessibility ✅
 
 Goal: the template proves a second language, locale-aware formatting and accessibility rules, instead of just claiming them.
 
 Why here: settings (Phase 18) gives the language choice a home, and the font-scale previews (Phase 15) exist.
 
-- [ ] A second locale (`values-id`, Indonesian) for `core:presentation`, `core:designsystem` and both features, and `CFBundleLocalizations` in iOS `Info.plist`, so iOS offers the language
-- [ ] Locale-aware date and number formatting behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
-- [ ] RTL: `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
-- [ ] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`)
+- [x] A second locale (KMP-1901; `values-in` is a copy because Android can report Indonesian as `in`; `LocalizationTest` checks every key in both) (`values-id`, Indonesian) for `core:presentation`, `core:designsystem` and both features, and `CFBundleLocalizations` in iOS `Info.plist`, so iOS offers the language
+- [x] Locale-aware date and number formatting (KMP-1902: `LocaleFormat` in `core:designsystem`, `LocaleFormatTest` passes on the JVM and the iOS simulator) behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
+- [x] RTL (KMP-1903: `@PreviewRtl`, `RatingBar` mirrored, nine auto-mirrored icons guarded by `DirectionalIconsTest`): `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
+- [x] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`; KMP-1904: `AppLanguages` sends a supported language only)
 - [ ] Optional, owner decision: per-app language from settings (Android 13 `localeConfig`, iOS per-app language in Settings)
-- [ ] Accessibility:
+- [x] Accessibility (KMP-1905 / KMP-1906: emulator workflow `android-device.yml`; `enablePlatformAccessibilityChecks()` in every UI test, enforced by `CodingRulesTest`; touch targets fixed in five components; ADR 0007):
   - audit touch targets (48 dp minimum) and content descriptions in both features
   - turn on `enableAccessibilityChecks()` in the Android device UI tests
-  - check the screens at `@PreviewFontScale` 2.0
-- [ ] Skills: `kmp-compose-components` (strings, RTL, a11y), `kmp-presentation-mvi` (formatting)
+  - check the screens at `@PreviewFontScale` 2.0 (owner step below: previews need Android Studio)
+- [x] Skills: `kmp-compose-components` (strings, RTL, a11y), `kmp-presentation-mvi` (formatting)
 
 **Verify:** both apps switch to Indonesian with the device language, the dates are localized, the RTL previews render mirrored, and the device UI tests pass with accessibility checks on.
+Done here:
+- **Device UI tests with accessibility checks on:** Android device run 48037170234 (KMP-1906) is green on a Pixel 7 Pro emulator.
+- **Dates localized:** `LocaleFormatTest` expects "Dec 3, 2026" and "3 Des 2026" and passes on Android and iOS.
+- **Every string in both languages:** `LocalizationTest` (Konsist) checks the keys of every `values` folder and the iOS `CFBundleLocalizations`.
+
+The per-app language stays an owner decision. Owner steps:
+- [ ] Set the device language to Indonesian on Android and iOS: both apps show Indonesian (on Android also check a device that reports `in`)
+- [ ] Open the RTL and `@PreviewFontScale` previews in Android Studio: mirrored layouts, nothing clipped at 2.0
+- [ ] Accept or reject [ADR 0007](adr/0007-android-test-libraries-in-test-code.md) (an Android-only test library in test code)
+- [ ] Choose how often `android-device.yml` runs (now nightly, by hand and on PRs labelled `android-device`)
 
 ---
 
