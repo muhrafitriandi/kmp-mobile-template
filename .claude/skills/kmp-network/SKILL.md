@@ -444,7 +444,7 @@ Built-in providers live in `core:network` (`header/HeaderProviders.kt`):
 
 | Provider | Header | Value |
 | --- | --- | --- |
-| `AcceptLanguageHeaderProvider` | `Accept-Language` | current platform language tag, read **per request** (`expect fun currentLanguageTag()`) |
+| `AcceptLanguageHeaderProvider` | `Accept-Language` | the language the UI shows, read **per request**: the device tag (`expect fun currentLanguageTag()`) when the app ships its language, else the default (`AppLanguages.uiLocaleTag`, `core:common`), so server text matches the screens |
 | `ClientIdHeaderProvider` | `X-Client-Id` | `NetworkConfig.clientId` (per environment) |
 | `RequestIdHeaderProvider` | `X-Request-Id` | `Uuid.random()` per request, to match client and server logs |
 | `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, encoded once |

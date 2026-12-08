@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.network.header
 
+import com.yandey.kmplate.core.common.locale.AppLanguages
 import io.ktor.http.HttpHeaders
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -22,9 +23,13 @@ data class DeviceInfo(
     @SerialName("appVersion") val appVersion: String,
 )
 
+/**
+ * The language the UI shows, so server text matches the screens: the device's language when the app ships it,
+ * otherwise the default (`AppLanguages.uiLocaleTag`). Read per request, so a language change applies at once.
+ */
 @Single
 class AcceptLanguageHeaderProvider : HeaderProvider {
-    override suspend fun provide() = HttpHeaders.AcceptLanguage to currentLanguageTag()
+    override suspend fun provide() = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
 }
 
 class ClientIdHeaderProvider(private val clientId: String) : HeaderProvider {

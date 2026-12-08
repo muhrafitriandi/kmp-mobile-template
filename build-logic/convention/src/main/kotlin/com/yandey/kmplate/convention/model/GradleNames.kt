@@ -55,11 +55,12 @@ object ArchitectureScope {
         "data/*/src/**/*.kt",
     )
 
-    /** String resources, for `LocalizationTest` (every locale has every key). */
+    /** String resources and the iOS app's Info.plist, for `LocalizationTest` (every locale has every key; iOS lists them). */
     val RESOURCE_GLOBS = listOf(
         "composeApp/src/*/composeResources/**/*.xml",
         "core/*/src/*/composeResources/**/*.xml",
         "feature/*/*/src/*/composeResources/**/*.xml",
+        "iosApp/iosApp/Info.plist",
     )
 }
 
