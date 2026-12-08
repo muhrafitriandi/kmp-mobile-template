@@ -41,9 +41,11 @@ class KonsistConventionPlugin : Plugin<Project> {
         }
 
         val sources = fileTree(isolated.rootProject.projectDirectory) { include(ArchitectureScope.SOURCE_GLOBS) }
+        val resources = fileTree(isolated.rootProject.projectDirectory) { include(ArchitectureScope.RESOURCE_GLOBS) }
         tasks.withType<Test>().configureEach {
             useJUnitPlatform()
             inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("architectureSources")
+            inputs.files(resources).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("architectureResources")
         }
     }
 }

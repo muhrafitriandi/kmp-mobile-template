@@ -54,6 +54,13 @@ object ArchitectureScope {
         "domain/*/src/**/*.kt",
         "data/*/src/**/*.kt",
     )
+
+    /** String resources, for `LocalizationTest` (every locale has every key). */
+    val RESOURCE_GLOBS = listOf(
+        "composeApp/src/*/composeResources/**/*.xml",
+        "core/*/src/*/composeResources/**/*.xml",
+        "feature/*/*/src/*/composeResources/**/*.xml",
+    )
 }
 
 /**
