@@ -10,6 +10,12 @@
     	<key>UIColorName</key>
     	<string>LaunchBackground</string>
     </dict>
+	<!-- The languages the app ships (composeResources values-*), so iOS offers them and picks one from the device. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>id</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

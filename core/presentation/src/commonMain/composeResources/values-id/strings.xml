@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_no_internet">Tidak ada koneksi internet. Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="error_timeout">Permintaan terlalu lama. Silakan coba lagi.</string>
+    <string name="error_server">Terjadi kesalahan di pihak kami. Silakan coba lagi nanti.</string>
+    <string name="error_unauthorized">Sesi Anda telah berakhir. Silakan masuk lagi.</string>
+    <string name="error_forbidden">Anda tidak memiliki izin untuk melakukan ini.</string>
+    <string name="error_not_found">Kami tidak dapat menemukan yang Anda cari.</string>
+    <string name="error_too_many_requests">Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.</string>
+    <string name="error_payload_too_large">File atau data terlalu besar untuk dikirim.</string>
+    <string name="error_disk_full">Ruang penyimpanan perangkat Anda penuh.</string>
+    <string name="error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
+</resources>

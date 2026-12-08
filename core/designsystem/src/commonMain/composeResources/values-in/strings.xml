@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_character_counter">%1$d/%2$d</string>
+    <string name="cd_show_password">Tampilkan kata sandi</string>
+    <string name="cd_hide_password">Sembunyikan kata sandi</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_remove">Hapus</string>
+    <string name="cd_change_currency">Ganti mata uang</string>
+    <string name="cd_change_country">Ganti negara</string>
+    <string name="cd_color_option">Warna %1$d</string>
+    <string name="cd_rate_value">Beri nilai %1$d dari %2$d</string>
+    <string name="cd_rating_value">%1$s dari %2$d</string>
+    <string name="cd_dismiss">Tutup</string>
+    <string name="cd_loading">Memuat</string>
+    <string name="cd_increase_by">Tambah %1$d</string>
+    <string name="cd_decrease_by">Kurangi %1$d</string>
+    <string name="cd_retry_upload">Coba unggah lagi</string>
+    <string name="common_copy">Salin</string>
+    <string name="common_expanded">Diperluas</string>
+    <string name="common_collapsed">Diciutkan</string>
+    <string name="common_step_done">Selesai</string>
+    <string name="common_step_current">Langkah saat ini</string>
+    <string name="common_step_upcoming">Belum dimulai</string>
+    <string name="common_people_count">%1$d orang</string>
+    <string name="common_more_count">+%1$d</string>
+    <string name="common_presence_online">Online</string>
+    <string name="common_presence_away">Tidak di tempat</string>
+    <string name="common_presence_busy">Sibuk</string>
+    <string name="common_presence_offline">Offline</string>
+    <string name="common_message_sending">Mengirim</string>
+    <string name="common_message_sent">Terkirim</string>
+    <string name="common_message_delivered">Diterima</string>
+    <string name="common_message_read">Dibaca</string>
+    <string name="common_countdown_days">hari</string>
+    <string name="common_countdown_hours">jam</string>
+    <string name="common_countdown_minutes">mnt</string>
+    <string name="common_countdown_seconds">dtk</string>
+    <string name="common_upload_failed">Gagal mengunggah · ketuk untuk mencoba lagi</string>
+    <string name="common_file_details">%1$s · %2$s</string>
+    <string name="common_receipt_subtotal">Subtotal</string>
+    <string name="common_receipt_discount">Diskon</string>
+    <string name="common_receipt_service_fee">Biaya layanan</string>
+    <string name="common_receipt_tax">Pajak</string>
+    <string name="common_receipt_total">Total</string>
+    <string name="common_password_empty">Masukkan kata sandi</string>
+    <string name="common_password_weak">Lemah</string>
+    <string name="common_password_fair">Cukup</string>
+    <string name="common_password_strong">Kuat</string>
+    <string name="common_password_rule_length">Minimal %1$d karakter</string>
+    <string name="common_password_rule_case">Huruf besar dan kecil</string>
+    <string name="common_password_rule_number">Angka</string>
+    <string name="common_password_rule_symbol">Simbol</string>
+    <string name="common_currency_max">Maks %1$s</string>
+    <string name="common_currency_separator_clash">Pemisah desimal dan ribuan harus berbeda</string>
+    <string name="common_phone_length">Masukkan %1$d digit untuk %2$s</string>
+    <string name="common_country_id">Indonesia</string>
+    <string name="common_country_us">Amerika Serikat</string>
+    <string name="common_country_gb">Britania Raya</string>
+    <string name="common_country_sg">Singapura</string>
+    <string name="common_country_jp">Jepang</string>
+    <string name="common_country_in">India</string>
+    <string name="common_month_year">%1$s %2$d</string>
+    <string-array name="common_months">
+        <item>Januari</item>
+        <item>Februari</item>
+        <item>Maret</item>
+        <item>April</item>
+        <item>Mei</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>Agustus</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Desember</item>
+    </string-array>
+    <string-array name="common_weekdays_short">
+        <item>Sen</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kam</item>
+        <item>Jum</item>
+        <item>Sab</item>
+        <item>Min</item>
+    </string-array>
+</resources>
