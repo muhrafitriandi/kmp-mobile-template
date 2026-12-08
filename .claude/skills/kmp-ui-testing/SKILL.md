@@ -121,6 +121,13 @@ A UI test is done when it is green on **both**.
 
 ---
 
+## Accessibility checks — first line of every test
+
+**[Project]** Every `runComposeUiTest { }` starts with `enablePlatformAccessibilityChecks()` (`core:testing`, `ui/`). On Android it turns on Google's Accessibility Test Framework (`androidx.compose.ui:ui-test-accessibility`, [ADR 0007](../../../docs/adr/0007-android-test-libraries-in-test-code.md)). From then on, every `perform*` call checks the whole screen: touch targets of at least 48 dp, missing labels, text contrast. The test fails on an error. Compose on iOS has no such checker, so the call does nothing there, and VoiceOver stays a manual check before a release. `CodingRulesTest.uiTests_turnOnTheAccessibilityChecks_inEveryTest` fails when a `*UiTest` leaves it out.
+
+- **[Compose]** The checks run only on interactions. A state test that only asserts what is displayed checks nothing. Its screen still gets checked through the tests that click on it.
+- **[Project]** Don't switch the checks off for a failing component. Fix the component (`kmp-compose-components`, Accessibility). If the framework is wrong, write a test-specific suppression with a comment that says why.
+
 ## Synchronization — the v2 dispatcher rules
 
 This is the most common reason a UI test hangs, flakes, or passes for the wrong reason. Read it before writing any test that touches `LaunchedEffect`, `produceState`, `rememberCoroutineScope`, animations, or a ViewModel.
@@ -263,6 +270,7 @@ class ArticleListUiTest {
     // …
     @Test
     fun anError_fillsTheScreen_andRetryRefreshes() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
             AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
@@ -548,8 +556,9 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 
 - [ ] It tests screen behavior (one test per meaningful state, the events its controls send) or an E2E path; it doesn't re-test ViewModel logic or snapshot stateless components ([What to test (and what NOT to test)](#what-to-test-and-what-not-to-test)).
 - [ ] `commonTest` with `androidx.compose.ui.test.v2.runComposeUiTest`; the class ends in `UiTest`, method names have no spaces, and the module has `convention.compose.ui.test` ([Tools](#tools)).
+- [ ] `enablePlatformAccessibilityChecks()` is the first line of the test ([Accessibility checks](#accessibility-checks--first-line-of-every-test)).
 - [ ] Content wrapped in `AppTheme(dynamicColor = false)`.
 - [ ] Nodes found by text, then content description, test tag only as a last resort; strings read with `getString(Res.string.x)` ([Selecting nodes — text > content description > test tag](#selecting-nodes--text--content-description--test-tag)).
 - [ ] Synchronization by the v2 rules: `waitForIdle()` before non-UI assertions, `waitUntil` for work outside Compose, `mainClock.autoAdvance = false` only for endless animations or controlled time; no fixed sleeps ([Synchronization — the v2 dispatcher rules](#synchronization--the-v2-dispatcher-rules)).
 - [ ] E2E: the real Koin graph with only the device boundary replaced through `loadKoinModules`, `stopKoin()` in `@AfterTest`, the Robot pattern for suites ([E2E](#e2e), [Robot pattern (E2E only)](#robot-pattern-e2e-only)).
-- [ ] Green on an Android device (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`): CI runs neither.
+- [ ] Green on an Android device (`connectedAndroidDeviceTest`) and the iOS simulator (`iosSimulatorArm64Test`): label the PR `android-device` and `ios`, so their workflows run them.

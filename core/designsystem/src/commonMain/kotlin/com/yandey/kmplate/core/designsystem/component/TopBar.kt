@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,8 +89,10 @@ fun TopBar(
     )
     val singleLine = type == TopBarType.Small || type == TopBarType.CenterAligned
     val titleContent: @Composable () -> Unit = {
+        // A heading, so screen readers can jump to the screen's title.
         Text(
             text = title,
+            modifier = Modifier.semantics { heading() },
             style = titleStyle ?: type.titleStyle(MaterialTheme.typography),
             maxLines = if (singleLine) 1 else 2,
             overflow = TextOverflow.Ellipsis,

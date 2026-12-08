@@ -24,6 +24,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -32,6 +33,7 @@ import kotlin.test.Test
 class CustomInteractionUiTest {
     @Test
     fun quantityStepper_stepsUp_andDisablesPlusAtTheMax() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var value by mutableIntStateOf(9)
         setContent { AppTheme(dynamicColor = false) { QuantityStepper(value = value, onValueChange = { value = it }, max = 10) } }
 
@@ -45,6 +47,7 @@ class CustomInteractionUiTest {
 
     @Test
     fun expandableSection_opensOnTap_andAnnouncesItsState() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var expanded by mutableStateOf(false)
         setContent {
             AppTheme(dynamicColor = false) {
@@ -62,6 +65,7 @@ class CustomInteractionUiTest {
 
     @Test
     fun swipeRevealRow_offersItsActions_toScreenReaders() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val clicked = mutableListOf<Int>()
         setContent { AppTheme(dynamicColor = false) { SampleSwipeRow { clicked += it } } }
 
@@ -72,6 +76,7 @@ class CustomInteractionUiTest {
 
     @Test
     fun swipeRevealRow_fullSwipe_runsTheFirstAction() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val clicked = mutableListOf<Int>()
         setContent { AppTheme(dynamicColor = false) { SampleSwipeRow { clicked += it } } }
 
@@ -83,6 +88,7 @@ class CustomInteractionUiTest {
 
     @Test
     fun couponTicket_copyAction_callsBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var copies = 0
         setContent { AppTheme(dynamicColor = false) { CouponTicket(title = "Early bird", discount = "20% off", code = "TRIP20", onCopyCode = { copies++ }) } }
 
@@ -93,6 +99,7 @@ class CustomInteractionUiTest {
 
     @Test
     fun fileAttachment_offersRetryWhenFailed_andRemoveWhenDone() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val calls = mutableListOf<String>()
         var state by mutableStateOf(UploadState.Failed)
         setContent {

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -17,6 +18,7 @@ import kotlin.test.Test
 class ContainmentUiTest {
     @Test
     fun contentCard_click_callsOnClick() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { ContentCard(title = "Glacier hike", onClick = { clicks++ }) } }
 
@@ -27,6 +29,7 @@ class ContainmentUiTest {
 
     @Test
     fun disabledContentCard_ignoresClicks() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { ContentCard(title = "Sold out", onClick = { clicks++ }, enabled = false) } }
 
@@ -37,6 +40,7 @@ class ContainmentUiTest {
 
     @Test
     fun listRow_click_callsOnClick() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { ListRow(headline = "Wi-Fi", supportingText = "Connected", onClick = { clicks++ }) } }
 
@@ -47,6 +51,7 @@ class ContainmentUiTest {
 
     @Test
     fun confirmDialog_runsConfirmAndDismiss() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val calls = mutableListOf<String>()
         setContent {
             AppTheme(dynamicColor = false) {
@@ -63,6 +68,7 @@ class ContainmentUiTest {
 
     @Test
     fun bottomSheet_showsItsContent() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { BottomSheet(onDismissRequest = {}) { Text("Share trip") } } }
 
         onNodeWithText("Share trip").assertIsDisplayed()
@@ -70,6 +76,7 @@ class ContainmentUiTest {
 
     @Test
     fun sectionHeader_isAHeading_andItsActionCallsBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { SectionHeader(title = "Upcoming trips", actionLabel = "See all", onActionClick = { clicks++ }) } }
 
@@ -81,6 +88,7 @@ class ContainmentUiTest {
 
     @Test
     fun emptyState_actionsCallBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val calls = mutableListOf<String>()
         setContent {
             AppTheme(dynamicColor = false) {

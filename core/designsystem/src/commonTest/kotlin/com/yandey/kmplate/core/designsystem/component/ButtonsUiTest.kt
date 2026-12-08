@@ -17,6 +17,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.width
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -26,6 +27,7 @@ import kotlin.test.Test
 class ButtonsUiTest {
     @Test
     fun pillButton_click_callsOnClick() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { PillButton(text = "Save", onClick = { clicks++ }) } }
 
@@ -36,6 +38,7 @@ class ButtonsUiTest {
 
     @Test
     fun toggleButton_exposesItsCheckedState_andFlipsOnClick() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             var checked by remember { mutableStateOf(false) }
             AppTheme(dynamicColor = false) { BoxButton(text = "Follow", onClick = { checked = !checked }, checked = checked) }
@@ -49,6 +52,7 @@ class ButtonsUiTest {
 
     @Test
     fun disabledButton_ignoresClicks() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent { AppTheme(dynamicColor = false) { PillButton(text = "Pay", onClick = { clicks++ }, enabled = false) } }
 
@@ -59,6 +63,7 @@ class ButtonsUiTest {
 
     @Test
     fun iconButton_isFoundByItsContentDescription() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var clicks = 0
         setContent {
             AppTheme(dynamicColor = false) { CircleIconButton(icon = AppIcons.Favorite, contentDescription = "Like", onClick = { clicks++ }, checked = false) }
@@ -71,6 +76,7 @@ class ButtonsUiTest {
 
     @Test
     fun segmentedControl_single_reportsOnlyTheTappedOption() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var selection = setOf(0)
         setContent {
             AppTheme(dynamicColor = false) { SegmentedControl(options = listOf("Day", "Week", "Month"), selected = setOf(0), onSelectionChange = { selection = it }) }
@@ -83,6 +89,7 @@ class ButtonsUiTest {
 
     @Test
     fun segmentedControl_multi_addsAndRemovesTheTappedOption() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val changes = mutableListOf<Set<Int>>()
         setContent {
             AppTheme(dynamicColor = false) {
@@ -98,6 +105,7 @@ class ButtonsUiTest {
 
     @Test
     fun floatingButton_collapsesToItsIcon_andKeepsItsName() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         var expanded by mutableStateOf(true)
         setContent {
             AppTheme(dynamicColor = false) { FloatingButton(icon = AppIcons.Edit, contentDescription = null, onClick = {}, text = "Compose", expanded = expanded) }

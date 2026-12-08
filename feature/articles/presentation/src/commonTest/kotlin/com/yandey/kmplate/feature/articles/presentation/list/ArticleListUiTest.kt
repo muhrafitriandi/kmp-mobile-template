@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
@@ -25,6 +26,7 @@ class ArticleListUiTest {
 
     @Test
     fun articles_areListed_andAClickOpensOne() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1), article(2))), onEvent = { events += it }) } }
 
@@ -36,6 +38,7 @@ class ArticleListUiTest {
 
     @Test
     fun aShortList_asksForMore() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1))), onEvent = { events += it }) } }
 
@@ -46,6 +49,7 @@ class ArticleListUiTest {
 
     @Test
     fun theFirstLoad_showsPlaceholders() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         mainClock.autoAdvance = false // the shimmer animates forever
         setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {}) } }
 
@@ -54,6 +58,7 @@ class ArticleListUiTest {
 
     @Test
     fun anError_fillsTheScreen_andRetryRefreshes() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
             AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
@@ -67,6 +72,7 @@ class ArticleListUiTest {
 
     @Test
     fun nothingToShow_saysSo() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) } }
 
         onNodeWithText(getString(Res.string.articles_list_empty_title)).assertIsDisplayed()
