@@ -13,6 +13,7 @@ A Kotlin Multiplatform app for **Android + iOS** with a shared Compose Multiplat
 - [Architecture](docs/ARCHITECTURE.md): module graph (generated), layers, cross-cutting concerns
 - API docs: `./gradlew :documentation:dokkaGenerate`, then open `documentation/build/dokka/html/index.html`
 - [Architecture decisions](docs/adr/README.md)
+- [Build times](docs/BUILD_TIMES.md): the measured baseline (local and CI) and how to re-measure it
 - [Design system spec](docs/design-system/README.md): the component API contract and an interactive playground
 - [Skills index](.claude/skills/README.md): coding rules for engineers and AI agents (the stack is in `kmp-project-conventions`)
 

@@ -1,0 +1,50 @@
+# Build times
+
+The baseline the template is measured against. Re-measure after a big dependency upgrade (Kotlin, AGP, Compose, Gradle) or a
+build-logic change, and replace the table. A number that got much worse is a bug to look into, not a new baseline.
+
+## How to measure
+
+Same machine, nothing else building, daemons warm (one build before the first measurement). Each row is one run, timed
+with `time` around `./gradlew <tasks> -q`:
+
+| Case | Command |
+| --- | --- |
+| Clean, no build cache | `./gradlew clean`, then `./gradlew :androidApp:assembleDebug --no-build-cache` |
+| Clean, build cache hit | `./gradlew clean`, then `./gradlew :androidApp:assembleDebug` |
+| No change (configuration cache hit) | `./gradlew :androidApp:assembleDebug` again |
+| Incremental, no ABI change | add a comment to `ArticleListScreen.kt`, `:androidApp:assembleDebug` |
+| Incremental, ABI change in `core:common` | add a public function to `DataError.kt`, `:androidApp:assembleDebug` |
+| Full quality gate, nothing reused | `./gradlew check --rerun-tasks --no-build-cache` |
+| Full quality gate, no change | `./gradlew check` again |
+
+## Baseline (2026-12-08)
+
+Linux container, 4 cores (Intel Xeon 2.3 GHz), 15 GB RAM, JDK 21, Gradle 9.9.3, Kotlin 2.4.21, AGP 9.5.3, `dev` flavor.
+
+| Case | Time |
+| --- | --- |
+| Clean, no build cache | 56 s |
+| Clean, build cache hit | 3 s (98 tasks from cache) |
+| No change (configuration cache hit) | 1 s |
+| Incremental, no ABI change | 3 s |
+| Incremental, ABI change in `core:common` | 7 s (36 tasks run) |
+| Full quality gate, nothing reused | 190 s |
+| Full quality gate, no change | 3 s |
+
+### CI (GitHub-hosted runners)
+
+| Job | Time | Source |
+| --- | --- | --- |
+| `ci` (`check` + debug build), warm Gradle cache | 4–7 min | the last `ci.yml` runs on `main` |
+| iOS: simulator tests of every module | 41 min | `ios.yml` run 48030494752 |
+| iOS: Xcode build of `KMPlate Dev` | 3 min | same run |
+| iOS: booting the simulator | 2.5 min | same run |
+
+Kotlin/Native linking takes most of the iOS time. Each module links its own test binary, and the first link also builds the
+per-library caches. Whether `kotlin.native.cacheKind` changes that is measured in KMP-2105.
+
+## What keeps it fast
+
+- The configuration cache and the build cache are on (`gradle.properties`), and `org.gradle.parallel` too.
+- Convention plugins in an included build (`build-logic`), so a build-logic change recompiles one project, not every build script.
