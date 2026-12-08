@@ -67,6 +67,11 @@ jobs:
             ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest $BENCHMARK_ARGS -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark > benchmark.log 2>&1; echo $? > benchmark.exit
             tail -40 benchmark.log
             exit $(( $(cat generate.exit) + $(cat benchmark.exit) ))
+      # The test failures in the log, so the cause shows without downloading the artifact.
+      - name: Test failures
+        if: failure()
+        run: |
+          find . -path '*/build/outputs/androidTest-results/*' -name '*.xml' -print0 | xargs -0 -r grep -h -A12 '<failure' | head -120
       - name: Report
         if: always()
         run: |
