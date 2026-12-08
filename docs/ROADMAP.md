@@ -309,22 +309,32 @@ Why here: CI runs iOS (Phase 13), and the previews are stable (Phase 15), so scr
 
 ---
 
-## Phase 23: Release engineering ⏳
+## Phase 23: Release engineering ✅
 
 Goal: a tagged release produces signed, store-ready Android and iOS builds from CI, repeatably.
 
 Why last: it needs the R8 rules (Phase 12), CI on macOS (Phase 13) and baseline profiles (Phase 21).
 
-- [ ] Release workflow on a release-please tag:
+- [x] Release workflow on a release-please tag (KMP-2301: `release-android.yml`, called from `release-please.yml` because a tag pushed with the workflow token starts no workflow; `AppVersion.code`):
   - signed AAB (keystore from secrets, the existing `ReleaseSigning` env vars)
   - `versionCode` derived from the release version
   - R8 mapping file archived with the release
-- [ ] iOS: `xcodebuild archive` + export with signing from secrets (certificate, profile), artifact attached to the release
-- [ ] Store upload (Play internal track, TestFlight): optional, through an ADR choosing the tool
-- [ ] `docs/RELEASE.md` checklist: environments, versioning, signing secrets, rollback
-- [ ] `NEW_PROJECT.md` updated with the secrets a new app must set
+- [x] iOS (KMP-2302: `release-ios.yml`, `CFBundleVersion` = the Android `versionCode`): `xcodebuild archive` + export with signing from secrets (certificate, profile), artifact attached to the release
+- [ ] Optional, owner decision: store upload (Play internal track, TestFlight), through an ADR choosing the tool
+- [x] `docs/RELEASE.md` checklist (KMP-2303): environments, versioning, signing secrets, rollback
+- [x] `NEW_PROJECT.md` updated (KMP-2303) with the secrets a new app must set
 
 **Verify:** a tag produces a signed AAB and an iOS archive in the GitHub release; the AAB installs through `bundletool` and runs.
+
+Done here:
+- **The AAB installs through bundletool and runs:** `release-dry-run` run 48049482744 (KMP-2301). The AAB is built and signed with a throwaway key, passes `jarsigner -verify`, is installed with `bundletool install-apks` on an API 34 emulator and starts with no crash.
+- **iOS archive:** `release-dry-run` run 48049842767 (KMP-2302). `** ARCHIVE SUCCEEDED **`, and `Info.plist` has version 1.0.0, build 1000000 and the plain bundle id (unsigned, since the repository has no Apple secrets).
+- **A tag puts the files on the GitHub release:** this is wired (`release-please.yml` → both release workflows with `secrets: inherit`), but it can't run until the owner adds the signing secrets. The first real release is the owner step below.
+
+Owner steps:
+- [ ] Add the Android and iOS signing secrets ([RELEASE.md](RELEASE.md#signing-secrets)) and the `PROD_*` Variables
+- [ ] Merge the next release PR and check that the release has the AAB, the mapping, the IPA and the dSYMs
+- [ ] Decide on store upload (Play internal track, TestFlight): an ADR choosing the tool, or keep it manual
 
 ---
 
