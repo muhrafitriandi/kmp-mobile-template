@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.convention.serialization)
     alias(libs.plugins.convention.koin)
     alias(libs.plugins.convention.buildkonfig)
+    // Contract tests of the platform engine, connectivity and platform info run on a device (and the iOS simulator).
+    alias(libs.plugins.convention.android.device.test)
 }
 
 kotlin {
