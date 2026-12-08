@@ -183,7 +183,7 @@ Nothing else about navigation lives in `:composeApp`. A route argument is the id
 - **Start route without an entry** is a programming error and fails fast (`require` in `NavigationHost`).
 - **Restored route whose screen was removed** in an app update: a restored back stack that still holds it renders an empty entry instead of crashing.
 - **Back at the root.** `goBack()` with one entry left does nothing and returns `false`. `NavDisplay`'s `onBack` then lets the platform handle it (Android finishes the activity, iOS has no root back). Never pop the last route, because an empty back stack renders nothing.
-- **Double taps.** `goTo` ignores a route equal to the current top; that is not a refusal and is not reported. `replaceAll` adds the new route before trimming, so the stack is never empty.
+- **Double taps.** `goTo` ignores a route equal to the current top; that is not a refusal and is not reported. It also ignores any push until the previous one has been drawn (the host calls `onPushShown()` on the next frame) and within 300 ms of it, so two different rows tapped at once open one screen, even on a device where a frame takes longer than 300 ms. A test that taps twice in one frame (`mainClock.autoAdvance = false`) is deterministic for that reason; it never depends on real time. `replaceAll` adds the new route before trimming, so the stack is never empty.
 
 ### Sharing a ViewModel between screens
 

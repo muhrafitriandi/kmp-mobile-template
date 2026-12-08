@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.serialization.PolymorphicSerializer
 
 /**
@@ -53,13 +56,22 @@ fun NavigationHost(
     LaunchedEffect(backStack) {
         snapshotFlow { backStack.lastOrNull() }.filterNotNull().distinctUntilChanged().collect { currentOnRouteShown(it) }
     }
+    val frameScope = rememberCoroutineScope()
     val (navigator, provideEntry) = remember(backStack) {
         // The entries need the navigator, and the navigator asks the entries whether a route exists: one is read lazily.
         lateinit var provider: (NavRoute) -> NavEntry<NavRoute>
-        val navigator = BackStackNavigator(
+        lateinit var navigator: BackStackNavigator
+        navigator = BackStackNavigator(
             backStack = backStack,
             isRegistered = { route -> provider(route).contentKey != Unregistered },
             onRefused = { route -> currentOnRefusedRoute(route) },
+            // A push counts as shown once the next frame is drawn (in a test with autoAdvance off, not before it advances).
+            onPush = {
+                frameScope.launch {
+                    withFrameNanos { }
+                    navigator.onPushShown()
+                }
+            },
         )
         provider = entryProvider(fallback = { route -> NavEntry(route, contentKey = Unregistered) {} }) { entries(navigator) }
         navigator to provider

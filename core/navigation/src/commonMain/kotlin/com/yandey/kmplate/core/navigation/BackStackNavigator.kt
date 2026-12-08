@@ -10,8 +10,10 @@ import kotlin.time.TimeSource
  * pushes a route without an entry, so a missing feature wiring leaves the user where they are instead of on a blank screen.
  * Such a route goes to [onRefused] (the app logs it); a route already on top is a double tap, not an error, and is ignored.
  *
- * A [goTo] within [pushWindow] of the previous push is ignored too: two different rows tapped at once open one screen, not
- * two. [goBack] and [replaceAll] are never throttled. [timeSource] is monotonic, so tests can control it.
+ * A [goTo] within [pushWindow] of the previous push is ignored too, and so is one before the previous push has been drawn
+ * ([onPushShown], called by [NavigationHost] on the next frame): two different rows tapped at once open one screen, not
+ * two, even on a device so slow that one frame takes longer than [pushWindow]. [goBack] and [replaceAll] are never
+ * throttled. [timeSource] is monotonic, so tests can control it.
  */
 internal class BackStackNavigator(
     private val backStack: MutableList<NavRoute>,
@@ -19,15 +21,25 @@ internal class BackStackNavigator(
     private val onRefused: (NavRoute) -> Unit = {},
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val pushWindow: Duration = DEFAULT_PUSH_WINDOW,
+    /** Called after each push; the host calls [onPushShown] once the next frame has been drawn. */
+    private val onPush: () -> Unit = {},
 ) : Navigator {
     private var lastPush: TimeMark? = null
+    private var pushAwaitsFrame = false
 
     override fun goTo(route: NavRoute) {
         if (!isRegistered(route)) return onRefused(route)
-        val isDoubleTap = backStack.lastOrNull() == route || lastPush?.let { it.elapsedNow() < pushWindow } == true
+        val isDoubleTap = backStack.lastOrNull() == route || pushAwaitsFrame || lastPush?.let { it.elapsedNow() < pushWindow } == true
         if (isDoubleTap) return
         backStack.add(route)
         lastPush = timeSource.markNow()
+        pushAwaitsFrame = true
+        onPush()
+    }
+
+    /** The previous push has been drawn: from now on only [pushWindow] holds back the next [goTo]. */
+    fun onPushShown() {
+        pushAwaitsFrame = false
     }
 
     override fun goBack(): Boolean {
