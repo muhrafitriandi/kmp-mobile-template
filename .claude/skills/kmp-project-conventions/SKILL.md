@@ -76,7 +76,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
    - [ ] Strings in `composeResources/values/strings.xml`, named by the rule in `kmp-compose-components` [String Resources](../kmp-compose-components/SKILL.md#string-resources).
 7. **App wiring** (`:composeApp`)
    - [ ] Generated: the three dependencies and the `<name>Entries` line. `@KoinApplication` loads every `@Configuration` module and the compiler plugin checks the graph.
-   - [ ] If `App()` reaches the feature's screens on start, `AppUiTest` binds its fake repository (no `Context` there).
+   - [ ] If `AppUiTest` reaches the feature's screens (on start or by navigating), it binds the feature's fake repository and a fake for every other binding that needs a `Context` (the test has none; `AppInfo` is one).
 8. **Tests**: everything required by [Testing requirements](#5-testing-requirements).
 
 ---
