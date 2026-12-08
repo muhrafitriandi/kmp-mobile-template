@@ -1,4 +1,5 @@
 plugins {
+    base
     // Loaded once here so every module shares one classloader. build-logic only has them as compileOnly.
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
@@ -16,4 +17,9 @@ plugins {
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.test.retry) apply false
+}
+
+// build-logic is an included build, so `./gradlew check` would not reach it: its ktlint and unit tests run with the rest.
+tasks.check {
+    dependsOn(gradle.includedBuild("build-logic").task(":convention:check"))
 }

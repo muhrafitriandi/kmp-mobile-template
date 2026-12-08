@@ -172,6 +172,12 @@ kotlin {
 
 ---
 
+## Compose compiler reports
+
+**[Project]** `cmp.library` (and so `cmp.feature` and `cmp.application`) and `android.application.compose` call `configureComposeCompilerReports()`. It is off by default. With `-Pcompose.reports=true` (`ComposeCompilerReports.GRADLE_PROPERTY`), every Compose module writes its reports and metrics to `build/compose-compiler/`, and its Kotlin compile tasks re-run and skip the build cache: the report folders are not task outputs, so an up-to-date compile would write nothing. What to do with the reports: **kmp-compose-architecture** [Stability & recomposition](../kmp-compose-architecture/SKILL.md#stability--recomposition).
+
+---
+
 ## Test source sets
 
 **[KMP]** AGP's KMP plugin has no Android test compilations by default. `kmp.library` turns on **host tests** (every module has unit tests) and adds `kotlin-test` + Kotest assertions to `commonTest`. Async helpers (coroutines-test, Turbine, test `AppDispatchers`, `TestClock`, `TestServer`, `inMemoryDatabaseBuilder`) come from `commonTest { implementation(projects.core.testing) }`. **Device tests** are opt-in through `android.device.test` (integration tests) or `compose.ui.test` (UI tests, applies `android.device.test`):
@@ -327,7 +333,7 @@ dependencyResolutionManagement {
 - **[Project] ktlint** runs through the `ktlint` convention plugin (ktlint-gradle, engine version from the catalog). `./gradlew ktlintFormat` fixes what it can. Generated sources under `build/` are excluded. build-logic lints itself too (`:build-logic:convention:ktlintCheck`).
 - **[Project] Detekt** (2.x, the K2 line) runs through the `detekt` convention plugin: `buildUponDefaultConfig = true`, overrides only in `config/detekt/detekt.yml`, the whole `src/` tree (all KMP source sets) as source, HTML/SARIF reports. A module gets a baseline only if it has a `detekt-baseline.xml`. Fix findings at the source first; a baseline is a last resort. `detekt.yml` adds AGP's `androidHostTest`/`androidDeviceTest` to the test excludes, because Detekt's defaults predate them.
 - **[Project]** Suppress a rule only on the declaration that needs it, with a one-line reason, using both ids (`@Suppress("FunctionNaming", "ktlint:standard:function-naming")`).
-- **[Gradle]** Both run as part of **`./gradlew check`**, in the Lefthook git hooks; CI runs Detekt (not ktlint). **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
+- **[Gradle]** Both run as part of **`./gradlew check`**, in the Lefthook git hooks and in CI (which runs all of `check`). **[Project]** `build-logic` is an included build, so the root `build.gradle.kts` makes `check` also run `:build-logic:convention:check` (its ktlint and unit tests); without that, violations in the convention plugins reached `main` unnoticed. **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
 - **[Project] `./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (**kmp-module-structure**), the Konsist tests in `:architecture-test`, `:coverage:koverVerify` (**kmp-kover-setup**), `:documentation:checkModuleGraph` and `checkIosEnvironmentConfigs`.
 - **[Project] Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
 - **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.

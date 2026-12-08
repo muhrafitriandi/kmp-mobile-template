@@ -204,3 +204,12 @@ object FlakyTests {
     /** More failures than this in one task is a real break: no retries at all. */
     const val MAX_FAILURES_TO_RETRY = 5
 }
+
+/** Opt-in Compose compiler reports and metrics (`./gradlew <task> -Pcompose.reports=true`). */
+object ComposeCompilerReports {
+    const val GRADLE_PROPERTY = "compose.reports"
+    const val DIRECTORY = "compose-compiler"
+
+    /** Only `true` (any case) turns them on, so a typo never makes a normal build slower. */
+    fun isEnabled(value: String?): Boolean = value.toBoolean()
+}

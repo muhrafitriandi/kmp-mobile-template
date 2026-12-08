@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.plugin
 
 import com.android.build.api.dsl.ApplicationExtension
 import com.yandey.kmplate.convention.applyPlugins
+import com.yandey.kmplate.convention.configureComposeCompilerReports
 import com.yandey.kmplate.convention.library
 import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
@@ -19,6 +20,8 @@ class AndroidApplicationComposeConventionPlugin : Plugin<Project> {
             Plugins.CONVENTION_ANDROID_APPLICATION,
             Plugins.COMPOSE_COMPILER,
         )
+
+        configureComposeCompilerReports()
 
         extensions.configure<ApplicationExtension> {
             buildFeatures.compose = true
