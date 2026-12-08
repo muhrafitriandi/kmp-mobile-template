@@ -148,6 +148,7 @@ private fun DayCell(
         else -> colors.eventColor.takeOrElse { scheme.tertiary }
     }
     // The 48 dp touch target is the selectable box; the cell inside keeps its size, and the ripple stays in its shape.
+    // Seven 48 dp targets need 336 dp: on a narrower window the last days get less (every supported phone is wider).
     val interactions = remember { MutableInteractionSource() }
     Column(
         Modifier
