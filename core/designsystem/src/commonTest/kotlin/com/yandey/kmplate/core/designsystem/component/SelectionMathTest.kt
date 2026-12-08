@@ -37,8 +37,9 @@ class SelectionMathTest {
 
     @Test
     fun the_shown_rating_has_one_decimal() {
-        RatingMath.format(3.5f) shouldBe "3.5"
-        RatingMath.format(10f) shouldBe "10.0"
-        RatingMath.format(0f) shouldBe "0.0"
+        RatingMath.format(3.5f, "en-US") shouldBe "3.5"
+        RatingMath.format(10f, "en-US") shouldBe "10.0"
+        RatingMath.format(0f, "en-US") shouldBe "0.0"
+        RatingMath.format(3.5f, "id-ID") shouldBe "3,5"
     }
 }

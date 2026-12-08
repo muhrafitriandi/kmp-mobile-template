@@ -32,6 +32,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.format.LocaleFormat
+import com.yandey.kmplate.core.designsystem.format.currentLocaleTag
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_rate_value
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_rating_value
@@ -156,16 +158,11 @@ private fun ratingPainter(icon: RatingIcon): Painter = when (icon) {
 
 /** The rating math RatingBar shows: rounding to its steps and the one-decimal number. */
 internal object RatingMath {
-    private const val TENTHS = 10
-
     /** The value as shown: to the nearest half (or whole) step. */
     fun round(value: Float, allowHalf: Boolean): Float = if (allowHalf) (value * 2).roundToInt() / 2f else value.roundToInt().toFloat()
 
-    /** One decimal, "3.5". shortcut: always a period; use a locale-aware formatter when the app is localized. */
-    fun format(value: Float): String {
-        val tenths = (value * TENTHS).roundToInt()
-        return "${tenths / TENTHS}.${tenths % TENTHS}"
-    }
+    /** One decimal in the locale's style: "3.5" in en-US, "3,5" in id-ID. */
+    fun format(value: Float, localeTag: String = currentLocaleTag()): String = LocaleFormat.decimal(value.toDouble(), 1, localeTag)
 }
 
 private const val HALF = 0.5f
