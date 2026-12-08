@@ -27,7 +27,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ✅ 2026-12-08 (owner steps open) |
 | 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ⏳ |
-| 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ⏳ |
+| 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ✅ 2026-12-08 (owner steps open) |
 | 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ⏳ |
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
@@ -310,19 +310,28 @@ Why here: it measures the finished shell (Phases 16–17), so nothing gets optim
 
 ---
 
-## Phase 22: Testing depth ⏳
+## Phase 22: Testing depth ✅
 
 Goal: visual regressions and platform contracts are caught automatically.
 
 Why here: CI runs iOS (Phase 13), and the previews are stable (Phase 15), so screenshots won't churn.
 
-- [ ] Spike: Google's Compose Preview Screenshot Testing (layoutlib on the host JVM, no Robolectric) on the Phase 15 previews. Adopt it only if it works with the AGP KMP library plugin and `commonMain` previews (ADR). Otherwise record why it was rejected
-- [ ] Contract tests for every `expect`/`actual` pair that has behavior (`systemFileSystem`, `ConnectivityObserver`, platform error mapping, date formatter), run on Android device and iOS simulator
-- [ ] Flaky-test policy: quarantine tag, retry only in CI with a report, an issue for every quarantined test
-- [ ] Mokkery stays "only for types you don't own", added with its first real use
-- [ ] Skills: `kmp-ui-testing`, `kmp-integration-testing`
+- [x] Spike (KMP-2203: not adopted, see "Decisions and not adopted"; no tasks on the KMP library plugin, `commonMain` previews are private): Google's Compose Preview Screenshot Testing (layoutlib on the host JVM, no Robolectric) on the Phase 15 previews. Adopt it only if it works with the AGP KMP library plugin and `commonMain` previews (ADR). Otherwise record why it was rejected
+- [x] Contract tests (KMP-2201: `PlatformEngineContractIntegrationTest`, `ConnectivityObserverContractTest`, `PlatformInfoContractIntegrationTest`, `DynamicColorSchemeUiTest`, `UncaughtExceptionHookTest`; the existing `JsonDataStoreIntegrationTest` and `LocaleFormatTest` cover the file system and the formatter; table in `kmp-integration-testing`) for every `expect`/`actual` pair that has behavior (`systemFileSystem`, `ConnectivityObserver`, platform error mapping, date formatter), run on Android device and iOS simulator
+- [x] Flaky-test policy (KMP-2202: `org.gradle.test-retry` on CI only, `scripts/flaky-tests.mjs` report, `CodingRulesTest` requires an issue on every `@Ignore`; ADR 0008): quarantine tag, retry only in CI with a report, an issue for every quarantined test
+- [x] Mokkery stays (`kmp-unit-testing`, `kmp-project-conventions`: not in the catalog until a real use) "only for types you don't own", added with its first real use
+- [x] Skills: `kmp-ui-testing`, `kmp-integration-testing`, `kmp-unit-testing`
 
 **Verify:** a deliberate one-pixel change fails the screenshot check (if adopted), and the contract tests run on both platforms in CI.
+
+Done here:
+- **Screenshot check:** not adopted, so there is no check to fail. In the spike, inside `:androidApp`, a 1 dp padding change did fail `validateDebugScreenshotTest`.
+- **Contract tests on both platforms in CI:** Android device run 48047243350 (KMP-2201) is green on the emulator. iOS simulator run 48047243370 (KMP-2201) is green.
+- Also: the fix of the iOS `currentLanguageTag` fallback (`en_US` → `en-US`) came out of the contract tests.
+
+Owner steps:
+- [ ] Accept or reject [ADR 0008](adr/0008-flaky-tests-retry-on-ci-and-quarantine.md) (one retry on CI)
+- [ ] Revisit Compose Preview Screenshot Testing when it supports the KMP library plugin
 
 ---
 
