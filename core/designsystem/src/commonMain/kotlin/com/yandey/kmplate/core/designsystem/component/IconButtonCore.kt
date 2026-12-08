@@ -12,6 +12,7 @@ import androidx.compose.material3.IconToggleButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedIconToggleButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -49,7 +50,8 @@ internal fun IconButtonCore(
     val checkedShape = shape ?: if (boxShaped) CircleShape else boxShape
     val pressedShape = RoundedCornerShape(tokens.pressedRadius)
     val resolvedBorder = border ?: scheme.styleBorder(style == IconButtonStyle.Outlined, enabled)
-    val sizedModifier = modifier.size(width = tokens.width(width), height = tokens.height)
+    // M3's 48 dp touch target around the smaller sizes; outermost, so the explicit size below can't shrink it.
+    val sizedModifier = modifier.minimumInteractiveComponentSize().size(width = tokens.width(width), height = tokens.height)
     val content: @Composable () -> Unit = {
         Icon(painter = icon, contentDescription = contentDescription, modifier = Modifier.size(iconSize.takeOrElse { tokens.iconSize }))
     }

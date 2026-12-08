@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -141,7 +142,7 @@ fun QuantityStepper(
     }
 }
 
-/** The button fills the stepper's height (a size token); IconButton keeps the 48 dp touch target on smaller sizes. */
+/** The button fills the stepper's height (a size token); the 48 dp touch target wraps it on smaller sizes. */
 @Composable
 private fun StepButton(
     icon: Painter,
@@ -153,7 +154,7 @@ private fun StepButton(
     val content = LocalContentColor.current
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(tokens.height),
+        modifier = Modifier.minimumInteractiveComponentSize().size(tokens.height),
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(contentColor = content, disabledContentColor = content.copy(alpha = StateOpacity.DISABLED_CONTENT)),
     ) {

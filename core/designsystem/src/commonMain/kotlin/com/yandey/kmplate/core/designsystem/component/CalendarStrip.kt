@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -144,6 +145,7 @@ private fun DayCell(
     }
     Column(
         Modifier
+            .minimumInteractiveComponentSize()
             .width(size)
             .heightIn(min = if (cellShape == CellShape.Pill) size * PILL_HEIGHT_RATIO else size)
             .clip(shape)

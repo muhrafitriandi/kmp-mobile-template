@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -21,10 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -85,6 +90,7 @@ fun RatingBar(
     val active = if (enabled) colors.activeColor.takeOrElse { scheme.primary } else scheme.onSurface.copy(alpha = StateOpacity.DISABLED_CONTENT)
     val inactive = if (enabled) colors.inactiveColor.takeOrElse { scheme.outlineVariant } else scheme.onSurface.copy(alpha = StateOpacity.DISABLED_CONTAINER)
     val glyph = ratingPainter(icon)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val size = iconSize.takeOrElse { DefaultIconSize }
     val summary = stringResource(Res.string.cd_rating_value, RatingMath.format(shown), max)
     Row(
@@ -93,9 +99,15 @@ fun RatingBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(max) { index ->
-            Box(Modifier.size(size)) {
+            // One 48 dp target per icon (M3's minimum touch size); where the tap lands picks the half or whole step.
+            val target = if (interactive) {
+                val description = stringResource(Res.string.cd_rate_value, index + 1, max)
+                Modifier.minimumInteractiveComponentSize().size(size).ratingTarget(index, allowHalf, rtl, description, onValueChange)
+            } else {
+                Modifier.size(size)
+            }
+            Box(target) {
                 RatingGlyph(glyph, fill = (shown - index).coerceIn(0f, 1f), active = active, inactive = inactive, size = size)
-                if (interactive) RatingTargets(index, max, allowHalf, onValueChange)
             }
         }
         if (showValue) {
@@ -134,24 +146,24 @@ private fun RatingGlyph(
 }
 
 /**
- * Tap targets over one icon: the end half (or the whole icon) picks the whole step, the start half picks the half step.
- * The Row mirrors them in right-to-left layouts, like the icons.
- * Screen readers get one button per whole step; the half step is a touch shortcut.
+ * Makes one icon a rating target: a tap on its start half (the right one in RTL) picks the half step, anywhere else
+ * the whole step. Screen readers get one button per whole step; the half step is a touch shortcut.
  */
-@Composable
-private fun BoxScope.RatingTargets(
+private fun Modifier.ratingTarget(
     index: Int,
-    max: Int,
     allowHalf: Boolean,
+    rtl: Boolean,
+    description: String,
     onValueChange: (Float) -> Unit,
-) {
-    val description = stringResource(Res.string.cd_rate_value, index + 1, max)
-    Row(Modifier.matchParentSize()) {
-        if (allowHalf) {
-            Box(Modifier.weight(1f).fillMaxHeight().clearAndSetSemantics {}.clickable { onValueChange(index + HALF) })
-        }
-        Box(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = description }.clickable(role = Role.Button) { onValueChange(index + 1f) })
+): Modifier = semantics {
+    contentDescription = description
+    role = Role.Button
+    onClick {
+        onValueChange(index + 1f)
+        true
     }
+}.pointerInput(index, allowHalf, rtl, onValueChange) {
+    detectTapGestures { offset -> onValueChange(RatingMath.pick(index, offset.x, size.width.toFloat(), allowHalf, rtl)) }
 }
 
 @Composable
@@ -165,6 +177,18 @@ private fun ratingPainter(icon: RatingIcon): Painter = when (icon) {
 internal object RatingMath {
     /** The value as shown: to the nearest half (or whole) step. */
     fun round(value: Float, allowHalf: Boolean): Float = if (allowHalf) (value * 2).roundToInt() / 2f else value.roundToInt().toFloat()
+
+    /** The value a tap at [x] (px from the icon's left edge, [width] wide) picks on icon [index]: its start half gives the half step. */
+    fun pick(
+        index: Int,
+        x: Float,
+        width: Float,
+        allowHalf: Boolean,
+        rtl: Boolean,
+    ): Float {
+        val startHalf = if (rtl) x > width / 2 else x < width / 2
+        return if (allowHalf && startHalf) index + HALF else index + 1f
+    }
 
     /** The part of an icon [width] wide that the active color covers: [fill] (0..1) from the start edge, the right one in RTL. */
     fun fillSpan(
