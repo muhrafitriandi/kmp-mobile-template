@@ -298,10 +298,7 @@ data class ArticleUiModel(
  * The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar,
  * written in [localeTag]'s medium date style ("Dec 3, 2026", "3 Des 2026").
  */
-internal fun Article.toUiModel(
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
-    localeTag: String = currentLocaleTag(),
-) = ArticleUiModel(
+internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault(), localeTag: String = currentLocaleTag()) = ArticleUiModel(
     id = id,
     title = title,
     summary = summary,
