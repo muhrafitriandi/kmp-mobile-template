@@ -57,6 +57,7 @@ object CatalogAliases {
         const val KOTLIN_JVM = "kotlin-jvm"
         const val KOVER = "kover"
         const val DOKKA = "dokka"
+        const val TEST_RETRY = "test-retry"
         const val KOTLIN_SERIALIZATION = "kotlin-serialization"
         const val COMPOSE_COMPILER = "compose-compiler"
         const val COMPOSE_MULTIPLATFORM = "compose-multiplatform"
