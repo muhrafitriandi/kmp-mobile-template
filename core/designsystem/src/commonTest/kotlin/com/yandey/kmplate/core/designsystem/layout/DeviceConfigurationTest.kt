@@ -1,11 +1,11 @@
-package com.yandey.kmplate.core.presentation.util
+package com.yandey.kmplate.core.designsystem.layout
 
 import androidx.window.core.layout.WindowSizeClass
-import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.DESKTOP
-import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.MOBILE_LANDSCAPE
-import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.MOBILE_PORTRAIT
-import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.TABLET_LANDSCAPE
-import com.yandey.kmplate.core.presentation.util.DeviceConfiguration.TABLET_PORTRAIT
+import com.yandey.kmplate.core.designsystem.layout.DeviceConfiguration.DESKTOP
+import com.yandey.kmplate.core.designsystem.layout.DeviceConfiguration.MOBILE_LANDSCAPE
+import com.yandey.kmplate.core.designsystem.layout.DeviceConfiguration.MOBILE_PORTRAIT
+import com.yandey.kmplate.core.designsystem.layout.DeviceConfiguration.TABLET_LANDSCAPE
+import com.yandey.kmplate.core.designsystem.layout.DeviceConfiguration.TABLET_PORTRAIT
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
