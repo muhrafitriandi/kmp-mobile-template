@@ -414,8 +414,8 @@ Placement rules:
 
 | # | Phase | Depends on | Status |
 | --- | --- | --- | --- |
-| 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | 🔄 in progress |
-| 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | ⏳ approved |
+| 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | ✅ 2026-12-09 (owner steps open) |
+| 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | 🔄 in progress |
 | 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | ⏳ approved |
 | 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ⏳ approved |
 | 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ⏳ approved |
@@ -429,22 +429,41 @@ Placement rules:
 | later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
 ---
 
-## Phase 24: Land and stabilize v2 🔄
+## Phase 24: Land and stabilize v2 ✅
 
 Goal: everything from Phases 12–23 is on `main`, green on every workflow, and measured again there, before Cycle 3 builds on it.
 
 Why first: the measurements and the code review in Phase 25 must look at `main`, not at a stack of branches.
 
-- [ ] One run of each workflow is green on `main`: `ci`, `iOS`, `Android device`, `baseline-profile`, `release-dry-run`. Any failure that only shows on `main` is fixed here
-- [ ] App-size and build-time baselines (`docs/BUILD_TIMES.md`) re-measured from `main`, and the baseline profile regenerated there
-- [ ] Status table and phase headers match the phase sections. Close #76 as replaced by this revision. Delete merged branches and the KMP-2105 experiment branch
-- [ ] The Koin compiler plugin warns about Kotlin 2.4.21: upgrade to a release that supports it, or record the warning as accepted (ADR)
+- [x] One run of each workflow is green on `main`'s code: `ci`, `iOS`, `Android device`, `baseline-profile`, `release-dry-run`. Any failure that only shows on `main` is fixed here. Two merge regressions only showed on `main`:
+  - `ci`: an import out of order in `AndroidApplicationConventionPlugin.kt` (KMP-2402, #78)
+  - `iOS`: the pull-to-refresh test fix from Phase 13 was undone by the Phase 19 merge (KMP-2406, #82)
+  
+  Found on the way: adding a second label to a PR cancelled a running `iOS`, `Android device` or `baseline-profile` run (KMP-2405, #81: concurrency moved to the job)
+- [x] App-size and build-time baselines (`docs/BUILD_TIMES.md`) re-measured from `main`, and the baseline profile regenerated there (KMP-2404, #80)
+- [x] Status table and phase headers match the phase sections. #76 is closed as replaced by #77. Every merged branch is already gone from the remote. Four stale branches are left, and their deletion is an owner step, because Claude's GitHub access here can't delete branches: `KMP-1303-ios-test-fixes` (PR #25 merged), `KMP-1901-indonesian` (a duplicate of #53), `KMP-2105-kn-cache-experiment` and `KMP-2400-roadmap-v3` (#76)
+- [x] The Koin compiler plugin warns about Kotlin 2.4.21: no stable plugin release supports it yet (1.2.4 stops at 2.4.20, only 1.3.0-Beta1 has 2.4.21), so the warning is recorded as accepted, with an upgrade trigger ([ADR 0009](adr/0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md), KMP-2403, #79)
 
 **Verify:** `main` passes each workflow in one run, and the numbers in `docs/BUILD_TIMES.md` and the app-size baseline come from `main`.
 
+Done here (on `main` at e686f28, plus the fix named for each failure):
+- **`ci`:** red on `main` (run 48123281803, ktlint). Green with #78 (its own `ci` run). A full local `./gradlew check` on `main` + #78 passes.
+- **`iOS`:** red on `main` (run 48242727375, `PullToRefreshUiTest`). Green with #82 (run 48247525120, every simulator test). The `renamed ios app` job passes on `main` itself.
+- **`Android device`:** green on `main` (run 48242730064).
+- **`baseline-profile`:** green on `main`'s code (run 48244134774 on #80). The profile is regenerated: 29 549 rules. Cold start on the emulator: 1639.1 ms median with the profile, 1647.6 ms without. No measurable gain this time (Phase 21: 1339.5 against 1443.9). Emulator start-up is noisy, so the profile's effect is checked on a real phone (owner step).
+- **`release-dry-run`:** `Release Android` run 48244143791 and `Release iOS` run 48244143775 green on `main`'s code (#80).
+- **Build times** (local, `main` + #78): full `check` 193 s (was 190 s), no change 3.8 s, incremental 3.2 s / 6.4 s. The clean build without the cache dropped from 56 s to 28 s. Gradle's transform caches survive `clean`, which `BUILD_TIMES.md` now explains. The build itself is no faster.
+- **App size** (`ci` app-size job on `main`, run 48123281803): APK 6963.0 KiB, 25 713 dex method references. CI reads this baseline from the latest `main` run.
+
+Owner steps:
+- [ ] Merge #78 before #80 (#80 is based on it). #77 goes before this close-out (#83, based on it). #79, #81 and #82 can be merged in any order
+- [ ] Delete the four stale branches: `git push origin --delete KMP-1303-ios-test-fixes KMP-1901-indonesian KMP-2105-kn-cache-experiment KMP-2400-roadmap-v3`
+- [ ] Check that the first nightly `iOS` and `Android device` runs after the merges are green
+- [ ] Measure cold start with and without the profile on a real phone: `./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`. kmp-build-logic keeps the profile "only while it measurably helps". If a real phone shows no gain either, Phase 33 (CI efficiency) decides whether to keep it
+
 ---
 
-## Phase 25: Architecture review & foundation decisions ⏳
+## Phase 25: Architecture review & foundation decisions 🔄
 
 Goal: one written answer per structural question, so Phases 26–31 implement decisions instead of debating them. This phase is mostly ADRs and a review document. Code changes are limited to Konsist rules that pin the decisions.
 
