@@ -4,7 +4,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 ## How to use this file
 
-- Work on **one phase at a time**. A phase starts only after the previous one is approved.
+- **Approval is per cycle.** The owner approves a cycle's phase list once. Its phases then run one at a time, in order, without a stop between them. Each phase still ends with its close-out PR and Verify evidence. A new cycle waits for the owner's approval before any of its tasks starts.
 - Tick a task (`- [x]`) only when it is done **and** verified. Add the date when a phase is approved.
 - Each phase ends with a **Verify** list. All of it must pass before asking for approval.
 - Every phase also updates the skills it touches (`node scripts/check-skills.mjs`) and keeps `./gradlew check` green.
@@ -12,7 +12,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 - **Tickets, branches and PRs.** Every task has a ticket ID `KMP-<phase><nn>` (`KMP-1201` is Phase 12, task 1). It gets its own branch `KMP-<id>-<short-name>` and its own pull request. A branch starts from `main`, or from the branch it depends on; then its PR targets that branch and says so, and the PRs merge in that order. A phase ends with a `KMP-<phase>xx` close-out PR that ticks this file.
 - Rules and conventions live in the skills (`.claude/skills/README.md`) and in [ARCHITECTURE.md](ARCHITECTURE.md). This file only tracks the plan and progress.
 
-**Status legend:** ✅ done · 🔄 in progress / awaiting approval · ⏳ not started
+**Status legend:** ✅ done · 🔄 in progress / awaiting approval · ⏳ not started · ⛔ skipped (owner decision)
 
 | # | Phase | Depends on | Status |
 | --- | --- | --- | --- |
@@ -25,12 +25,14 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 | 17 | [App shell & platform integration](#phase-17-app-shell--platform-integration) | 14, 16 | ✅ 2026-12-05 (owner steps open) |
 | 18 | [Feature scaffolding & second reference feature `settings`](#phase-18-feature-scaffolding--second-reference-feature-settings) | 15, 17 | ✅ 2026-12-05 (owner steps open) |
 | 19 | [Localization & accessibility](#phase-19-localization--accessibility) | 15, 18 | ✅ 2026-12-08 (owner steps open) |
-| 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⏳ |
+| 20 | [Session & auth foundation](#phase-20-session--auth-foundation) | 14, 17, 18 | ⛔ skipped 2026-12-08 (owner decision) |
 | 21 | [Performance & build health](#phase-21-performance--build-health) | 16, 17 | ✅ 2026-12-08 (owner steps open) |
 | 22 | [Testing depth](#phase-22-testing-depth) | 13, 15 | ✅ 2026-12-08 (owner steps open) |
 | 23 | [Release engineering](#phase-23-release-engineering) | 12, 13, 21 | ✅ 2026-12-08 (owner steps open) |
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
+
+Cycle 3 (Phases 24–35) is proposed and waiting for approval: [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on).
 
 ---
 
@@ -276,21 +278,9 @@ The per-app language stays an owner decision. Owner steps:
 
 ---
 
-## Phase 20: Session & auth foundation ⏳
+## Phase 20: Session & auth foundation ⛔
 
-Goal: the plumbing every app with accounts needs: a session, token refresh, expiry handling and a clean logout. No vendor and no product UI.
-
-**Owner decision gate:** start only if the template should ship auth plumbing; otherwise this phase moves to "not adopted". Decide too whether a reference sign-in screen against a fake backend (MockEngine in `dev`) is wanted.
-
-Why here: it needs single-flight (Phase 14), navigation events (Phase 17) and stores (Phase 18).
-
-- [ ] `SessionStore` on `SecureStore` (access and refresh tokens, expiry), and a real `TokenProvider` replacing `SignedOutTokenProvider`; refresh is single-flight; `BaseResponse.token` feeds it
-- [ ] Session expiry: a refresh failure or a 401 after refresh emits a session-expired event; the app calls `replaceAll` to the sign-in route
-- [ ] Logout cleanup: a `UserDataCleaner` multibinding (database, DataStore, `SecureStore`, in-memory caches), so a new store can't forget to clear itself; `CrashReporter.setUserId` set and cleared
-- [ ] Contract tests for the session flow on JVM + iOS; `kmp-network`, `kmp-data-layer` and `kmp-error-handling` skills updated
-
-**Verify:** concurrent requests with an expired token refresh once. A refused refresh lands on sign-in with all user data cleared, on both platforms.
-
+Skipped by the owner on 2026-12-08. The template is a foundation for any app, not an app with accounts, so it ships neither auth plumbing nor a sample sign-in screen. The extension points stay: `TokenProvider` (bound to `SignedOutTokenProvider`), bearer auth in the `HttpClient`, single-flight token refresh (Phase 14) and `SecureStore`. An app that needs accounts builds its session on them. The original plan is in git history.
 ---
 
 ## Phase 21: Performance & build health ✅
@@ -374,6 +364,450 @@ Owner steps:
 
 ---
 
+## Cycle 3 (Phases 24–35): a foundation an engineering team builds on
+
+Proposed 2026-12-08, revised after the owner's reviews of #76 (2026-12-08, 2026-12-09), **approved by the owner on 2026-12-09**. The phases run in order.
+
+**What this cycle is for.** Phases 12–23 made the template safe to ship: CI on both platforms, a release pipeline, interaction safety, localization and accessibility. Cycle 3 is about the code a team writes every day. The aim is that the second, fifth and twentieth feature come out the same shape, are short and need no copy-paste. The rules for every abstraction in it:
+
+- **It earns its place.** It removes repetition that exists today (two features already show it), or it covers something every app built on the template will need (forms, paging, loading/empty/error). "Might be handy one day" is not enough. Initially-unused code is fine **only** when the next app is certain to need it, and then it ships with tests and a skill section, like used code.
+- **It is typed and boring.** No reflection, no `Any`-typed registries, no base classes that need generics gymnastics to call. A reader who knows Kotlin understands it without the docs.
+- **It is decided once.** Every structural choice gets an ADR first (Phase 25), so later phases implement decisions and don't reopen them.
+- **Samples show the patterns, and come out in one step.** Four sample features ship as working references (owner, 2026-12-09):
+  - `articles`: offline-first list and detail;
+  - `settings`: a typed preference store;
+  - `registration`: form validation (Phase 29);
+  - `backgroundtasks`: background work (Phase 34).
+
+  Each one uses only the foundation and shows its pattern end to end, with tests. None of them holds logic that the foundation needs, and `scripts/remove-samples.sh` (Phase 30) removes all four so a new app starts from a clean shell.
+- **It is enforced.** Each new convention gets a Konsist or Detekt rule in the phase that introduces it, and its skill is updated (`node scripts/check-skills.mjs`).
+
+**Where code goes** (the target layout. Phase 25 writes it into `kmp-module-structure` as a decision table, and the dependency check and Konsist enforce it):
+
+| Kind of code | Home | Must not depend on |
+| --- | --- | --- |
+| Pure Kotlin building blocks with no platform, I/O or UI: `Result` and its helpers, validation rules and `ValidationError`, coroutine utilities (`SingleFlight`), paging orchestration behind interfaces, cache policy | `core:common`, one package per concern (`result/`, `validation/`, `paging/`, `coroutines/`, …) | anything but the Kotlin stdlib, coroutines, datetime and serialization |
+| Platform and I/O plumbing | `core:network` (client, Ktor Resources setup, `safeApiCall`), `core:database`, `core:datastore` (typed stores), `core:security`, `core:observability`, `core:background` (background tasks, Phase 34), `core:platform` (lifecycle, permissions, external intents, Phase 35, only if the owner picks items) | UI modules |
+| Visual components: stateless, spec-driven, no screen-state or form types | `core:designsystem` | `core:presentation`, `core:navigation` |
+| Screen-state and glue: `MviViewModel` and its helpers, `LoadState`, `UiText`, form state and reducers, default error messages, composables that **bind** state to design-system components (`StatefulContent`, `PagedLazyColumn`, form-field adapters), `UserMessageController` | `core:presentation` | `core:navigation`, any feature |
+| Navigation contracts | `core:navigation` | features |
+| Test helpers (fakes of core types, dispatchers, `href`, ViewModel and validation harnesses, UI fixtures) | `core:testing` (test source sets only) | features |
+| Anything one feature needs | that feature's module, `internal` by default | other features |
+| Sample features (`articles`, `settings`, `registration`, `backgroundtasks`) | `feature:<sample>`, under exactly the same rules as any feature | other features, except navigation through `core:navigation` routes. No `core` module or app-shell code may need them: `remove-samples.sh` in CI proves it |
+
+Placement rules:
+- Something moves to `core` only when a second feature needs it, or when every app is certain to need it (forms, paging, screen states).
+- A `core:common` package that needs a platform API or a dependency outside the list becomes its own module (Phase 25 sets the size and dependency triggers), so `core:common` never becomes a junk drawer.
+- Platform differences go behind an interface with a DI binding per platform. `expect`/`actual` is only for small leaf functions.
+- When a sample needs something that could be reused (a rule, a state helper, a component), it goes into `core` first, with its own tests, and the sample only uses it. A sample never holds the only copy of a pattern.
+
+**Review checklist: every Cycle 3 PR is checked against it, and the close-out lists any exceptions.**
+- **Placement:** follows the table, and nothing generic is left in a feature.
+- **Duplication:** no copied logic. A third copy means extracting it.
+- **API:** the smallest public surface (explicit API in `core`, `internal` in features), named and default parameters instead of flag combinations, sealed types for closed sets, no `Any`.
+- **Readability:** short functions, names that say what, KDoc on public `core` API saying why.
+- **Tests:** at the right level (unit for logic, integration for I/O, UI for screens), with adversarial cases.
+- **Enforcement:** the new convention has its Konsist or Detekt rule, its skill section and an updated generator.
+- **Consistency:** the same problem is solved the same way as everywhere else, or the old place is migrated in the same phase.
+
+**Order and why.** The owner's priority is maintainability, so the code phases come first. Decide (25). Then build from the network edge up: typed requests (26), domain/data (27), presentation (28), and validation, which needs both (29). Then teach the generator the result (30) and lock it in with gates (31). Supply chain (32) and CI speed (33) don't depend on the code's shape, so they come after it and measure the final code. Background work (34) is a foundation of its own: it builds on the data layer (27), and lands after the generator and gates (30, 31) so it follows every rule from the start. Platform services (35) are optional and owner-gated. Template versioning and the handbook are postponed to a later cycle (owner, 2026-12-09).
+
+| # | Phase | Depends on | Status |
+| --- | --- | --- | --- |
+| 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | ✅ 2026-12-09 (owner steps open) |
+| 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | ✅ 2026-12-09 (owner steps open) |
+| 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | 🔄 in progress |
+| 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ⏳ approved |
+| 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ⏳ approved |
+| 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ⏳ approved |
+| 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ⏳ approved |
+| 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ⏳ approved |
+| 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⏳ approved |
+| 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ⏳ approved |
+| 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ⏳ approved |
+| 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ⏳ approved, owner gate per item |
+| later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
+---
+
+## Phase 24: Land and stabilize v2 ✅
+
+Goal: everything from Phases 12–23 is on `main`, green on every workflow, and measured again there, before Cycle 3 builds on it.
+
+Why first: the measurements and the code review in Phase 25 must look at `main`, not at a stack of branches.
+
+- [x] One run of each workflow is green on `main`'s code: `ci`, `iOS`, `Android device`, `baseline-profile`, `release-dry-run`. Any failure that only shows on `main` is fixed here. Two merge regressions only showed on `main`:
+  - `ci`: an import out of order in `AndroidApplicationConventionPlugin.kt` (KMP-2402, #78)
+  - `iOS`: the pull-to-refresh test fix from Phase 13 was undone by the Phase 19 merge (KMP-2406, #82)
+  
+  Found on the way: adding a second label to a PR cancelled a running `iOS`, `Android device` or `baseline-profile` run (KMP-2405, #81: concurrency moved to the job)
+- [x] App-size and build-time baselines (`docs/BUILD_TIMES.md`) re-measured from `main`, and the baseline profile regenerated there (KMP-2404, #80)
+- [x] Status table and phase headers match the phase sections. #76 is closed as replaced by #77. Every merged branch is already gone from the remote. Four stale branches are left, and their deletion is an owner step, because Claude's GitHub access here can't delete branches: `KMP-1303-ios-test-fixes` (PR #25 merged), `KMP-1901-indonesian` (a duplicate of #53), `KMP-2105-kn-cache-experiment` and `KMP-2400-roadmap-v3` (#76)
+- [x] The Koin compiler plugin warns about Kotlin 2.4.21: no stable plugin release supports it yet (1.2.4 stops at 2.4.20, only 1.3.0-Beta1 has 2.4.21), so the warning is recorded as accepted, with an upgrade trigger ([ADR 0009](adr/0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md), KMP-2403, #79)
+
+**Verify:** `main` passes each workflow in one run, and the numbers in `docs/BUILD_TIMES.md` and the app-size baseline come from `main`.
+
+Done here (on `main` at e686f28, plus the fix named for each failure):
+- **`ci`:** red on `main` (run 48123281803, ktlint). Green with #78 (its own `ci` run). A full local `./gradlew check` on `main` + #78 passes.
+- **`iOS`:** red on `main` (run 48242727375, `PullToRefreshUiTest`). Green with #82 (run 48247525120, every simulator test). The `renamed ios app` job passes on `main` itself.
+- **`Android device`:** green on `main` (run 48242730064).
+- **`baseline-profile`:** green on `main`'s code (run 48244134774 on #80). The profile is regenerated: 29 549 rules. Cold start on the emulator: 1639.1 ms median with the profile, 1647.6 ms without. No measurable gain this time (Phase 21: 1339.5 against 1443.9). Emulator start-up is noisy, so the profile's effect is checked on a real phone (owner step).
+- **`release-dry-run`:** `Release Android` run 48244143791 and `Release iOS` run 48244143775 green on `main`'s code (#80).
+- **Build times** (local, `main` + #78): full `check` 193 s (was 190 s), no change 3.8 s, incremental 3.2 s / 6.4 s. The clean build without the cache dropped from 56 s to 28 s. Gradle's transform caches survive `clean`, which `BUILD_TIMES.md` now explains. The build itself is no faster.
+- **App size** (`ci` app-size job on `main`, run 48123281803): APK 6963.0 KiB, 25 713 dex method references. CI reads this baseline from the latest `main` run.
+
+Owner steps:
+- [ ] Merge #78 before #80 (#80 is based on it). #77 goes before this close-out (#83, based on it). #79, #81 and #82 can be merged in any order
+- [ ] Delete the four stale branches: `git push origin --delete KMP-1303-ios-test-fixes KMP-1901-indonesian KMP-2105-kn-cache-experiment KMP-2400-roadmap-v3`
+- [ ] Check that the first nightly `iOS` and `Android device` runs after the merges are green
+- [ ] Measure cold start with and without the profile on a real phone: `./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`. kmp-build-logic keeps the profile "only while it measurably helps". If a real phone shows no gain either, Phase 33 (CI efficiency) decides whether to keep it
+
+---
+
+## Phase 25: Architecture review & foundation decisions ✅
+
+Goal: one written answer per structural question, so Phases 26–31 implement decisions instead of debating them. This phase is mostly ADRs and a review document. Code changes are limited to Konsist rules that pin the decisions.
+
+Why here: building abstractions before deciding their shape is how rework happens.
+
+- [x] **Review** (`docs/reviews/2026-12-foundation-review.md`): every `core` and `feature` module read against the six goals (clean, scalable, reusable, maintainable, readable, best practice). Each finding is listed with its evidence (file, duplication count) and gets a phase number or "won't fix" with a reason (KMP-2501, #84)
+- [x] **ADR: use-case contract. Decided by the owner on 2026-12-09: plain classes.** Use cases stay plain `@Factory` classes with `operator fun invoke`, with no `UseCase` / `SuspendUseCase` / `FlowUseCase` base interfaces. The ADR records the trade-offs from the review ([ADR 0010](adr/0010-use-cases-are-plain-classes.md), KMP-2502, #85):
+  - interfaces need a family of four to six types, a `Params` class per use case, and lose named and default arguments
+  - their cross-cutting hook isn't needed: repositories own dispatchers, the data layer maps errors, and use cases are never mocked
+  - the uniform shape is enforced by Konsist instead (Phase 27)
+  - a single abstract class for one concern is the fallback if a real cross-cutting need appears
+- [x] **ADR: screen-state model** for Phase 28. Options: per-screen flags (today), a generic `LoadState<T>` (`Loading` / `Content` / `Empty` / `Error`), or a hybrid (`LoadState` for the main content, flags for secondary work such as refresh and load-more). Recommendation: the hybrid, because a refresh over cached content is neither "loading" nor "content" ([ADR 0011](adr/0011-screen-state-load-state-plus-flags.md): the hybrid, KMP-2502, #85)
+- [x] **ADR: validation architecture** for Phase 29 (the decisions listed in that phase), written before any validation code ([ADR 0012](adr/0012-validation-architecture.md), KMP-2502, #85)
+- [x] **ADR: sample features** (owner decision, 2026-12-09: `articles` and `settings` stay, and two samples are added). The ADR fixes ([ADR 0013](adr/0013-sample-features.md), KMP-2502, #85):
+  - the rules every sample follows: foundation only, no logic the foundation needs, full tests, and one pattern shown end to end;
+  - how the samples are reached: an overflow menu on the articles top bar (Settings, Form validation, Background tasks);
+  - what `scripts/remove-samples.sh` removes and what it leaves (an empty-shell start route);
+  - which samples the E2E tests and baseline-profile journeys rely on, and how those tests keep their coverage once an app removes the samples
+- [x] **ADR: design-system scope.** 59 components include business-specific ones (`ReceiptSummary`, `CouponTicket`, `ChatBubble`, `CalendarStrip`, `StatCard`, `UsageBar`, …). Decide which make up the foundation kit (inputs, buttons, feedback, layout, navigation) and which move to an optional catalog in `docs/design-system` that apps copy when needed. The spec parity tests follow the decision ([ADR 0014](adr/0014-design-system-scope.md), KMP-2502, #85). The 14 business components move to a **compiled** `core:designsystem-catalog` module instead of a copy-in catalog in `docs/design-system`, because uncompiled code breaks unnoticed. This supersedes review finding D-1's "spec's catalog"
+- [x] **ADR: module boundaries.** Re-check three trade-offs against a feature being added and removed: feature entities and DAOs in `core:database`, feature routes in `core:navigation`, and no `core:data` / `core:domain`. Keep each one or change it, with the reason ([ADR 0015](adr/0015-module-boundaries.md): the three trade-offs kept, each fenced in, KMP-2502, #85; the `APP_SETTINGS_STORE` qualifier leaves core in Phase 27)
+- [x] **ADR: type-safe requests with Ktor Resources** (owner request, carried out in Phase 26). The ADR covers ([ADR 0016](adr/0016-type-safe-requests-with-ktor-resources.md), KMP-2502, #85):
+  - adding `ktor-client-resources` (part of Ktor, KMP)
+  - where resource classes live and how they're named
+  - relative paths under the `defaultRequest` base URL (a base path such as `/api/` is kept), trailing slashes, path versus query parameters, optional parameters
+  - several backend hosts (one client per host, as `kmp-network` already says)
+  - what Resources doesn't cover: headers and bodies stay on the request builder
+- [x] **Placement guide and dependency direction** (KMP-2503, #86):
+  - the "Where code goes" table above goes into `kmp-module-structure` and `kmp-project-conventions`, with the placement rules and the review checklist
+  - the dependency matrix is tightened to match it: today `core:designsystem` and `core:presentation` may depend on each other either way, and from now on only presentation → designsystem is allowed
+  - `core:testing` may use `core:presentation` (needed by the Phase 28–29 harnesses)
+  - the size and dependency triggers that split a `core:common` package into its own module are written down
+- [x] **ADR: background work** (carried out in Phase 34): the `core:background` module, the task and scheduler API, and where WorkManager may live. [ADR 0006](adr/0006-android-only-libraries-in-the-android-shell.md) keeps Android-only libraries in the app shell, so this ADR either amends 0006 to allow WorkManager in `core:background`'s `androidMain` (recommended: both platform implementations side by side behind one common API, testable in one place) or keeps it in `:androidApp` behind a hook ([ADR 0017](adr/0017-background-work.md): amends ADR 0006, WorkManager in `core:background`'s `androidMain`, KMP-2502, #85)
+- [x] **ADR: public API surface.** Kotlin explicit-API mode for `core:*` (every public declaration is intentional and documented), `internal` as the default in features. Konsist rules for both ([ADR 0018](adr/0018-public-api-surface.md), KMP-2502, #85)
+
+**Verify:** every review finding has a phase or a reason, every ADR is accepted or rejected by the owner, and Konsist pins each accepted decision (a deliberate violation fails `check`).
+
+Done here:
+- **Review** (#84): 33 findings, each with its evidence and a phase or a reason: 19 go to a phase (25–34), 5 to an ADR, 2 are "won't fix" and 7 "no action", each with its reason.
+- **ADRs 0010–0018** (#85): written one commit each, all accepted by the owner on 2026-12-09.
+- **Dependency direction** (#86): `core:presentation` → `core:designsystem` only; `core:designsystem` and `core:navigation` use `core:common` only; `core:testing` may use `core:presentation`. `DeviceConfiguration` moved to `core:designsystem` (`layout/`), because the adaptive layouts there would otherwise have needed `core:presentation`. `DependencyRulesTest` covers each pair.
+- **Placement guide** (#86): "Where code goes", the placement rules, the `core:common` split triggers (dependency, size: about 600 lines or 10 files, audience) and the review checklist are in `kmp-module-structure`. `kmp-project-conventions` adds golden rule 12 and a definition-of-done line.
+- **Konsist pins** for the accepted decisions that describe today's code:
+  - `PlacementTest` (#86): `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, with no platform source sets; `core:designsystem` holds no screen-state or navigation types.
+  - `ModuleBoundariesTest` (#87): feature tables in `core.database.<feature>`, used only by that feature's `data`; `core:navigation` imports no feature, one `<Feature>Route` file each (ADR 0015); `androidx.work` / `BackgroundTasks` only in `core:background`'s platform source sets (ADR 0017).
+  - A deliberate violation fails each of the 8 rules (3 in `PlacementTest`, 5 in `ModuleBoundariesTest`). `./gradlew check` passes except the `main` ktlint regression that #78 fixes.
+  - The other ADRs describe code a later phase writes, and their rules land with it, as each ADR says:
+
+    | ADR | Phase |
+    | --- | --- |
+    | 0016 | 26 |
+    | 0010, plus the qualifier part of 0015 | 27 |
+    | 0011 | 28 |
+    | 0012 | 29 |
+    | 0013, 0014 | 30 |
+    | 0018 | 31 |
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #85 after #79 (it is based on it). Merge #78 before #86, then #87 (based on #86). Merge #84 in any order, and this close-out after #83 (based on it)
+
+---
+
+## Phase 26: Type-safe networking with Ktor Resources 🔄
+
+Goal: every HTTP request is built from a typed, `@Serializable` resource class: path, path parameters and query parameters are checked by the compiler. String paths and query-name constants leave the data sources.
+
+Why here: right after the decisions and before Phase 27. Phase 27 rebuilds the remote side of paging, so it should start from typed requests, and no data source gets touched twice. The change is small and contained, which makes it a good first code phase.
+
+- [ ] `ktor-client-resources` in the version catalog (`ktor-common` bundle, same `ktor` version) and `install(Resources)` in `createHttpClient`. The `defaultRequest` base URL and the environment config stay as they are
+- [ ] **Convention:**
+  - resources are `internal` in the feature's data module (`remote/resource/<Feature>Resources.kt`)
+  - one class per endpoint, named after the API resource (`Articles`, `Articles.ById`)
+  - nested classes for path hierarchies (`@Resource("{id}") class ById(val parent: Articles, val id: Long)`)
+  - query parameters are constructor properties, optional ones with a default or `null`, so they're left out of the URL
+  - calls use the typed `client.get(resource)`, `post(resource) { setBody(dto) }` and so on
+- [ ] **Migrate `articles`:** `ArticlesEndpoints` is replaced by resources, and `ArticleRemoteDataSourceImpl` calls `client.get(Articles(limit, offset))`. The produced URL is byte-identical to today's (`v4/articles/?limit=20&offset=0`, trailing slash included), proven by a test
+- [ ] **Testing:** an `href(resource)` helper in `core:testing` (Ktor's `href` with the client's `ResourcesFormat`), so a test asserts a resource's URL without an `HttpClient`. `TestServer` routes keep matching on the produced path, and each resource has a URL test
+- [ ] **Konsist:** no `HttpClient` call with a `String` URL in a data source, no resource class outside a data module, no public resource class. A deliberate violation fails `check`
+- [ ] `new-feature.sh` emits a resource file instead of an endpoints object. Phase 30 then builds the full generator on it
+- [ ] Skills: `kmp-network` (the "Endpoints" section and the "a new endpoint" checklist rewritten), `kmp-data-layer` (remote data sources), `kmp-integration-testing` (asserting URLs)
+
+**Verify:** `articles` loads and paginates exactly as before on host tests, an Android device and the iOS simulator. The URL tests pin the old URLs. No string path is left in any data source (Konsist), and `./gradlew check` is green.
+
+---
+
+## Phase 27: Domain & data foundation ⏳
+
+Goal: the code under every feature's domain and data layers is written once, in `core`, and features only add what is specific to them.
+
+Why here: presentation (28) and validation (29) build on these types.
+
+- [ ] **Use cases** as decided in Phase 25. With the recommendation: Konsist rules (one public `invoke`, `@Factory`, domain layer, no repository implementation imported), and the skill's "no base interface" section rewritten with the reasons
+- [ ] **`Result` toolkit, only what callers need:** `zip` / `combine` of several results (a form submit that needs two lookups), `recover` / `recoverCatching`-style mapping of an expected failure, `andThen` for side-effecting steps, and `Flow<Result>` helpers only if Phase 25's review finds the pattern. Each one comes with tests and a usage in live code or the skill. No `Either` library
+- [ ] **Offline-first paging in `core`:** extract the feature-independent parts of `ArticleRepositoryImpl` (persisted page state with next key and refresh time, refresh and load-more one at a time, single-flight refresh, TTL with the injected `Clock`) into a reusable `OfflineFirstPager<Key, Item>` with a typed page-key strategy (offset, page number, cursor). The orchestration goes in `core:common` (`paging/`) behind two small interfaces (a remote page source and a local page store), so it needs neither Room nor Ktor. Each feature implements the interfaces with its own DAO and resource. Proven by tests with two different fake sources. `articles` uses it. Paging 3 stays not adopted (decision table)
+- [ ] **Typed stores:** one generic `KeyValueStore<T>` shape on top of `DataStore` + `JsonDataStoreSerializer`, so a new preference store is a data class, a default and one binding. `settings`' appearance store moves onto it, and it has its own integration tests on both platforms
+- [ ] **Time and identifiers:** Konsist forbids `Clock.System` outside the DI modules (the injected `Clock` is already the convention), and value classes for IDs in domain models (`ArticleId`) if the Phase 25 review shows mixed-up `Long`s
+- [ ] **Data-layer helpers:** `safeApiCall`, `safeDbCall` and `safeDataStoreCall` share one error-mapping shape. Unify their names and contracts where they differ, without merging their platform-specific catches
+- [ ] Skills: `kmp-clean-architecture`, `kmp-data-layer`, `kmp-error-handling`
+
+**Verify:** `articles` runs on the shared pieces with no behavior change (its existing tests pass unchanged), the pager tests cover offset and cursor keys, and the new Konsist rules fail on a deliberate violation.
+
+---
+
+## Phase 28: Presentation & screen-state foundation ⏳
+
+Goal: a new screen is its contract, its mapping and its layout. Loading, empty, error, refresh, messages and busy flags come from `core`.
+
+Why here: validation (29) plugs into this state model, and the generator (30) emits it.
+
+- [ ] **Screen-state model** from the Phase 25 ADR (recommended: `LoadState<T>` for the main content plus flags for secondary work), with mappers from `Result` and `DataError` to it
+- [ ] **`MviViewModel` helpers**, each replacing code that is repeated today:
+  - `collectIntoState(flow) { reduce }` instead of `onEach { updateState }.launchIn(viewModelScope)`
+  - `launchSingle(key, busy = { copy(isRefreshing = it) }) { }` instead of the `try/finally` busy-flag blocks
+  - state restoration through `SavedStateHandle` for declared fields only
+- [ ] **`StatefulContent` composable** in `core:presentation` (it binds `LoadState` to design-system components, so it doesn't belong in the stateless design system). It renders loading (shimmer), empty, full-screen error with retry, and content from the state model, with design-system components only. Every screen state looks the same in every app
+- [ ] **User messages:** one app-level `UserMessageController` (a queue the app's `SnackbarHost` shows: message, optional action, duration) instead of a `ShowMessage` effect re-implemented per screen. Duplicate messages are collapsed, and a message survives navigation
+- [ ] **Paged list UI:** a `PagedLazyColumn` in `core:presentation` (end-of-list trigger, load-more footer, error-with-retry footer) driven by Phase 27's pager state. The visual parts (footer, retry row) are design-system components
+- [ ] Every new state type (`LoadState`, form state, message) is `@Immutable` or made of stable types, checked with the Phase 21 compose reports (no new unstable parameters)
+- [ ] **`UiText`:** plurals and format arguments (`UiText.Plural`, `UiText.Resource(args)`) checked by `LocalizationTest`
+- [ ] **ViewModel test harness** in `core:testing`: `viewModel.test { state, effects }` on Turbine, with `TestAppDispatchers` wired in, so a ViewModel test has no setup boilerplate
+- [ ] The `articles` and `settings` screens migrated, so the helpers are proven by live code
+- [ ] Skills: `kmp-presentation-mvi`, `kmp-compose-architecture`, `kmp-compose-components`, `kmp-unit-testing`
+
+**Verify:** the article list and detail ViewModels shrink (lines measured before and after) with every existing test passing, the `StatefulContent` states have previews and UI tests on Android device and iOS simulator, and a message shown during navigation appears on the next screen.
+
+---
+
+## Phase 29: Validation architecture ⏳
+
+Goal: any form (a registration, a profile, an address, a payment amount) is declared, not hand-coded. Fields, their rules, the rules between fields, async checks, when errors show and when submit is enabled come out the same in every feature, with typed errors, shared default messages and full tests.
+
+Why here: it needs `Result` and the use-case contract (27), and the screen-state model and ViewModel helpers (28).
+
+**Design** (the Phase 25 ADR records it in detail, with the alternatives rejected):
+
+| Concern | Decision | Pattern |
+| --- | --- | --- |
+| A rule | `fun interface Validator<in I, out O, out E : Error> { fun validate(input: I): Result<O, E> }`. A rule **returns the validated, parsed value**: text in, `Int` age out, trimmed username out. What gets submitted is what was validated, never the raw text again ("parse, don't validate") | Strategy |
+| Combining rules | `then` (pipe: parse, then check the parsed value; the first failure wins), `and` (same input, the first failure wins), `all` (same input, collect every failure: a password checklist), `optional`, `map`. Combined rules are values that can be reused and tested on their own | Composite, Specification |
+| Shared errors | One `sealed interface ValidationError : Error` in `core:common` for the generic rules (`Required`, `TooShort(min)`, `TooLong(max)`, `NotANumber`, `TooSmall(min)`, `TooLarge(max)`, `InvalidFormat`, `MustMatch(otherField)`, `TooYoung(minYears)`, …), each carrying its limit. `core:presentation` has **one default message per error**, in both locales. A form only declares and maps its own business errors (`UsernameTaken`), so "required" is written once, not once per form | Shared vocabulary + an open extension point |
+| A form | `FormSchema<K>` built with a small typed DSL: `field(Field.AGE, Rules.required then Rules.int() then Rules.atLeast(18))`, `crossField(Field.CONFIRM, dependsOn = Field.PASSWORD) { form -> … }`. `K` is the screen's field enum. No string keys, no reflection, no `Any` in public API | Builder (DSL) |
+| Form state | `FormState<K>` holds `FieldState`s (value, error, touched, dirty, validating) in the screen's `UiState`. **Pure reducer functions** (`state.onChange(field, value, schema)`, `onBlur`, `onSubmitAttempt`) return the next state. They re-validate the changed field and only its dependents. No extra `StateFlow` and no base ViewModel: it is MVI's own reducer, so it is trivially testable | Reducer / state machine |
+| Derived state | `isValid`, `canSubmit` (valid, no async check pending, not submitting), `firstInvalidField` and `validatedValues()` (the typed output, available only when valid) are computed from the state, never stored, so they can't go stale | Derived state |
+| When errors show | An `ErrorDisplay` policy per form: `AfterSubmit` (the default, today's rule), `AfterBlur`, `Live`. Errors on untouched fields never show before submit | Policy (Strategy) |
+| Async checks | The `AsyncValidator` interface is in `core:common` (`validation/`). Its implementation is in the **feature's domain**, wrapping a use case (such as username availability). The orchestration is in `core:presentation` (`form/`), written once: it runs only after the field's sync rules pass, debounced, cancels the previous check (`launchLatest`), and exposes a `Validating` state. A network failure is its own state and never counts as invalid | Decorator over the sync result, with cancellation |
+| UI binding | The design-system inputs stay free of form types (value, error text, callbacks). Small adapters in `core:presentation` bind a `FieldState` to them: text, focus to touched, an IME action to the next field, and an accessibility error announcement | Adapter |
+| Server errors | `DataError.Api` field errors map onto `FieldState.error` by field key, using the existing skill section | Mapper |
+
+What it deliberately doesn't do:
+- no form base class
+- no annotation or reflection validation (it doesn't behave the same on Kotlin/Native)
+- no string-keyed rule registry
+- no validation library (decision table)
+- no generic "form engine" that renders UI from the schema: screens keep their own layout
+
+Tasks:
+- [ ] **Rules (`core:common`, `validation/`):** `Validator`, the combinators, `ValidationError`, and the generic rule library. The four current functions are replaced, keeping their code-point length semantics:
+  - presence: `required`
+  - text: `length(min, max)`, `matches`, `email` (pragmatic: no RFC parser), `digitsOnly`
+  - numbers: parsing `int()` and `decimal()`, then `atLeast`, `atMost`, `between`
+  - dates: `before`, `after`, `minAge(years, clock)`
+  - choices: `checked`, `oneOf`
+  - escape hatch: `rule(error) { predicate }`
+- [ ] **Normalizers** as validators that never fail (trim, remove a phone mask, unify decimal separators), chained before the rules with `then`
+- [ ] **Form (`core:presentation`, `form/`):** `FormSchema` DSL, `FieldState`, `FormState`, reducers, derived values, `ErrorDisplay`, and the default `ValidationError` → `UiText` mapping. `FormField` is replaced and its callers migrated
+- [ ] **Cross-field and async:** dependents re-validated on change, `AsyncValidator` with debounce, cancellation and a `Validating` state, and the submit guard (`launchSingle`) so a double tap submits once
+- [ ] **Submit flow:** validate all fields, show errors, focus and scroll to `firstInvalidField`, call the use case with `validatedValues()` (the use case validates again with the **same** `Validator` values from the feature's domain, so the rules are never duplicated), then map server field errors back
+- [ ] **Compose adapters** for `InputField`, `PasswordField`, `PhoneField`, `CurrencyField`, `CodeInput` and `LabeledCheckbox`: binding, focus order, IME next/done, `semantics { error(…) }`
+- [ ] **Testing kit (`core:testing`):**
+  - `assertValid` / `assertInvalid`
+  - a table-driven style for rules
+  - adversarial inputs from `kmp-unit-testing`: emoji, RTL, whitespace-only, overflowing numbers, leap days
+  - reducer tests without coroutines, and Turbine helpers for async checks
+  - full branch coverage of the rule library
+- [ ] **Sample feature `feature:registration`** (`domain`, `data`, `presentation`, `testing`), one "Create profile" screen reached from the articles overflow menu. It shows:
+  - an age above 17, typed as text and submitted as `Int`
+  - a username of at least 8 characters, with an async availability check against a local data source (no backend), so the pending state is visible
+  - an email, required fields, and password confirmation (cross-field)
+  - submit enabled only when everything is valid, and errors that appear on first submit and then live
+  - the use case validating again with the same validators, and a saved profile shown as a confirmation. The profile is saved with Phase 27's `KeyValueStore<T>`, and the "taken usernames" list is a local data source. The sample has no backend and no code of its own outside its four modules
+
+  It has unit tests, a UI test and an E2E path, and runs on the host, an Android device and the iOS simulator
+- [ ] Skills: `kmp-form-validation` rewritten around this design, plus `kmp-presentation-mvi`, `kmp-compose-components` and `kmp-unit-testing`
+
+**Verify:**
+- The `registration` sample passes its tests on host, Android device and iOS simulator, and works by hand on both platforms.
+- Submit is disabled until every rule passes.
+- An age of 17 and a 7-character username show their default messages only after submit (or blur, per policy), and fixing them re-validates live.
+- Changing the password re-validates its confirmation.
+- The async check shows its pending state and never runs while a sync rule fails.
+- The submitted values are the parsed ones.
+- A new generic rule needs one rule, one error and one message, in one place each.
+
+---
+
+## Phase 30: Scaffolding & sample removal ⏳
+
+Goal: the generator writes features in the Cycle 3 shape, and a new project can drop every sample in one step and still pass `check`.
+
+Why here: the generator must emit the patterns from Phases 26–29, which the samples (`articles`, `settings`, `registration`) now show.
+
+- [ ] Carry out the Phase 25 sample-features ADR
+- [ ] **`scripts/remove-samples.sh`** (also offered by `rename-template.sh`):
+  - removes the sample features' modules, routes, entries, overflow-menu items, deep links, strings and tests
+  - switches the start route to an empty-shell placeholder in `:composeApp` that the first real feature replaces
+  - keeps E2E navigation, process-death and deep-link coverage through a small fake feature in `core:testing` fixtures
+- [ ] **Generators:** `new-feature.sh` emits the Phase 26–29 shape (typed resources, state model, `collectIntoState`, use-case contract, optional form scaffold, fakes and tests), plus `new-screen.sh` (a screen in an existing feature) and `new-core-module.sh` (convention plugin, DI module, dependency-rule entry)
+- [ ] CI runs, on a renamed copy: remove the samples, generate a feature, a screen with a form and a core module, then `check`. A generator or removal script that drifts from the conventions fails the build
+- [ ] The design-system catalog split from the Phase 25 ADR: the foundation kit stays in `core:designsystem`, and the optional components move to the spec's catalog with copy-in instructions
+- [ ] Skills: `kmp-module-structure`, `kmp-project-conventions` (feature checklist, "samples are references, not foundation"), `kmp-navigation`
+
+**Verify:**
+- The template as shipped runs all four samples (Phase 34 adds the last one) on both platforms.
+- A fresh rename, then `remove-samples.sh`, then `new-feature.sh orders --with-form`, passes `check` and the iOS build in CI with no sample code left.
+
+---
+
+## Phase 31: Code health gates ⏳
+
+Goal: the codebase stays at the Cycle 3 standard without someone watching it.
+
+Why here: the gates check the final shape from Phases 26–30, so they don't churn.
+
+- [ ] Explicit-API mode on every `core:*` module (from the Phase 25 ADR), with KDoc on each public declaration. Dokka fails on undocumented public API in `core`
+- [ ] Konsist: one rule per Cycle 3 convention not yet covered (state model use, no hand-rolled busy flags, form types, `internal` by default in features, no `Any`-typed collections in public API)
+- [ ] Detekt: complexity thresholds reviewed against the code, `ForbiddenComment` for `TODO` without an issue, and a baseline file kept empty
+- [ ] Dead code: unused public declarations in `core` reported in CI, and removed or justified
+- [ ] An optional mutation-testing pass on `core:common` and `core:presentation`, with the surviving mutants triaged (kept only if a test should catch them)
+- [ ] Coverage floor re-evaluated per layer (domain and validation high, UI glue measured but not gated), `kmp-kover-setup` updated
+
+**Verify:** a deliberate violation of each new rule fails `check`, Dokka reports no undocumented `core` API, and the coverage floor is met with the new per-layer split.
+
+---
+
+## Phase 32: Supply chain & security baseline ⏳
+
+Goal: a dependency or a secret can't get into the app unnoticed, and the app meets the OWASP MASVS-L1 basics.
+
+Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 3's code shape, so it follows the foundation work.
+
+- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each Renovate PR, explained in `kmp-build-logic`
+- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current)
+- [ ] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (an owner setting)
+- [ ] One ADR for these tools: what each one catches and what it costs
+- [ ] MASVS-L1 checklist in `docs/SECURITY.md`, with each item linked to the code or test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release)
+- [ ] Cleartext traffic (Android `networkSecurityConfig`, iOS ATS) refused in every environment except where `dev` needs it, with a test
+
+**Verify:** a PR that adds an unverified dependency, a known-vulnerable one or a fake secret fails CI, and every MASVS-L1 row links to its evidence.
+
+---
+
+## Phase 33: CI efficiency ⏳
+
+Goal: a PR gets its answer in minutes, and the expensive runs test only what changed.
+
+Why here: after Phases 26–31 the module set is final, so the module mapping is built once. Phase 21 measured the cost: about 41 minutes of iOS tests, because every module links its own test binary.
+
+- [ ] Affected-module selection: a script maps changed files to modules through the module graph (`generateModuleGraph` data). The `ios` and `android-device` PR runs test only those modules and their dependents. Nightly runs everything
+- [ ] Fewer iOS test binaries (aggregate where the module rules allow) or the iOS job sharded across two runners: whichever measures faster
+- [ ] A Gradle remote build cache is not adopted unless the measurements show the CI cache is the bottleneck (ADR either way)
+- [ ] `docs/BUILD_TIMES.md` updated with before and after times
+
+**Verify:** a PR that touches only one feature runs the iOS tests of that feature, its dependents and `composeApp` only, and the median PR wall time drops.
+
+---
+
+## Phase 34: Background work foundation (WorkManager / BGTaskScheduler) ⏳
+
+Goal: a feature can declare background work (periodic refresh, deferred upload, cleanup) once in shared code. It runs through WorkManager on Android and `BGTaskScheduler` on iOS, with the same API, payload types, retry rules, logging and tests on both. Background work is "eventually, maybe": a successful `enqueue` means accepted, not done, and every task runs at least once, possibly more.
+
+Why here: tasks call repositories, so this phase comes after the data foundation (27). It comes after the generator and gates (30, 31) so it lands under the full set of rules, and it extends the generator itself.
+
+**Design:** [docs/plans/background-work-foundation.md](plans/background-work-foundation.md) (design agreed by the owner, 2026-12-09). In short:
+- **Module:** `core:background`, one module: the common API and runner, WorkManager in `androidMain` (ADR 0006 amended), BGTaskScheduler in `iosMain`. Feature data modules and `:composeApp` may depend on it. Domain and presentation may not.
+- **API:**
+  - a typed `TaskDefinition<P>` (a `TaskType` + a `@Serializable` payload + budget, retry and timeout);
+  - one thin `BackgroundTaskHandler<P>` per definition (`@Factory`, list injection), which maps a `Result` to `Success`/`Retry`/`Failure`;
+  - `BackgroundScheduler` (`enqueue`, `cancel`, `cancelAll`, `observe`), returning `EmptyResult<ScheduleError>`;
+  - periodic tasks declared as bindings and (re)scheduled at every launch;
+  - unique work by default (`Keep`/`Replace`), typed constraints and a support matrix per platform.
+- **Execution:** one shared `TaskRunner` (decode, timeout, max attempts, `CancellationException` rethrown, unexpected exceptions reported) behind one generic `CoroutineWorker` (custom `WorkerFactory`) and the iOS launch handlers.
+- **iOS:** two fixed windows (`.background.refresh` / `.background.processing`) and our own persisted queue plus a pure window planner, registered in Kotlin from `iOSApp.init` via `initKoin`. The limits are written down plainly (no guarantee, about 30 s refresh budget, nothing after a force-quit).
+- **Not in v1:** expedited work, foreground services, chains, progress, `BGContinuedProcessingTask` (iOS 26).
+
+Tasks (tickets KMP-3401 to 3406, see the plan §11):
+- [ ] ADR (design, ADR 0006 amendment, `work-testing` under ADR 0007) and catalog entries (`androidx.work` 2.12.0)
+- [ ] Common API, `TaskRunner`, registry, `toTaskOutcome`, `LogTags.BACKGROUND`, `ModuleKind`, Konsist rules, `FakeBackgroundScheduler`, `commonTest` suite
+- [ ] Android: on-demand WorkManager init, `WorkerFactory`, `TaskWorker`, mappings, `observe`, host and device contract tests (`TestDriver`)
+- [ ] iOS: window planner, pending store, registration, submission and expiration, `Info.plist` keys, simulator tests
+- [ ] Start-up wiring (`BackgroundWork.start()` from `initKoin`), Koin graph test, manual QA on both platforms
+- [ ] **Real use in `articles`:** a periodic "refresh articles" task (network required) in `feature:articles:data`. It joins a pull-to-refresh through the repository's `SingleFlight`
+- [ ] **Sample feature `feature:backgroundtasks`**, one "Background tasks" screen reached from the articles overflow menu, with its own demo tasks and a run log in Room. It shows:
+  - one-time work, and unique work (`Keep` vs `Replace`)
+  - a network constraint and an initial delay
+  - retry with backoff (a task that fails twice, then succeeds) and a permanent failure
+  - cancel, live status, and a periodic task switched on and off
+  - the platform's "eventually, maybe" behavior, explained on the screen (iOS runs nothing while the app is in the foreground)
+- [ ] Generator (`new-feature.sh --with-background-task`), the `kmp-background-work` skill and updates to related skills and docs
+
+**Verify:**
+- `check` and `allTests` pass, with the Kover floor kept. The device and simulator contract tests pass.
+- The `articles` refresh and the `backgroundtasks` sample's tasks run when forced: `adb shell cmd jobscheduler run -f <package> <job-id>` on Android, and the LLDB `_simulateLaunchForTaskWithIdentifier` command on an iOS device.
+- A task that returns `Retry` is retried with backoff and stops at `maxAttempts`. A cancelled task stops its coroutine.
+
+---
+
+## Phase 35: Platform services (owner gate per item) ⏳
+
+Goal: vendor-free plumbing that most apps need, behind small interfaces in `core`, each with Android and iOS implementations and contract tests. Where each part goes:
+- the interfaces and platform bindings in one new `core:platform` module (created only if at least one item is picked);
+- reusable visuals (the permission rationale dialog) in `core:designsystem`;
+- Compose glue (`rememberPermissionRequester`, collecting lifecycle) in `core:presentation`.
+
+ **The owner picks the items.** An item not picked moves to "Decisions and not adopted".
+
+Why last: it is optional, and it builds on the data (27) and presentation (28) foundations. Background work is not on this list: it has its own phase (34).
+
+- [ ] **App lifecycle:** `AppLifecycleObserver` (foreground/background as a `Flow`), used for example to refresh stale data on resume
+- [ ] **Runtime permissions:** one `PermissionController` (status, request, open settings) for camera, notifications and location, and a reusable rationale dialog in the design system
+- [ ] **External intents:** open a URL (in-app browser or external), share text or a file, compose an email, open app settings
+- [ ] **In-app review and app update prompts:** interfaces only. The store SDKs come through an ADR when an app needs them
+
+**Verify:** each picked item's contract tests pass on an Android device and the iOS simulator.
+
+---
+
+## Later: Template lifecycle & engineering handbook
+
+Goal: apps made from the template can take its later improvements, and a new engineer is productive from the docs alone.
+
+**Postponed by the owner on 2026-12-09** to keep Cycle 3 on code maintainability. It is planned for the next cycle, after Phases 30–31, because it versions and documents their result. Kept here so the plan isn't lost.
+
+- [ ] Template version and a `TEMPLATE_CHANGELOG.md` (what changed for apps made from the template, with the steps to apply), generated from Conventional Commits scoped to the template
+- [ ] `docs/UPGRADING.md`: how an app made from the template pulls changes (a `template` git remote plus cherry-pick by tag, or a patch per release). Tried in CI on a renamed copy made from the previous tag
+- [ ] The nightly renamed-template build runs `check` and the unit tests, not only the build
+- [ ] Skill drift check: `check-skills.mjs` also fails when a class, task or file a skill names in backticks no longer exists
+- [ ] Engineering handbook (`docs/handbook/`): recipes, each one a short, tested walk-through. Add a screen, add a form, add an endpoint, add a table and migration, add an environment key, add a platform `expect`/`actual`, release
+- [ ] Docs site: Dokka API docs plus the handbook and ADRs published to GitHub Pages from `main`
+
+**Verify:** a renamed copy from the previous tag takes the newest template release by following `UPGRADING.md` and passes `check`. Each handbook recipe is followed once in CI or by hand, with the result recorded.
+
+---
+
 ## Decisions and not adopted
 
 Considered during the roadmap review and rejected for now, each with the reason. Revisit any of them through an ADR.
@@ -394,3 +828,11 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | Decompose, Voyager | Not adopted | Navigation 3 (JetBrains KMP) is in place |
 | LeakCanary | Optional | Could be added to ADR 0006 if a leak hunt needs it; not part of the baseline |
 | Remote config, feature flags, analytics and crash vendors | Out of scope | Product capabilities; the `Analytics` and `CrashReporter` interfaces are the extension points |
+| Session & auth foundation (Phase 20), sample sign-in screen | Skipped (owner, 2026-12-08) | The template is a foundation, not an app with accounts. `TokenProvider`, bearer auth, single-flight refresh and `SecureStore` stay as extension points |
+| Sample features in the shipped app | Kept as references (owner, 2026-12-09, reversing 2026-12-08) | `articles`, `settings`, `registration` (Phase 29) and `backgroundtasks` (Phase 34) show the patterns live. `scripts/remove-samples.sh` (Phase 30) removes them for a new app. A sample sign-in screen is still skipped (Phase 20) |
+| `BaseFormViewModel`, reflection- or annotation-based validation, string-keyed rule maps | Not adopted (Phase 29 design) | Inheritance couples every form to one base class; reflection doesn't work the same on Kotlin/Native; string keys lose the types. Composable typed validators cover the same needs |
+| Third-party validation libraries (Konform, Akkurate) | Not adopted (re-checked in the Phase 25 validation ADR) | The rules are small pure functions. Owning them keeps typed `Error`s, `Result`, parsed outputs and the code-point rules consistent with the rest of `core` |
+| Rendering forms from a schema (a generic form engine) | Not adopted | Screens differ too much in layout; the schema owns rules and state, the screen owns layout |
+| Outbox / guaranteed delivery of offline writes | Not adopted (Phase 34 scope) | Product-specific (conflict rules, ordering). `core:background`'s one-time tasks are the building block when an app needs one |
+| Local feature-flag interface without a remote source | Not adopted | A build-config boolean does the same today. It comes with the first remote-config ADR |
+| Swift-friendly export (SKIE, `@ObjCName` naming) | Not adopted | The UI is Compose Multiplatform; Swift only starts the app. Revisit if a native SwiftUI screen consumes Kotlin flows |
