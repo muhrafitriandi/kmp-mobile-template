@@ -1,4 +1,4 @@
-package com.yandey.kmplate.core.presentation.util
+package com.yandey.kmplate.core.designsystem.layout
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable

@@ -12,6 +12,9 @@ kotlin {
             api(libs.compose.material3)
             api(libs.compose.components.resources)
             api(libs.kotlinx.datetime)
+            // DeviceConfiguration (layout/) is built from WindowSizeClass and is part of the adaptive layouts' API.
+            api(libs.compose.material3.adaptive)
+            api(libs.jetbrains.window.core)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
