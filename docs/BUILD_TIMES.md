@@ -18,19 +18,25 @@ with `time` around `./gradlew <tasks> -q`:
 | Full quality gate, nothing reused | `./gradlew check --rerun-tasks --no-build-cache` |
 | Full quality gate, no change | `./gradlew check` again |
 
-## Baseline (2026-12-08)
+## Baseline (2026-12-09, from `main`)
 
-Linux container, 4 cores (Intel Xeon 2.3 GHz), 15 GB RAM, JDK 21, Gradle 9.9.3, Kotlin 2.4.21, AGP 9.5.3, `dev` flavor.
+Measured on `main` at e686f28 plus the one-line ktlint fix (KMP-2402). Linux container, 4 cores (Intel Xeon 2.1 GHz),
+15 GB RAM, JDK 21, Gradle 9.9.3, Kotlin 2.4.21, AGP 9.5.3, `dev` flavor.
 
-| Case | Time |
-| --- | --- |
-| Clean, no build cache | 56 s |
-| Clean, build cache hit | 3 s (98 tasks from cache) |
-| No change (configuration cache hit) | 1 s |
-| Incremental, no ABI change | 3 s |
-| Incremental, ABI change in `core:common` | 7 s (36 tasks run) |
-| Full quality gate, nothing reused | 190 s |
-| Full quality gate, no change | 3 s |
+| Case | Time | 2026-12-08 |
+| --- | --- | --- |
+| Clean, no build cache | 28 s | 56 s |
+| Clean, build cache hit | 2.5 s | 3 s |
+| No change (configuration cache hit) | 1.3 s | 1 s |
+| Incremental, no ABI change | 3.2 s | 3 s |
+| Incremental, ABI change in `core:common` | 6.4 s | 7 s |
+| Full quality gate, nothing reused | 193 s | 190 s |
+| Full quality gate, no change | 3.8 s | 3 s |
+
+The clean build without the build cache halved. `clean` removes the module outputs but not Gradle's transform caches
+under `~/.gradle`. This container had built the project before the first measurement, and the 2026-12-08 number
+probably included transforms that are now reused. The full quality gate, which reruns every task, is unchanged,
+so the build itself did not get faster. Compare rows from the same column only.
 
 ### CI (GitHub-hosted runners)
 
