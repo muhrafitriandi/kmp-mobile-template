@@ -51,9 +51,9 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), AppInfo (version, environment)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
-:core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DeviceConfiguration, DataError.toMessage() and the shared error_* strings
-:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
-:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders (test source sets only)
+:core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DataError.toMessage() and the shared error_* strings
+:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
+:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, presentation test harnesses (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
@@ -114,8 +114,10 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
 | `data:x` | `domain:x`, other shared `data:*`, the same `core:*` set as `feature:x:data` | presentation, features, the UI cores |
 | `core:common` | nothing | everything |
-| other `core:*` | `core:common` only; the UI cores (`navigation`, `presentation`, `designsystem`) may also use each other | other non-UI cores (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
-| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02) | everything else |
+| `core:presentation` | `core:common`, `core:designsystem` (it binds screen state to components) | `core:navigation`, every other core, features, `domain:*`, `data:*` |
+| `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
+| other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:presentation` (ViewModel and form harnesses, Phase 25) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries), `:baselineprofile` through `baselineProfile(...)` only | features or cores directly |
 | `:baselineprofile` | `:androidApp` only, as the app under test (`targetProjectPath`, which AGP records as `testedApks`) | everything else |
@@ -124,7 +126,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 
 **[Project] Features never depend on each other** in production code. A feature reaches another feature's screens only through the routes in `core:navigation`, and shares business logic only through a shared `domain:*` module. (Tests may use another feature's `testing` fakes, but that's rarely needed: prefer the feature's own fakes.)
 
-**[Project] Enforced by the build.** Every module's `checkModuleDependencies` task (part of `./gradlew check`, registered by `kmp.library`, and so by `cmp.library`, `cmp.feature` and `cmp.application`, and by `android.application`) reads its own `project(...)` dependencies, including the ones a convention plugin adds, and fails on any pair the matrix forbids, listing all of them at once. A module path that fits none of the shapes above (`:core:<n>`, `:feature:<f>:{domain,data,presentation,testing}`, `:domain:<n>`, `:data:<n>`, `:composeApp`, `:androidApp`) also fails. Only direct dependencies are checked; an `api` dependency passes through, which is why `core:common` is exported with `api`. The matrix lives in code: `build-logic/convention/src/main/kotlin/.../dependency/DependencyRules.kt`, with the core sets in `model/ModuleKind.kt` (`CoreModules.FOR_DATA`, `FOR_PRESENTATION`, `UI`, `FOR_TESTING`) and unit tests in `DependencyRulesTest`. Change this table and that code together. An exception needs an ADR.
+**[Project] Enforced by the build.** Every module's `checkModuleDependencies` task (part of `./gradlew check`, registered by `kmp.library`, and so by `cmp.library`, `cmp.feature` and `cmp.application`, and by `android.application`) reads its own `project(...)` dependencies, including the ones a convention plugin adds, and fails on any pair the matrix forbids, listing all of them at once. A module path that fits none of the shapes above (`:core:<n>`, `:feature:<f>:{domain,data,presentation,testing}`, `:domain:<n>`, `:data:<n>`, `:composeApp`, `:androidApp`) also fails. Only direct dependencies are checked; an `api` dependency passes through, which is why `core:common` is exported with `api`. The matrix lives in code: `build-logic/convention/src/main/kotlin/.../dependency/DependencyRules.kt`, with the core sets in `model/ModuleKind.kt` (`CoreModules.FOR_DATA`, `FOR_PRESENTATION`, `FOR_PRESENTATION_CORE`, `FOR_TESTING`) and unit tests in `DependencyRulesTest`. Change this table and that code together. An exception needs an ADR.
 
 **[Project] Konsist** (`:architecture-test`, part of `check`) adds what a module dependency can't express:
 
@@ -135,7 +137,55 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `LayerTest.networkModels_areInternalToTheirDataModule` | DTOs stay `internal` to their `data` module |
 | `PackageTest.everyFile_isInThePackageOfItsModule` | the package mirrors the module path |
 | `NamingTest.*` | `…Impl` implements the interface it's named after, no class named after a library, ViewModels extend `MviViewModel`, use cases live in `usecase` packages and end in `UseCase` |
+| `PlacementTest.*` | `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, and has no platform source sets; `core:designsystem` imports no lifecycle, Flow, Navigation 3, `core:presentation` or `core:navigation` types |
 | `CodingRulesTest.*` | no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
+
+---
+
+## Where code goes
+
+**[Project]** The placement table every PR follows (decided in Phase 25 of `docs/ROADMAP.md`). Rows marked *(Phase N)* name code that a later phase adds; the home is already fixed.
+
+| Kind of code | Home | Must not depend on |
+| --- | --- | --- |
+| Pure Kotlin building blocks with no platform, I/O or UI: `Result` and its helpers, validation rules, coroutine utilities (`SingleFlight`), cache policy, paging orchestration behind interfaces *(Phase 27)* | `core:common`, one package per concern (`result/`, `validation/`, `coroutines/`, `cache/`, …) | anything but the Kotlin stdlib, coroutines, datetime, serialization and Koin annotations |
+| Platform and I/O plumbing | `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` *(Phase 34)* | the UI cores |
+| Visual components: stateless, spec-driven, no screen-state or form types; window categories and adaptive layouts | `core:designsystem` | `core:presentation`, `core:navigation` |
+| Screen state and glue: `MviViewModel` and its helpers, `UiText`, form state, default error messages, composables that **bind** state to design-system components | `core:presentation` | `core:navigation`, any feature |
+| Navigation contracts and mechanics | `core:navigation` | the other UI cores, features |
+| Test helpers (fakes of core types, dispatchers, clock, MockEngine, Room builders, ViewModel and form harnesses) | `core:testing` (test source sets only) | features |
+| Anything one feature needs | that feature's modules, `internal` by default | other features |
+| Sample features (`articles`, `settings`, and later `registration`, `backgroundtasks`) | `feature:<sample>`, under the same rules as any feature | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
+
+Placement rules:
+- **Promote on the second use.** Code moves to `core` only when a second feature needs it, or when every app is certain to need it (forms, paging, screen states).
+- **Promote with tests.** When a sample needs something reusable (a rule, a state helper, a component), it goes into `core` first, with its own tests, and the sample only uses it. A sample never holds the only copy of a pattern.
+- **Platform differences go behind an interface** with a DI binding per platform. `expect`/`actual` is only for small leaf functions and platform builders.
+- **Dependencies point one way among the UI cores:** `core:presentation` → `core:designsystem`, never back. `core:navigation` uses neither.
+
+### Splitting `core:common`
+
+`core:common` stays a set of small, pure packages. A package leaves it for its own `core:<name>` module (with an ADR, [When to create a new `core:*` module](#when-to-create-a-new-core-module)) when **any** of these is true:
+
+| Trigger | Why |
+| --- | --- |
+| **Dependency:** it needs an import outside the stdlib, coroutines, datetime, serialization and Koin annotations, or a platform source set (`androidMain` / `iosMain`) | every module depends on `core:common`, so its dependencies reach the whole graph. `PlacementTest` fails before this can merge |
+| **Size:** the package passes about 600 lines of production code or 10 files | it has become a subsystem with its own API, not a helper |
+| **Audience:** only one layer uses it (only data modules, or only presentation modules) | it belongs next to that layer: `core:network` / `core:database` for data, `core:presentation` for UI |
+
+Check the size trigger when you add a file to a `core:common` package: `find core/common/src/commonMain -path '*/<package>/*' -name '*.kt' | xargs wc -l`.
+
+### Review checklist
+
+Every PR is checked against this list, and a phase close-out lists any exception with its reason.
+
+- **Placement:** follows [Where code goes](#where-code-goes), and nothing generic is left in a feature.
+- **Duplication:** no copied logic. A third copy means extracting it.
+- **API:** the smallest public surface (`internal` in features), named and default parameters instead of flag combinations, sealed types for closed sets, no `Any`.
+- **Readability:** short functions, names that say what, KDoc on public `core` API saying why.
+- **Tests:** at the right level (unit for logic, integration for I/O, UI for screens), with adversarial cases.
+- **Enforcement:** a new convention has its Konsist or Detekt rule and its skill section.
+- **Consistency:** the same problem is solved the same way as everywhere else, or the old place is migrated in the same PR.
 
 ---
 
@@ -150,7 +200,8 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route, the `<feature>Entries` calls and what to do with a refused route (`onRefusedRoute`, logged) are in `:composeApp` |
 | A reusable composable, color or icon, or a string a shared component shows | `core:designsystem` |
 | A shared message string (`error_*`; `common_*` when the first one is needed) and its mapper (`DataError.toMessage()`) | `core:presentation` |
-| A ViewModel base, effect-collection helper, form field state, device configuration | `core:presentation` |
+| A ViewModel base, effect-collection helper, form field state | `core:presentation` |
+| A window category (`DeviceConfiguration`) or an adaptive layout | `core:designsystem` (`layout/`, `compose-adaptive-layouts`) |
 | A platform capability (secure storage, logging, connectivity) | the matching `core:*` module: interface in `commonMain`, implementation in `androidMain`/`iosMain` (`expect`/`actual` only for top-level functions or platform builders) |
 | A header every request needs, the API envelope, connectivity | `core:network` (`kmp-network`) |
 | An endpoint path or a request/response model | the feature's `data` module (`remote/`) |
@@ -173,7 +224,7 @@ The path shape doesn't exist in the dependency matrix, so `checkModuleDependenci
 ### When to create a new `core:*` module
 **[Arch]** Create one only for a self-contained concern with real surface area: several classes, its own configuration, and a clear API (a location or payments SDK wrapper, for example). A single class or helper goes into an existing core module (usually `core:common`).
 
-**[Project]** A new `:core:<name>` path is recognized automatically, but no feature may use it until you add its name to `CoreModules` in `ModuleKind.kt` and to the right set (`FOR_DATA` for a data-side capability, `FOR_PRESENTATION` for a UI-side one, `UI` if it's a UI core). Update the matrix here, `DependencyRulesTest`, and write an ADR. Then add it to `settings.gradle.kts`, to `coverage/build.gradle.kts` (`kover(projects.core.<name>)`), and wire its Koin module through `:composeApp` (`kmp-di-koin`). Run `./gradlew generateModuleGraph`.
+**[Project]** A new `:core:<name>` path is recognized automatically, but no feature may use it until you add its name to `CoreModules` in `ModuleKind.kt` and to the right set (`FOR_DATA` for a data-side capability, `FOR_PRESENTATION` for a UI-side one). Update the matrix here, `DependencyRulesTest`, and write an ADR. Then add it to `settings.gradle.kts`, to `coverage/build.gradle.kts` (`kover(projects.core.<name>)`), and wire its Koin module through `:composeApp` (`kmp-di-koin`). Run `./gradlew generateModuleGraph`.
 
 ---
 

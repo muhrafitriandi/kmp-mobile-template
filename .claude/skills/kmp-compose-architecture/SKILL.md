@@ -35,7 +35,8 @@ Versions in use when this skill was last checked: Kotlin 2.4.21, Compose Multipl
 | `stringResource`, `Res.string.*` (the module's own generated `Res`) | `org.jetbrains.compose.components:components-resources` | the feature's `build.gradle.kts` (live: `libs.compose.components.resources`); the API is also reachable through `core:designsystem` |
 | `AsyncImage` | `io.coil-kt.coil3:coil-compose` + `io.coil-kt.coil3:coil-network-ktor3` (the network fetcher; without it remote URLs don't load) | the feature's `build.gradle.kts`, when it shows remote images (live: `feature/articles/presentation`; `kmp-build-logic`) |
 | `AppTheme`, tokens (`Spacing`, `ShapeTokens`), `AppIcons`, all components | `core:designsystem` | `cmp.feature` |
-| `ObserveEffects`, `UiText.asString()`, `DeviceConfiguration` | `core:presentation` | `cmp.feature` |
+| `ObserveEffects`, `UiText.asString()` | `core:presentation` | `cmp.feature` |
+| `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:designsystem` | `cmp.feature` |
 
 **[KMP]** Adding an `androidx.compose:*` or `androidx.lifecycle:*` Maven coordinate to `commonMain` breaks the iOS build. Only the imports are `androidx.*`.
 
