@@ -12,9 +12,9 @@ import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.AndroidResources
 import com.yandey.kmplate.convention.model.AppBuildType
 import com.yandey.kmplate.convention.model.AppEnvironment
+import com.yandey.kmplate.convention.model.AppVersion
 import com.yandey.kmplate.convention.model.BaselineProfileConfig
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
-import com.yandey.kmplate.convention.model.AppVersion
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
 import com.yandey.kmplate.convention.model.GradleConfigurations
