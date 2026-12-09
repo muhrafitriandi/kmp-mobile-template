@@ -1,6 +1,6 @@
 # 0012. Validation architecture: typed rules, a form schema, pure reducers
 
-- Status: Proposed
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 
 ## Context and problem statement
