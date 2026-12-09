@@ -1,6 +1,6 @@
 # 0016. Type-safe requests with Ktor Resources
 
-- Status: Proposed (the owner asked for it on 2026-12-09)
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 
 ## Context and problem statement

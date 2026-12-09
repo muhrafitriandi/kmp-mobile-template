@@ -1,6 +1,6 @@
 # 0015. Module boundaries: three trade-offs kept, each fenced in
 
-- Status: Proposed
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 
 ## Context and problem statement

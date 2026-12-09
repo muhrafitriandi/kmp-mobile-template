@@ -1,6 +1,6 @@
 # 0014. Design-system scope: a foundation kit, and a compiled optional catalog
 
-- Status: Proposed
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 
 ## Context and problem statement

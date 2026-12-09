@@ -1,6 +1,6 @@
 # 0018. Public API surface: explicit API in core, `internal` by default in features
 
-- Status: Proposed
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 
 ## Context and problem statement

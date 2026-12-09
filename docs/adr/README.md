@@ -13,15 +13,15 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0007](0007-android-test-libraries-in-test-code.md) | Android-only test libraries in test code | Proposed |
 | [0008](0008-flaky-tests-retry-on-ci-and-quarantine.md) | Flaky tests: one retry on CI, quarantine with an issue | Proposed |
 | [0009](0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md) | Koin compiler plugin on an unverified Kotlin patch release | Proposed |
-| [0010](0010-use-cases-are-plain-classes.md) | Use cases are plain classes | Proposed |
-| [0011](0011-screen-state-load-state-plus-flags.md) | Screen state: `LoadState` for the main content, flags for secondary work | Proposed |
-| [0012](0012-validation-architecture.md) | Validation architecture: typed rules, a form schema, pure reducers | Proposed |
-| [0013](0013-sample-features.md) | Sample features: references in the app, removable in one step | Proposed |
-| [0014](0014-design-system-scope.md) | Design-system scope: a foundation kit, and a compiled optional catalog | Proposed |
-| [0015](0015-module-boundaries.md) | Module boundaries: three trade-offs kept, each fenced in | Proposed |
-| [0016](0016-type-safe-requests-with-ktor-resources.md) | Type-safe requests with Ktor Resources | Proposed |
-| [0017](0017-background-work.md) | Background work: `core:background` with WorkManager and BGTaskScheduler | Proposed |
-| [0018](0018-public-api-surface.md) | Public API surface: explicit API in core, `internal` by default in features | Proposed |
+| [0010](0010-use-cases-are-plain-classes.md) | Use cases are plain classes | Accepted |
+| [0011](0011-screen-state-load-state-plus-flags.md) | Screen state: `LoadState` for the main content, flags for secondary work | Accepted |
+| [0012](0012-validation-architecture.md) | Validation architecture: typed rules, a form schema, pure reducers | Accepted |
+| [0013](0013-sample-features.md) | Sample features: references in the app, removable in one step | Accepted |
+| [0014](0014-design-system-scope.md) | Design-system scope: a foundation kit, and a compiled optional catalog | Accepted |
+| [0015](0015-module-boundaries.md) | Module boundaries: three trade-offs kept, each fenced in | Accepted |
+| [0016](0016-type-safe-requests-with-ktor-resources.md) | Type-safe requests with Ktor Resources | Accepted |
+| [0017](0017-background-work.md) | Background work: `core:background` with WorkManager and BGTaskScheduler | Accepted |
+| [0018](0018-public-api-surface.md) | Public API surface: explicit API in core, `internal` by default in features | Accepted |
 
 ## Writing an ADR
 

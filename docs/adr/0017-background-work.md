@@ -1,6 +1,6 @@
 # 0017. Background work: `core:background` with WorkManager and BGTaskScheduler
 
-- Status: Proposed (the owner approved the design on 2026-12-09)
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 - Amends: [ADR 0006](0006-android-only-libraries-in-the-android-shell.md) (Android-only libraries in the Android shell), for `androidx.work` only
 

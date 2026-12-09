@@ -1,6 +1,6 @@
 # 0013. Sample features: references in the app, removable in one step
 
-- Status: Proposed (the owner decided the direction on 2026-12-09)
+- Status: Accepted (by the owner, 2026-12-09)
 - Date: 2026-12-09
 
 ## Context and problem statement
