@@ -7,6 +7,8 @@ import com.yandey.kmplate.convention.model.CatalogAliases.Versions
 import com.yandey.kmplate.convention.model.IosTesting
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
@@ -61,10 +63,19 @@ internal fun Project.configureKotlinMultiplatform() {
 
     // Standalone simulators (the default) have no Keychain (errSecNotAvailable): with -Pios.simulator.device=<name or UDID>,
     // simulator tests run on that already booted device instead, like an app would (ios.yml boots one).
+    // One device runs one test binary at a time: with org.gradle.parallel, several modules' UI tests on the same simulator
+    // starve each other and time out with UncompletedCoroutinesError. Compiling and linking stay parallel.
     providers.gradleProperty(IosTesting.SIMULATOR_DEVICE_PROPERTY).orNull?.let { device ->
+        val simulator = gradle.sharedServices.registerIfAbsent(IosTesting.SHARED_SIMULATOR_SERVICE, SharedSimulator::class.java) {
+            maxParallelUsages.set(1)
+        }
         tasks.withType<KotlinNativeSimulatorTest>().configureEach {
             this.device.set(device)
             standalone.set(false)
+            usesService(simulator)
         }
     }
 }
+
+/** A lock for the one booted simulator that every module's iOS tests share (`-Pios.simulator.device`). */
+abstract class SharedSimulator : BuildService<BuildServiceParameters.None>
