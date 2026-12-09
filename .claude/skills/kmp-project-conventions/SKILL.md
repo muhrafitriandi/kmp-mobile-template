@@ -38,6 +38,7 @@ Other skills **do not restate the stack**. They link here.
 9. **Every change ships with tests** for the layer it touches ([Testing requirements](#5-testing-requirements)).
 10. **Shared code is Kotlin Multiplatform.** Any library used in `commonMain` must support Android and iOS. Platform-only APIs stay in `androidMain`/`iosMain`, behind a `commonMain` interface.
 11. **Every implementation is `<Interface>Impl`.** Classes are named for what they are, never for the library inside them ([ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md)).
+12. **Code goes where the placement table puts it** ([Where code goes](../kmp-module-structure/SKILL.md#where-code-goes)). It moves to `core` on the second use, with its own tests, and a sample feature never holds the only copy of a pattern.
 
 ---
 
@@ -147,6 +148,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
 ## 6. Definition of done for a feature PR
 
 - [ ] Modules follow `kmp-module-structure`, and the dependency-rule check passes.
+- [ ] Code sits where [Where code goes](../kmp-module-structure/SKILL.md#where-code-goes) puts it, and the PR passes its [review checklist](../kmp-module-structure/SKILL.md#review-checklist) (exceptions listed in the PR).
 - [ ] Domain has no framework imports. Data DTOs are `internal`, and entities live in `core:database`.
 - [ ] All user-visible text comes from resources, and screens use design-system components.
 - [ ] The tests from [Testing requirements](#5-testing-requirements) exist and pass on JVM and iOS simulator.
