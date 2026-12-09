@@ -10,10 +10,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
 
-concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -38,6 +34,10 @@ jobs:
        (github.event.action != 'labeled' || github.event.label.name == 'ios'))
     runs-on: macos-15
     timeout-minutes: 90
+    # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
+    concurrency:
+      group: ios-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -94,6 +94,10 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: macos-15
     timeout-minutes: 90
+    # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
+    concurrency:
+      group: ios-renamed-app-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
