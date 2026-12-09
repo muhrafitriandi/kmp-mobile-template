@@ -23,7 +23,7 @@ How to read its examples:
 - **`articles`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature.
 - Every other name is **illustrative**.
 
-Versions in use when this skill was last checked: Koin 4.2.2 (`koin` in the catalog), Koin Compiler Plugin 1.2.3 (`koin-compiler-plugin`). Your project's `gradle/libs.versions.toml` is authoritative.
+Versions in use when this skill was last checked: Koin 4.2.2 (`koin` in the catalog), Koin Compiler Plugin 1.2.3 (`koin-compiler-plugin`). Your project's `gradle/libs.versions.toml` is authoritative. The plugin warns that Kotlin 2.4.21 isn't among its verified versions. That warning is accepted until a stable plugin release verifies it ([ADR 0009](../../../docs/adr/0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md)).
 
 ---
 

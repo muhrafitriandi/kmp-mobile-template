@@ -12,6 +12,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0006](0006-android-only-libraries-in-the-android-shell.md) | Android-only libraries in the Android shell | Accepted |
 | [0007](0007-android-test-libraries-in-test-code.md) | Android-only test libraries in test code | Proposed |
 | [0008](0008-flaky-tests-retry-on-ci-and-quarantine.md) | Flaky tests: one retry on CI, quarantine with an issue | Proposed |
+| [0009](0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md) | Koin compiler plugin on an unverified Kotlin patch release | Proposed |
 
 ## Writing an ADR
 
