@@ -415,8 +415,8 @@ Placement rules:
 | # | Phase | Depends on | Status |
 | --- | --- | --- | --- |
 | 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | ✅ 2026-12-09 (owner steps open) |
-| 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | 🔄 in progress |
-| 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | ⏳ approved |
+| 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | ✅ 2026-12-09 (owner steps open) |
+| 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | 🔄 in progress |
 | 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ⏳ approved |
 | 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ⏳ approved |
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ⏳ approved |
@@ -463,46 +463,71 @@ Owner steps:
 
 ---
 
-## Phase 25: Architecture review & foundation decisions 🔄
+## Phase 25: Architecture review & foundation decisions ✅
 
 Goal: one written answer per structural question, so Phases 26–31 implement decisions instead of debating them. This phase is mostly ADRs and a review document. Code changes are limited to Konsist rules that pin the decisions.
 
 Why here: building abstractions before deciding their shape is how rework happens.
 
-- [ ] **Review** (`docs/reviews/2026-12-foundation-review.md`): every `core` and `feature` module read against the six goals (clean, scalable, reusable, maintainable, readable, best practice). Each finding is listed with its evidence (file, duplication count) and gets a phase number or "won't fix" with a reason
-- [ ] **ADR: use-case contract. Decided by the owner on 2026-12-09: plain classes.** Use cases stay plain `@Factory` classes with `operator fun invoke`, with no `UseCase` / `SuspendUseCase` / `FlowUseCase` base interfaces. The ADR records the trade-offs from the review:
+- [x] **Review** (`docs/reviews/2026-12-foundation-review.md`): every `core` and `feature` module read against the six goals (clean, scalable, reusable, maintainable, readable, best practice). Each finding is listed with its evidence (file, duplication count) and gets a phase number or "won't fix" with a reason (KMP-2501, #84)
+- [x] **ADR: use-case contract. Decided by the owner on 2026-12-09: plain classes.** Use cases stay plain `@Factory` classes with `operator fun invoke`, with no `UseCase` / `SuspendUseCase` / `FlowUseCase` base interfaces. The ADR records the trade-offs from the review ([ADR 0010](adr/0010-use-cases-are-plain-classes.md), KMP-2502, #85):
   - interfaces need a family of four to six types, a `Params` class per use case, and lose named and default arguments
   - their cross-cutting hook isn't needed: repositories own dispatchers, the data layer maps errors, and use cases are never mocked
   - the uniform shape is enforced by Konsist instead (Phase 27)
   - a single abstract class for one concern is the fallback if a real cross-cutting need appears
-- [ ] **ADR: screen-state model** for Phase 28. Options: per-screen flags (today), a generic `LoadState<T>` (`Loading` / `Content` / `Empty` / `Error`), or a hybrid (`LoadState` for the main content, flags for secondary work such as refresh and load-more). Recommendation: the hybrid, because a refresh over cached content is neither "loading" nor "content"
-- [ ] **ADR: validation architecture** for Phase 29 (the decisions listed in that phase), written before any validation code
-- [ ] **ADR: sample features** (owner decision, 2026-12-09: `articles` and `settings` stay, and two samples are added). The ADR fixes:
+- [x] **ADR: screen-state model** for Phase 28. Options: per-screen flags (today), a generic `LoadState<T>` (`Loading` / `Content` / `Empty` / `Error`), or a hybrid (`LoadState` for the main content, flags for secondary work such as refresh and load-more). Recommendation: the hybrid, because a refresh over cached content is neither "loading" nor "content" ([ADR 0011](adr/0011-screen-state-load-state-plus-flags.md): the hybrid, KMP-2502, #85)
+- [x] **ADR: validation architecture** for Phase 29 (the decisions listed in that phase), written before any validation code ([ADR 0012](adr/0012-validation-architecture.md), KMP-2502, #85)
+- [x] **ADR: sample features** (owner decision, 2026-12-09: `articles` and `settings` stay, and two samples are added). The ADR fixes ([ADR 0013](adr/0013-sample-features.md), KMP-2502, #85):
   - the rules every sample follows: foundation only, no logic the foundation needs, full tests, and one pattern shown end to end;
   - how the samples are reached: an overflow menu on the articles top bar (Settings, Form validation, Background tasks);
   - what `scripts/remove-samples.sh` removes and what it leaves (an empty-shell start route);
   - which samples the E2E tests and baseline-profile journeys rely on, and how those tests keep their coverage once an app removes the samples
-- [ ] **ADR: design-system scope.** 59 components include business-specific ones (`ReceiptSummary`, `CouponTicket`, `ChatBubble`, `CalendarStrip`, `StatCard`, `UsageBar`, …). Decide which make up the foundation kit (inputs, buttons, feedback, layout, navigation) and which move to an optional catalog in `docs/design-system` that apps copy when needed. The spec parity tests follow the decision
-- [ ] **ADR: module boundaries.** Re-check three trade-offs against a feature being added and removed: feature entities and DAOs in `core:database`, feature routes in `core:navigation`, and no `core:data` / `core:domain`. Keep each one or change it, with the reason
-- [ ] **ADR: type-safe requests with Ktor Resources** (owner request, carried out in Phase 26). The ADR covers:
+- [x] **ADR: design-system scope.** 59 components include business-specific ones (`ReceiptSummary`, `CouponTicket`, `ChatBubble`, `CalendarStrip`, `StatCard`, `UsageBar`, …). Decide which make up the foundation kit (inputs, buttons, feedback, layout, navigation) and which move to an optional catalog in `docs/design-system` that apps copy when needed. The spec parity tests follow the decision ([ADR 0014](adr/0014-design-system-scope.md), KMP-2502, #85). The 14 business components move to a **compiled** `core:designsystem-catalog` module instead of a copy-in catalog in `docs/design-system`, because uncompiled code breaks unnoticed. This supersedes review finding D-1's "spec's catalog"
+- [x] **ADR: module boundaries.** Re-check three trade-offs against a feature being added and removed: feature entities and DAOs in `core:database`, feature routes in `core:navigation`, and no `core:data` / `core:domain`. Keep each one or change it, with the reason ([ADR 0015](adr/0015-module-boundaries.md): the three trade-offs kept, each fenced in, KMP-2502, #85; the `APP_SETTINGS_STORE` qualifier leaves core in Phase 27)
+- [x] **ADR: type-safe requests with Ktor Resources** (owner request, carried out in Phase 26). The ADR covers ([ADR 0016](adr/0016-type-safe-requests-with-ktor-resources.md), KMP-2502, #85):
   - adding `ktor-client-resources` (part of Ktor, KMP)
   - where resource classes live and how they're named
   - relative paths under the `defaultRequest` base URL (a base path such as `/api/` is kept), trailing slashes, path versus query parameters, optional parameters
   - several backend hosts (one client per host, as `kmp-network` already says)
   - what Resources doesn't cover: headers and bodies stay on the request builder
-- [ ] **Placement guide and dependency direction:**
+- [x] **Placement guide and dependency direction** (KMP-2503, #86):
   - the "Where code goes" table above goes into `kmp-module-structure` and `kmp-project-conventions`, with the placement rules and the review checklist
   - the dependency matrix is tightened to match it: today `core:designsystem` and `core:presentation` may depend on each other either way, and from now on only presentation → designsystem is allowed
   - `core:testing` may use `core:presentation` (needed by the Phase 28–29 harnesses)
   - the size and dependency triggers that split a `core:common` package into its own module are written down
-- [ ] **ADR: background work** (carried out in Phase 34): the `core:background` module, the task and scheduler API, and where WorkManager may live. [ADR 0006](adr/0006-android-only-libraries-in-the-android-shell.md) keeps Android-only libraries in the app shell, so this ADR either amends 0006 to allow WorkManager in `core:background`'s `androidMain` (recommended: both platform implementations side by side behind one common API, testable in one place) or keeps it in `:androidApp` behind a hook
-- [ ] **ADR: public API surface.** Kotlin explicit-API mode for `core:*` (every public declaration is intentional and documented), `internal` as the default in features. Konsist rules for both
+- [x] **ADR: background work** (carried out in Phase 34): the `core:background` module, the task and scheduler API, and where WorkManager may live. [ADR 0006](adr/0006-android-only-libraries-in-the-android-shell.md) keeps Android-only libraries in the app shell, so this ADR either amends 0006 to allow WorkManager in `core:background`'s `androidMain` (recommended: both platform implementations side by side behind one common API, testable in one place) or keeps it in `:androidApp` behind a hook ([ADR 0017](adr/0017-background-work.md): amends ADR 0006, WorkManager in `core:background`'s `androidMain`, KMP-2502, #85)
+- [x] **ADR: public API surface.** Kotlin explicit-API mode for `core:*` (every public declaration is intentional and documented), `internal` as the default in features. Konsist rules for both ([ADR 0018](adr/0018-public-api-surface.md), KMP-2502, #85)
 
 **Verify:** every review finding has a phase or a reason, every ADR is accepted or rejected by the owner, and Konsist pins each accepted decision (a deliberate violation fails `check`).
 
+Done here:
+- **Review** (#84): 33 findings, each with its evidence and a phase or a reason: 19 go to a phase (25–34), 5 to an ADR, 2 are "won't fix" and 7 "no action", each with its reason.
+- **ADRs 0010–0018** (#85): written one commit each, all accepted by the owner on 2026-12-09.
+- **Dependency direction** (#86): `core:presentation` → `core:designsystem` only; `core:designsystem` and `core:navigation` use `core:common` only; `core:testing` may use `core:presentation`. `DeviceConfiguration` moved to `core:designsystem` (`layout/`), because the adaptive layouts there would otherwise have needed `core:presentation`. `DependencyRulesTest` covers each pair.
+- **Placement guide** (#86): "Where code goes", the placement rules, the `core:common` split triggers (dependency, size: about 600 lines or 10 files, audience) and the review checklist are in `kmp-module-structure`. `kmp-project-conventions` adds golden rule 12 and a definition-of-done line.
+- **Konsist pins** for the accepted decisions that describe today's code:
+  - `PlacementTest` (#86): `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, with no platform source sets; `core:designsystem` holds no screen-state or navigation types.
+  - `ModuleBoundariesTest` (#87): feature tables in `core.database.<feature>`, used only by that feature's `data`; `core:navigation` imports no feature, one `<Feature>Route` file each (ADR 0015); `androidx.work` / `BackgroundTasks` only in `core:background`'s platform source sets (ADR 0017).
+  - A deliberate violation fails each of the 8 rules (3 in `PlacementTest`, 5 in `ModuleBoundariesTest`). `./gradlew check` passes except the `main` ktlint regression that #78 fixes.
+  - The other ADRs describe code a later phase writes, and their rules land with it, as each ADR says:
+
+    | ADR | Phase |
+    | --- | --- |
+    | 0016 | 26 |
+    | 0010, plus the qualifier part of 0015 | 27 |
+    | 0011 | 28 |
+    | 0012 | 29 |
+    | 0013, 0014 | 30 |
+    | 0018 | 31 |
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #85 after #79 (it is based on it). Merge #78 before #86, then #87 (based on #86). Merge #84 in any order, and this close-out after #83 (based on it)
+
 ---
 
-## Phase 26: Type-safe networking with Ktor Resources ⏳
+## Phase 26: Type-safe networking with Ktor Resources 🔄
 
 Goal: every HTTP request is built from a typed, `@Serializable` resource class: path, path parameters and query parameters are checked by the compiler. String paths and query-name constants leave the data sources.
 
