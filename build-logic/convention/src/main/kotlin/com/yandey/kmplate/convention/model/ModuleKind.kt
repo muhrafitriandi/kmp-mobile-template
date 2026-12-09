@@ -79,8 +79,11 @@ object CoreModules {
     const val PRESENTATION = "presentation"
     const val DESIGNSYSTEM = "designsystem"
 
-    /** UI cores may depend on each other. */
-    val UI = setOf(NAVIGATION, PRESENTATION, DESIGNSYSTEM)
+    /**
+     * Screen-state glue binds state to visual components, never the other way round:
+     * `core:designsystem` stays free of screen-state and navigation types (ADR 0015, Phase 25).
+     */
+    val FOR_PRESENTATION_CORE = setOf(COMMON, DESIGNSYSTEM)
 
     /** What a `data` module (feature or shared) may use. */
     val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY)
@@ -88,6 +91,9 @@ object CoreModules {
     /** What a feature `presentation` module may use. */
     val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY)
 
-    /** `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02). */
-    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE)
+    /**
+     * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02)
+     * and the screen-state harnesses of `core:presentation` (Phase 25).
+     */
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, PRESENTATION)
 }

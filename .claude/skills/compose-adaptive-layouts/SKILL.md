@@ -1,7 +1,7 @@
 ---
 name: compose-adaptive-layouts
 description: |
-  Adaptive Compose Multiplatform layouts for this KMP (Android + iOS) project - screens whose composable tree changes per window size: DeviceConfiguration and currentDeviceConfiguration() in core:presentation, exhaustive when(configuration) branching, slot-based Adaptive<Purpose>Layout composables in core:designsystem, keeping state across a layout switch, insets and the safe area, and list + detail. Use it when elements are rearranged, appear or disappear, or change their container per device. Do NOT use it for sizing that fillMaxWidth, widthIn, weight or padding can solve. Trigger on "adaptive layout", "tablet layout", "iPad layout", "landscape layout", "window size class", "DeviceConfiguration", "isWideScreen", "two-pane", "list-detail", "side-by-side on tablet", or "different layout per screen size".
+  Adaptive Compose Multiplatform layouts for this KMP (Android + iOS) project - screens whose composable tree changes per window size: DeviceConfiguration and currentDeviceConfiguration() in core:designsystem, exhaustive when(configuration) branching, slot-based Adaptive<Purpose>Layout composables in core:designsystem, keeping state across a layout switch, insets and the safe area, and list + detail. Use it when elements are rearranged, appear or disappear, or change their container per device. Do NOT use it for sizing that fillMaxWidth, widthIn, weight or padding can solve. Trigger on "adaptive layout", "tablet layout", "iPad layout", "landscape layout", "window size class", "DeviceConfiguration", "isWideScreen", "two-pane", "list-detail", "side-by-side on tablet", or "different layout per screen size".
 ---
 
 # Compose Adaptive Layouts
@@ -19,16 +19,16 @@ Rules carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this project |
 
 How to read its examples:
-- **`(live code)`** marks code in `core:presentation` (`DeviceConfiguration`, `currentDeviceConfiguration()`, `DeviceConfigurationTest`), which every project keeps. In code, `<base package>` stands for your project's root package.
+- **`(live code)`** marks code in `core:designsystem` (`DeviceConfiguration`, `currentDeviceConfiguration()`, `DeviceConfigurationTest`), which every project keeps. In code, `<base package>` stands for your project's root package.
 - This project ships **no adaptive layout yet**. `AdaptiveFormLayout`, `AdaptiveResultLayout`, `LoginScreen`, `SettingsScreen` and their strings are **illustrative**: they show the shape the first real layout must have.
 
 Versions in use when this skill was last checked: Compose Multiplatform 1.12.2, JetBrains Material 3 adaptive 1.3.0, JetBrains window-core 1.5.1. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
-| `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:presentation` | `cmp.feature` (features); `core:designsystem` adds it by hand with its first layout ([Placement](#placement-and-naming)) |
-| `currentWindowAdaptiveInfoV2()` | `org.jetbrains.compose.material3.adaptive:adaptive` (`libs.compose.material3.adaptive`) | `api` of `core:presentation` |
-| `WindowSizeClass` and its `*_LOWER_BOUND` constants | `org.jetbrains.androidx.window:window-core` (`libs.jetbrains.window.core`) | `api` of `core:presentation` |
+| `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:designsystem` (`layout/`) | `cmp.feature` |
+| `currentWindowAdaptiveInfoV2()` | `org.jetbrains.compose.material3.adaptive:adaptive` (`libs.compose.material3.adaptive`) | `api` of `core:designsystem` |
+| `WindowSizeClass` and its `*_LOWER_BOUND` constants | `org.jetbrains.androidx.window:window-core` (`libs.jetbrains.window.core`) | `api` of `core:designsystem` |
 | `Spacing`, `ShapeTokens`, `AppTheme`, components | `core:designsystem` | `cmp.feature` |
 
 **[KMP]** Never put the Android-only `androidx.compose.material3.adaptive:*` or `androidx.window:window-core` coordinates in `commonMain`: the iOS build breaks. The imports stay `androidx.compose.material3.adaptive.*` / `androidx.window.core.layout.*`; only the Maven coordinates are JetBrains'.
@@ -101,7 +101,7 @@ internal fun LoginScreen(state: LoginUiState, onEvent: (LoginUiEvent) -> Unit) {
 Every adaptive layout branches on one enum that classifies the current window:
 
 ```kotlin
-// core/presentation — util/DeviceConfiguration.kt (live code)
+// core/designsystem — layout/DeviceConfiguration.kt (live code)
 @Composable
 fun currentDeviceConfiguration(): DeviceConfiguration = DeviceConfiguration.fromWindowSizeClass(currentWindowAdaptiveInfoV2().windowSizeClass)
 
@@ -133,7 +133,7 @@ enum class DeviceConfiguration {
 }
 ```
 
-The bounds are the Material ones: width medium 600dp, width expanded 840dp, height medium 480dp, height expanded 900dp. The order matters: an earlier version checked width first and classified a phone on its side narrower than 840dp (800×360) as `DESKTOP`. `DeviceConfigurationTest` (live, `core:presentation` `commonTest`) pins real sizes and every boundary:
+The bounds are the Material ones: width medium 600dp, width expanded 840dp, height medium 480dp, height expanded 900dp. The order matters: an earlier version checked width first and classified a phone on its side narrower than 840dp (800×360) as `DESKTOP`. `DeviceConfigurationTest` (live, `core:designsystem` `commonTest`) pins real sizes and every boundary:
 
 | Window (width × height dp) | Example | Configuration |
 | --- | --- | --- |
@@ -188,16 +188,7 @@ package <base package>.core.designsystem.layout
 ```
 
 - **[Project]** One-off layouts (unique to one screen) go there too: a structure worth branching on is worth previewing per configuration in one place.
-- **[Project]** The first layout adds the dependency on `DeviceConfiguration` to `core/designsystem/build.gradle.kts`:
-
-  ```kotlin
-  commonMain.dependencies {
-      // DeviceConfiguration for the adaptive layouts (layout/); UI cores may depend on each other.
-      implementation(projects.core.presentation)
-  }
-  ```
-
-  `checkModuleDependencies` allows it: the UI cores (`navigation`, `presentation`, `designsystem`) may use each other (`kmp-module-structure`). `core:presentation` must never depend back on `core:designsystem` (that would be a cycle).
+- **[Project]** `DeviceConfiguration` lives in the same `layout` package, so a layout needs no other module. It is a window category, not screen state: `core:designsystem` never depends on `core:presentation` or `core:navigation` (`checkModuleDependencies`, `kmp-module-structure`).
 - **[Project]** Adaptive layouts are **not** design-system spec components: they are not in `docs/design-system/scripts/spec.js`, not in `DesignSystemSpecParityTest`'s `IMPLEMENTED` list, and not in the `component` package. The playground can't simulate a window size, and the parity test looks components up as `component.<Name>Kt`. They are checked by previews and UI tests per configuration instead ([Previews and tests](#previews-and-tests)). The visual pieces *inside* a layout (buttons, fields, cards) are spec components as usual.
 - **[Project]** Name: `Adaptive<Purpose>Layout`, no project prefix (`kmp-compose-components` naming rule: names describe look or function, never `App…`).
 
@@ -560,7 +551,6 @@ When Figma mockups are provided (Figma MCP), examine **all device-variant frames
 - [ ] Searched `core/designsystem/.../layout/` and `currentDeviceConfiguration` usages for a layout to reuse or extend.
 - [ ] With Figma mockups, compared **all** screens for shared structural patterns and mapped every frame to a configuration.
 - [ ] The layout is `layout/Adaptive<Purpose>Layout.kt` in `core:designsystem`, package `…core.designsystem.layout`, no prefix, not in `spec.js`.
-- [ ] `core:designsystem` has `implementation(projects.core.presentation)` (added once, with the first layout).
 - [ ] Signature: other required slots, `modifier`, `configuration: DeviceConfiguration = currentDeviceConfiguration()`, optional slots, the main content slot last (trailing lambda).
 - [ ] `when (configuration)` is exhaustive with no `else`; configurations with the same structure share a branch; each branch builds a different tree.
 - [ ] `modifier` on each branch's root; slot scopes match the branches; tokens and named constants only.

@@ -57,7 +57,7 @@ object DependencyRules {
     private fun coreDependencies(name: String): Set<String> = when (name) {
         CoreModules.COMMON -> emptySet()
         CoreModules.TESTING -> CoreModules.FOR_TESTING
-        in CoreModules.UI -> CoreModules.UI + CoreModules.COMMON
+        CoreModules.PRESENTATION -> CoreModules.FOR_PRESENTATION_CORE
         else -> setOf(CoreModules.COMMON)
     }
 

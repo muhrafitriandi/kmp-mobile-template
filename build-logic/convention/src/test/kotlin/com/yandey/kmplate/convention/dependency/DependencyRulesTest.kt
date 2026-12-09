@@ -64,13 +64,20 @@ class DependencyRulesTest {
     }
 
     @Test
-    fun `cores depend only on core common, UI cores also on each other, core testing on the boundaries`() {
+    fun `cores depend only on core common, presentation also on designsystem, core testing on the boundaries`() {
         assertAllowed(":core:network", ":core:common")
         assertForbidden(":core:network", ":core:database")
         assertForbidden(":core:common", ":core:network")
-        assertAllowed(":core:navigation", ":core:common", ":core:presentation", ":core:designsystem")
+        assertAllowed(":core:navigation", ":core:common")
+        assertForbidden(":core:navigation", ":core:presentation")
+        assertForbidden(":core:navigation", ":core:designsystem")
+        assertAllowed(":core:presentation", ":core:common", ":core:designsystem")
+        assertForbidden(":core:presentation", ":core:navigation")
         assertForbidden(":core:presentation", ":core:network")
-        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database")
+        assertAllowed(":core:designsystem", ":core:common")
+        assertForbidden(":core:designsystem", ":core:presentation")
+        assertForbidden(":core:designsystem", ":core:navigation")
+        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database", ":core:presentation")
         assertForbidden(":core:testing", ":core:security")
         listOf(":feature:auth:domain", ":domain:user", ":composeApp").forEach { assertForbidden(":core:common", it) }
     }

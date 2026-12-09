@@ -1,0 +1,75 @@
+package com.yandey.kmplate.architecture
+
+import com.lemonappdev.konsist.api.verify.assertTrue
+import com.yandey.kmplate.architecture.AppSources.code
+import com.yandey.kmplate.architecture.AppSources.repoPath
+import kotlin.test.Test
+
+/** The fences of the module trade-offs that were kept on purpose (ADR 0015) and of the background-work libraries (ADR 0017). */
+class ModuleBoundariesTest {
+    @Test
+    fun databaseEntitiesAndDaos_liveInTheirFeaturesPackage() {
+        // core.database.<feature>: removing a feature deletes one package (ADR 0015).
+        AppSources.production
+            .filter { it.repoPath.startsWith(CORE_DATABASE) && ROOM_DECLARATION.containsMatchIn(it.code()) }
+            .assertTrue { file -> featurePackageOf(file.packagee?.name.orEmpty(), isPackage = true) != null }
+    }
+
+    @Test
+    fun aFeaturesDatabasePackage_isUsedOnlyByThatFeaturesData() {
+        AppSources.all
+            .filterNot { it.repoPath.startsWith(CORE_DATABASE) }
+            .assertTrue { file ->
+                file.imports
+                    .mapNotNull { featurePackageOf(it.name) }
+                    .all { feature -> file.repoPath.startsWith("/feature/$feature/data/") }
+            }
+    }
+
+    @Test
+    fun coreNavigation_neverImportsAFeature() {
+        // Routes sit below every feature so features reach each other only through them (ADR 0015).
+        AppSources.all
+            .filter { it.repoPath.startsWith(CORE_NAVIGATION) }
+            .assertTrue { file -> file.imports.none { it.name.startsWith(FEATURE_PACKAGE) } }
+    }
+
+    @Test
+    fun routes_areOneFilePerFeature_namedAfterIt() {
+        AppSources.production
+            .filter { it.repoPath.startsWith(CORE_NAVIGATION) && it.packagee?.name == ROUTE_PACKAGE }
+            .assertTrue { it.name.endsWith(ROUTE_SUFFIX) }
+    }
+
+    @Test
+    fun backgroundPlatformApis_stayInCoreBackgroundsPlatformSourceSets() {
+        // ADR 0017 amends ADR 0006: WorkManager and BGTaskScheduler only behind core:background's common API.
+        AppSources.production
+            .filter { file -> file.imports.any { import -> BACKGROUND_PLATFORM_APIS.any { import.name.startsWith(it) } } }
+            .assertTrue { file -> BACKGROUND_PLATFORM_SOURCE_SETS.any { file.repoPath.startsWith(it) } }
+    }
+
+    /** `articles` for `core.database.articles` and `core.database.articles.ArticleDao`; `null` for `core.database.safeDbCall` and plumbing packages. */
+    private fun featurePackageOf(name: String, isPackage: Boolean = false): String? {
+        val rest = name.removePrefix(DATABASE_PACKAGE).takeIf { it != name } ?: return null
+        val segment = rest.substringBefore('.')
+        val isSubpackage = isPackage || '.' in rest
+        return segment.takeIf { isSubpackage && it.isNotEmpty() && it !in DATABASE_INFRASTRUCTURE_PACKAGES }
+    }
+
+    private companion object {
+        const val CORE_DATABASE = "/core/database/"
+        const val CORE_NAVIGATION = "/core/navigation/"
+        const val DATABASE_PACKAGE = "com.yandey.kmplate.core.database."
+        const val FEATURE_PACKAGE = "com.yandey.kmplate.feature."
+        const val ROUTE_PACKAGE = "com.yandey.kmplate.core.navigation.route"
+        const val ROUTE_SUFFIX = "Route"
+
+        /** Packages of core:database that hold its own plumbing, not a feature's tables. */
+        val DATABASE_INFRASTRUCTURE_PACKAGES = setOf("di")
+        val ROOM_DECLARATION = Regex("""@(Entity|Dao)\b""")
+
+        val BACKGROUND_PLATFORM_APIS = listOf("androidx.work.", "platform.BackgroundTasks.")
+        val BACKGROUND_PLATFORM_SOURCE_SETS = listOf("/core/background/src/androidMain/", "/core/background/src/iosMain/")
+    }
+}
