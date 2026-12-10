@@ -217,7 +217,7 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 
 ## Remote data source + TestServer
 
-**[Project]** `TestServer(vararg responses)` records every request and answers in order (the last response repeats). `testHttpClient(server, this)` builds the **production** `createHttpClient` on top of it: no tokens (`NoTokens`), `TEST_BASE_URL`, logs to a `RecordingLogWriter`, and retry back-off on the test's virtual time (`server.engine(scope)` uses `StandardTestDispatcher(testScheduler)`), so retries don't slow the test down. `respondJson(body, status)` sends a JSON response; `respond(...)` / `respondError(status)` come from Ktor. Optional parameters: `headerProviders`, `tokens`, `logWriter`, `logLevel`.
+**[Project]** `TestServer(vararg responses)` records every request and answers in order (the last response repeats). `testHttpClient(server, this)` builds the **production** `createHttpClient` on top of it: no tokens (`NoTokens`), `TEST_BASE_URL`, logs to a `RecordingLogWriter`, and retry back-off on the test's virtual time (`server.engine(scope)` uses `StandardTestDispatcher(testScheduler)`), so retries don't slow the test down. `respondJson(body, status)` sends a JSON response; `respond(...)` / `respondError(status)` come from Ktor. Optional parameters: `headerProviders`, `tokens`, `logWriter`, `logLevel`, `baseUrl` (to test a base URL with its own path).
 
 ```kotlin
 // feature/articles/data — commonTest/.../remote/ArticleRemoteDataSourceImplTest.kt (live code, abridged)
@@ -287,6 +287,22 @@ An API without the envelope (like the Spaceflight News API behind `articles`) us
 **Retries** are part of the client: idempotent methods are retried on 5xx and I/O failures, up to the limit; 4xx, POST and PATCH never are. Pass several responses to see a retry succeed (`TestServer({ respondError(BadGateway) }, { respondJson(...) })`), and assert on `server.requests.size` that a failing POST is sent exactly once (live: `HttpClientFactoryTest.post_isNeverRetried`).
 
 ---
+
+### Asserting URLs
+
+**[Project]** Every resource (**kmp-network** [Resources](../kmp-network/SKILL.md#resources)) has a URL test. `href(resource)` from `core:testing` returns the path and query the client appends to the base URL, built with the client's own `ResourcesFormat`, so the test needs no `HttpClient`, no server and no coroutine:
+
+```kotlin
+// feature/articles/data — commonTest/.../remote/resource/ArticlesTest.kt (live code)
+@Test
+fun aPage_keepsThePathTheTrailingSlashAndTheQueryOrder() {
+    href(Articles(limit = 20, offset = 0)) shouldBe "v4/articles/?limit=20&offset=0"
+}
+```
+
+- **[Project]** Pin the whole string: path, trailing slash, query order and encoding. A URL change is then a visible test change.
+- **[Project]** The data source test still checks one full request URL through `TestServer` (`server.requests.single().url`): that proves the resource is the one the data source sends, under the base URL.
+- **[Ktor]** Ktor's own `href` starts with `/`; the helper drops it so the result reads like the `@Resource` path. The client keeps the base URL's path either way (`ResourcesTest` in `core:network`).
 
 ## Multi-layer: repository + Room + TestServer
 

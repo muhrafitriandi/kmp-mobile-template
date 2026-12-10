@@ -65,7 +65,7 @@ feature/<name>/data/
     │   ├── remote/
     │   │   ├── <Noun>RemoteDataSource.kt        internal interface
     │   │   ├── <Noun>RemoteDataSourceImpl.kt    HttpClient + safeApiCall / safeRawApiCall
-    │   │   ├── <Name>Endpoints.kt               paths + query names (kmp-network skill, "Endpoints" section)
+    │   │   ├── resource/<ApiResource>.kt        typed request URLs (kmp-network skill, "Resources" section)
     │   │   └── model/
     │   │       ├── request/<Action>Request.kt   (only if the feature sends a body)
     │   │       └── response/<Name>Response.kt, <Name>Dto.kt
@@ -137,10 +137,7 @@ internal interface ArticleRemoteDataSource {
 @Factory
 internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource {
     override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> = safeRawApiCall {
-        client.get(ArticlesEndpoints.ARTICLES) {
-            parameter(ArticlesEndpoints.Query.LIMIT, limit)
-            parameter(ArticlesEndpoints.Query.OFFSET, offset)
-        }
+        client.get(Articles(limit = limit, offset = offset))
     }
 }
 ```
@@ -155,16 +152,16 @@ internal interface CommentRemoteDataSource {
 @Factory
 internal class CommentRemoteDataSourceImpl(private val client: HttpClient) : CommentRemoteDataSource {
     override suspend fun fetchComments(articleId: Long): Result<CommentPageResponse, DataError.Remote> =
-        safeApiCall { client.get(CommentsEndpoints.articleComments(articleId)) }
+        safeApiCall { client.get(Comments(articleId = articleId)) }
 
     override suspend fun createComment(request: CreateCommentRequest): EmptyResult<DataError.Remote> =
-        safeApiCall<Unit> { client.post(CommentsEndpoints.COMMENTS) { setBody(request) } }
+        safeApiCall<Unit> { client.post(Comments()) { setBody(request) } }
 }
 ```
 
 - **[Project]** One interface per backend resource. The repository depends on the interface, never on `HttpClient`.
 - **[Project]** Every call goes through `safeApiCall` or `safeRawApiCall`. Nothing else in the feature catches exceptions.
-- **[Project]** Paths and query names are constants in `<Name>Endpoints`, relative to the environment's base URL. Base URL, headers, auth, retries and timeouts are configured once in `core:network`; a data source sets only what is specific to its endpoint.
+- **[Project]** URLs come from `internal` resources in `remote/resource/`, relative to the environment's base URL (**kmp-network** [Resources](../kmp-network/SKILL.md#resources)); no string URL in a data source. Base URL, headers, auth, retries and timeouts are configured once in `core:network`; a data source sets only what is specific to its endpoint.
 - **[Project]** `@Factory`: a remote data source is stateless.
 
 ---
@@ -542,7 +539,7 @@ class ArticlesDataModule
 | Request / response / nested | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest` (illustrative), `ArticlePageResponse` |
 | Entity / DAO | `<Noun>Entity` / `<Noun>Dao`; page state `<Noun>PageStateEntity` | `ArticleEntity`, `ArticlePageStateEntity` |
 | Table / column | `snake_case` | `article_page_state`, `published_at_millis` |
-| Endpoints | `<Feature>Endpoints` | `ArticlesEndpoints` |
+| Request URL | `<ApiResource>` resource class | `Articles` |
 | DataStore file | `"<feature>_<name>.json"` constant | `SettingsFiles.APP_SETTINGS` (illustrative) |
 | Mapper | `to<Target>()` extension | `toEntity()`, `toDomain()`, `toRequest()` |
 | Platform providers | `di/Platform<Name>DataBindings.{android,ios}.kt` | `PlatformSettingsDataBindings.android.kt` (illustrative) |

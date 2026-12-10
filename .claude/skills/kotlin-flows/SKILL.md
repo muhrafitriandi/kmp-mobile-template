@@ -168,7 +168,7 @@ Rules (buffering): `trySend` never suspends and can fail (buffer full under the 
 ```kotlin
 // WRONG — a suspend function pretending to be a flow; collectors expect a stream that keeps emitting
 fun fetchPage(offset: Int): Flow<ArticlePageResponse> = flow {
-    emit(client.get(ArticlesEndpoints.ARTICLES).body())
+    emit(client.get(Articles()).body())
 }
 
 // CORRECT — a suspend function; in this project it also returns a typed Result (kmp-data-layer)
