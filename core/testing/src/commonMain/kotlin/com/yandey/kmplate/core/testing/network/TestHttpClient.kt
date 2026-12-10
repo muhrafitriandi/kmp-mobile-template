@@ -75,9 +75,10 @@ fun testHttpClient(
     tokens: TokenProvider = NoTokens,
     logWriter: LogWriter = RecordingLogWriter(),
     logLevel: LogLevel = LogLevel.NONE,
+    baseUrl: String = TEST_BASE_URL,
 ): HttpClient = createHttpClient(
     engine = server.engine(scope),
-    config = NetworkConfig(baseUrl = TEST_BASE_URL, clientId = TEST_CLIENT_ID, logLevel = logLevel),
+    config = NetworkConfig(baseUrl = baseUrl, clientId = TEST_CLIENT_ID, logLevel = logLevel),
     headerProviders = headerProviders,
     tokens = tokens,
     logger = Logger(loggerConfigInit(logWriter, minSeverity = Severity.Verbose)),
