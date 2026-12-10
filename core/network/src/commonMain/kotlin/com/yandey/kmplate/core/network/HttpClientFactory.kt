@@ -13,6 +13,7 @@ import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.resources.Resources
 import io.ktor.client.request.accept
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -36,6 +37,8 @@ fun createHttpClient(
     followRedirects = false
 
     install(ContentNegotiation) { json(NetworkJson) }
+    // Typed URLs from @Resource classes (ADR 0016); they resolve under the defaultRequest base URL below.
+    install(Resources)
     install(HttpTimeout) {
         connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
         socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
