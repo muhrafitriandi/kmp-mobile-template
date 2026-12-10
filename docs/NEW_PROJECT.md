@@ -40,7 +40,7 @@ The template ships two reference features:
 
 Most apps keep `settings` and replace `articles`. Build your first feature **before** deleting either one: Room needs at least one entity and the app needs a start route.
 
-1. Generate it: `bash scripts/new-feature.sh <name>`, then `./gradlew check` (the untouched output passes). This creates the four modules, the route group and an empty `Home` screen, and wires them into `App()`, `settings.gradle.kts` and `:coverage`.
+1. Generate it: `bash scripts/new-feature.sh <name>`, or `bash scripts/new-feature.sh <name> --remote v1/<path>/` when it calls a backend (its first typed request, ADR 0016), then `./gradlew check` (the untouched output passes). This creates the four modules, the route group and an empty `Home` screen, and wires them into `App()`, `settings.gradle.kts` and `:coverage`.
 2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room) or `settings` (DataStore) as the example for each layer.
 3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
 4. Make your screen the start route in `App.kt`.

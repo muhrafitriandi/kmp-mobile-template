@@ -1,7 +1,7 @@
 ---
 name: kmp-network
 description: |
-  The core:network module of this KMP (Android + iOS) project - the shared Ktor HttpClient factory (engines, timeouts, retries, logging with header sanitizing, bearer auth through TokenProvider), NetworkConfig from BuildKonfig, the BaseResponse<T> envelope and its single unwrapping point, safeApiCall / safeRawApiCall with Android and iOS actuals, HeaderProvider multibindings, endpoint constants, multiple base URLs, ConnectivityObserver, and optional certificate pinning. Use it when changing the HttpClient, a request header, the envelope, safeApiCall, a remote call, timeouts or retries, HTTP logging, connectivity, a second backend host, or SSL pinning. Not for repository or DTO design (kmp-data-layer). Trigger on "HttpClient", "Ktor client", "Retrofit", "OkHttp interceptor", "BaseResponse", "response envelope", "safeApiCall", "header", "Accept-Language", "timeout", "retry", "logging interceptor", "base URL", "endpoint", "connectivity", "offline banner", "certificate pinning", or "SSL pinning".
+  The core:network module of this KMP (Android + iOS) project - the shared Ktor HttpClient factory (engines, timeouts, retries, logging with header sanitizing, bearer auth through TokenProvider), NetworkConfig from BuildKonfig, the BaseResponse<T> envelope and its single unwrapping point, safeApiCall / safeRawApiCall with Android and iOS actuals, HeaderProvider multibindings, Ktor Resources, multiple base URLs, ConnectivityObserver, and optional certificate pinning. Use it when changing the HttpClient, a request header, the envelope, safeApiCall, a remote call, timeouts or retries, HTTP logging, connectivity, a second backend host, or SSL pinning. Not for repository or DTO design (kmp-data-layer). Trigger on "HttpClient", "Ktor client", "Retrofit", "OkHttp interceptor", "BaseResponse", "response envelope", "safeApiCall", "header", "Accept-Language", "timeout", "retry", "logging interceptor", "base URL", "endpoint", "@Resource", "connectivity", "offline banner", "certificate pinning", or "SSL pinning".
 ---
 
 # KMP Network (`core:network`)
@@ -21,8 +21,8 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 How to read its examples:
 - **`(live code)`** marks code in `core:network`, which every project keeps. **Abridged** blocks drop KDoc or lines marked `// …`. In code, `<base package>` stands for your project's root package.
-- **`articles`** examples (`ArticlesEndpoints`, `ArticleRemoteDataSourceImpl`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
-- Every other name (`CommentsEndpoints`, `CreateCommentRequest`, `KoinQualifiers.AUTH_HTTP_CLIENT`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
+- **`articles`** examples (`Articles`, `ArticleRemoteDataSourceImpl`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
+- Every other name (`Comments`, `CreateCommentRequest`, `KoinQualifiers.AUTH_HTTP_CLIENT`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
 
 Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotlinx-serialization 1.13.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
@@ -391,15 +391,12 @@ Usage, inside a data source implementation:
 ```kotlin
 // articles — remote/ArticleRemoteDataSourceImpl.kt: no envelope
 override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> = safeRawApiCall {
-    client.get(ArticlesEndpoints.ARTICLES) {
-        parameter(ArticlesEndpoints.Query.LIMIT, limit)
-        parameter(ArticlesEndpoints.Query.OFFSET, offset)
-    }
+    client.get(Articles(limit = limit, offset = offset))
 }
 
 // Illustrative — an envelope endpoint without a payload: EmptyResult<DataError.Remote>
 override suspend fun createComment(request: CreateCommentRequest): EmptyResult<DataError.Remote> =
-    safeApiCall<Unit> { client.post(CommentsEndpoints.COMMENTS) { setBody(request) } }
+    safeApiCall<Unit> { client.post(Comments()) { setBody(request) } }
 ```
 
 ### Platform actuals
@@ -488,31 +485,43 @@ val EnvelopeTokenCapture = createClientPlugin("EnvelopeTokenCapture", ::Envelope
 
 ---
 
-## Endpoints
+## Resources
 
-**[Project]** Paths and query parameter names are `internal` constants **per feature**, in the feature's data module. There is no global routes object that every feature depends on.
+**[Project]** Every request URL comes from a typed resource: an `internal`, `@Serializable` class with Ktor's `@Resource` path ([ADR 0016](../../../docs/adr/0016-type-safe-requests-with-ktor-resources.md)). `createHttpClient` installs the `Resources` plugin, so the compiler checks paths, path parameters and query parameters. Resources live **per feature**, in the feature's data module (`remote/resource/`, one file per top-level resource named after it). There is no global routes object.
 
 ```kotlin
-// articles — remote/ArticlesEndpoints.kt
-/** Paths and query names of the Spaceflight News API v4, relative to the environment's base URL. */
-internal object ArticlesEndpoints {
-    const val ARTICLES = "v4/articles/"
+// articles — remote/resource/Articles.kt
+@Serializable
+@Resource("v4/articles/")
+internal class Articles(
+    val limit: Int? = null,
+    val offset: Int? = null,
+)
 
-    object Query {
-        const val LIMIT = "limit"
-        const val OFFSET = "offset"
-    }
-}
-
-// Illustrative — a path with a parameter is a function in the same object
-internal object CommentsEndpoints {
-    const val COMMENTS = "comments"
-    fun articleComments(articleId: Long) = "articles/$articleId/comments"
+// Illustrative — a sub-path with a path parameter is a nested resource
+@Serializable
+@Resource("articles/")
+internal class Comments(val page: Int? = null) {
+    @Serializable
+    @Resource("{commentId}")
+    class ById(val parent: Comments = Comments(), val commentId: Long)
 }
 ```
 
-- **[Project]** Paths are relative (no leading `/`) and `NetworkConfig.baseUrl` is absolute and ends with `/`, so `defaultRequest`'s base URL applies.
-- **[Ktor]** A path parameter is a function in the endpoints object; a query parameter goes through `parameter(Query.X, value)`, never string concatenation.
+Calls use the typed overloads from `io.ktor.client.plugins.resources`:
+
+```kotlin
+client.get(Articles(limit = 20, offset = 0))               // GET v4/articles/?limit=20&offset=0
+client.post(Comments()) { setBody(request) }               // headers and bodies stay on the request builder
+client.delete(Comments.ById(commentId = 7))                // DELETE articles/7
+```
+
+- **[Project]** Paths are relative (no leading `/`) and `NetworkConfig.baseUrl` is absolute and ends with `/`: a request resolves under the base URL, its own path included (`https://host/api/` + `v4/articles/`). `ResourcesTest` pins that.
+- **[Project]** Write the trailing slash exactly as the API serves the path. The client follows no redirects, so a wrong one fails instead of costing a round trip.
+- **[Ktor]** Query parameters are constructor properties in the order the API documents them; optional ones default to `null` and are left out of the URL. Path parameters are properties named in `{}`. Values are URL-encoded for you: never build a path or query by string concatenation.
+- **[Project]** Never import `get`, `post`, `parameter`, `url` and the other string-URL builders from `io.ktor.client.request` in a data module, never declare a resource outside a data module's `remote.resource` package, and never make one public. `NetworkRequestsTest` (Konsist) fails `check` on each.
+- **[Project]** A second backend host uses the same resource shape with its own client ([More than one backend host](#more-than-one-backend-host)).
+- **[Project]** Every resource has a URL test with `href(resource)` from `core:testing` (**kmp-integration-testing** [Asserting URLs](../kmp-integration-testing/SKILL.md#asserting-urls)).
 
 ---
 
@@ -577,12 +586,12 @@ fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): 
 | Retrofit interface + OkHttp interceptors | A Ktor `HttpClient` from `createHttpClient` + client plugins ([HttpClient factory](#httpclient-factory)) |
 | OkHttp `Authenticator` / an auth interceptor | The `Auth` plugin + `TokenProvider` |
 | A header interceptor | One `HeaderProvider` per header ([Headers](#headers)) |
-| A global `ApiRoutes` / `HttpRoutes` object | Per-feature `internal <Feature>Endpoints` ([Endpoints](#endpoints)) |
+| A global `ApiRoutes` / `HttpRoutes` object, or `<Feature>Endpoints` string constants | Per-feature `internal` resources ([Resources](#resources)) |
 | `NetworkResult`, `runCatching`, `Result.Error` | `safeApiCall` / `safeRawApiCall` → `Result<T, DataError.Remote>` ([safeApiCall](#safeapicall)) |
 | Checking `isConnected` before a request | Send it; `safeApiCall` reports `NO_INTERNET` ([Connectivity](#connectivity)) |
 | `HttpLoggingInterceptor` | The `Logging` plugin with `sanitizeHeader`, level per environment |
 | A trust-all `TrustManager` in debug builds | A real certificate, or `network_security_config` debug overrides ([Certificate pinning](#certificate-pinning-optional-per-app)) |
-| `baseUrl + path` string concatenation | A relative path + `defaultRequest { url(config.baseUrl) }` |
+| `baseUrl + path` string concatenation, `parameter("limit", 20)` | A resource with a relative path + `defaultRequest { url(config.baseUrl) }` |
 | Catching only `UnresolvedAddressException` on iOS | `NSURLErrorDomain` codes in the iOS `platformNetworkError` ([Platform actuals](#platform-actuals)) |
 
 ---
@@ -591,7 +600,7 @@ fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): 
 
 | Thing | Pattern | Example |
 | --- | --- | --- |
-| Endpoints | `internal object <Feature>Endpoints`, query names in a nested `Query` | `ArticlesEndpoints.Query.LIMIT` |
+| Resource | `internal class <ApiResource>` in `remote/resource/<ApiResource>.kt`, sub-paths nested | `Articles`, `Comments.ById` |
 | Header provider | `<Purpose>HeaderProvider` | `RequestIdHeaderProvider` |
 | Custom header name | `HttpHeaderNames.<NAME>` | `HttpHeaderNames.CLIENT_ID` |
 | Env key | `<ENV>_CORE_NETWORK_<KEY>_STRING` | `DEV_CORE_NETWORK_BASE_URL_STRING` |
@@ -603,7 +612,7 @@ fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): 
 ## Checklist: a new endpoint
 
 - [ ] Request body `<Action>Request` and response `<Name>Response` (+ nested `<Name>Dto`) are `internal @Serializable` with `@SerialName` everywhere (**kmp-data-layer** [Network models](../kmp-data-layer/SKILL.md#network-models)).
-- [ ] The path is a constant in `<Feature>Endpoints`; query names in its `Query` object ([Endpoints](#endpoints)).
+- [ ] The URL is a resource in `remote/resource/` with its query parameters as properties, called through the typed overload ([Resources](#resources)), and an `href` test pins it.
 - [ ] The remote data source impl calls `safeApiCall` (envelope) or `safeRawApiCall` (no envelope) and returns `Result<…, DataError.Remote>` ([safeApiCall](#safeapicall)).
 - [ ] Non-idempotent calls (POST/PATCH) are not retried. If the backend supports an idempotency key, send it as a header from the request builder ([HttpClient factory](#httpclient-factory)).
 - [ ] Known backend error codes the feature reacts to are mapped in the repository (**kmp-error-handling** [Feature errors](../kmp-error-handling/SKILL.md#feature-errors-featurexdomain-business-failures-plus-wrapped-technical-ones)).
