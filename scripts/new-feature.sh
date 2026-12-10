@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 # Generates a new feature from the shape of the reference feature: feature/<name>/{domain,data,presentation,testing}.
-# Usage: scripts/new-feature.sh <name>     (one lowercase word, e.g. settings; the class prefix is Settings)
+# Usage: scripts/new-feature.sh <name> [--remote <path>]   (<name>: one lowercase word, e.g. orders; prefix Orders)
+#   --remote v1/orders/  also writes the feature's first typed request, data/remote/resource/<Name>.kt (ADR 0016).
 # Run it from any directory, on a clean git tree, then build the screens (docs/NEW_PROJECT.md, kmp-module-structure).
 set -euo pipefail
 
-usage() { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 fail() { echo "error: $*" >&2; exit 1; }
 
-[ $# -eq 1 ] || usage
+[ $# -eq 1 ] || [ $# -eq 3 ] || usage
 name="$1"
 [[ "$name" =~ ^[a-z][a-z0-9]*$ ]] || fail "<name> must be one lowercase word (letters and digits), e.g. settings"
+remote_path=""
+if [ $# -eq 3 ]; then
+  [ "$2" = "--remote" ] || usage
+  remote_path="$3"
+  # Relative to the environment's base URL: a leading / or a host would bypass its base path (kmp-network).
+  [[ "$remote_path" =~ ^[A-Za-z0-9][A-Za-z0-9._~/-]*$ ]] || fail "--remote takes a relative path such as v1/orders/ (no leading /, host, query or {parameter})"
+fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -104,17 +112,28 @@ class ${Name}DomainModule
 EOF
 
 # --- data --------------------------------------------------------------------------------------------------------------
+if [ -n "$remote_path" ]; then
+  data_plugins="    alias(libs.plugins.convention.kmp.library)
+    alias(libs.plugins.convention.serialization)
+    alias(libs.plugins.convention.koin)"
+  data_dependencies="            implementation(projects.feature.$name.domain)
+            implementation(projects.core.network)
+            // Add what else the repositories read: projects.core.database, projects.core.datastore."
+else
+  data_plugins="    alias(libs.plugins.convention.kmp.library)
+    alias(libs.plugins.convention.koin)"
+  data_dependencies="            implementation(projects.feature.$name.domain)
+            // Add what the repositories read: projects.core.network, projects.core.database, projects.core.datastore."
+fi
 write "feature/$name/data/build.gradle.kts" <<EOF
 plugins {
-    alias(libs.plugins.convention.kmp.library)
-    alias(libs.plugins.convention.koin)
+$data_plugins
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.feature.$name.domain)
-            // Add what the repositories read: projects.core.network, projects.core.database, projects.core.datastore.
+$data_dependencies
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
@@ -135,6 +154,38 @@ import org.koin.core.annotation.Module
 @Configuration
 class ${Name}DataModule
 EOF
+
+if [ -n "$remote_path" ]; then
+  write "$(dir data commonMain)/remote/resource/${Name}.kt" <<EOF
+package $pkg.data.remote.resource
+
+import io.ktor.resources.Resource
+import kotlinx.serialization.Serializable
+
+/**
+ * \`$remote_path\`, relative to the environment's base URL (ADR 0016). Query parameters are constructor properties,
+ * \`null\` by default so they are left out; sub-paths are nested resources (kmp-network, "Resources").
+ */
+@Serializable
+@Resource("$remote_path")
+internal class ${Name}
+EOF
+  write "$(dir data commonTest)/remote/resource/${Name}Test.kt" <<EOF
+package $pkg.data.remote.resource
+
+import $base.core.testing.network.href
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+/** Pins the URL of every resource (ADR 0016). */
+class ${Name}Test {
+    @Test
+    fun path_isTheOneTheApiServes() {
+        href(${Name}()) shouldBe "$remote_path"
+    }
+}
+EOF
+fi
 
 # --- testing (test-only) -----------------------------------------------------------------------------------------------
 write "feature/$name/testing/build.gradle.kts" <<EOF
@@ -406,7 +457,8 @@ done
 
 cat <<EOF
 
-Generated feature/$name and wired it into settings.gradle.kts, :composeApp (App.kt), core:navigation and :coverage.
+Generated feature/$name and wired it into settings.gradle.kts, :composeApp (App.kt), core:navigation and :coverage.${remote_path:+
+Its first request is data/remote/resource/${Name}.kt (GET $remote_path): call client.get(${Name}()) in a remote data source.}
 Next:
   - Run ./gradlew check
   - Navigate to ${Name}Route.Home from another feature (navigator.goTo), or make it the start route in App.kt
