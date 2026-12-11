@@ -416,8 +416,8 @@ Placement rules:
 | --- | --- | --- | --- |
 | 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | ✅ 2026-12-09 (owner steps open) |
 | 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | ✅ 2026-12-09 (owner steps open) |
-| 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | 🔄 in progress |
-| 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ⏳ approved |
+| 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | ✅ 2026-12-10 (owner steps open) |
+| 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | 🔄 in progress |
 | 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ⏳ approved |
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ⏳ approved |
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ⏳ approved |
@@ -527,30 +527,52 @@ Owner steps:
 
 ---
 
-## Phase 26: Type-safe networking with Ktor Resources 🔄
+## Phase 26: Type-safe networking with Ktor Resources ✅
 
 Goal: every HTTP request is built from a typed, `@Serializable` resource class: path, path parameters and query parameters are checked by the compiler. String paths and query-name constants leave the data sources.
 
 Why here: right after the decisions and before Phase 27. Phase 27 rebuilds the remote side of paging, so it should start from typed requests, and no data source gets touched twice. The change is small and contained, which makes it a good first code phase.
 
-- [ ] `ktor-client-resources` in the version catalog (`ktor-common` bundle, same `ktor` version) and `install(Resources)` in `createHttpClient`. The `defaultRequest` base URL and the environment config stay as they are
-- [ ] **Convention:**
-  - resources are `internal` in the feature's data module (`remote/resource/<Feature>Resources.kt`)
+- [x] `ktor-client-resources` in the version catalog (`ktor-common` bundle, same `ktor` version) and `install(Resources)` in `createHttpClient`. The `defaultRequest` base URL and the environment config stay as they are (KMP-2601, #89)
+- [x] **Convention** (KMP-2601, #89; [ADR 0016](adr/0016-type-safe-requests-with-ktor-resources.md) amended: one file per top-level resource named after it, `remote/resource/Articles.kt`, because ktlint's `filename` rule refuses `<Feature>Resources.kt` for a single class):
+  - resources are `internal` in the feature's data module (`remote/resource/<ApiResource>.kt`, one file per top-level resource)
   - one class per endpoint, named after the API resource (`Articles`, `Articles.ById`)
   - nested classes for path hierarchies (`@Resource("{id}") class ById(val parent: Articles, val id: Long)`)
   - query parameters are constructor properties, optional ones with a default or `null`, so they're left out of the URL
   - calls use the typed `client.get(resource)`, `post(resource) { setBody(dto) }` and so on
-- [ ] **Migrate `articles`:** `ArticlesEndpoints` is replaced by resources, and `ArticleRemoteDataSourceImpl` calls `client.get(Articles(limit, offset))`. The produced URL is byte-identical to today's (`v4/articles/?limit=20&offset=0`, trailing slash included), proven by a test
-- [ ] **Testing:** an `href(resource)` helper in `core:testing` (Ktor's `href` with the client's `ResourcesFormat`), so a test asserts a resource's URL without an `HttpClient`. `TestServer` routes keep matching on the produced path, and each resource has a URL test
-- [ ] **Konsist:** no `HttpClient` call with a `String` URL in a data source, no resource class outside a data module, no public resource class. A deliberate violation fails `check`
-- [ ] `new-feature.sh` emits a resource file instead of an endpoints object. Phase 30 then builds the full generator on it
-- [ ] Skills: `kmp-network` (the "Endpoints" section and the "a new endpoint" checklist rewritten), `kmp-data-layer` (remote data sources), `kmp-integration-testing` (asserting URLs)
+- [x] **Migrate `articles`** (KMP-2601, #89): `ArticlesEndpoints` is replaced by resources, and `ArticleRemoteDataSourceImpl` calls `client.get(Articles(limit, offset))`. The produced URL is byte-identical to today's (`v4/articles/?limit=20&offset=0`, trailing slash included), proven by a test
+- [x] **Testing** (KMP-2601, #89): an `href(resource)` helper in `core:testing` (Ktor's `href` with the client's `ResourcesFormat`), so a test asserts a resource's URL without an `HttpClient`. `TestServer` routes keep matching on the produced path, and each resource has a URL test
+- [x] **Konsist** (KMP-2602, #90): no `HttpClient` call with a `String` URL in a data source, no resource class outside a data module, no public resource class. A deliberate violation fails `check`
+- [x] `new-feature.sh` emits a resource file instead of an endpoints object. Phase 30 then builds the full generator on it (KMP-2603, #91: opt-in `--remote <path>`, because the script never wrote an endpoints object)
+- [x] Skills (KMP-2604, #92): `kmp-network` (the "Endpoints" section and the "a new endpoint" checklist rewritten), `kmp-data-layer` (remote data sources), `kmp-integration-testing` (asserting URLs)
 
 **Verify:** `articles` loads and paginates exactly as before on host tests, an Android device and the iOS simulator. The URL tests pin the old URLs. No string path is left in any data source (Konsist), and `./gradlew check` is green.
 
+Done here:
+- **Client** (#89): `install(Resources)` in `createHttpClient`. `ResourcesTest` (`core:network`) pins three things:
+  - a resource resolves under the base URL with its own path (`https://api.test.local/api/` + `v1/items/?page=2`);
+  - `null` query parameters are left out, and values are encoded;
+  - nested path parameters are appended.
+- **`articles`** (#89): `ArticlesEndpoints` is gone, and `client.get(Articles(limit = limit, offset = offset))` replaces it. `ArticlesTest` pins `v4/articles/?limit=20&offset=0` byte for byte, and `ArticleRemoteDataSourceImplTest` still checks the full request URL. Host tests, the `Android device` run (48676110570, emulator) and the `iOS` run (48676111113, every simulator test) are green on #89, so the list loads and pages as before. The first `iOS` attempt was cancelled because no macOS runner was free for 15 minutes; the re-run passed.
+- **Tests** (#89): `href(resource)` in `core:testing` drops Ktor's leading `/`, so a URL test reads like the `@Resource` path. `testHttpClient` takes a `baseUrl`.
+- **Review N-2** (#89): `core:network` may not depend on `core:observability`, so "use `LogTags.NETWORK`" was not possible. The unused duplicate `LogTags.NETWORK` is removed, and `HttpClientDefaults.LOG_TAG` stays the one network tag.
+- **Konsist** (#90): `NetworkRequestsTest` has three rules:
+  - no string-URL builder from `io.ktor.client.request` in a data module;
+  - `@Resource` classes only in a data module's `remote.resource` package;
+  - never public.
+
+  A deliberate violation fails each rule. No string path is left in any data source.
+- **Generator** (#91): `--remote <path>` writes the resource, its URL test, the serialization plugin and `core:network`. On the way, the generator's output was found failing `check`: the Phase 22 accessibility rule and the Phase 19 locale rule had broken it. Both are fixed, so a generated feature, with or without `--remote`, passes `check` again.
+- **Skills** (#92): `kmp-network` "Resources", `kmp-data-layer`, `kmp-integration-testing` "Asserting URLs", `kmp-project-conventions`, `kmp-module-structure`, `kotlin-flows`, `docs/NEW_PROJECT.md`. `check-skills` is OK.
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #89 → #90 → #91 → #92 → this close-out, in that order (each is based on the one before)
+
 ---
 
-## Phase 27: Domain & data foundation ⏳
+## Phase 27: Domain & data foundation 🔄
 
 Goal: the code under every feature's domain and data layers is written once, in `core`, and features only add what is specific to them.
 
