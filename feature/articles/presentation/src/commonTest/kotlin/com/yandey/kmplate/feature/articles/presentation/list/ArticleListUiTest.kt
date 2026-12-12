@@ -9,13 +9,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 
@@ -28,7 +31,9 @@ class ArticleListUiTest {
     fun articles_areListed_andAClickOpensOne() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
-        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1), article(2))), onEvent = { events += it }) } }
+        setContent {
+            AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = LoadState.Content(listOf(article(1), article(2)))), onEvent = { events += it }) }
+        }
 
         onAllNodesWithText("NASA · 3 Dec 2026", useUnmergedTree = true).assertCountEquals(2)
         onNodeWithText("Article 2").performClick()
@@ -40,7 +45,7 @@ class ArticleListUiTest {
     fun aShortList_asksForMore() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
-        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1))), onEvent = { events += it }) } }
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = LoadState.Content(listOf(article(1)))), onEvent = { events += it }) } }
 
         waitForIdle()
 
@@ -61,7 +66,9 @@ class ArticleListUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
-            AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
+            AppTheme(dynamicColor = false) {
+                ArticleListScreen(ArticleListUiState(articles = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = { events += it })
+            }
         }
 
         onNodeWithText("No internet connection").assertIsDisplayed()
@@ -73,8 +80,33 @@ class ArticleListUiTest {
     @Test
     fun nothingToShow_saysSo() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) } }
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = LoadState.Empty), onEvent = {}) } }
 
         onNodeWithText(getString(Res.string.articles_list_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theEndOfTheFeed_saysHowManyArticlesThereAre() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                ArticleListScreen(ArticleListUiState(articles = LoadState.Content(listOf(article(1), article(2))), endReached = true), onEvent = {})
+            }
+        }
+
+        onNodeWithText(getPluralString(Res.plurals.articles_list_end, 2, 2)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aFailedPage_offersARetry_inTheFooter() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<ArticleListUiEvent>()
+        val state = ArticleListUiState(articles = LoadState.Content(listOf(article(1))), loadMoreError = UiText.Dynamic("No internet connection"))
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(state, onEvent = { events += it }) } }
+
+        onNodeWithText("No internet connection").assertIsDisplayed()
+        onNodeWithText(getString(Res.string.articles_list_retry)).performClick()
+
+        events shouldBe listOf(ArticleListUiEvent.RetryLoadMore)
     }
 }

@@ -88,11 +88,13 @@ graph TD
     core_network --> core_common
     core_observability --> core_common
     core_presentation --> core_common
+    core_presentation --> core_designsystem
     core_security --> core_common
     core_testing --> core_common
     core_testing --> core_database
     core_testing --> core_datastore
     core_testing --> core_network
+    core_testing --> core_presentation
     feature_articles_data --> core_database
     feature_articles_data --> core_network
     feature_articles_data --> feature_articles_domain

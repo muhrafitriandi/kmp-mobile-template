@@ -1,11 +1,11 @@
 package com.yandey.kmplate.feature.articles.presentation.detail
 
-import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
+import com.yandey.kmplate.core.presentation.state.asLoadState
+import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleUseCase
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
@@ -16,13 +16,11 @@ class ArticleDetailViewModel(
     observeArticle: ObserveArticleUseCase,
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {
     init {
-        observeArticle(articleId)
-            .onEach { article -> updateState { copy(article = article?.toUiModel(), isLoading = false) } }
-            .launchIn(viewModelScope)
+        collectIntoState(observeArticle(articleId).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }
     }
 
     override fun onEvent(event: ArticleDetailUiEvent) = when (event) {
         ArticleDetailUiEvent.Back -> sendEffect(ArticleDetailUiEffect.NavigateBack)
-        ArticleDetailUiEvent.ReadOnSite -> state.value.article?.let { sendEffect(ArticleDetailUiEffect.OpenUrl(it.url)) } ?: Unit
+        ArticleDetailUiEvent.ReadOnSite -> state.value.article.contentOrNull()?.let { sendEffect(ArticleDetailUiEffect.OpenUrl(it.url)) } ?: Unit
     }
 }

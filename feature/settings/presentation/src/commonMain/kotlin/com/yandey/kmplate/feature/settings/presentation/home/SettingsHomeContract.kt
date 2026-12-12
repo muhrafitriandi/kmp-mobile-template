@@ -1,6 +1,5 @@
 package com.yandey.kmplate.feature.settings.presentation.home
 
-import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 
 data class SettingsHomeUiState(
@@ -20,6 +19,4 @@ sealed interface SettingsHomeUiEvent {
 
 sealed interface SettingsHomeUiEffect {
     data object NavigateBack : SettingsHomeUiEffect
-
-    data class ShowMessage(val message: UiText) : SettingsHomeUiEffect
 }

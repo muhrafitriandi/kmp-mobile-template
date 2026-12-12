@@ -77,10 +77,11 @@ class LocalizationTest {
         problems.shouldBeEmpty()
     }
 
-    /** Keys to text (with placeholders) and arrays to their sizes. */
+    /** Keys to text (with placeholders), arrays to their sizes, and plurals to their text per quantity. */
     private data class Strings(
         val texts: Map<String, String>,
         val arrays: Map<String, Int>,
+        val plurals: Map<String, Map<String, String>>,
     ) {
         fun differencesTo(other: Strings): List<String> = buildList {
             (texts.keys - other.texts.keys).forEach { add("missing string $it") }
@@ -90,10 +91,32 @@ class LocalizationTest {
             (arrays.keys - other.arrays.keys).forEach { add("missing string-array $it") }
             arrays.keys.intersect(other.arrays.keys).filter { arrays[it] != other.arrays[it] }
                 .forEach { add("string-array $it has ${other.arrays[it]} items, not ${arrays[it]}") }
+            addAll(pluralDifferencesTo(other))
+        }
+
+        /**
+         * Each language has its own quantities (Indonesian only `other`, English `one` and `other`), so only `other` is
+         * required. A translated `other` takes the placeholders of the default `other`; any other quantity may drop some
+         * ("One article") but never adds one.
+         */
+        private fun pluralDifferencesTo(other: Strings): List<String> = buildList {
+            (plurals.keys - other.plurals.keys).forEach { add("missing plurals $it") }
+            (other.plurals.keys - plurals.keys).forEach { add("plurals $it is not in the default locale") }
+            listOf(this@Strings, other).forEach { strings ->
+                strings.plurals.filterValues { OTHER !in it }.keys.forEach { add("plurals $it has no `$OTHER` item") }
+            }
+            plurals.keys.intersect(other.plurals.keys).forEach { name ->
+                val expected = placeholders(plurals.getValue(name)[OTHER].orEmpty())
+                if (placeholders(other.plurals.getValue(name)[OTHER].orEmpty()) != expected) add("plurals $name has other placeholders than the default locale")
+                (plurals.getValue(name).values + other.plurals.getValue(name).values)
+                    .filterNot { expected.containsAll(placeholders(it)) }
+                    .forEach { add("plurals $name has a placeholder its `$OTHER` item lacks: $it") }
+            }
         }
 
         companion object {
             private val PLACEHOLDER = Regex("""%\d+\$[a-z]""")
+            private const val OTHER = "other"
 
             fun placeholders(text: String): Set<String> = PLACEHOLDER.findAll(text).map { it.value }.toSet()
 
@@ -103,6 +126,10 @@ class LocalizationTest {
                 return Strings(
                     texts = elements("string").associate { it.getAttribute("name") to it.textContent },
                     arrays = elements("string-array").associate { it.getAttribute("name") to it.getElementsByTagName("item").length },
+                    plurals = elements("plurals").associate { plural ->
+                        val items = plural.getElementsByTagName("item").let { list -> (0 until list.length).map { list.item(it) as Element } }
+                        plural.getAttribute("name") to items.associate { it.getAttribute("quantity") to it.textContent }
+                    },
                 )
             }
         }

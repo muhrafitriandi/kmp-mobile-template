@@ -8,17 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.component.LabeledSwitch
 import com.yandey.kmplate.core.designsystem.component.ListRow
-import com.yandey.kmplate.core.designsystem.component.MessageBar
 import com.yandey.kmplate.core.designsystem.component.SectionHeader
 import com.yandey.kmplate.core.designsystem.component.SegmentedControl
 import com.yandey.kmplate.core.designsystem.component.TopBar
@@ -42,11 +38,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SettingsHomeScreen(
-    state: SettingsHomeUiState,
-    onEvent: (SettingsHomeUiEvent) -> Unit,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-) {
+internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHomeUiEvent) -> Unit) {
     Scaffold(
         topBar = {
             TopBar(
@@ -56,7 +48,6 @@ internal fun SettingsHomeScreen(
                 navigationContentDescription = stringResource(Res.string.settings_home_back),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) { MessageBar(message = it.visuals.message) } },
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.L),

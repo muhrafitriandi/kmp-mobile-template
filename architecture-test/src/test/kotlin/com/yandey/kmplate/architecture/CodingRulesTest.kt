@@ -109,8 +109,11 @@ class CodingRulesTest {
 
         val MAPPER_FALLBACK = Regex("""\?:\s*(""|empty(List|Map|Set)\(\))""")
 
-        /** `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` (`AppDispatchers` has no `immediate`). */
-        val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects")
+        /**
+         * `AppDispatchersImpl` is the binding; `ObserveEffects` needs `Main.immediate` (`AppDispatchers` has no `immediate`);
+         * `ViewModelTesting` (core:testing) replaces `Dispatchers.Main` for ViewModel tests.
+         */
+        val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects", "ViewModelTesting")
 
         /** `CoreCommonModule.clock()` is the one `Clock` binding. */
         val CLOCK_OWNERS = setOf("CoreCommonModule")

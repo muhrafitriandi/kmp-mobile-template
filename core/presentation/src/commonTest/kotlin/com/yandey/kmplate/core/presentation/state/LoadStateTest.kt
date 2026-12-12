@@ -1,0 +1,53 @@
+package com.yandey.kmplate.core.presentation.state
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.presentation.error.toMessage
+import com.yandey.kmplate.core.presentation.text.UiText
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+class LoadStateTest {
+    @Test
+    fun aValue_isContent_andNullOrAnEmptyValue_isEmpty() {
+        loadStateOf("a") shouldBe LoadState.Content("a")
+        loadStateOf<String>(null) shouldBe LoadState.Empty
+        loadStateOf(emptyList<Int>(), isEmpty = { it.isEmpty() }) shouldBe LoadState.Empty
+        loadStateOf(listOf(1), isEmpty = { it.isEmpty() }) shouldBe LoadState.Content(listOf(1))
+    }
+
+    @Test
+    fun aResult_mapsSuccessToContentOrEmpty_andFailureToAnError() {
+        val success: Result<List<Int>, DataError> = Result.Success(listOf(1))
+        val emptySuccess: Result<List<Int>, DataError> = Result.Success(emptyList())
+        val failure: Result<List<Int>, DataError> = Result.Failure(DataError.Network.NO_INTERNET)
+
+        success.toLoadState({ it.isEmpty() }, DataError::toMessage) shouldBe LoadState.Content(listOf(1))
+        emptySuccess.toLoadState({ it.isEmpty() }, DataError::toMessage) shouldBe LoadState.Empty
+        failure.toLoadState(toMessage = DataError::toMessage) shouldBe LoadState.Error(DataError.Network.NO_INTERNET.toMessage())
+    }
+
+    @Test
+    fun aFeatureError_usesItsOwnMapper() {
+        val failure: Result<String?, DataError> = Result.Failure(DataError.Local.NOT_FOUND)
+
+        failure.toLoadState { UiText.Dynamic("gone") } shouldBe LoadState.Error(UiText.Dynamic("gone"))
+    }
+
+    @Test
+    fun anObservedFlow_isContentOrEmpty_andNeverEmitsLoading() = runTest {
+        flowOf("a", null, "b").asLoadState().toList() shouldBe listOf(LoadState.Content("a"), LoadState.Empty, LoadState.Content("b"))
+    }
+
+    @Test
+    fun contentOrNull_returnsTheValueOfContentOnly() {
+        LoadState.Content(1).contentOrNull() shouldBe 1
+        LoadState.Loading.contentOrNull().shouldBeNull()
+        LoadState.Empty.contentOrNull().shouldBeNull()
+        LoadState.Error(UiText.Dynamic("x")).contentOrNull().shouldBeNull()
+    }
+}
