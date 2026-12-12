@@ -417,8 +417,8 @@ Placement rules:
 | 24 | [Land and stabilize v2](#phase-24-land-and-stabilize-v2) | 12–23 | ✅ 2026-12-09 (owner steps open) |
 | 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | ✅ 2026-12-09 (owner steps open) |
 | 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | ✅ 2026-12-10 (owner steps open) |
-| 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | 🔄 in progress |
-| 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ⏳ approved |
+| 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ✅ done |
+| 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | 🔄 in progress |
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ⏳ approved |
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ⏳ approved |
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ⏳ approved |
@@ -572,25 +572,68 @@ Owner steps:
 
 ---
 
-## Phase 27: Domain & data foundation 🔄
+## Phase 27: Domain & data foundation ✅
 
 Goal: the code under every feature's domain and data layers is written once, in `core`, and features only add what is specific to them.
 
 Why here: presentation (28) and validation (29) build on these types.
 
-- [ ] **Use cases** as decided in Phase 25. With the recommendation: Konsist rules (one public `invoke`, `@Factory`, domain layer, no repository implementation imported), and the skill's "no base interface" section rewritten with the reasons
-- [ ] **`Result` toolkit, only what callers need:** `zip` / `combine` of several results (a form submit that needs two lookups), `recover` / `recoverCatching`-style mapping of an expected failure, `andThen` for side-effecting steps, and `Flow<Result>` helpers only if Phase 25's review finds the pattern. Each one comes with tests and a usage in live code or the skill. No `Either` library
-- [ ] **Offline-first paging in `core`:** extract the feature-independent parts of `ArticleRepositoryImpl` (persisted page state with next key and refresh time, refresh and load-more one at a time, single-flight refresh, TTL with the injected `Clock`) into a reusable `OfflineFirstPager<Key, Item>` with a typed page-key strategy (offset, page number, cursor). The orchestration goes in `core:common` (`paging/`) behind two small interfaces (a remote page source and a local page store), so it needs neither Room nor Ktor. Each feature implements the interfaces with its own DAO and resource. Proven by tests with two different fake sources. `articles` uses it. Paging 3 stays not adopted (decision table)
-- [ ] **Typed stores:** one generic `KeyValueStore<T>` shape on top of `DataStore` + `JsonDataStoreSerializer`, so a new preference store is a data class, a default and one binding. `settings`' appearance store moves onto it, and it has its own integration tests on both platforms
-- [ ] **Time and identifiers:** Konsist forbids `Clock.System` outside the DI modules (the injected `Clock` is already the convention), and value classes for IDs in domain models (`ArticleId`) if the Phase 25 review shows mixed-up `Long`s
-- [ ] **Data-layer helpers:** `safeApiCall`, `safeDbCall` and `safeDataStoreCall` share one error-mapping shape. Unify their names and contracts where they differ, without merging their platform-specific catches
-- [ ] Skills: `kmp-clean-architecture`, `kmp-data-layer`, `kmp-error-handling`
+- [x] **Use cases** as decided in Phase 25. With the recommendation: Konsist rules (one public `invoke`, `@Factory`, domain layer, no repository implementation imported), and the skill's "no base interface" section rewritten with the reasons
+- [x] **`Result` toolkit, only what callers need:** `zip` / `combine` of several results (a form submit that needs two lookups), `recover` / `recoverCatching`-style mapping of an expected failure, `andThen` for side-effecting steps, and `Flow<Result>` helpers only if Phase 25's review finds the pattern. Each one comes with tests and a usage in live code or the skill. No `Either` library
+- [x] **Offline-first paging in `core`:** extract the feature-independent parts of `ArticleRepositoryImpl` (persisted page state with next key and refresh time, refresh and load-more one at a time, single-flight refresh, TTL with the injected `Clock`) into a reusable `OfflineFirstPager<Key, Item>` with a typed page-key strategy (offset, page number, cursor). The orchestration goes in `core:common` (`paging/`) behind two small interfaces (a remote page source and a local page store), so it needs neither Room nor Ktor. Each feature implements the interfaces with its own DAO and resource. Proven by tests with two different fake sources. `articles` uses it. Paging 3 stays not adopted (decision table)
+- [x] **Typed stores:** one generic `KeyValueStore<T>` shape on top of `DataStore` + `JsonDataStoreSerializer`, so a new preference store is a data class, a default and one binding. `settings`' appearance store moves onto it, and it has its own integration tests on both platforms
+- [x] **Time and identifiers:** Konsist forbids `Clock.System` outside the DI modules (the injected `Clock` is already the convention), and value classes for IDs in domain models (`ArticleId`) if the Phase 25 review shows mixed-up `Long`s
+- [x] **Data-layer helpers:** `safeApiCall`, `safeDbCall` and `safeDataStoreCall` share one error-mapping shape. Unify their names and contracts where they differ, without merging their platform-specific catches
+- [x] Skills: `kmp-clean-architecture`, `kmp-data-layer`, `kmp-error-handling`
 
 **Verify:** `articles` runs on the shared pieces with no behavior change (its existing tests pass unchanged), the pager tests cover offset and cursor keys, and the new Konsist rules fail on a deliberate violation.
 
+Done here:
+- **Use cases** (#94): `UseCaseTest` (Konsist) has five rules for every class in a domain module's `usecase` package:
+  - `@Factory`;
+  - no supertype (ADR 0010: no base interface);
+  - exactly one public function, an `operator fun invoke`, and no public property;
+  - no import of an `…Impl` or of a `.data.` package.
+
+  A deliberate violation fails each rule. `kmp-clean-architecture` "No base type" gives the reasons.
+- **`Result` toolkit** (#95): `zip`, `recover` and `andThen` in `result/ResultCombining.kt` (`Result.kt` is at Detekt's function limit), with tests and the `kmp-error-handling` section "Combining results". No `Flow<Result>` helpers: observation is `Flow<T>` by rule, and no `Flow<Result>` exists in the code. No `Either` library.
+- **Offline-first paging** (#96): `OfflineFirstPager<Key, Item>` in `core:common/paging` sits behind `RemotePageSource` and `LocalPageStore`. The key type is the paging strategy (offset, page number, cursor). It provides:
+  - refresh and load-more one at a time;
+  - a single-flight refresh;
+  - a TTL with the injected `Clock`;
+  - the end of the list on an empty page or a repeating key.
+
+  `articles` runs on it through `ArticleRemotePageSource` / `ArticleLocalPageStore`, and **`ArticleRepositoryImplTest` passes unchanged**. `OfflineFirstPagerTest` (11 tests) uses **offset and cursor** fake sources. Removing the loop guard or the lock fails a test. Paging 3 stays not adopted.
+- **Typed stores** (#97):
+  - `KeyValueStore<T>` and `KeyValueStoreFactory` (`core:datastore`) make a new store a data class, a default and one binding.
+  - `settings` binds `KeyValueStore<AppSettingsPreferences>` in common code. Its platform providers and `KoinQualifiers.APP_SETTINGS_STORE` are gone (review S-2, C-1).
+  - `AppDirectories` (`core:common`, bound per platform in `:composeApp`) is the one Documents lookup on iOS, which the database uses too (X-5).
+  - `FakeKeyValueStore` is in `core:testing`.
+  - `KeyValueStoreIntegrationTest` and `SettingsRepositoryIntegrationTest` run on **both** platforms. `settings:data` got `android.device.test`. Evidence: `Android device` run 48984567218 (emulator) and `iOS` run 48984581567 (attempt 2). On iOS every simulator test passed, `core:datastore` and `settings:data` included, except `AppUiTest.app_startsOnTheArticleList_andOpensAnArticle`. That test fails with `UncompletedCoroutinesError` (its 1-minute limit) on both attempts. It is a **pre-existing** flake: the `main` nightly 48598442116 (2026-12-10) failed on the same test before any Phase 27 change, and nothing in #97 reaches it (both repositories and `AppInfo` are fakes there). See owner steps.
+- **Time and identifiers** (#98):
+  - `Clock.System` was already forbidden outside `CoreCommonModule` (`CodingRulesTest.time_comesFromTheInjectedClock_neverClockSystem`).
+  - **Value-class IDs: not adopted.** The Phase 25 review found no mixed-up `Long`s. `kmp-clean-architecture` records when to adopt them.
+  - Also review X-4: `AppInfo` moved to `core:common`. Its one binding in `core:observability` is the only place the app version is read, and `DeviceInfo` takes the version from it. A new Konsist rule (`theAppVersion_isReadFromThePlatformOnlyByTheAppInfoBinding`) fails on a deliberate violation.
+- **Data-layer helpers** (#99): one written contract for `safeApiCall` / `safeDbCall` / `safeDataStoreCall` (`kmp-error-handling` "The boundary contract", X-6).
+  - One `localErrorFor` in `core:common` recognizes SQLite and ENOSPC disk-full messages.
+  - `safeDbCall` now catches `SQLiteException` only, so a bug crashes as the skill already said. On Android that type is `android.database.SQLException`, so the full-disk case is still caught.
+  - The HTTP platform catch is unchanged. Names already shared the `safe<Source>Call` form.
+- **Skills:**
+  - `kmp-clean-architecture`, `kmp-data-layer` (pagination, DataStore), `kmp-error-handling` (combining, contract);
+  - also `kotlin-coroutines`, `kmp-di-koin`, `kmp-network`, `kmp-module-structure`, `kmp-integration-testing`, `kmp-project-conventions`, `kmp-ui-testing`.
+
+  `check-skills` is OK on every branch, and `./gradlew check` is green on each PR.
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #94, #95 → #96, #97 → #99, #98, then this close-out. #96 is based on #95 and #99 on #97; the others are based on `main`.
+- [ ] #99: run the `android-device` and `ios` labels once #97 is merged (they check `SafeDbCallIntegrationTest` with the real `SQLiteException`)
+- [ ] Decide on the iOS `AppUiTest` flake: the first UI test of the `composeApp` simulator binary sometimes passes its 1-minute limit (nightly 48598442116, #97 run 48984581567 twice). Simulator tests have no CI retry (ADR 0008 covers host tests only). It needs a macOS investigation; proposed as a ticket in Phase 31 (code health gates) unless you want it fixed first
+
 ---
 
-## Phase 28: Presentation & screen-state foundation ⏳
+## Phase 28: Presentation & screen-state foundation 🔄
 
 Goal: a new screen is its contract, its mapping and its layout. Loading, empty, error, refresh, messages and busy flags come from `core`.
 
