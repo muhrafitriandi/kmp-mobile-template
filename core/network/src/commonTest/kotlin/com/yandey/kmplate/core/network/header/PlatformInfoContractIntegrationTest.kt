@@ -1,5 +1,7 @@
 package com.yandey.kmplate.core.network.header
 
+import com.yandey.kmplate.core.common.app.AppInfo
+import com.yandey.kmplate.core.network.di.CoreNetworkModule
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
@@ -22,5 +24,10 @@ class PlatformInfoContractIntegrationTest {
         info.osVersion.shouldNotBeBlank()
         info.model.shouldNotBeBlank()
         info.appVersion shouldBe "1.2.3"
+    }
+
+    @Test
+    fun theDeviceInfoBinding_takesTheVersionFromAppInfo() {
+        CoreNetworkModule().deviceInfo(AppInfo(version = "9.8.7 (42)", environment = "qa")).appVersion shouldBe "9.8.7 (42)"
     }
 }

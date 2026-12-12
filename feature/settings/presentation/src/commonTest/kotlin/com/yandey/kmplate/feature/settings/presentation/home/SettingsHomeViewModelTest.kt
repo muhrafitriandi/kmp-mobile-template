@@ -1,8 +1,8 @@
 package com.yandey.kmplate.feature.settings.presentation.home
 
 import app.cash.turbine.test
+import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.observability.AppInfo
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase

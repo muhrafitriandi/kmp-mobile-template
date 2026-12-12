@@ -1,9 +1,9 @@
 package com.yandey.kmplate.feature.settings.presentation.home
 
 import androidx.lifecycle.viewModelScope
+import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.onFailure
-import com.yandey.kmplate.core.observability.AppInfo
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase

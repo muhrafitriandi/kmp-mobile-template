@@ -1,6 +1,6 @@
 package com.yandey.kmplate.core.observability.di
 
-import com.yandey.kmplate.core.observability.AppInfo
+import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.observability.BuildKonfig
 import org.koin.core.annotation.Single
 import platform.Foundation.NSBundle

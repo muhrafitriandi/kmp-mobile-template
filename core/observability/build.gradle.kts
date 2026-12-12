@@ -6,7 +6,8 @@ plugins {
 
 kotlin {
     sourceSets.commonMain.dependencies {
-        // api: Logger is the type every module receives.
+        // api: Logger is the type every module receives; AppInfo (core:common) is what appInfo() returns.
         api(libs.kermit)
+        api(projects.core.common)
     }
 }

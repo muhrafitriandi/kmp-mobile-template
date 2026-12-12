@@ -8,7 +8,6 @@ kotlin {
             implementation(projects.feature.settings.domain)
             implementation(libs.compose.components.resources)
             // AppInfo: the version and environment shown under "About".
-            implementation(projects.core.observability)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
