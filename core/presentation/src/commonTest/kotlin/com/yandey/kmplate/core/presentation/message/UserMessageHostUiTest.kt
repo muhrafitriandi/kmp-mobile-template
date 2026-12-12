@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -62,6 +63,7 @@ class UserMessageHostUiTest {
         waitUntil { outcome != null }
 
         outcome shouldBe MessageResult.ActionPerformed
-        onNodeWithText("Offline").assertDoesNotExist()
+        // The bar leaves with an exit animation: wait for it rather than assert it is already gone.
+        waitUntil { onAllNodesWithText("Offline").fetchSemanticsNodes().isEmpty() }
     }
 }
