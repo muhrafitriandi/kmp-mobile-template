@@ -266,12 +266,19 @@ class ArticleListViewModelTest {
     }
 
     @Test
-    fun theFormSampleAction_opensTheRegistrationSample() = runViewModelTest {
+    fun theMenu_opensAndCloses_andAnItemClosesItAndOpensItsSample() = runViewModelTest {
         val vm = viewModel()
 
+        vm.onEvent(ArticleListUiEvent.MenuClicked)
+        vm.state.value.menuOpen shouldBe true
+        vm.onEvent(ArticleListUiEvent.MenuDismissed)
+        vm.state.value.menuOpen shouldBe false
+
+        vm.onEvent(ArticleListUiEvent.MenuClicked)
         vm.test {
             vm.onEvent(ArticleListUiEvent.FormSampleClicked)
             effects.awaitItem() shouldBe ArticleListUiEffect.OpenFormSample
         }
+        vm.state.value.menuOpen shouldBe false
     }
 }

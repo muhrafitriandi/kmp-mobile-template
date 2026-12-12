@@ -61,7 +61,8 @@ class AppUiTest {
         enablePlatformAccessibilityChecks()
         setContent { App() }
 
-        onNodeWithContentDescription("Settings").performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Settings").performClick()
         onNodeWithText("Appearance").assertIsDisplayed()
         onNodeWithContentDescription("Back").performClick()
 
@@ -73,7 +74,8 @@ class AppUiTest {
         enablePlatformAccessibilityChecks()
         setContent { App() }
 
-        onNodeWithContentDescription("Form validation sample").performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Form validation sample").performClick()
         onNodeWithText("Confirm password").assertIsDisplayed()
         onNodeWithContentDescription("Back").performClick()
 
