@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.presentation.mvi
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -9,6 +10,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,6 +42,29 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     protected fun updateState(reduce: S.() -> S) = mutableState.update(reduce)
 
     /**
+     * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:
+     * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`.
+     */
+    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Job = flow.onEach { value -> updateState { reduce(value) } }.launchIn(viewModelScope)
+
+    /**
+     * Keeps one declared field in [handle] under [key], so it survives process death (kmp-presentation-mvi, "Process death"):
+     * a saved value is restored into the state now with [restore], and every later change of [field] is saved. Only for user
+     * input that can't be reloaded, and only types both platforms can save (primitives, `String`, lists of those).
+     */
+    protected fun <T> saveInHandle(
+        handle: SavedStateHandle,
+        key: String,
+        field: (S) -> T,
+        restore: S.(T) -> S,
+    ) {
+        // The handle holds only values this function wrote, all of type T.
+        if (key in handle) updateState { restore(handle.get<T>(key) as T) }
+        // drop(1): the current value is either the restored one or the default, neither of which needs saving.
+        state.map(field).distinctUntilChanged().drop(1).onEach { handle[key] = it }.launchIn(viewModelScope)
+    }
+
+    /**
      * Suspends instead of dropping when the buffer is full. Not "never lost": pending sends die with [viewModelScope], and an
      * effect received just as the collector is cancelled is gone (kotlin-flows skill, "Channel" section).
      */
@@ -51,6 +80,24 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     protected fun launchSingle(key: Any, block: suspend CoroutineScope.() -> Unit): Job? {
         if (isRunning(key)) return null
         return viewModelScope.launch(block = block).also { track(key, it) }
+    }
+
+    /**
+     * [launchSingle] with a busy flag: [busy] sets it to true before [block] and back to false when it ends, also on failure
+     * or cancellation. `launchSingle(Work.REFRESH, busy = { copy(isRefreshing = it) }) { refresh() }` replaces a hand-written
+     * `try/finally`. An ignored call (the job still runs) leaves the flag alone.
+     */
+    protected fun launchSingle(
+        key: Any,
+        busy: S.(Boolean) -> S,
+        block: suspend CoroutineScope.() -> Unit,
+    ): Job? = launchSingle(key) {
+        updateState { busy(true) }
+        try {
+            block()
+        } finally {
+            updateState { busy(false) }
+        }
     }
 
     /**

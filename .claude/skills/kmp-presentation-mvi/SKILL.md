@@ -1,7 +1,7 @@
 ---
 name: kmp-presentation-mvi
 description: |
-  MVI presentation layer for this KMP (Android + iOS) project - a per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen split, ObserveEffects, navigation through effects, UI models and mappers, UiText and toMessage(), loading states and the blocking overlay, previews per state, SavedStateHandle for process death, and porting other MVI styles (State/Action/Event, Root composables) to this project's names. Use it when creating or reviewing a ViewModel or a screen, its state, events or effects, mapping domain data or errors for display, or choosing between state and an effect. Trigger on "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "Root composable", "ObserveEffects", "ObserveAsEvents", "UI model", "toMessage", "UiText", "loading state", "snackbar", or "SavedStateHandle".
+  MVI presentation layer for this KMP (Android + iOS) project - a per-screen Contract (UiState, UiEvent, UiEffect), ViewModels extending MviViewModel (state, onEvent, at-most-once effects through a Channel), the stateful Entry / stateless Screen split, ObserveEffects, navigation through effects, UI models, UiText and toMessage(), LoadState with StatefulContent and PagedLazyColumn, UserMessageController, the blocking overlay, previews, SavedStateHandle for process death, and porting other MVI styles to this project's names. Use it when creating or reviewing a ViewModel or a screen, its state, events or effects, mapping domain data or errors for display, or choosing between state and an effect. Trigger on "add a ViewModel", "create a screen", "MVI", "UiState", "UiEvent", "UiEffect", "onEvent", "onAction", "MviViewModel", "Entry composable", "ObserveEffects", "UI model", "toMessage", "UiText", "LoadState", "StatefulContent", "loading state", "snackbar", "UserMessageController", or "SavedStateHandle".
 ---
 
 # KMP Presentation Layer (MVI)
@@ -68,46 +68,73 @@ A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toU
 
 ```kotlin
 // feature/articles — list/ArticleListContract.kt (live code)
+/** The feed is the main content (ADR 0011); refresh and load more are flags over it, never a state of their own. */
 data class ArticleListUiState(
-    val articles: List<ArticleUiModel> = emptyList(),
+    val articles: LoadState<List<ArticleUiModel>> = LoadState.Loading,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val endReached: Boolean = false,
-    val fullScreenError: UiText? = null,
+    /** A page failed to load: the list stays, and its footer offers a retry. */
+    val loadMoreError: UiText? = null,
 ) {
-    val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()
-    val isEmpty: Boolean get() = !isRefreshing && articles.isEmpty() && fullScreenError == null
-
     /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
-    val hasMore: Boolean get() = articles.isNotEmpty() && !endReached
+    val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
 }
+
+/** The cached feed arrived: articles replace whatever was shown; an empty feed waits for a running refresh, or keeps its error. */
+internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached: Boolean): ArticleListUiState = copy(
+    articles = when {
+        feed.isNotEmpty() -> LoadState.Content(feed)
+        isRefreshing -> LoadState.Loading
+        articles is LoadState.Error -> articles
+        else -> LoadState.Empty
+    },
+    endReached = endReached,
+)
+
+/** A refresh starts (shimmer unless articles are shown) or ends (nothing arrived and nothing failed: empty). */
+internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = copy(
+    isRefreshing = busy,
+    loadMoreError = loadMoreError.takeUnless { busy },
+    articles = when {
+        busy && articles !is LoadState.Content -> LoadState.Loading
+        !busy && articles == LoadState.Loading -> LoadState.Empty
+        else -> articles
+    },
+)
 
 sealed interface ArticleListUiEvent {
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
 
+    data object RetryLoadMore : ArticleListUiEvent
+
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
+
+    data object SettingsClicked : ArticleListUiEvent
 }
 
 sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
-    data class ShowMessage(val message: UiText) : ArticleListUiEffect
+    data object OpenSettings : ArticleListUiEffect
 }
 ```
 
-- **[MVI] State** is immutable and complete, with defaults for every field. Derived flags are computed properties (`isInitialLoading`, `isEmpty`, `hasMore`), never stored, so they can't go stale.
+- **[MVI] State** is immutable and complete, with defaults for every field. Derived values are computed properties (`hasMore`), never stored, so they can't go stale.
+- **[Project] A screen whose content loads holds it as a `LoadState<T>`** (`core:presentation`, [ADR 0011](../../../docs/adr/0011-screen-state-load-state-plus-flags.md)): `Loading`, `Content(value)`, `Empty` or `Error(message)`. **Secondary work is a flag next to it** (`isRefreshing`, `isLoadingMore`, `isSubmitting`): a refresh over a list keeps `Content`, and its failure is a [user message](#user-messages), never `LoadState.Error`. See [Loading](#loading).
+- **[Project]** When the transitions of the main state need more than one line, they are small `internal` reducers next to the state (`withFeed`, `refreshing` above), so the ViewModel reads as "what happens", and the reducers are plain functions.
 - **[MVI] Events** describe what the user wants (`Refresh`), not what the UI did (`ButtonTapped`).
-- **[MVI] Effects** are only for things that happen once: navigating, a snackbar, a platform action. Anything that can be *rendered* belongs in state: dialogs, errors, loading. If a screen has no effects, the effect type is `Nothing` (no extra code: `MviViewModel`'s channel stays empty and the Entry needs no `ObserveEffects`).
+- **[MVI] Effects** are only for things that happen once and belong to this screen: navigating, a platform action. Anything that can be *rendered* belongs in state: dialogs, errors, loading. A snackbar is not an effect: it goes to the app's `UserMessageController` ([User messages](#user-messages)). If a screen has no effects, the effect type is `Nothing` (no extra code: `MviViewModel`'s channel stays empty and the Entry needs no `ObserveEffects`).
 
 ### When to use an effect, and when not
 
 | Use an effect | Use state instead |
 | --- | --- |
 | Navigating after an async result (sign-in succeeded → `SignedIn` effect → `navigator.replaceAll(...)` in the `Entry`) | A dialog or bottom sheet: `val deleteConfirmation: ArticleUiModel?` in state; closing it is an event |
-| A snackbar for a failed command while content stays visible | A full-screen error when nothing is cached (`fullScreenError`) |
-| A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt, open a URL: live `ArticleDetailUiEffect.OpenUrl`) | Anything the screen can derive from state (`isEmpty`, `canSubmit`, a disabled button) |
+| (none: a snackbar goes to `UserMessageController`, [User messages](#user-messages)) | A full-screen error when nothing is cached (`LoadState.Error`) |
+| A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt, open a URL: live `ArticleDetailUiEffect.OpenUrl`) | Anything the screen can derive from state (`hasMore`, `canSubmit`, a disabled button) |
 | Navigating on a plain click (see below) | A message that must still be visible after rotation or returning to the screen |
 
 **[Project] Every navigation goes through the ViewModel**, even a plain click that needs no result (`ArticleClicked` → `OpenArticle`, `Back` → `NavigateBack`). Other MVI setups let the `Screen` call a navigation lambda directly. Here the `Screen` never receives navigation callbacks: only the `Entry` holds the `Navigator`, the `Screen` stays `(state, onEvent)` and previewable, and the decision (open the article, or ignore the click while a delete is pending) stays in one place a unit test can read (`kmp-unit-testing` [Testing effects](../kmp-unit-testing/SKILL.md#testing-effects)). An effect is never used to *store* something: if the UI needs it after the effect is consumed, it is state.
@@ -125,10 +152,13 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     val effects: Flow<F>                             // Channel(BUFFERED).receiveAsFlow()
     abstract fun onEvent(event: E)
     protected fun updateState(reduce: S.() -> S)     // MutableStateFlow.update: atomic read-modify-write
+    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Job  // observed data into state, while the ViewModel lives
     protected fun sendEffect(effect: F)              // viewModelScope.launch { channel.send(effect) }
     protected fun launchSingle(key: Any, block: suspend CoroutineScope.() -> Unit): Job?  // ignored while `key` runs
+    protected fun launchSingle(key: Any, busy: S.(Boolean) -> S, block: suspend CoroutineScope.() -> Unit): Job?  // + a busy flag, reset in finally
     protected fun launchLatest(key: Any, block: suspend CoroutineScope.() -> Unit): Job   // cancels the running `key`
     protected fun isRunning(key: Any): Boolean
+    protected fun <T> saveInHandle(handle: SavedStateHandle, key: String, field: (S) -> T, restore: S.(T) -> S)  // Process death
 }
 ```
 
@@ -142,43 +172,29 @@ class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
     private val refreshArticles: RefreshArticlesUseCase,
     private val loadMoreArticles: LoadMoreArticlesUseCase,
+    private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
     init {
-        observeFeed()
-            .onEach { feed ->
-                updateState {
-                    // Articles arriving (e.g. the cache, after a fast failure) replace a full-screen error.
-                    copy(
-                        articles = feed.articles.map { it.toUiModel() },
-                        endReached = feed.endReached,
-                        fullScreenError = fullScreenError.takeIf { feed.articles.isEmpty() },
-                    )
-                }
-            }.launchIn(viewModelScope)
+        collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
         refresh(onlyIfStale = true)
     }
 
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
         ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
-        ArticleListUiEvent.LoadMore -> loadMore()
+        ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
+        ArticleListUiEvent.SettingsClicked -> sendEffect(ArticleListUiEffect.OpenSettings)
     }
 
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
-        launchSingle(Work.REFRESH) {
-            updateState { copy(isRefreshing = true, fullScreenError = null) }
-            try {
-                refreshArticles(onlyIfStale).onFailure { error ->
-                    if (state.value.articles.isEmpty()) {
-                        updateState { copy(fullScreenError = error.toMessage()) }
-                    } else {
-                        sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
-                    }
+        launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
+            refreshArticles(onlyIfStale).onFailure { error ->
+                if (state.value.articles is LoadState.Content) {
+                    messages.post(UserMessage(error.toMessage()))
+                } else {
+                    updateState { copy(articles = LoadState.Error(error.toMessage())) }
                 }
-            } finally {
-                // Also on cancellation, or the spinner would stay.
-                updateState { copy(isRefreshing = false) }
             }
         }
     }
@@ -186,13 +202,9 @@ class ArticleListViewModel(
     private fun loadMore() {
         // A page loaded while a refresh replaces the list belongs to the old list: the next scroll asks again.
         if (isRunning(Work.REFRESH) || !state.value.hasMore) return
-        launchSingle(Work.LOAD_MORE) {
-            updateState { copy(isLoadingMore = true) }
-            try {
-                loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
-            } finally {
-                updateState { copy(isLoadingMore = false) }
-            }
+        launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) {
+            updateState { copy(loadMoreError = null) }
+            loadMoreArticles().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
         }
     }
 
@@ -204,9 +216,9 @@ Rules:
 - **[Project]** ViewModels extend `MviViewModel` and are named `<Screen>ViewModel` (Konsist: `NamingTest.viewModels_extendMviViewModel_andSayViewModel`).
 - **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam articleId: Long, observeArticle: ObserveArticleUseCase)`, created with `koinViewModel { parametersOf(route.articleId) }`).
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
-- **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests replace Main with `Dispatchers.setMain` (`kmp-unit-testing`).
+- **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests run in `runViewModelTest`, which replaces Main (`kmp-unit-testing`).
 - **[Project]** Ignore events that make no sense now. A second `Refresh` while one runs, or a `LoadMore` while one runs, is handled by `launchSingle` ([Duplicate and concurrent events](#duplicate-and-concurrent-events)); a condition on the *content* (`hasMore`: nothing listed, end reached) is a derived state property the ViewModel checks first. Never guard with a busy flag (`if (state.value.isRefreshing) return`): two events in one frame both pass it (Konsist: `CodingRulesTest.viewModels_guardWithLaunchSingle_neverWithABusyFlag`).
-- **[MVI]** Observing flows: `.onEach { updateState { … } }.launchIn(viewModelScope)` in `init`. Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-launchin-into-updatestate)).
+- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init`, never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState`, map the flow first: `collectIntoState(observeArticle(id).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }` (live: `ArticleDetailViewModel`).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
 
 ### Duplicate and concurrent events
@@ -220,7 +232,7 @@ Rules:
 | Navigation (`ArticleClicked` → `OpenArticle`) | none: the navigator ignores a second push within its window (`kmp-navigation`) | |
 
 - **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, LOAD_MORE }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a load-more during a refresh).
-- **[Project]** Busy flags (`isRefreshing`, `isSubmitting`) stay in `UiState` only to **show** progress. Set them inside the launched block and reset them in `finally`, so a cancelled job doesn't leave a spinner.
+- **[Project]** Busy flags (`isRefreshing`, `isSubmitting`) stay in `UiState` only to **show** progress. Set them with `launchSingle(key, busy = { copy(isSubmitting = it) }) { … }`: it sets the flag before the work and clears it after, also on failure or cancellation, so a cancelled job doesn't leave a spinner. Never write the `try/finally` by hand (Konsist: `ScreenStateTest.viewModels_setBusyFlagsWithLaunchSingle_neverATryFinally`).
 - **[Project]** A submit button is `enabled = !state.isSubmitting` **and** its event goes through `launchSingle`: the disabled button is only visible one frame later, too late for two taps in one frame.
 
 ---
@@ -233,25 +245,22 @@ Rules:
 internal fun ArticleListEntry(navigator: Navigator) {
     val viewModel = koinViewModel<ArticleListViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
-            is ArticleListUiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.asStringAsync())
+
+            // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
+            ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
         }
     }
 
-    ArticleListScreen(state = state, onEvent = viewModel::onEvent, snackbarHostState = snackbarHostState)
+    ArticleListScreen(state = state, onEvent = viewModel::onEvent)
 }
 
 // list/ArticleListScreen.kt (live code, abridged: the body and the other previews)
 @Composable
-internal fun ArticleListScreen(
-    state: ArticleListUiState,
-    onEvent: (ArticleListUiEvent) -> Unit,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-) {
+internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
     // …
 }
 
@@ -264,11 +273,11 @@ private fun ArticleListLoadingPreview() {
 ```
 
 - The Screen body uses design-system components only; it never sees a ViewModel or the `Navigator`.
-- `ArticleListScreen.kt` has one `@Preview` per meaningful state: content, loading, empty and error.
+- `ArticleListScreen.kt` has one `@Preview` per meaningful state: content, loading, empty, error, end of the feed and a failed page.
 
 - **[Project]** `ObserveEffects` (`core:presentation`, live code) collects effects while the screen is at least `STARTED` (`repeatOnLifecycle`), on `Dispatchers.Main.immediate`, with the latest handler (`rememberUpdatedState`). Effects sent while the screen is stopped or rotating wait in the ViewModel's channel and arrive when it is started again. `Main.immediate` narrows, but does not close, the window in which a lifecycle stop can cancel the handler right after the effect was received (`kotlin-flows` [ObserveEffects](../kotlin-flows/SKILL.md#effects-observeeffects-a-project-api)). `ObserveEffects.kt` is one of the two files allowed to name `Dispatchers` (the Konsist rule's exception).
 - **[Project]** `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`), not `collectAsState`, in the Entry: collection pauses while the screen isn't visible.
-- The Entry handles each effect by kind: navigation through the `Navigator` (**kmp-navigation**), messages through a `SnackbarHostState` it owns and passes to the Screen, platform actions through Compose locals (live: `ArticleDetailEntry` opens `OpenUrl` with `LocalUriHandler.current.openUri(…)`).
+- The Entry handles each effect by kind: navigation through the `Navigator` (**kmp-navigation**), platform actions through Compose locals (live: `ArticleDetailEntry` opens `OpenUrl` with `LocalUriHandler.current.openUri(…)`). It owns no `SnackbarHostState`: messages go through the app's `UserMessageController` ([User messages](#user-messages)).
 - **[Project]** Previews use `@PreviewWrapper(AppPreviewWrapper::class)` (fixed colors), one per state the screen can be in, built from hand-written `UiState`s. The same states are what the Screen's UI tests render (**kmp-ui-testing** [Stateless screen](../kmp-ui-testing/SKILL.md#stateless-screen-one-test-per-meaningful-state)).
 - **[KMP]** Previews live in `commonMain`, `private`, next to the Screen, with `import androidx.compose.ui.tooling.preview.Preview` (as the live `ArticleListScreen.kt` does). `cmp.library` adds `compose-ui-tooling-preview` to `commonMain` and `ui-tooling` to the Android runtime classpath only, so Android Studio renders them and iOS ships nothing extra (`kmp-build-logic`).
 - **[Project]** Kover excludes `@Composable`, `@Preview` and Koin `@Module` code, so Entries and Screens don't count toward the coverage floor: the ViewModel and mapper host tests carry it, and Screens are checked by device UI tests. One more reason to keep every decision in the ViewModel, not in a composable.
@@ -327,7 +336,7 @@ internal fun CommentsError.toMessage(): UiText = when (this) {
 - **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are formatted for display in `mapper/`, never inside composables.
 - **[KMP]** Convert time with kotlinx-datetime (`toLocalDateTime(timeZone)`), but write user-visible dates and decimals with `LocaleFormat` (`core:designsystem`, `format/`): `mediumDate(date)` and `decimal(value, fractionDigits)` call the platform formatter (java.time / java.text, Foundation), because kotlinx-datetime has no localized month names and `"$a.$b"` hardcodes the separator. Money stays with `MoneyFormat`. Take the `TimeZone` and the locale tag as parameters with the device's as default, so a test can pin them.
 - User-visible text always comes from `Res.string.*` (Compose resources). Dynamic values (names, amounts, formatted dates) are plain `String` fields in the UI model.
-- Full-screen error when nothing is cached. Snackbar message when cached content is already visible.
+- Full-screen error (`LoadState.Error`) when nothing is cached. A user message when cached content is already visible.
 - **[Project]** `DataError.toMessage()` (`core:presentation/error/DataErrorMapper.kt`, live) maps every technical error to a shared `error_*` string. It never shows a backend message (`DataError.Api.message`) by default: only a feature mapper may opt in, with `UiText.Dynamic`, when the API promises text written for users (`kmp-error-handling`).
 
 ### UiText (`core:presentation`)
@@ -339,11 +348,24 @@ Messages that travel through state or effects (errors, field errors, snackbars) 
 /** A message that travels through state or effects. Resolved in the UI, never in the ViewModel, so a language change applies. */
 @Immutable
 sealed interface UiText {
+    /** A string resource with its format arguments (`%1$s`, `%2$d`), in order. */
     data class Resource(
         val res: StringResource,
         val args: List<Any> = emptyList(),
     ) : UiText {
         constructor(res: StringResource, vararg args: Any) : this(res, args.toList())
+    }
+
+    /**
+     * A `<plurals>` resource: [quantity] picks the form for the language, [args] fill its placeholders. The count is not an
+     * argument by itself: pass it in [args] too when the text shows it ("%1$d articles").
+     */
+    data class Plural(
+        val res: PluralStringResource,
+        val quantity: Int,
+        val args: List<Any> = emptyList(),
+    ) : UiText {
+        constructor(res: PluralStringResource, quantity: Int, vararg args: Any) : this(res, quantity, args.toList())
     }
 
     /** Text written for users by the backend (validation messages). Never an exception message. */
@@ -353,18 +375,21 @@ sealed interface UiText {
 @Composable
 fun UiText.asString(): String = when (this) {
     is UiText.Resource -> stringResource(res, *args.toTypedArray())
+    is UiText.Plural -> pluralStringResource(res, quantity, *args.toTypedArray())
     is UiText.Dynamic -> value
 }
 
 /** For use outside composition, e.g. right before `showSnackbar`. */
 suspend fun UiText.asStringAsync(): String = when (this) {
     is UiText.Resource -> getString(res, *args.toTypedArray())
+    is UiText.Plural -> getPluralString(res, quantity, *args.toTypedArray())
     is UiText.Dynamic -> value
 }
 ```
 
 - Both mapper names return `UiText`: `toMessage()` for errors shown as messages (`DataError`, `<Feature>Error`), `toUiText()` for a form field's validation error (`kmp-form-validation`).
 - **`UiText` or plain `String`?** `UiText` for any text that comes from a resource, could be localized, or may be either a resource or backend text (errors, field errors, snackbars). Plain `String` for values that are always dynamic and never a resource: a user's name, a formatted date, an amount from `MoneyFormat`. Those go into the UI model as `String`.
+- **[Project]** A count in text is `UiText.Plural(Res.plurals.x, quantity, quantity)`: `quantity` picks the language's form, and the count is passed again as the `%1$d` argument. Never build "1 item(s)" or pick the form with an `if`. `LocalizationTest` checks every `<plurals>` key in every locale (an `other` item, the same placeholders). In a composable, `pluralStringResource(...)` directly (live: the article list's end-of-feed line).
 - **[KMP]** Shared code has no `Int` resource ids (`R.string.*` is Android-only). A resource is a Compose Multiplatform `StringResource` (`Res.string.*`); the variant is called `UiText.Resource` so it doesn't clash with that type. `args` is a `List`, so two `UiText`s with the same resource and arguments are equal (tests compare them by value).
 - Resolve text in the composable (`asString()`) or right before showing it (`asStringAsync()`), never in the ViewModel, so a language change shows up on the next recomposition.
 - **[Project]** `Res` is generated per module and `internal`: a feature uses its own `Res.string.*`; the shared `error_*` strings are reachable only through `DataError.toMessage()`.
@@ -373,19 +398,61 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 ## Loading
 
-Loading is state, so it lives in `UiState` as booleans, and the screen derives what to draw:
+**[Project]** A screen whose content loads holds it as `LoadState<T>` ([ADR 0011](../../../docs/adr/0011-screen-state-load-state-plus-flags.md)), and the Screen hands it to **`StatefulContent`** (`core:presentation`), which draws every state the same way in every screen. The Screen draws only the content:
+
+```kotlin
+// feature/articles — list/ArticleListScreen.kt (live code, abridged)
+        StatefulContent(
+            state = state.articles,
+            emptyTitle = stringResource(Res.string.articles_list_empty_title),
+            emptyBody = stringResource(Res.string.articles_list_empty_body),
+            emptyIcon = AppIcons.CloudOff,
+            emptyActionLabel = stringResource(Res.string.articles_list_retry),
+            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
+            errorBody = stringResource(Res.string.articles_list_error_body),
+            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) { articles ->
+            PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+                ArticleList(articles, state, onEvent)
+            }
+        }
+```
 
 | Situation | State | UI |
 | --- | --- | --- |
-| First load, nothing to show yet | `isRefreshing && items.isEmpty()` (derived `isInitialLoading`) | full-screen progress or placeholders (live: shimmer cards) |
-| Refresh with content visible | `isRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
+| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: list-row shimmer, or `loading = {}` when the value comes from the local cache in a frame (live: `ArticleDetailScreen`) |
+| Loaded, nothing there | `LoadState.Empty` | `StatefulContent`: `EmptyState` with the screen's title, body and action |
+| Failed, nothing to show | `LoadState.Error(message)` | `StatefulContent`: full-screen message with Retry (`onRetry`) |
+| Refresh with content visible | `Content` + `isRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
+| Refresh failed with content visible | `Content` stays | a user message ([User messages](#user-messages)) |
+| Load more / a page failed | `Content` + `isLoadingMore` / `loadMoreError` | `PagedLazyColumn` footers: progress, or an error row with retry |
 | A command the user must wait for (sign in, pay, save) | `isSubmitting` | `LoadingOverlay(visible = state.isSubmitting, mode = LoadingMode.Blocking)`: dims the screen and blocks input |
-| Load more | `isLoadingMore` | footer item in the list |
-| A single item loading (detail by id) | `isLoading` (live: `ArticleDetailUiState`) | progress in place of the content |
 
+- **[Project]** Build a `LoadState` with the mappers in `core:presentation/state`: `Flow<T?>.asLoadState(isEmpty)` for observed data (null or empty → `Empty`), `Result<T?, E>.toLoadState(isEmpty, toMessage)` for a one-shot load (`DataError::toMessage` or the feature's mapper), `loadStateOf(value, isEmpty)` in a reducer. `contentOrNull()` reads the value.
+- **[Project]** A screen with no loading phase (a form, settings) has no `LoadState`.
+- **[Project]** A paged list is `PagedLazyColumn(items, key, isLoadingMore, endReached, onLoadMore, loadMoreError, onRetryLoadMore, endOfList) { item -> }` (`core:presentation/paging`). It asks for the next page near the end, and stops asking while `loadMoreError` is shown, so a failing page isn't retried in a loop. The ViewModel still checks `hasMore` and `isRunning(REFRESH)` (`kmp-data-layer` [Offline-first pagination](../kmp-data-layer/SKILL.md)).
 - When several requests can run at once, add one derived property instead of storing a combined flag: `val isBusy get() = isSubmitting || isDeleting`.
 - `LoadingOverlay` and `LoadingMode` (`Blocking`, `Inline`) live in `core:designsystem` (`kmp-compose-components`).
 - Blocking overlays are only for commands. Never block the screen for a background refresh.
+
+---
+
+## User messages
+
+**[Project]** A snackbar is not a screen effect. Every message goes to the app's one **`UserMessageController`** (`core:presentation/message`, bound once in `:composeApp`), and `UserMessageHost` in `App` shows the queue above the navigation host:
+
+```kotlin
+// feature/settings — home/SettingsHomeViewModel.kt (live code)
+        launchLatest(setting) { command().onFailure { messages.post(UserMessage(it.toMessage())) } }
+```
+
+- `UserMessage(text, actionLabel = null, duration)` is `@Immutable`; the duration defaults to Short, or Long with an action.
+- `post(message)` returns at once. `show(message)` suspends until the message is dismissed or its action tapped and returns `MessageResult` (`ActionPerformed` → retry the command). A cancelled caller leaves the message on screen.
+- **A message survives navigation**: the queue outlives every screen, so "Saved" sent just before `NavigateBack` appears on the previous screen (`UserMessageHostUiTest`).
+- **Duplicates collapse**: a message equal to one already queued or on screen is shown once, and every caller gets its result. Ten failed refreshes are one "No internet".
+- The ViewModel injects the controller like a use case and tests build a real one: `messages.current.first() shouldBe UserMessage(...)` (`kmp-unit-testing`).
+- No Screen has a `SnackbarHostState` or a `snackbarHost` slot, and no effect carries a `UiText` message (Konsist: `ScreenStateTest.screens_neverOwnASnackbarHost_messagesGoToTheUserMessageController`, `effects_neverCarryAMessage`).
 
 ---
 
@@ -400,15 +467,15 @@ After process death (on Android, also what "don't keep activities" causes), **on
 ```kotlin
 // Illustrative
 @KoinViewModel
-class EditProfileViewModel(private val savedState: SavedStateHandle, /* use cases */) :
-    MviViewModel<EditProfileUiState, EditProfileUiEvent, Nothing>(
-        EditProfileUiState(name = savedState[KEY_NAME] ?: ""),
-    ) {
+class EditProfileViewModel(savedState: SavedStateHandle, /* use cases */) :
+    MviViewModel<EditProfileUiState, EditProfileUiEvent, Nothing>(EditProfileUiState()) {
+    init {
+        // Restores a saved name now, then saves every change of `name`, and only of `name`.
+        saveInHandle(savedState, KEY_NAME, field = { it.name }, restore = { copy(name = it) })
+    }
+
     override fun onEvent(event: EditProfileUiEvent) = when (event) {
-        is EditProfileUiEvent.NameChanged -> {
-            savedState[KEY_NAME] = event.name
-            updateState { copy(name = event.name) }
-        }
+        is EditProfileUiEvent.NameChanged -> updateState { copy(name = event.name) }
     }
 
     private companion object {
@@ -416,6 +483,8 @@ class EditProfileViewModel(private val savedState: SavedStateHandle, /* use case
     }
 }
 ```
+
+- **[Project]** `saveInHandle` (`MviViewModel`) is the one way to put state in the handle: one call per **declared** field, never the whole `UiState`. Writing `savedState[key] = …` by hand in event handlers is replaced by it.
 
 - **[KMP]** Store only what both platforms can save: primitives, `String`, lists/arrays of those, or a kotlinx-serialized `String` for structured values. Never use `Parcelable`.
 - **[Project]** Keys are constants, not repeated literals.
@@ -458,16 +527,18 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 | UI model | `<Model>UiModel` | `ArticleUiModel` |
 | Mappers | `toUiModel()`, `toMessage()` (errors), `toUiText()` (field errors) | |
 | Events | an intention, verb or noun phrase | `Refresh`, `ArticleClicked(id)` |
-| Effects | what happens | `OpenArticle(id)`, `ShowMessage(message)`, `NavigateBack` |
+| Effects | what happens | `OpenArticle(id)`, `OpenUrl(url)`, `NavigateBack` |
 
 ## Checklist: new screen
 
 - [ ] Create the package with `Contract`, `ViewModel`, `Entry` and `Screen` files; Entry and Screen are `internal`.
 - [ ] State has complete defaults and derived flags (content conditions like `hasMore`; in-flight guards are `launchSingle`, not flags); events are intentions; effects are one-off only ([When to use an effect](#when-to-use-an-effect-and-when-not)); dialogs and sheets are state.
+- [ ] Content that loads is a `LoadState<T>` drawn by `StatefulContent`; refresh, load more and submit are flags set with `launchSingle(key, busy = …)`; a paged list is a `PagedLazyColumn` ([Loading](#loading)).
+- [ ] Observed data goes in with `collectIntoState`; messages go to `UserMessageController`, never a `ShowMessage` effect ([User messages](#user-messages)).
 - [ ] The ViewModel extends `MviViewModel`, is `@KoinViewModel`, uses only use cases (route arguments as `@InjectedParam`), catches no exceptions and names no `Dispatchers` (Konsist checks the naming, the layer and the dispatchers).
 - [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `collectAsStateWithLifecycle` and `ObserveEffects`.
 - [ ] The Screen is stateless and has a `@Preview` with `@PreviewWrapper(AppPreviewWrapper::class)` for each meaningful state; the content state also gets `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark`.
 - [ ] UI models (`@Immutable`, `<Model>UiModel`) and `toMessage()` (returning `UiText`) live in `model/` and `mapper/`; all strings are resources; dates via kotlinx-datetime with an injectable `TimeZone`.
 - [ ] Forms follow `kmp-form-validation` (`FormField`, `FieldChanged`, validate on first submit).
-- [ ] `SavedStateHandle` only for critical input, with constant keys and saveable types.
+- [ ] `SavedStateHandle` only for critical input, through `saveInHandle`, with constant keys and saveable types.
 - [ ] Tests: ViewModel and mappers on the host (`kmp-unit-testing`; these are what Kover counts) and screen states on a device (`kmp-ui-testing`).

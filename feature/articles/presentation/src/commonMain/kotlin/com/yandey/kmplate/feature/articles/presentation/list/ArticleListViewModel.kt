@@ -1,15 +1,15 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
-import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.common.result.onFailure
+import com.yandey.kmplate.core.presentation.message.UserMessage
+import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
+import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.feature.articles.domain.usecase.LoadMoreArticlesUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleFeedUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticlesUseCase
 import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import org.koin.core.annotation.KoinViewModel
 
 /**
@@ -21,44 +21,29 @@ class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
     private val refreshArticles: RefreshArticlesUseCase,
     private val loadMoreArticles: LoadMoreArticlesUseCase,
+    private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
     init {
-        observeFeed()
-            .onEach { feed ->
-                updateState {
-                    // Articles arriving (e.g. the cache, after a fast failure) replace a full-screen error.
-                    copy(
-                        articles = feed.articles.map { it.toUiModel() },
-                        endReached = feed.endReached,
-                        fullScreenError = fullScreenError.takeIf { feed.articles.isEmpty() },
-                    )
-                }
-            }.launchIn(viewModelScope)
+        collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
         refresh(onlyIfStale = true)
     }
 
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
         ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
-        ArticleListUiEvent.LoadMore -> loadMore()
+        ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
         ArticleListUiEvent.SettingsClicked -> sendEffect(ArticleListUiEffect.OpenSettings)
     }
 
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
-        launchSingle(Work.REFRESH) {
-            updateState { copy(isRefreshing = true, fullScreenError = null) }
-            try {
-                refreshArticles(onlyIfStale).onFailure { error ->
-                    if (state.value.articles.isEmpty()) {
-                        updateState { copy(fullScreenError = error.toMessage()) }
-                    } else {
-                        sendEffect(ArticleListUiEffect.ShowMessage(error.toMessage()))
-                    }
+        launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
+            refreshArticles(onlyIfStale).onFailure { error ->
+                if (state.value.articles is LoadState.Content) {
+                    messages.post(UserMessage(error.toMessage()))
+                } else {
+                    updateState { copy(articles = LoadState.Error(error.toMessage())) }
                 }
-            } finally {
-                // Also on cancellation, or the spinner would stay.
-                updateState { copy(isRefreshing = false) }
             }
         }
     }
@@ -66,13 +51,9 @@ class ArticleListViewModel(
     private fun loadMore() {
         // A page loaded while a refresh replaces the list belongs to the old list: the next scroll asks again.
         if (isRunning(Work.REFRESH) || !state.value.hasMore) return
-        launchSingle(Work.LOAD_MORE) {
-            updateState { copy(isLoadingMore = true) }
-            try {
-                loadMoreArticles().onFailure { sendEffect(ArticleListUiEffect.ShowMessage(it.toMessage())) }
-            } finally {
-                updateState { copy(isLoadingMore = false) }
-            }
+        launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) {
+            updateState { copy(loadMoreError = null) }
+            loadMoreArticles().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
         }
     }
 

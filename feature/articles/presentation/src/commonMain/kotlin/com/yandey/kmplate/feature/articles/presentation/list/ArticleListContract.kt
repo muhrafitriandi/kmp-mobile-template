@@ -1,26 +1,51 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
+import com.yandey.kmplate.core.presentation.state.LoadState
+import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 
+/** The feed is the main content (ADR 0011); refresh and load more are flags over it, never a state of their own. */
 data class ArticleListUiState(
-    val articles: List<ArticleUiModel> = emptyList(),
+    val articles: LoadState<List<ArticleUiModel>> = LoadState.Loading,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val endReached: Boolean = false,
-    val fullScreenError: UiText? = null,
+    /** A page failed to load: the list stays, and its footer offers a retry. */
+    val loadMoreError: UiText? = null,
 ) {
-    val isInitialLoading: Boolean get() = isRefreshing && articles.isEmpty()
-    val isEmpty: Boolean get() = !isRefreshing && articles.isEmpty() && fullScreenError == null
-
     /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
-    val hasMore: Boolean get() = articles.isNotEmpty() && !endReached
+    val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
 }
+
+/** The cached feed arrived: articles replace whatever was shown; an empty feed waits for a running refresh, or keeps its error. */
+internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached: Boolean): ArticleListUiState = copy(
+    articles = when {
+        feed.isNotEmpty() -> LoadState.Content(feed)
+        isRefreshing -> LoadState.Loading
+        articles is LoadState.Error -> articles
+        else -> LoadState.Empty
+    },
+    endReached = endReached,
+)
+
+/** A refresh starts (shimmer unless articles are shown) or ends (nothing arrived and nothing failed: empty). */
+internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = copy(
+    isRefreshing = busy,
+    loadMoreError = loadMoreError.takeUnless { busy },
+    articles = when {
+        busy && articles !is LoadState.Content -> LoadState.Loading
+        !busy && articles == LoadState.Loading -> LoadState.Empty
+        else -> articles
+    },
+)
 
 sealed interface ArticleListUiEvent {
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
+
+    data object RetryLoadMore : ArticleListUiEvent
 
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
 
@@ -31,6 +56,4 @@ sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
     data object OpenSettings : ArticleListUiEffect
-
-    data class ShowMessage(val message: UiText) : ArticleListUiEffect
 }

@@ -119,6 +119,7 @@ fun NoteFilterInput(
 **[Project]** `:core:designsystem` is the single source of truth for shared UI primitives: buttons, cards, text fields, bars, dialogs, loaders (all 59 are in the spec, `docs/design-system/index.html`). Before building a component, check it. If one exists, use it; if it's close, extend it through parameters or slots (spec and Kotlin together) rather than creating a near-duplicate in a feature.
 
 - **[Project]** A component used by two features moves to `core:designsystem` (and into the spec); a component used by one feature stays `internal` in that feature ([Component Decomposition & Visibility](#component-decomposition--visibility)).
+- **[Project] State-bound building blocks live in `core:presentation`, not in the design system.** `StatefulContent` (draws a `LoadState`), `PagedLazyColumn` (a paged list with its footers) and `UserMessageHost` (the app's message queue) know screen-state types, so they can't be in the stateless `core:designsystem` (ADR 0011, `PlacementTest`). They are drawn **only** from design-system components: `ShimmerTemplate`, `EmptyState`, `ProgressRing`, `InlineBanner` (the load-more retry row), `MessageBar`. A new look for one of those states is a design-system change (spec first), never a one-off inside `core:presentation`.
 
 ---
 
@@ -394,7 +395,8 @@ Text(text = stringResource(Res.string.articles_list_title))   // articles: live 
 - **[Project]** Strings and drawables used by more than one feature live in `core:presentation` / `core:designsystem` and are exposed through public API: composables that read their own strings (`LoadingOverlay`'s "Loading"), the icon object (`AppIcons`), or `UiText` mappers (`DataError.toMessage()` uses `core:presentation`'s `error_*`). No module sets `compose.resources { publicResClass = true }`; keep `Res` internal.
 - **[KMP]** Never put strings or drawables for shared UI into `androidMain/res`: iOS can't see them.
 - **[Project]** Messages that carry values use positional arguments (`%1$d`) and `UiText.Resource(res, args)` (**kmp-presentation-mvi** [UiText](../kmp-presentation-mvi/SKILL.md#uitext-corepresentation)), never string concatenation.
-- **[Project] Every string ships in every locale.** The app ships English (`values/`) and Indonesian (`values-id/`). A new string goes into both in the same change; `LocalizationTest` (`:architecture-test`) fails on a missing key, other placeholders or another array size, and on a module with strings but no `values-id/`. The one list of the app's languages is `AppLanguages.supported` (`core:common`, `locale/`; the first is the default). A new language goes there and into iOS `CFBundleLocalizations` (`Info.plist`), or iOS won't offer it; `LocalizationTest` then asks for its `values-<code>/` in every module and fails when `Info.plist` lists other languages.
+- **[Project]** A count uses `<plurals>` (`pluralStringResource(Res.plurals.x, count, count)` in a composable, `UiText.Plural` in state), never an `if` on the count. Each locale lists its own quantities (Indonesian has only `other`); `LocalizationTest` requires an `other` item everywhere and the default `other`'s placeholders (live: `articles_list_end`).
+- **[Project] Every string ships in every locale.** The app ships English (`values/`) and Indonesian (`values-id/`). A new string goes into both in the same change; `LocalizationTest` (`:architecture-test`) fails on a missing key, other placeholders, another array size or a plural without `other`, and on a module with strings but no `values-id/`. The one list of the app's languages is `AppLanguages.supported` (`core:common`, `locale/`; the first is the default). A new language goes there and into iOS `CFBundleLocalizations` (`Info.plist`), or iOS won't offer it; `LocalizationTest` then asks for its `values-<code>/` in every module and fails when `Info.plist` lists other languages.
 - **[KMP]** Android reports Indonesian with its old code `in`, iOS with `id`, and Compose resources match the code as is. So `values-in/strings.xml` is an exact copy of `values-id/` (`LocalizationTest` checks it): edit `values-id`, then copy it over.
 
 String names follow one pattern, so a key tells you where it's used:
@@ -405,7 +407,7 @@ String names follow one pattern, so a key tells you where it's used:
 | Text shared by a feature's screens | `<feature>_<purpose>` | `articles_source_and_date` |
 | Validation message | `<feature>_validation_<field>_<rule>` | `auth_validation_username_too_short` (illustrative) |
 | Feature error | `<feature>_error_<case>` | `articles_error_subscription` (illustrative) |
-| Shared (in `core:presentation` / `core:designsystem`) | `common_<purpose>`, `error_<case>` | `common_character_counter`, `error_no_internet` |
+| Shared (in `core:presentation` / `core:designsystem`) | `common_<purpose>`, `error_<case>` | `common_retry`, `common_character_counter`, `error_no_internet` |
 | Content description | `cd_<purpose>` | `cd_loading`, `cd_clear_search` |
 
 ---
