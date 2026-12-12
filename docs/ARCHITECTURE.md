@@ -155,9 +155,10 @@ Kept small on purpose: a helper exists because a feature needed it, and a new on
 | `launchSingle` / `isRunning` | `core:presentation` (`MviViewModel`) | articles list (refresh, load more) | keep: Konsist bans the busy-flag guard it replaces |
 | `launchLatest` | `core:presentation` (`MviViewModel`) | settings (each setting's save) | keep: a newer value replaces the pending one |
 | Push window | `core:navigation` (`BackStackNavigator`) | every `goTo` | keep: two rows tapped in one frame open one screen |
-| `SingleFlight` | `core:common` | articles repository (one refresh for concurrent callers) | keep |
-| `isFresh` (`CachePolicy`) | `core:common` | articles repository (`refreshIfStale`) | keep: one tested TTL rule instead of one per repository |
-| `Result.getOrElse` | `core:common` | articles repository | keep |
+| `SingleFlight` | `core:common` | `OfflineFirstPager` (one refresh for concurrent callers) | keep |
+| `OfflineFirstPager` | `core:common` (`paging/`) | articles repository | keep: every app pages a list (KMP-2703) |
+| `isFresh` (`CachePolicy`) | `core:common` | `OfflineFirstPager.refreshIfStale` | keep: one tested TTL rule instead of one per repository |
+| `Result.getOrElse` | `core:common` | `OfflineFirstPager` | keep |
 | `AppPreviewWrapper` | `core:designsystem` | every preview (Konsist rule) | keep |
 | `AppInfo` | `core:observability` | settings ("About") | keep: also for crash reports |
 

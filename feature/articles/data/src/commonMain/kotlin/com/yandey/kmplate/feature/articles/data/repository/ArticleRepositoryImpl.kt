@@ -1,74 +1,54 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
-import com.yandey.kmplate.core.common.cache.isFresh
-import com.yandey.kmplate.core.common.coroutines.SingleFlight
+import com.yandey.kmplate.core.common.paging.OfflineFirstPager
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
-import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.core.common.result.flatMap
-import com.yandey.kmplate.core.common.result.getOrElse
-import com.yandey.kmplate.core.common.result.getOrNull
 import com.yandey.kmplate.core.common.result.mapError
-import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
 import com.yandey.kmplate.feature.articles.data.local.ArticleLocalDataSource
-import com.yandey.kmplate.feature.articles.data.mapper.nextOffset
+import com.yandey.kmplate.feature.articles.data.local.ArticleLocalPageStore
 import com.yandey.kmplate.feature.articles.data.mapper.toDomain
-import com.yandey.kmplate.feature.articles.data.mapper.toEntities
 import com.yandey.kmplate.feature.articles.data.remote.ArticleRemoteDataSource
+import com.yandey.kmplate.feature.articles.data.remote.ArticleRemotePageSource
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 /**
- * Offline-first (kmp-data-layer skill, "Offline-first pagination" section): Room is the source of truth, the server only fills it. The page
- * state (next offset, last refresh) is written in the same transaction as the articles; the [mutex] runs refresh and
- * load-more one at a time, so a load-more can't append to a list a refresh is replacing. Concurrent [refresh] calls (two
- * screens, a double pull) share one request ([refreshFlight]).
+ * Offline-first (kmp-data-layer skill, "Offline-first pagination" section): Room is the source of truth, the server only
+ * fills it. The [pager] from `core:common` does the ordering, single-flight refresh and TTL; this class adds the articles'
+ * offset keys, its entities and its error type.
  */
-@Single // owns the Mutex: one instance
+@Single // owns the pager and its lock: one instance
 internal class ArticleRepositoryImpl(
-    private val remote: ArticleRemoteDataSource,
+    remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,
-    private val clock: Clock,
+    clock: Clock,
 ) : ArticleRepository {
-    private val mutex = Mutex()
-    private val refreshFlight = SingleFlight<Unit, EmptyResult<ArticlesError>>()
+    private val pager = OfflineFirstPager(
+        remote = ArticleRemotePageSource(remote),
+        local = ArticleLocalPageStore(local),
+        firstKey = 0,
+        pageSize = PAGE_SIZE,
+        cacheTtl = CACHE_TTL,
+        clock = clock,
+    )
 
     override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
 
     override fun observeArticle(id: Long): Flow<Article?> = local.observeArticle(id).map { it?.toDomain() }
 
-    override fun observeEndReached(): Flow<Boolean> = local.observePageState().map { it != null && it.nextOffset == null }.distinctUntilChanged()
+    override fun observeEndReached(): Flow<Boolean> = pager.observeEndReached()
 
-    override suspend fun refresh(): EmptyResult<ArticlesError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
+    override suspend fun refresh(): EmptyResult<ArticlesError> = pager.refresh().mapError(::toArticlesError)
 
-    override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = mutex.withLock {
-        val refreshedAt = local.pageState().getOrNull()?.refreshedAtMillis?.let(Instant::fromEpochMilliseconds)
-        if (isFresh(refreshedAt, CACHE_TTL, clock)) Result.Success(Unit) else loadFirstPage()
-    }
+    override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = pager.refreshIfStale().mapError(::toArticlesError)
 
-    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = mutex.withLock {
-        val state = local.pageState().getOrElse { return@withLock Result.Failure(toArticlesError(it)) } ?: return@withLock loadFirstPage()
-        val offset = state.nextOffset ?: return@withLock Result.Success(Unit)
-        remote.fetchPage(offset, PAGE_SIZE)
-            .flatMap { page -> local.appendPage(page.toEntities(offset), state.copy(nextOffset = page.nextOffset(offset))) }
-            .mapError(::toArticlesError)
-    }
-
-    private suspend fun loadFirstPage(): EmptyResult<ArticlesError> = remote.fetchPage(offset = 0, limit = PAGE_SIZE)
-        .flatMap { page ->
-            local.replaceAll(page.toEntities(0), ArticlePageStateEntity(nextOffset = page.nextOffset(0), refreshedAtMillis = clock.now().toEpochMilliseconds()))
-        }
-        .mapError(::toArticlesError)
+    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 
