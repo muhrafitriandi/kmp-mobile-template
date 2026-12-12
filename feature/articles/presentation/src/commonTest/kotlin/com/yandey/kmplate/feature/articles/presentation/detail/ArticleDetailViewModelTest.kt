@@ -1,6 +1,10 @@
 package com.yandey.kmplate.feature.articles.presentation.detail
 
 import app.cash.turbine.test
+import com.yandey.kmplate.core.presentation.state.LoadState
+import com.yandey.kmplate.core.presentation.state.contentOrNull
+import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
+import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleUseCase
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
@@ -19,48 +23,42 @@ import kotlin.test.Test
 class ArticleDetailViewModelTest {
     private val repository = FakeArticleRepository(listOf(anArticle(id = 7, title = "Starship")))
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
-
     private fun viewModel(id: Long) = ArticleDetailViewModel(id, ObserveArticleUseCase(repository))
 
     @Test
-    fun aCachedArticle_isShown_andFollowsUpdates() = runTest {
+    fun aCachedArticle_isShown_andFollowsUpdates() = runViewModelTest {
         val vm = viewModel(7)
-        vm.state.value.article?.title shouldBe "Starship"
+        vm.state.value.article.contentOrNull()?.title shouldBe "Starship"
 
         repository.articles.value = listOf(anArticle(id = 7, title = "Starship, updated"))
 
-        vm.state.value.article?.title shouldBe "Starship, updated"
+        vm.state.value.article.contentOrNull()?.title shouldBe "Starship, updated"
     }
 
     @Test
-    fun anArticleThatIsNotCached_isNotFound() = runTest {
-        viewModel(99).state.value.notFound shouldBe true
+    fun anArticleThatIsNotCached_isNotFound() = runViewModelTest {
+        viewModel(99).state.value.article shouldBe LoadState.Empty
     }
 
     @Test
-    fun readOnSite_opensTheArticlesUrl_andBackGoesBack() = runTest {
+    fun readOnSite_opensTheArticlesUrl_andBackGoesBack() = runViewModelTest {
         val vm = viewModel(7)
 
-        vm.effects.test {
+        vm.test {
             vm.onEvent(ArticleDetailUiEvent.ReadOnSite)
-            awaitItem() shouldBe ArticleDetailUiEffect.OpenUrl("https://example.com/articles/7")
+            effects.awaitItem() shouldBe ArticleDetailUiEffect.OpenUrl("https://example.com/articles/7")
             vm.onEvent(ArticleDetailUiEvent.Back)
-            awaitItem() shouldBe ArticleDetailUiEffect.NavigateBack
+            effects.awaitItem() shouldBe ArticleDetailUiEffect.NavigateBack
         }
     }
 
     @Test
-    fun readOnSite_withoutAnArticle_doesNothing() = runTest {
+    fun readOnSite_withoutAnArticle_doesNothing() = runViewModelTest {
         val vm = viewModel(99)
 
-        vm.effects.test {
+        vm.test {
             vm.onEvent(ArticleDetailUiEvent.ReadOnSite)
-            expectNoEvents()
+            effects.expectNoEvents()
         }
     }
 }
