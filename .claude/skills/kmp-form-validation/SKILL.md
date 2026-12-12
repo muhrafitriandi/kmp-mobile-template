@@ -1,12 +1,12 @@
 ---
 name: kmp-form-validation
 description: |
-  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (Validator, Rules, Normalize and ValidationError in core:common, combined with then/and/all, a form's rule values in its domain), the use case validating again, FormField<T> in core:presentation, validate on first submit then live, one FieldChanged(field, value) event, field errors as UiText, errors in InputField / PasswordField (supportingText, isError), backend field errors (DataError.Api) on the right input, and validation string names. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "validate input", "field error", "FormField", "TextFieldState", "ValidationResult", "isValid", "Validator<T>", "required field", "min length", "submit button", "FieldChanged", "isError", "supportingText", "server validation error", or "VALIDATION_ERROR".
+  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (Validator, Rules, Normalize, ValidationError in core:common, combined with then/and/all), the use case validating again, FormSchema / FormState / FieldState and pure reducers in core:presentation, cross-field rules, ErrorDisplay, canSubmit and validatedValues(), one FieldChanged event, default messages per ValidationError, errors in InputField / PasswordField, backend field errors (DataError.Api) on the right input, and validation string names. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "Validator", "Rules", "FormSchema", "FormState", "field error", "FormField", "ValidationResult", "isValid", "canSubmit", "required field", "min length", "submit button", "FieldChanged", "cross-field", "confirm password", "isError", "server validation error", or "VALIDATION_ERROR".
 ---
 
 # KMP Forms & Validation
 
-Validation **rules** are domain logic, so they return typed errors: generic rules in `core:common`, a form's validator in `feature:<name>:domain`. Turning those errors into text and showing them is presentation: `FormField` in `core:presentation`, the screen's state, ViewModel and messages in `feature:<name>:presentation`. Everything is `commonMain` and runs on Android and iOS. This skill connects the two halves. Decision: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
+Validation **rules** are domain logic, so they return typed errors: generic rules in `core:common`, a form's rules in `feature:<name>:domain`. Turning those errors into text and showing them is presentation: `FormSchema` / `FormState` in `core:presentation`, the screen's state, ViewModel and messages in `feature:<name>:presentation`. Everything is `commonMain` and runs on Android and iOS. This skill connects the two halves. Decision: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
 
 > For which layer owns what, see **kmp-clean-architecture**; for `Result`, `Error`, `DataError.Api` and feature errors, **kmp-error-handling**; for the Contract, `MviViewModel`, `UiText` and process death, **kmp-presentation-mvi**; for the `InputField` / `PasswordField` components and the string naming rule, **kmp-compose-components**; for testing validators and ViewModels, **kmp-unit-testing**; for testing error rendering, **kmp-ui-testing**.
 
@@ -19,7 +19,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this project, enforced by `RulesTest` (the rules), Konsist `LayerTest` in `:architecture-test` (no Compose or resources in the domain), otherwise checked in review |
 
 How to read its examples:
-- **`(live code)`** marks `core:common`'s `validation/` and `core:presentation`'s `form/FormField.kt`, which every project keeps.
+- **`(live code)`** marks `core:common`'s `validation/` and `core:presentation`'s `form/`, which every project keeps.
 - This project has **no form yet**, so every `auth` / `Login*` / `SignIn*` name (`LoginValidator`, `LoginUiState`, `LoginViewModel`, `SignInError`, `AuthApiCodes`, `auth_validation_*` strings) is **illustrative**: the shape every form follows.
 
 ---
@@ -27,10 +27,10 @@ How to read its examples:
 ## Principles
 
 - **[Project] Rules are domain and return typed errors, never text.** No `UiText`, `StringResource` or Compose in a validator ([Rules](#rules-domain)).
-- **[Kotlin] The first failing rule wins.** A field's rules chain with `flatMap` and report one error at a time.
-- **[Kotlin] Errors appear after the first submit, then live** ([Validate on first submit, then live](#validate-on-first-submit-then-live)).
+- **[Kotlin] Parse, don't validate.** A rule returns the parsed value; what gets submitted is `validatedValues()`. Rules chain with `then`, and the first failure wins.
+- **[Kotlin] No error before the user acts.** The form's `ErrorDisplay` decides when (after submit by default), then errors stay live ([When errors show](#when-errors-show)).
 - **[Project] The use case validates again.** The ViewModel's validation is for user experience; the use case's is the guarantee.
-- **[Compose] Composables never decide validity.** The state already carries each field's error ([Messages](#messages-presentationmapper)).
+- **[Compose] Composables never decide validity.** The state already carries each field's error ([Messages](#messages)).
 
 ---
 
@@ -82,137 +82,122 @@ object LoginRules {
 
 ---
 
-## Field state (`core:presentation`)
+## Form state (`core:presentation`, `form/`)
+
+A form is declared once as a `FormSchema<K>`, where `K` is the screen's field enum. Each field gets its rule; the schema hands back a typed `Field<K, O>` handle for the parsed output:
 
 ```kotlin
-// core/presentation — form/FormField.kt (live code, abridged: imports)
-/** One form input in a screen's UiState (kmp-form-validation). */
-@Immutable
-data class FormField<T>(
-    val value: T,
-    val error: UiText? = null,
-) {
-    val isValid: Boolean get() = error == null
+// Illustrative — feature/auth/presentation, login/LoginForm.kt
+enum class LoginField { USERNAME, PASSWORD, TERMS }
+
+object LoginForm {
+    val schema = FormSchema<LoginField>(ErrorDisplay.AfterSubmit, messages = { error -> (error as? SignInError)?.toUiText() })
+    val username = schema.text(LoginField.USERNAME, LoginRules.username)
+    val password = schema.text(LoginField.PASSWORD, LoginRules.password)
+    val terms = schema.checkbox(LoginField.TERMS, Rules.checked())
 }
 ```
 
-The screen's `UiState` holds one `FormField` per input, plus a flag that says whether errors should be shown yet:
+The screen's `UiState` holds one `FormState<K>`:
 
 ```kotlin
-// Illustrative — feature/auth/presentation, login/LoginContract.kt
-data class LoginUiState(
-    val username: FormField<String> = FormField(""),
-    val password: FormField<String> = FormField(""),
-    val showErrors: Boolean = false,          // false until the first submit
-    val isSubmitting: Boolean = false,
-) {
-    val canSubmit: Boolean get() = !isSubmitting
-}
-
-enum class LoginField { USERNAME, PASSWORD }
-
-sealed interface LoginUiEvent {
-    data class FieldChanged(val field: LoginField, val value: String) : LoginUiEvent
-    data object Submit : LoginUiEvent
+// core/presentation — form/FormState.kt (live code, abridged: KDoc)
+data class FormState<K : Enum<K>>(
+    val fields: Map<K, FieldState>,
+    val submitAttempted: Boolean = false,
+    val submitting: Boolean = false,
+) : FormValues<K> {
+    operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
+    val isValid: Boolean get() = fields.values.all { it.error == null }
+    val canSubmit: Boolean get() = isValid && fields.values.none { it.isValidating } && !submitting
+    val firstInvalidField: K? get() = fields.entries.firstOrNull { it.value.error != null }?.key
 }
 ```
 
-- **[Project] One `FieldChanged(field, value)` event** for all text inputs, keyed by a per-screen `<Screen>Field` enum. Checkbox or switch inputs get their own typed event (`TermsToggled(checked)`), because their value isn't a `String`.
-- **[Project]** Text field values that must survive process death go to `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)). Passwords never do.
+| Piece | What it does |
+|---|---|
+| `FieldState` | `text` / `checked`, `error: UiText?` (always computed), `showError`, `touched`, `dirty`, `async: AsyncCheck`; the screen reads `visibleError` |
+| Reducers (pure) | `onChange(schema, key, text)`, `onCheckedChange`, `onBlur`, `onSubmitAttempt`, `withFieldErrors(map)`. A change re-validates that field **and the fields that depend on it**, nothing else |
+| Derived | `isValid`, `canSubmit`, `firstInvalidField`, `validatedValues(schema)`: computed, never stored |
+| `validatedValues(schema)` | `ValidForm<K>?`: null while anything is invalid or checking; `values[form.age]` is the parsed `Int` |
+| `crossField(key, dependsOn) { form -> rule }` | a rule that reads other fields (`Rules.sameAs(form.text(PASSWORD))`); changing `PASSWORD` re-validates it |
+| Messages | every `ValidationError` has one default message (`toUiText()`, `common_validation_*` in both languages); the schema's `messages` maps the form's own errors first; anything else shows `common_validation_invalid` |
+
+- **[Project] One `FieldChanged(field, value)` event** for all text inputs, keyed by the `<Screen>Field` enum, plus `CheckedChanged(field, checked)` for checkboxes and `FieldBlurred(field)`. No per-field events.
+- **[Project]** No `StateFlow` per field and no form base ViewModel: the reducers are MVI's own, called inside `updateState { }`, and testable without coroutines.
+- **[Project]** The schema freezes on first use: declaring a field later, twice, or depending on an undeclared field throws.
+- **[Project]** Text field values that must survive process death go to `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)); restore them with `schema.initialState(text = …)`. Passwords never do.
 
 ---
 
-## Validate on first submit, then live
+## When errors show
 
-**[Kotlin]** Users shouldn't see "required" before they've typed anything. Errors appear after the first submit, and from then on they update on every keystroke:
+`ErrorDisplay` is the form's policy. Before the first submit, a field the user hasn't touched never shows an error; after it, every error is visible and live.
+
+| Policy | A field's error shows once… | Use it when |
+|---|---|---|
+| `AfterSubmit` (default) | the user submits | submit is always enabled |
+| `AfterBlur` | the user leaves the field, or submits | submit stays disabled until `canSubmit` (users must see why) |
+| `Live` | the user types in it | short fields with instant feedback (a code) |
 
 ```kotlin
 // Illustrative — feature/auth/presentation, login/LoginViewModel.kt
 @KoinViewModel
 class LoginViewModel(
-    private val validator: LoginValidator,
     private val signIn: SignInUseCase,
-) : MviViewModel<LoginUiState, LoginUiEvent, LoginUiEffect>(LoginUiState()) {
+    private val messages: UserMessageController,
+) : MviViewModel<LoginUiState, LoginUiEvent, LoginUiEffect>(LoginUiState(LoginForm.schema.initialState())) {
 
     override fun onEvent(event: LoginUiEvent) = when (event) {
-        is LoginUiEvent.FieldChanged -> onFieldChanged(event.field, event.value)
+        is LoginUiEvent.FieldChanged -> updateState { copy(form = form.onChange(LoginForm.schema, event.field, event.value)) }
+        is LoginUiEvent.FieldBlurred -> updateState { copy(form = form.onBlur(LoginForm.schema, event.field)) }
         LoginUiEvent.Submit -> submit()
     }
 
-    private fun onFieldChanged(field: LoginField, value: String) = updateState {
-        when (field) {
-            LoginField.USERNAME -> copy(username = FormField(value, usernameError(value).takeIf { showErrors }))
-            LoginField.PASSWORD -> copy(password = FormField(value, passwordError(value).takeIf { showErrors }))
-        }
-    }
-
     private fun submit() {
-        if (!state.value.canSubmit) return
-        updateState {
-            val checked = copy(
-                showErrors = true,
-                username = username.copy(error = usernameError(username.value)),
-                password = password.copy(error = passwordError(password.value)),
-            )
-            // Set in the same update as the check, so a second tap is refused before the request starts.
-            checked.copy(isSubmitting = checked.username.isValid && checked.password.isValid)
-        }
-        val form = state.value
-        if (!form.isSubmitting) return
-
-        viewModelScope.launch {
-            signIn(SignInParams(form.username.value, form.password.value))
+        updateState { copy(form = form.onSubmitAttempt(LoginForm.schema)) }
+        val values = state.value.form.validatedValues(LoginForm.schema) ?: return   // the screen focuses firstInvalidField
+        launchSingle(SUBMIT, busy = { copy(form = form.copy(submitting = it)) }) {
+            signIn(SignInParams(values[LoginForm.username], values[LoginForm.password]))
                 .onSuccess { sendEffect(LoginUiEffect.OpenHome) }
-                .onFailure { error -> applyError(error) }
-            updateState { copy(isSubmitting = false) }
+                .onFailure(::applyError)
         }
     }
-
-    private fun usernameError(value: String): UiText? =
-        validator.validateUsername(value).fold(onSuccess = { null }, onFailure = { it.toUiText() })
-
-    private fun passwordError(value: String): UiText? =
-        validator.validatePassword(value).fold(onSuccess = { null }, onFailure = { it.toUiText() })
 }
 ```
 
-- **[Project]** Before the first submit, `onFieldChanged` stores the value with no error; after it, every change re-validates that field.
-- **[Kotlin]** `isSubmitting` is set in the same synchronous update that validates, so a double tap can't start two requests (`canSubmit` refuses the second).
+- **[Project]** `launchSingle` with `busy` is the submit guard: a double tap submits once, and `submitting` makes `canSubmit` false meanwhile.
+- **[Project]** What reaches the use case is `validatedValues()`: the parsed, normalized values, never the raw text again.
 - **[Project]** Loading while submitting is the blocking `LoadingOverlay` (**kmp-presentation-mvi** [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
 
 ---
 
-## Messages (`presentation/mapper/`)
+## Messages
+
+Generic rules need no strings of their own: `Rules.length(min = 8)` fails with `TooShort(8)`, which already reads "Use at least 8 characters" in every language. A form only writes text for its **own** errors:
 
 ```kotlin
 // Illustrative — feature/auth/presentation, mapper/
-internal fun UsernameError.toUiText(): UiText = when (this) {
-    UsernameError.REQUIRED -> UiText.Resource(Res.string.auth_validation_username_required)
-    UsernameError.TOO_SHORT -> UiText.Resource(Res.string.auth_validation_username_too_short, LoginValidator.USERNAME_MIN_LENGTH)
+internal fun SignInError.toUiText(): UiText? = when (this) {
+    SignInError.UsernameTaken -> UiText.Resource(Res.string.auth_validation_username_taken)
+    else -> null
 }
-```
-
-```xml
-<!-- Illustrative — feature/auth/presentation/src/commonMain/composeResources/values/strings.xml -->
-<!-- Validation: <feature>_validation_<field>_<rule> -->
-<string name="auth_validation_username_required">Username is required</string>
-<string name="auth_validation_username_too_short">Username must be at least %1$d characters</string>
 ```
 
 ```kotlin
 // Illustrative — in LoginScreen
 InputField(
-    value = state.username.value,
+    value = state.form[LoginField.USERNAME].text,
     onValueChange = { onEvent(LoginUiEvent.FieldChanged(LoginField.USERNAME, it)) },
     label = stringResource(Res.string.auth_login_username_label),
-    supportingText = state.username.error?.asString(),
-    isError = state.username.error != null,
+    supportingText = state.form[LoginField.USERNAME].visibleError?.asString(),
+    isError = state.form[LoginField.USERNAME].visibleError != null,
 )
 ```
 
-- **[Project]** One `toUiText()` per error enum, `internal`, in the feature's `presentation/mapper/`. Every case maps to a `<feature>_validation_<field>_<rule>` string (**kmp-compose-components** [String Resources](../kmp-compose-components/SKILL.md#string-resources)).
-- **[Project]** Limits are passed as positional arguments (`%1$d`), never written into the text.
-- **[Compose]** The Screen shows `field.error?.asString()` in `supportingText` and sets `isError = field.error != null` on the design system's `InputField` / `PasswordField`. Composables never decide *whether* a field is invalid: that is already in the state.
+- **[Project]** A new generic message goes in `core:presentation`'s `ValidationMessages.kt` with a `common_validation_<rule>` string in every language; a form's own message is `<feature>_validation_<field>_<rule>` (**kmp-compose-components** [String Resources](../kmp-compose-components/SKILL.md#string-resources)).
+- **[Project]** Limits are arguments (`%1$d`, plurals for counts), never written into the text.
+- **[Compose]** The Screen shows `visibleError` and never decides *whether* a field is invalid: that is already in the state.
 
 ---
 
@@ -238,26 +223,19 @@ A backend can reject input the client accepted (username taken, password policy)
    internal object AuthApiCodes { const val VALIDATION_ERROR = "VALIDATION_ERROR" }
    ```
 
-2. **[Project] The ViewModel** puts it on the matching field and shows everything else as a message:
+2. **[Project] The ViewModel** maps the field name to the screen's enum and puts the text on it with `withFieldErrors`; anything else is a message:
 
    ```kotlin
    // Illustrative — LoginViewModel; field names are the backend's `details[].type`, as constants in the presentation module
    private fun applyError(error: SignInError) {
-       if (error !is SignInError.InvalidInput) return messages.post(UserMessage(error.toMessage()))
-       val text = error.message?.let(UiText::Dynamic) ?: UiText.Resource(Res.string.auth_validation_invalid)
-       when (error.field) {
-           AuthApiFields.USERNAME -> updateState { copy(username = username.copy(error = text)) }
-           AuthApiFields.PASSWORD -> updateState { copy(password = password.copy(error = text)) }
-           else -> messages.post(UserMessage(text))   // reducers stay pure: messages go outside updateState
-       }
-   }
-
-   internal object AuthApiFields {
-       const val USERNAME = "username"
-       const val PASSWORD = "password"
+       val field = (error as? SignInError.InvalidInput)?.field?.let(AuthApiFields::toLoginField)
+       if (field == null) return messages.post(UserMessage(error.toMessage()))
+       val text = error.message?.let(UiText::Dynamic) ?: UiText.Resource(Res.string.common_validation_invalid)
+       updateState { copy(form = form.withFieldErrors(mapOf(field to text))) }
    }
    ```
 
+- **[Project]** A server error shows at once and gives way to the rules as soon as the user changes that field.
 - **[Project]** `SignInError.toMessage()` is the feature's own mapper (its `Data` case delegates to `core:presentation`'s `DataError.toMessage()`), **kmp-presentation-mvi** [UI models and messages](../kmp-presentation-mvi/SKILL.md#ui-models-and-messages).
 - **[Project]** `UiText.Dynamic(message)` is allowed **only** here: a backend validation message is written for users. Raw exception text never is.
 
@@ -267,13 +245,14 @@ A backend can reject input the client accepted (username taken, password policy)
 
 | Elsewhere | Here |
 | --- | --- |
-| `ValidationResult(isValid, errorMessage: String)` | `EmptyResult<<Field>Error>`, text added in presentation ([Rules](#rules-domain)) |
-| A rule registry, `Map<Field, List<Validator<Any>>>`, `Validator<T>` interfaces | One typed function per field on a `<Form>Validator` |
-| Validating in the composable, `derivedStateOf { isValid }` | The state carries each field's error ([Field state](#field-state-corepresentation)) |
+| `ValidationResult(isValid, errorMessage: String)` | `Validator<I, O, E>` returning `Result`, text added in presentation ([Rules](#rules-domain)) |
+| A rule registry, `Map<String, List<Validator<Any>>>`, annotations | A typed `FormSchema<K>` keyed by the screen's enum ([Form state](#form-state-corepresentation-form)) |
+| Validating in the composable, `derivedStateOf { isValid }` | `FormState`'s derived `isValid` / `canSubmit` |
 | `onUsernameChange`, `onPasswordChange` events / actions | One `FieldChanged(field, value)` with a `<Screen>Field` enum |
-| Error strings in the domain or the ViewModel | `toUiText()` in `presentation/mapper/` ([Messages](#messages-presentationmapper)) |
-| Errors shown from the first keystroke | After the first submit, then live ([Validate on first submit, then live](#validate-on-first-submit-then-live)) |
-| `value.length < min` | `requireMinLength`: code points of the trimmed value |
+| A `StateFlow` per field, a `FormViewModel` base | Pure reducers on one `FormState` inside the screen's `UiState` |
+| Submitting the raw text and parsing again | `validatedValues()`: the parsed values |
+| `value.length < min` | `Rules.length(min)`: code points of the trimmed value |
+| One "required" string per form | `ValidationError.Required` and its one default message |
 | Showing `e.message` | `UiText.Dynamic` only for backend validation text ([Backend field errors](#backend-field-errors)) |
 | `"VALIDATION_ERROR"` / `"username"` literals in code | `<Feature>ApiCodes` / `<Feature>ApiFields` constants |
 
@@ -283,21 +262,23 @@ A backend can reject input the client accepted (username taken, password policy)
 
 | Thing | Pattern | Example (illustrative) |
 | --- | --- | --- |
-| Field error | `<Field>Error` enum | `UsernameError` |
-| Validator | `<Form>Validator` (domain, `@Factory`) | `LoginValidator` |
-| Limit | `<FIELD>_<RULE>` constant on the validator | `USERNAME_MIN_LENGTH` |
-| Field enum / event | `<Screen>Field` / `FieldChanged(field, value)` | `LoginField.USERNAME` |
-| Message | `<feature>_validation_<field>_<rule>` | `auth_validation_username_too_short` |
+| A form's rules | `<Form>Rules` object (domain) | `LoginRules.username` |
+| A form's own error | `<Form>Error` sealed interface (domain) | `SignInError.UsernameTaken` |
+| Limit | `<FIELD>_<RULE>` constant on the rules object | `USERNAME_MIN_LENGTH` |
+| Schema | `<Form>Form` class with `schema` and `Field` handles (presentation) | `LoginForm` |
+| Field enum / events | `<Screen>Field` / `FieldChanged`, `CheckedChanged`, `FieldBlurred` | `LoginField.USERNAME` |
+| Message | `common_validation_<rule>` (shared), `<feature>_validation_<field>_<rule>` (a form's own) | `auth_validation_username_taken` |
 | Backend constants | `<Feature>ApiCodes` (data), `<Feature>ApiFields` (presentation) | `AuthApiCodes.VALIDATION_ERROR` |
 
 ---
 
 ## Checklist: a new form
 
-- [ ] Per-field error enums and a `<Form>Validator` in the feature's domain, built from the `core:common` rules; limits as constants ([Rules](#rules-domain)).
-- [ ] The submitting use case validates again.
-- [ ] `UiState` has a `FormField` per input, `showErrors` and `isSubmitting`. The screen has a `<Screen>Field` enum and one `FieldChanged` event ([Field state](#field-state-corepresentation)).
-- [ ] Errors appear after the first submit, then live; `isSubmitting` is set in the same update as the check ([Validate on first submit, then live](#validate-on-first-submit-then-live)).
-- [ ] Every error has a `toUiText()` with a `<feature>_validation_<field>_<rule>` string. Limits are passed as arguments, not hard-coded in text ([Messages](#messages-presentationmapper)).
-- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field, through code and field constants ([Backend field errors](#backend-field-errors)).
-- [ ] Tests: validator rules (**kmp-unit-testing**, including unicode, emoji and whitespace-only input), ViewModel submit/live behaviour (**kmp-unit-testing**), error rendering (**kmp-ui-testing**).
+- [ ] A `<Form>Rules` object in the feature's domain, built from `Rules` and `Normalize`; limits as constants ([Rules](#rules-domain)).
+- [ ] The submitting use case validates again with the same rule values.
+- [ ] A `<Form>Form` with a `FormSchema<<Screen>Field>` and its `Field` handles; the `UiState` holds one `FormState` ([Form state](#form-state-corepresentation-form)).
+- [ ] An `ErrorDisplay` that fits the submit button: `AfterBlur` when submit stays disabled until valid ([When errors show](#when-errors-show)).
+- [ ] Submit: `onSubmitAttempt`, `validatedValues()`, `launchSingle(busy = …)`; focus `firstInvalidField` when it fails.
+- [ ] Only the form's own errors get strings, as `<feature>_validation_<field>_<rule>` ([Messages](#messages)).
+- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field through `withFieldErrors` ([Backend field errors](#backend-field-errors)).
+- [ ] Tests: the rules table-style with `core:testing`'s helpers and `AdversarialInputs` (**kmp-unit-testing**), the reducers and ViewModel submit flow (**kmp-unit-testing**), error rendering (**kmp-ui-testing**).

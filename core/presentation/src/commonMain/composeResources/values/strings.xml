@@ -10,4 +10,31 @@
     <string name="error_disk_full">Your device is out of storage space.</string>
     <string name="error_unknown">Something went wrong. Please try again.</string>
     <string name="common_retry">Retry</string>
+    <string name="common_validation_required">This field is required</string>
+    <plurals name="common_validation_too_short">
+        <item quantity="one">Use at least %1$d character</item>
+        <item quantity="other">Use at least %1$d characters</item>
+    </plurals>
+    <plurals name="common_validation_too_long">
+        <item quantity="one">Use at most %1$d character</item>
+        <item quantity="other">Use at most %1$d characters</item>
+    </plurals>
+    <string name="common_validation_invalid_format">Check the format</string>
+    <string name="common_validation_invalid_email">Enter a valid email address</string>
+    <string name="common_validation_digits_only">Use digits only</string>
+    <string name="common_validation_not_a_number">Enter a number</string>
+    <string name="common_validation_too_small">Enter %1$s or more</string>
+    <string name="common_validation_too_large">Enter %1$s or less</string>
+    <string name="common_validation_not_a_date">Enter a date as YYYY-MM-DD</string>
+    <string name="common_validation_not_before">Choose a date before %1$s</string>
+    <string name="common_validation_not_after">Choose a date after %1$s</string>
+    <plurals name="common_validation_too_young">
+        <item quantity="one">You must be at least %1$d year old</item>
+        <item quantity="other">You must be at least %1$d years old</item>
+    </plurals>
+    <string name="common_validation_not_checked">Check this box to continue</string>
+    <string name="common_validation_not_an_option">Choose one of the options</string>
+    <string name="common_validation_must_match">The values don\'t match</string>
+    <string name="common_validation_invalid">Check this field</string>
+    <string name="common_validation_unavailable">Couldn\'t check this now. It will be checked when you submit.</string>
 </resources>

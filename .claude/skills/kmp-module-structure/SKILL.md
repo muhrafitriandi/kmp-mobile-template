@@ -51,7 +51,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), the one AppInfo binding
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
-:core:presentation             MviViewModel, ObserveEffects, UiText, FormField, DataError.toMessage() and the shared error_* strings
+:core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
 :core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, presentation test harnesses (test source sets only)
 

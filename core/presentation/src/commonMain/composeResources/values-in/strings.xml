@@ -11,4 +11,28 @@
     <string name="error_disk_full">Ruang penyimpanan perangkat Anda penuh.</string>
     <string name="error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
     <string name="common_retry">Coba lagi</string>
+    <string name="common_validation_required">Wajib diisi</string>
+    <plurals name="common_validation_too_short">
+        <item quantity="other">Minimal %1$d karakter</item>
+    </plurals>
+    <plurals name="common_validation_too_long">
+        <item quantity="other">Maksimal %1$d karakter</item>
+    </plurals>
+    <string name="common_validation_invalid_format">Periksa formatnya</string>
+    <string name="common_validation_invalid_email">Masukkan alamat email yang valid</string>
+    <string name="common_validation_digits_only">Gunakan angka saja</string>
+    <string name="common_validation_not_a_number">Masukkan angka</string>
+    <string name="common_validation_too_small">Masukkan %1$s atau lebih</string>
+    <string name="common_validation_too_large">Masukkan %1$s atau kurang</string>
+    <string name="common_validation_not_a_date">Masukkan tanggal dengan format YYYY-MM-DD</string>
+    <string name="common_validation_not_before">Pilih tanggal sebelum %1$s</string>
+    <string name="common_validation_not_after">Pilih tanggal setelah %1$s</string>
+    <plurals name="common_validation_too_young">
+        <item quantity="other">Usia minimal %1$d tahun</item>
+    </plurals>
+    <string name="common_validation_not_checked">Centang kotak ini untuk melanjutkan</string>
+    <string name="common_validation_not_an_option">Pilih salah satu opsi</string>
+    <string name="common_validation_must_match">Isinya tidak sama</string>
+    <string name="common_validation_invalid">Periksa isian ini</string>
+    <string name="common_validation_unavailable">Belum bisa diperiksa sekarang. Akan diperiksa saat dikirim.</string>
 </resources>

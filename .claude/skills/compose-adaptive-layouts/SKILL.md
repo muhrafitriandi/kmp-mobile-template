@@ -363,7 +363,7 @@ fun AdaptiveFormLayout(
 - `Surface` (not `Modifier.background`) for the sheet and the card: it also sets the content color (`onSurface`) for the text inside.
 - Phone on its side has no vertical room: the logo moves beside the form, and only the form scrolls.
 
-The screen that uses it, following **kmp-form-validation** (`FormField`, one `FieldChanged` event) and the design-system fields:
+The screen that uses it, following **kmp-form-validation** (`FormState`, one `FieldChanged` event) and the design-system fields:
 
 ```kotlin
 // Illustrative — feature/<name>/presentation, login/LoginScreen.kt

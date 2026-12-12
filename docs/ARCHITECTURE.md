@@ -143,7 +143,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Errors | `Result<D, E : Error>` (`Success`/`Failure`), `DataError` (`Network`/`Api`/`Local`), per-feature sealed errors, mapped to `UiText`; data sources are the only exception boundary | `kmp-error-handling` |
 | Backend contract | `BaseResponse<T>` envelope unwrapped once in `safeApiCall`; common headers from `HeaderProvider`s; timeouts, safe retries, log redaction; optional certificate pinning | `kmp-network` |
 | Environments | dev / qa / prod selected by one `buildkonfig.flavor` property; module-scoped, typed, validated keys from env vars or the local git-ignored `env.properties` | `kmp-build-logic` |
-| Forms | typed validation rules in domain, `FormField` + `UiText` in presentation, validate on first submit then live | `kmp-form-validation` |
+| Forms | typed `Validator` rules in domain, `FormSchema` / `FormState` reducers in presentation, an `ErrorDisplay` policy | `kmp-form-validation` |
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |

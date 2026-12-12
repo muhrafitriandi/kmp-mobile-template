@@ -36,7 +36,7 @@ Versions in use when this skill was last checked: JetBrains Lifecycle 2.11.0, Ko
 
 **[KMP]** The Kotlin imports stay `androidx.lifecycle.*`; only the Maven coordinates are JetBrains'. Adding an `androidx.lifecycle:*` coordinate to `commonMain` breaks the iOS build.
 
-`core:presentation` also holds `FormField` (`form/`, **kmp-form-validation**) and `DeviceConfiguration` / `currentDeviceConfiguration()` (`util/`, **compose-adaptive-layouts**).
+`core:presentation` also holds `FormSchema` / `FormState` (`form/`, **kmp-form-validation**) and `DeviceConfiguration` / `currentDeviceConfiguration()` (`util/`, **compose-adaptive-layouts**).
 
 ---
 
@@ -539,6 +539,6 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 - [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `collectAsStateWithLifecycle` and `ObserveEffects`.
 - [ ] The Screen is stateless and has a `@Preview` with `@PreviewWrapper(AppPreviewWrapper::class)` for each meaningful state; the content state also gets `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark`.
 - [ ] UI models (`@Immutable`, `<Model>UiModel`) and `toMessage()` (returning `UiText`) live in `model/` and `mapper/`; all strings are resources; dates via kotlinx-datetime with an injectable `TimeZone`.
-- [ ] Forms follow `kmp-form-validation` (`FormField`, `FieldChanged`, validate on first submit).
+- [ ] Forms follow `kmp-form-validation` (`FormState` in the `UiState`, `FieldChanged`, an `ErrorDisplay` policy).
 - [ ] `SavedStateHandle` only for critical input, through `saveInHandle`, with constant keys and saveable types.
 - [ ] Tests: ViewModel and mappers on the host (`kmp-unit-testing`; these are what Kover counts) and screen states on a device (`kmp-ui-testing`).
