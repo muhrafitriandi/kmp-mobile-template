@@ -59,7 +59,10 @@ class UserMessageHostUiTest {
         var outcome: MessageResult? = null
 
         CoroutineScope(Dispatchers.Main).launch { outcome = controller.show(UserMessage(UiText.Dynamic("Offline"), UiText.Dynamic("Retry"))) }
-        onNodeWithText("Retry").performClick()
+        // The bar slides in from a real-thread launch: tap only once it has arrived and settled, or iOS refuses the touch.
+        waitUntil { onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+        waitForIdle()
+        onNodeWithText("Retry").assertIsDisplayed().performClick()
         waitUntil { outcome != null }
 
         outcome shouldBe MessageResult.ActionPerformed
