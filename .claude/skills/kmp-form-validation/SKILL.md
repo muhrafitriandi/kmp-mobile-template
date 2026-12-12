@@ -155,20 +155,43 @@ class LoginViewModel(
     }
 
     private fun submit() {
-        updateState { copy(form = form.onSubmitAttempt(LoginForm.schema)) }
-        val values = state.value.form.validatedValues(LoginForm.schema) ?: return   // the screen focuses firstInvalidField
-        launchSingle(SUBMIT, busy = { copy(form = form.copy(submitting = it)) }) {
-            signIn(SignInParams(values[LoginForm.username], values[LoginForm.password]))
-                .onSuccess { sendEffect(LoginUiEffect.OpenHome) }
-                .onFailure(::applyError)
+        val attempt = state.value.form.attemptSubmit(LoginForm.schema)   // every error visible from now on
+        updateState { copy(form = attempt.state) }
+        when (attempt) {
+            is SubmitAttempt.Blocked -> attempt.firstInvalidField?.let { sendEffect(LoginUiEffect.Focus(it)) }
+            is SubmitAttempt.Ready -> launchSingle(SUBMIT, busy = { copy(form = form.copy(submitting = it)) }) {
+                signIn(SignInParams(attempt.values[LoginForm.username], attempt.values[LoginForm.password]))
+                    .onSuccess { sendEffect(LoginUiEffect.OpenHome) }
+                    .onFailure(::applyError)
+            }
         }
     }
 }
 ```
 
+- **[Project]** `attemptSubmit(schema)` is the whole submit flow: it shows every error and returns `Ready(values)` or `Blocked(firstInvalidField)`. The screen focuses that field on the `Focus` effect, which also scrolls it into view.
 - **[Project]** `launchSingle` with `busy` is the submit guard: a double tap submits once, and `submitting` makes `canSubmit` false meanwhile.
 - **[Project]** What reaches the use case is `validatedValues()`: the parsed, normalized values, never the raw text again.
 - **[Project]** Loading while submitting is the blocking `LoadingOverlay` (**kmp-presentation-mvi** [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
+
+---
+
+## Async checks
+
+A check that needs I/O (is this username taken?) is an `AsyncValidator` from `core:common`, implemented in the feature's **domain** around a use case, and attached to the field: `schema.text(USERNAME, rules.username, async = usernameAvailable)`. The ViewModel starts the orchestration once:
+
+```kotlin
+// Illustrative — in a ViewModel's init
+init {
+    RegistrationForm.schema.runAsyncChecks(viewModelScope, state, form = { it.form }) { change -> updateState { copy(form = change(form)) } }
+}
+```
+
+- **[Project]** The check runs on the **parsed** value, and only after the field's sync rules pass: a 3-character username is never sent.
+- **[Project]** It waits `ASYNC_CHECK_DEBOUNCE` (400 ms) after the last keystroke, and a new value cancels the running check, so only the latest value's result lands.
+- **[Project]** Meanwhile the field is `AsyncCheck.Checking` (`isValidating`): the screen shows progress and `canSubmit` is false.
+- **[Project]** `AsyncValidation.Unavailable` (offline, server down) becomes `AsyncCheck.Unavailable(message)`: a hint, never an error. The server decides on submit.
+- **[Project]** Test it on virtual time with `runTest`, `advanceTimeBy` and `core:testing`'s `FakeAsyncValidator` (`calls`, `result`, and `hold` to keep a check running).
 
 ---
 
@@ -223,15 +246,14 @@ A backend can reject input the client accepted (username taken, password policy)
    internal object AuthApiCodes { const val VALIDATION_ERROR = "VALIDATION_ERROR" }
    ```
 
-2. **[Project] The ViewModel** maps the field name to the screen's enum and puts the text on it with `withFieldErrors`; anything else is a message:
+2. **[Project] The ViewModel** puts it on the field with `withServerFieldError(field, message, fieldOf)`, which returns null when the field isn't the form's; anything else is a message:
 
    ```kotlin
    // Illustrative — LoginViewModel; field names are the backend's `details[].type`, as constants in the presentation module
    private fun applyError(error: SignInError) {
-       val field = (error as? SignInError.InvalidInput)?.field?.let(AuthApiFields::toLoginField)
-       if (field == null) return messages.post(UserMessage(error.toMessage()))
-       val text = error.message?.let(UiText::Dynamic) ?: UiText.Resource(Res.string.common_validation_invalid)
-       updateState { copy(form = form.withFieldErrors(mapOf(field to text))) }
+       val input = error as? SignInError.InvalidInput
+       val withError = input?.let { state.value.form.withServerFieldError(it.field, it.message, AuthApiFields::toLoginField) }
+       if (withError == null) messages.post(UserMessage(error.toMessage())) else updateState { copy(form = withError) }
    }
    ```
 
@@ -278,7 +300,8 @@ A backend can reject input the client accepted (username taken, password policy)
 - [ ] The submitting use case validates again with the same rule values.
 - [ ] A `<Form>Form` with a `FormSchema<<Screen>Field>` and its `Field` handles; the `UiState` holds one `FormState` ([Form state](#form-state-corepresentation-form)).
 - [ ] An `ErrorDisplay` that fits the submit button: `AfterBlur` when submit stays disabled until valid ([When errors show](#when-errors-show)).
-- [ ] Submit: `onSubmitAttempt`, `validatedValues()`, `launchSingle(busy = …)`; focus `firstInvalidField` when it fails.
+- [ ] Submit: `attemptSubmit(schema)`, then `launchSingle(busy = …)` with the `Ready` values, or a `Focus` effect for `Blocked.firstInvalidField`.
+- [ ] Async checks: an `AsyncValidator` in the domain, `runAsyncChecks` once in `init` ([Async checks](#async-checks)).
 - [ ] Only the form's own errors get strings, as `<feature>_validation_<field>_<rule>` ([Messages](#messages)).
-- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field through `withFieldErrors` ([Backend field errors](#backend-field-errors)).
+- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field through `withServerFieldError` ([Backend field errors](#backend-field-errors)).
 - [ ] Tests: the rules table-style with `core:testing`'s helpers and `AdversarialInputs` (**kmp-unit-testing**), the reducers and ViewModel submit flow (**kmp-unit-testing**), error rendering (**kmp-ui-testing**).

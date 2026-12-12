@@ -101,6 +101,9 @@ class FormSchema<K : Enum<K>>(
 
     internal val keys: Set<K> get() = specs.keys
 
+    /** The fields with an async check, in declaration order. */
+    internal val asyncKeys: List<K> get() = specs.values.filter { it.asyncCheck != null }.map { it.key }
+
     internal fun spec(key: K): FieldSpec<K> = checkNotNull(specs[key]) { "$key is not a field of this form" }
 
     /** [key] and every field whose rule reads it, directly or through another field. */
