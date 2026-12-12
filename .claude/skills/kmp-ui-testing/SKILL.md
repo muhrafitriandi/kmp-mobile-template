@@ -155,7 +155,7 @@ You must synchronize yourself in three cases:
 @Test
 fun aShortList_asksForMore() = runComposeUiTest {
     val events = mutableListOf<ArticleListUiEvent>()
-    setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = listOf(article(1))), onEvent = { events += it }) } }
+    setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = LoadState.Content(listOf(article(1)))), onEvent = { events += it }) } }
 
     waitForIdle()
 
@@ -274,7 +274,9 @@ class ArticleListUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
-            AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(fullScreenError = UiText.Dynamic("No internet connection")), onEvent = { events += it }) }
+            AppTheme(dynamicColor = false) {
+                ArticleListScreen(ArticleListUiState(articles = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = { events += it })
+            }
         }
 
         onNodeWithText("No internet connection").assertIsDisplayed()
