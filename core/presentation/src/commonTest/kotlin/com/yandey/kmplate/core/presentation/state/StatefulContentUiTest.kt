@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.generated.resources.Res
-import com.yandey.kmplate.core.presentation.generated.resources.state_retry
+import com.yandey.kmplate.core.presentation.generated.resources.common_retry
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
@@ -80,7 +80,7 @@ class StatefulContentUiTest {
 
         onNodeWithText("No internet").assertIsDisplayed()
         onNodeWithText("Tap Retry").assertIsDisplayed()
-        onNodeWithText(getString(Res.string.state_retry)).performClick()
+        onNodeWithText(getString(Res.string.common_retry)).performClick()
 
         retries shouldBe 1
     }
