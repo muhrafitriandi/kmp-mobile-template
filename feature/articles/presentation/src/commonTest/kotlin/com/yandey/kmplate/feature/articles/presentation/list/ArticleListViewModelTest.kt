@@ -264,4 +264,14 @@ class ArticleListViewModelTest {
             effects.awaitItem() shouldBe ArticleListUiEffect.OpenSettings
         }
     }
+
+    @Test
+    fun theFormSampleAction_opensTheRegistrationSample() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.test {
+            vm.onEvent(ArticleListUiEvent.FormSampleClicked)
+            effects.awaitItem() shouldBe ArticleListUiEffect.OpenFormSample
+        }
+    }
 }

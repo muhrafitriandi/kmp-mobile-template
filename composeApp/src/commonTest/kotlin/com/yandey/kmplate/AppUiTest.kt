@@ -13,6 +13,8 @@ import com.yandey.kmplate.di.initKoin
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
+import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
+import com.yandey.kmplate.feature.registration.testing.FakeProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import org.koin.core.context.loadKoinModules
@@ -36,8 +38,8 @@ class AppUiTest {
     @BeforeTest
     fun startKoin() {
         initKoin()
-        // Loaded after the app's modules, so they replace ArticleRepositoryImpl and SettingsRepositoryImpl.
-        loadKoinModules(fakeRepositoriesModule(repository, FakeSettingsRepository()))
+        // Loaded after the app's modules, so they replace the feature repositories.
+        loadKoinModules(fakeRepositoriesModule(repository, FakeSettingsRepository(), FakeProfileRepository()))
     }
 
     @AfterTest
@@ -67,6 +69,18 @@ class AppUiTest {
     }
 
     @Test
+    fun theFormSampleAction_opensTheRegistrationForm_andBackReturns() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { App() }
+
+        onNodeWithContentDescription("Form validation sample").performClick()
+        onNodeWithText("Confirm password").assertIsDisplayed()
+        onNodeWithContentDescription("Back").performClick()
+
+        onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
+    }
+
+    @Test
     fun twoRowsTappedInOneFrame_openOneDetailScreen() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         setContent { App() }
@@ -86,9 +100,14 @@ class AppUiTest {
     }
 }
 
-private fun fakeRepositoriesModule(articles: ArticleRepository, settings: SettingsRepository) = module {
+private fun fakeRepositoriesModule(
+    articles: ArticleRepository,
+    settings: SettingsRepository,
+    profiles: ProfileRepository,
+) = module {
     single<ArticleRepository> { articles }
     single<SettingsRepository> { settings }
+    single<ProfileRepository> { profiles }
     // The Android provider reads the PackageManager, and this test has no Context.
     single { AppInfo(version = "1.0.0", environment = "test") }
 }

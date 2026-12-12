@@ -1,0 +1,175 @@
+package com.yandey.kmplate.feature.registration.presentation.create
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import com.yandey.kmplate.core.designsystem.component.EmptyState
+import com.yandey.kmplate.core.designsystem.component.LoadingOverlay
+import com.yandey.kmplate.core.designsystem.component.PillButton
+import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.form.FormFocus
+import com.yandey.kmplate.core.presentation.form.FormInputField
+import com.yandey.kmplate.core.presentation.form.FormPasswordField
+import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_age
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_back
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_confirm_password
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_email
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_password
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_password_helper
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_saving
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_submit
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_title
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_username
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_username_helper
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_another
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_body
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_done
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_title
+import com.yandey.kmplate.feature.registration.presentation.model.ProfileUiModel
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun CreateProfileScreen(
+    state: CreateProfileUiState,
+    onEvent: (CreateProfileUiEvent) -> Unit,
+    focus: FormFocus<RegistrationField>,
+) {
+    Scaffold(
+        topBar = {
+            TopBar(
+                title = stringResource(Res.string.registration_create_title),
+                navigationIcon = AppIcons.ArrowBack,
+                onNavigationClick = { onEvent(CreateProfileUiEvent.Back) },
+                navigationContentDescription = stringResource(Res.string.registration_create_back),
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val saved = state.savedProfile
+            if (saved != null) {
+                ProfileCreated(saved, onEvent)
+            } else {
+                ProfileForm(state, onEvent, focus)
+            }
+            LoadingOverlay(visible = state.form.submitting, message = stringResource(Res.string.registration_create_saving))
+        }
+    }
+}
+
+@Composable
+private fun ProfileForm(
+    state: CreateProfileUiState,
+    onEvent: (CreateProfileUiEvent) -> Unit,
+    focus: FormFocus<RegistrationField>,
+) {
+    val form = state.form
+    val changed = { field: RegistrationField -> { text: String -> onEvent(CreateProfileUiEvent.FieldChanged(field, text)) } }
+    val blurred = { field: RegistrationField -> { onEvent(CreateProfileUiEvent.FieldBlurred(field)) } }
+    val submit = { onEvent(CreateProfileUiEvent.Submit) }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Spacing.L),
+        verticalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        FormInputField(
+            field = form[RegistrationField.USERNAME],
+            onValueChange = changed(RegistrationField.USERNAME),
+            onBlur = blurred(RegistrationField.USERNAME),
+            label = stringResource(Res.string.registration_create_username),
+            helper = stringResource(
+                Res.string.registration_create_username_helper,
+                RegistrationRules.USERNAME_MIN_LENGTH,
+                RegistrationRules.USERNAME_MAX_LENGTH,
+            ),
+            leadingIcon = AppIcons.Person,
+            focusRequester = focus.requester(RegistrationField.USERNAME),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FormInputField(
+            field = form[RegistrationField.EMAIL],
+            onValueChange = changed(RegistrationField.EMAIL),
+            onBlur = blurred(RegistrationField.EMAIL),
+            label = stringResource(Res.string.registration_create_email),
+            leadingIcon = AppIcons.Mail,
+            focusRequester = focus.requester(RegistrationField.EMAIL),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FormInputField(
+            field = form[RegistrationField.AGE],
+            onValueChange = changed(RegistrationField.AGE),
+            onBlur = blurred(RegistrationField.AGE),
+            label = stringResource(Res.string.registration_create_age),
+            focusRequester = focus.requester(RegistrationField.AGE),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        PasswordFields(state, onEvent, focus, onSubmit = submit)
+        PillButton(
+            text = stringResource(Res.string.registration_create_submit),
+            onClick = submit,
+            enabled = form.canSubmit,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The password and its confirmation share one visibility toggle; Done on the confirmation submits. */
+@Composable
+private fun PasswordFields(
+    state: CreateProfileUiState,
+    onEvent: (CreateProfileUiEvent) -> Unit,
+    focus: FormFocus<RegistrationField>,
+    onSubmit: () -> Unit,
+) {
+    val changed = { field: RegistrationField -> { text: String -> onEvent(CreateProfileUiEvent.FieldChanged(field, text)) } }
+    val blurred = { field: RegistrationField -> { onEvent(CreateProfileUiEvent.FieldBlurred(field)) } }
+    FormPasswordField(
+        field = state.form[RegistrationField.PASSWORD],
+        onValueChange = changed(RegistrationField.PASSWORD),
+        onBlur = blurred(RegistrationField.PASSWORD),
+        visible = state.passwordVisible,
+        onVisibilityChange = { onEvent(CreateProfileUiEvent.PasswordVisibilityChanged(it)) },
+        label = stringResource(Res.string.registration_create_password),
+        helper = stringResource(Res.string.registration_create_password_helper, RegistrationRules.PASSWORD_MIN_LENGTH),
+        focusRequester = focus.requester(RegistrationField.PASSWORD),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    FormPasswordField(
+        field = state.form[RegistrationField.CONFIRM_PASSWORD],
+        onValueChange = changed(RegistrationField.CONFIRM_PASSWORD),
+        onBlur = blurred(RegistrationField.CONFIRM_PASSWORD),
+        visible = state.passwordVisible,
+        onVisibilityChange = { onEvent(CreateProfileUiEvent.PasswordVisibilityChanged(it)) },
+        label = stringResource(Res.string.registration_create_confirm_password),
+        imeAction = ImeAction.Done,
+        onImeAction = onSubmit,
+        focusRequester = focus.requester(RegistrationField.CONFIRM_PASSWORD),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun ProfileCreated(profile: ProfileUiModel, onEvent: (CreateProfileUiEvent) -> Unit) {
+    EmptyState(
+        title = stringResource(Res.string.registration_created_title),
+        body = stringResource(Res.string.registration_created_body, profile.username, profile.email),
+        icon = AppIcons.CheckCircle,
+        primaryActionLabel = stringResource(Res.string.registration_created_another),
+        onPrimaryActionClick = { onEvent(CreateProfileUiEvent.CreateAnother) },
+        secondaryActionLabel = stringResource(Res.string.registration_created_done),
+        onSecondaryActionClick = { onEvent(CreateProfileUiEvent.Back) },
+        modifier = Modifier.fillMaxSize().padding(Spacing.L),
+    )
+}

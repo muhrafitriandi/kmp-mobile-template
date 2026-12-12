@@ -1,0 +1,44 @@
+package com.yandey.kmplate.feature.registration.testing
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
+import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** An in-memory [ProfileRepository]: [takenUsernames] are unavailable, failures are set per call, every call is recorded. */
+class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")) : ProfileRepository {
+    val profile = MutableStateFlow<Profile?>(null)
+    val availabilityChecks = mutableListOf<String>()
+    val saved = mutableListOf<Profile>()
+
+    /** When set, the availability check fails with it. */
+    var availabilityFailure: DataError? = null
+
+    /** When set, saving fails with it. */
+    var saveFailure: RegistrationError? = null
+
+    /** When set, saving waits until the test completes it: the submitting state can be asserted. */
+    var saveGate: CompletableDeferred<Unit>? = null
+
+    override fun observeProfile(): Flow<Profile?> = profile
+
+    override suspend fun isUsernameAvailable(username: String): Result<Boolean, DataError> {
+        availabilityChecks += username
+        availabilityFailure?.let { return Result.Failure(it) }
+        return Result.Success(username !in takenUsernames)
+    }
+
+    override suspend fun save(profile: Profile): EmptyResult<RegistrationError> {
+        saveGate?.await()
+        val failure = saveFailure ?: RegistrationError.UsernameTaken.takeIf { profile.username in takenUsernames }
+        if (failure != null) return Result.Failure(failure)
+        saved += profile
+        this.profile.value = profile
+        return Result.Success(Unit)
+    }
+}

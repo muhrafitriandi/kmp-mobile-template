@@ -114,7 +114,7 @@ class FormSchema<K : Enum<K>>(
         return result
     }
 
-    internal fun messageFor(error: Error): UiText = messages(error) ?: error.defaultMessage(::messageFor)
+    fun messageFor(error: Error): UiText = messages(error) ?: error.defaultMessage(::messageFor)
 
     private fun <O> register(spec: FieldSpec<K>): Field<K, O> {
         check(!frozen) { "declare every field before the form is first used" }

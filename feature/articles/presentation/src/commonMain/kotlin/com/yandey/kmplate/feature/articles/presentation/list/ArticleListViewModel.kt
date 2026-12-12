@@ -33,6 +33,7 @@ class ArticleListViewModel(
         ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
         ArticleListUiEvent.SettingsClicked -> sendEffect(ArticleListUiEffect.OpenSettings)
+        ArticleListUiEvent.FormSampleClicked -> sendEffect(ArticleListUiEffect.OpenFormSample)
     }
 
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.

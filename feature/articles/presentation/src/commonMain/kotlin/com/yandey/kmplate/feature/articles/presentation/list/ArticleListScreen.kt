@@ -39,6 +39,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
@@ -56,6 +57,11 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             TopBar(
                 title = stringResource(Res.string.articles_list_title),
                 actions = {
+                    CircleIconButton(
+                        icon = AppIcons.Edit,
+                        contentDescription = stringResource(Res.string.articles_list_form_sample),
+                        onClick = { onEvent(ArticleListUiEvent.FormSampleClicked) },
+                    )
                     CircleIconButton(
                         icon = AppIcons.Settings,
                         contentDescription = stringResource(Res.string.articles_list_settings),

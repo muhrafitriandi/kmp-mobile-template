@@ -50,10 +50,15 @@ sealed interface ArticleListUiEvent {
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
 
     data object SettingsClicked : ArticleListUiEvent
+
+    data object FormSampleClicked : ArticleListUiEvent
 }
 
 sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
     data object OpenSettings : ArticleListUiEffect
+
+    /** The registration sample: the form validation reference (ADR 0012). */
+    data object OpenFormSample : ArticleListUiEffect
 }

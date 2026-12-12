@@ -11,6 +11,7 @@
     <string name="articles_detail_not_found_title">Artikel ini tidak tersedia</string>
     <string name="articles_detail_not_found_body">Artikel ini mungkin telah dihapus saat pembaruan terakhir.</string>
     <string name="articles_list_settings">Pengaturan</string>
+    <string name="articles_list_form_sample">Contoh validasi formulir</string>
     <plurals name="articles_list_end">
         <item quantity="other">Sudah semua: %1$d artikel</item>
     </plurals>

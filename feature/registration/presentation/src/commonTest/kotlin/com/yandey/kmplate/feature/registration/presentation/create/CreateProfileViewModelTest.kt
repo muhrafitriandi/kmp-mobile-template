@@ -1,0 +1,197 @@
+package com.yandey.kmplate.feature.registration.presentation.create
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.presentation.error.toMessage
+import com.yandey.kmplate.core.presentation.form.AsyncCheck
+import com.yandey.kmplate.core.presentation.message.UserMessage
+import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
+import com.yandey.kmplate.core.testing.viewmodel.test
+import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
+import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
+import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
+import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_password_mismatch
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_username_taken
+import com.yandey.kmplate.feature.registration.presentation.model.ProfileUiModel
+import com.yandey.kmplate.feature.registration.testing.FakeProfileRepository
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlin.test.Test
+
+class CreateProfileViewModelTest {
+    private val repository = FakeProfileRepository(takenUsernames = setOf("astronaut"))
+    private val messages = UserMessageController()
+
+    private fun viewModel() = CreateProfileViewModel(
+        registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
+        createProfile = CreateProfileUseCase(repository),
+        messages = messages,
+    )
+
+    private fun CreateProfileViewModel.type(field: RegistrationField, text: String) {
+        onEvent(CreateProfileUiEvent.FieldChanged(field, text))
+        onEvent(CreateProfileUiEvent.FieldBlurred(field))
+    }
+
+    private fun TestScope.fillValid(vm: CreateProfileViewModel, username: String = " Ada_Lovelace ") {
+        vm.type(RegistrationField.USERNAME, username)
+        vm.type(RegistrationField.EMAIL, "Ada@Example.com")
+        vm.type(RegistrationField.AGE, " 36 ")
+        vm.type(RegistrationField.PASSWORD, "analytical1")
+        vm.type(RegistrationField.CONFIRM_PASSWORD, "analytical1")
+        advanceUntilIdle() // the username's debounced availability check
+    }
+
+    private val CreateProfileViewModel.form get() = state.value.form
+
+    @Test
+    fun aNewForm_showsNoErrors_andCannotBeSubmitted() = runViewModelTest {
+        val form = viewModel().form
+
+        form.fields.values.all { it.visibleError == null } shouldBe true
+        form.canSubmit shouldBe false
+    }
+
+    @Test
+    fun anError_showsOnlyOnceTheFieldIsLeft() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.EMAIL, "ada@"))
+        vm.form[RegistrationField.EMAIL].visibleError.shouldBeNull()
+
+        vm.onEvent(CreateProfileUiEvent.FieldBlurred(RegistrationField.EMAIL))
+        vm.form[RegistrationField.EMAIL].visibleError.shouldNotBeNull()
+    }
+
+    @Test
+    fun aTakenUsername_isCheckedAfterTheDebounce_andShownOnItsField() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.type(RegistrationField.USERNAME, "Astronaut")
+        vm.form[RegistrationField.USERNAME].async shouldBe AsyncCheck.Checking
+        repository.availabilityChecks.shouldBeEmpty()
+
+        advanceUntilIdle()
+
+        repository.availabilityChecks shouldBe listOf("astronaut") // the normalized value
+        vm.form[RegistrationField.USERNAME].visibleError shouldBe UiText.Resource(Res.string.registration_validation_username_taken)
+    }
+
+    @Test
+    fun aFailedAvailabilityCheck_isAHint_andDoesNotBlockTheSubmit() = runViewModelTest {
+        repository.availabilityFailure = DataError.Network.NO_INTERNET
+        val vm = viewModel()
+
+        fillValid(vm)
+
+        (vm.form[RegistrationField.USERNAME].async is AsyncCheck.Unavailable) shouldBe true
+        vm.form.canSubmit shouldBe true
+    }
+
+    @Test
+    fun theConfirmation_followsThePassword() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+
+        vm.type(RegistrationField.PASSWORD, "different1")
+
+        vm.form[RegistrationField.CONFIRM_PASSWORD].visibleError shouldBe UiText.Resource(Res.string.registration_validation_password_mismatch)
+        vm.form.canSubmit shouldBe false
+    }
+
+    @Test
+    fun anEmptySubmit_showsEveryError_andFocusesTheFirstField() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.Submit)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.Focus(RegistrationField.USERNAME)
+            val form = states.expectMostRecentItem().form
+            // The confirmation matches the (empty) password: only the password itself is wrong there.
+            form.fields.filterKeys { it != RegistrationField.CONFIRM_PASSWORD }.values.all { it.visibleError != null } shouldBe true
+            form[RegistrationField.CONFIRM_PASSWORD].showError shouldBe true
+        }
+        repository.saved.shouldBeEmpty()
+    }
+
+    @Test
+    fun aValidSubmit_savesTheParsedValues_andShowsTheProfile() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+
+        repository.saved shouldBe listOf(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36))
+        vm.state.value.savedProfile shouldBe ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36)
+    }
+
+    @Test
+    fun aSecondSubmit_whileSaving_isIgnored() = runViewModelTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.saveGate = gate
+        val vm = viewModel()
+        fillValid(vm)
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+        vm.form.submitting shouldBe true
+        vm.form.canSubmit shouldBe false
+        vm.onEvent(CreateProfileUiEvent.Submit)
+        gate.complete(Unit)
+
+        repository.saved.size shouldBe 1
+        vm.form.submitting shouldBe false
+    }
+
+    @Test
+    fun aUsernameTakenBeforeSaving_goesBackOnItsField_withFocus() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+        repository.takenUsernames = setOf("ada_lovelace") // someone took it after the check
+
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.Submit)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.Focus(RegistrationField.USERNAME)
+        }
+        vm.form[RegistrationField.USERNAME].visibleError shouldBe UiText.Resource(Res.string.registration_validation_username_taken)
+        vm.state.value.savedProfile.shouldBeNull()
+    }
+
+    @Test
+    fun aFullDisk_isAMessage_andTheFormStays() = runViewModelTest {
+        repository.saveFailure = RegistrationError.Data(DataError.Local.DISK_FULL)
+        val vm = viewModel()
+        fillValid(vm)
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+
+        messages.current.first() shouldBe UserMessage(DataError.Local.DISK_FULL.toMessage())
+        vm.state.value.savedProfile.shouldBeNull()
+        vm.form[RegistrationField.EMAIL].text shouldBe "Ada@Example.com" // what the user typed, never rewritten
+    }
+
+    @Test
+    fun createAnother_startsAnEmptyForm_andBack_navigates() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+        vm.onEvent(CreateProfileUiEvent.Submit)
+
+        vm.onEvent(CreateProfileUiEvent.CreateAnother)
+
+        vm.state.value.savedProfile.shouldBeNull()
+        vm.form.fields.values.all { it.text.isEmpty() } shouldBe true
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.Back)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.NavigateBack
+        }
+    }
+}
