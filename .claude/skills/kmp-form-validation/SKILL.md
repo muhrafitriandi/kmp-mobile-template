@@ -208,19 +208,43 @@ internal fun SignInError.toUiText(): UiText? = when (this) {
 ```
 
 ```kotlin
-// Illustrative — in LoginScreen
-InputField(
-    value = state.form[LoginField.USERNAME].text,
-    onValueChange = { onEvent(LoginUiEvent.FieldChanged(LoginField.USERNAME, it)) },
-    label = stringResource(Res.string.auth_login_username_label),
-    supportingText = state.form[LoginField.USERNAME].visibleError?.asString(),
-    isError = state.form[LoginField.USERNAME].visibleError != null,
-)
+// Illustrative — in LoginScreen: the core:presentation adapters bind a FieldState to the design-system inputs
+val focus = rememberFormFocus<LoginField>()
+Column(Modifier.verticalScroll(rememberScrollState())) {
+    FormInputField(
+        field = state.form[LoginField.USERNAME],
+        onValueChange = { onEvent(LoginUiEvent.FieldChanged(LoginField.USERNAME, it)) },
+        onBlur = { onEvent(LoginUiEvent.FieldBlurred(LoginField.USERNAME)) },
+        label = stringResource(Res.string.auth_login_username_label),
+        focusRequester = focus.requester(LoginField.USERNAME),
+    )
+    FormPasswordField(
+        field = state.form[LoginField.PASSWORD],
+        onValueChange = { onEvent(LoginUiEvent.FieldChanged(LoginField.PASSWORD, it)) },
+        onBlur = { onEvent(LoginUiEvent.FieldBlurred(LoginField.PASSWORD)) },
+        visible = passwordVisible,
+        onVisibilityChange = { passwordVisible = it },
+        imeAction = ImeAction.Done,
+        onImeAction = { onEvent(LoginUiEvent.Submit) },   // Done on the last field is a submit attempt
+        focusRequester = focus.requester(LoginField.PASSWORD),
+    )
+    PillButton(text = stringResource(Res.string.auth_login_submit), onClick = { onEvent(LoginUiEvent.Submit) }, enabled = state.form.canSubmit)
+}
 ```
+
+| Adapter | Binds to |
+|---|---|
+| `FormInputField`, `FormPasswordField`, `FormPhoneField`, `FormCodeInput` | the design-system input of the same name, text = `field.text` |
+| `FormCurrencyField` | `CurrencyField`; the field's text is the amount in minor units (`"12550"`), so a number rule parses it |
+| `FormCheckbox` | `LabeledCheckbox`, with the visible error under it |
+
+- **[Project]** Each adapter shows `visibleError`, else the async state (`Checking…`, or the unavailable hint), else the screen's `helper`; reports leaving the field as `onBlur` (which marks it touched); announces the error to screen readers (`semantics { error(…) }`); and sets the keyboard action: **Next** by default, which moves to the next field. Give the last field `ImeAction.Done` and `onImeAction = submit`.
+- **[Project]** The design-system inputs stay free of form types: they only gained the generic `imeAction` / `onImeAction` parameters.
+- **[Compose]** `rememberFormFocus<K>()` holds one `FocusRequester` per field; the screen calls `focus.focus(field)` on the ViewModel's `Focus` effect, and the focused field scrolls itself into view. Use a `Column` with `verticalScroll`, not a lazy list: a field that isn't composed can't take focus.
 
 - **[Project]** A new generic message goes in `core:presentation`'s `ValidationMessages.kt` with a `common_validation_<rule>` string in every language; a form's own message is `<feature>_validation_<field>_<rule>` (**kmp-compose-components** [String Resources](../kmp-compose-components/SKILL.md#string-resources)).
 - **[Project]** Limits are arguments (`%1$d`, plurals for counts), never written into the text.
-- **[Compose]** The Screen shows `visibleError` and never decides *whether* a field is invalid: that is already in the state.
+- **[Compose]** The Screen never decides *whether* a field is invalid: that is already in the state, and the adapters show it.
 
 ---
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -104,6 +105,8 @@ fun CurrencyField(
     textAlign: TextAlignment = TextAlignment.Start,
     isError: Boolean = false,
     enabled: Boolean = true,
+    imeAction: ImeAction = ImeAction.Default,
+    onImeAction: (() -> Unit)? = null,
     colors: CurrencyFieldColors = CurrencyFieldDefaults.colors(),
     textStyle: TextStyle? = null,
     shape: Shape? = null,
@@ -141,7 +144,8 @@ fun CurrencyField(
         suffix = symbol.takeIf { suffixSymbol },
         trailingIcon = if (showCurrencyPicker) ({ CurrencyChip(currency, enabled, onCurrencyClick) }) else null,
         supportingText = (problem ?: supportingText)?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(keyboardType = moneyKeyboard(config, inputMode)),
+        keyboardOptions = KeyboardOptions(keyboardType = moneyKeyboard(config, inputMode), imeAction = imeAction),
+        keyboardActions = imeKeyboardActions(onImeAction),
     )
 }
 

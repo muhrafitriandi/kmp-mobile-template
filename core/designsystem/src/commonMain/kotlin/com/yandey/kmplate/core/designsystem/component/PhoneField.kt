@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -93,6 +94,8 @@ fun PhoneField(
     style: InputFieldStyle = InputFieldStyle.Filled,
     isError: Boolean = false,
     enabled: Boolean = true,
+    imeAction: ImeAction = ImeAction.Default,
+    onImeAction: (() -> Unit)? = null,
     colors: PhoneFieldColors = PhoneFieldDefaults.colors(),
     textStyle: TextStyle? = null,
     shape: Shape? = null,
@@ -121,7 +124,8 @@ fun PhoneField(
         leadingIcon = { CountryChip(country, showFlag, showDialCode, enabled, colors, onCountryClick) },
         supportingText = (lengthError ?: supportingText)?.let { { Text(it) } },
         visualTransformation = mask,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = imeAction),
+        keyboardActions = imeKeyboardActions(onImeAction),
     )
 }
 
