@@ -230,7 +230,7 @@ viewModelScope.launch {
 
 ### `Mutex`
 
-**[Project]** This project serializes repository commands with a `Mutex` (live: `ArticleRepositoryImpl`, `refresh`/`refreshIfStale`/`loadNextPage` run inside `mutex.withLock`, so two refreshes can't interleave their writes). `SecureStoreImpl` combines both tools: `withContext(dispatchers.io) { mutex.withLock { … } }` around SharedPreferences.
+**[Project]** This project serializes repository commands with a `Mutex` (live: `OfflineFirstPager` in `core:common`, `refresh`/`refreshIfStale`/`loadNextPage` run inside `mutex.withLock`, so two refreshes can't interleave their writes). `SecureStoreImpl` combines both tools: `withContext(dispatchers.io) { mutex.withLock { … } }` around SharedPreferences.
 
 ```kotlin
 // Illustrative
@@ -246,17 +246,17 @@ class InMemoryCache<K, V> {
 
 - **[Kotlin]** `Mutex` is **not reentrant**: calling `getOrPut` again from inside `compute` (or any `withLock` on the same mutex while holding it) suspends forever.
 - **[Kotlin]** The lock is held during `compute`, so all keys wait for one slow computation. Accept that, or compute outside the lock and re-check.
-- **[Kotlin]** A class holding the `Mutex` must be a single instance (`@Single`); two instances have two locks. That is why `ArticleRepositoryImpl` is `@Single`.
+- **[Kotlin]** A class holding the `Mutex` must be a single instance (`@Single`); two instances have two locks. That is why `ArticleRepositoryImpl`, which holds the pager, is `@Single`.
 
 ### Single-flight: one call for concurrent callers
 
 **[Project]** `SingleFlight<K, V>` (`core:common`, `coroutines/SingleFlight.kt`) runs one call per key at a time and hands its result to every caller that arrived while it ran. A `Mutex` would run the same request again for each waiting caller; single-flight makes one.
 
 ```kotlin
-// Illustrative: the live use is ArticleRepositoryImpl.refresh
-private val refreshFlight = SingleFlight<Unit, EmptyResult<ArticlesError>>()
+// core/common — paging/OfflineFirstPager.kt (live code, abridged)
+    private val refreshFlight = SingleFlight<Unit, EmptyResult<DataError>>()
 
-override suspend fun refresh() = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
+    suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
 ```
 
 - **[Project]** Nothing is cached: once the call ends, the next caller starts a new one. For a time-based cache, store the result (Room, a TTL) instead.

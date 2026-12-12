@@ -1,6 +1,8 @@
 package com.yandey.kmplate.feature.articles.data.mapper
 
+import com.yandey.kmplate.core.common.paging.PageState
 import com.yandey.kmplate.core.database.articles.ArticleEntity
+import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
 import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticleDto
 import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticlePageResponse
 import com.yandey.kmplate.feature.articles.domain.model.Article
@@ -23,6 +25,10 @@ internal fun ArticlePageResponse.toEntities(offset: Int) = results.mapIndexed { 
 
 /** Where the page after the one at [offset] starts; null on the last page (or an empty one, so paging can't loop). */
 internal fun ArticlePageResponse.nextOffset(offset: Int): Int? = if (next == null || results.isEmpty()) null else offset + results.size
+
+internal fun ArticlePageStateEntity.toPageState() = PageState(nextKey = nextOffset, refreshedAt = Instant.fromEpochMilliseconds(refreshedAtMillis))
+
+internal fun PageState<Int>.toEntity() = ArticlePageStateEntity(nextOffset = nextKey, refreshedAtMillis = refreshedAt.toEpochMilliseconds())
 
 internal fun ArticleEntity.toDomain() = Article(
     id = id,

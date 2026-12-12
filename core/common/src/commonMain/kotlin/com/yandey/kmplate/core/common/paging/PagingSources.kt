@@ -1,0 +1,45 @@
+package com.yandey.kmplate.core.common.paging
+
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
+import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
+
+/**
+ * One page from the server: the [items] to store and the key of the page after it, null on the last page.
+ *
+ * [Key] is the page-key strategy of the API: an `Int` offset, an `Int` page number or a `String` cursor. The
+ * [RemotePageSource] works out [nextKey] from the response, so the pager never does arithmetic on keys.
+ */
+data class Page<Key : Any, Item>(
+    val items: List<Item>,
+    val nextKey: Key?,
+)
+
+/** The stored paging position: where the next page starts (null when the end is reached) and when page one was last loaded. */
+data class PageState<Key : Any>(
+    val nextKey: Key?,
+    val refreshedAt: Instant,
+)
+
+/** The server side of an [OfflineFirstPager]: usually a feature's remote data source, mapped to stored items. */
+fun interface RemotePageSource<Key : Any, Item> {
+    suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
+}
+
+/**
+ * The device side of an [OfflineFirstPager]: usually a feature's local data source. The items are what the UI observes,
+ * so the store is the single source of truth. [replaceAll] and [append] write the items and the [PageState] in one
+ * transaction: a crash between the two would leave a key that points past (or before) the stored list.
+ */
+interface LocalPageStore<Key : Any, Item> {
+    fun observePageState(): Flow<PageState<Key>?>
+
+    /** Null before the first successful refresh. */
+    suspend fun pageState(): Result<PageState<Key>?, DataError.Local>
+
+    suspend fun replaceAll(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
+
+    suspend fun append(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
+}
