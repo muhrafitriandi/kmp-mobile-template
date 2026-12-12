@@ -6,7 +6,7 @@ description: |
 
 # KMP Error Handling
 
-How errors move through the layers is decided in `kmp-clean-architecture` [Errors across layers](../kmp-clean-architecture/SKILL.md#errors-across-layers). This skill defines the **types, helpers and error boundaries**. `Result`, `Error` and `DataError` are pure Kotlin in `commonMain` of `core:common` (`result/Result.kt`, `result/DataError.kt`). The exception-to-`DataError` wrappers live next to the thing they wrap: `safeApiCall` / `safeRawApiCall` in `core:network` (owned by `kmp-network`), `safeDbCall` in `core:database`, `safeDataStoreCall` in `core:datastore`. Decision record: [ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md).
+How errors move through the layers is decided in `kmp-clean-architecture` [Errors across layers](../kmp-clean-architecture/SKILL.md#errors-across-layers). This skill defines the **types, helpers and error boundaries**. `Result`, `Error` and `DataError` are pure Kotlin in `commonMain` of `core:common` (`result/Result.kt`, `result/ResultCombining.kt`, `result/DataError.kt`). The exception-to-`DataError` wrappers live next to the thing they wrap: `safeApiCall` / `safeRawApiCall` in `core:network` (owned by `kmp-network`), `safeDbCall` in `core:database`, `safeDataStoreCall` in `core:datastore`. Decision record: [ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md).
 
 > For the envelope and HTTP mapping, see **kmp-network**; for data sources and repositories, **kmp-data-layer**; for showing errors (`UiText`, full-screen vs. snackbar), **kmp-presentation-mvi**; for validators and field errors, **kmp-form-validation**; for cancellation, **kotlin-coroutines**; for testing each mapping, **kmp-unit-testing** / **kmp-integration-testing**.
 
@@ -94,6 +94,13 @@ inline fun <D, E : Error> Result<D, E>.getOrElse(onFailure: (E) -> D): D = when 
 fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
 ```
 
+```kotlin
+// Combining: signatures only, bodies and KDoc in ResultCombining.kt (Combining results, below)
+inline fun <A, B, E : Error, R> Result<A, E>.zip(other: Result<B, E>, transform: (A, B) -> R): Result<R, E>
+inline fun <D, E : Error, F : Error> Result<D, E>.recover(transform: (E) -> Result<D, F>): Result<D, F>
+inline fun <D, E : Error> Result<D, E>.andThen(step: (D) -> EmptyResult<E>): Result<D, E>
+```
+
 Every helper returns a `Result` (except `fold`, `getOrNull` and `getOrElse`), so calls chain. The live repository combines a remote and a local call:
 
 ```kotlin
@@ -112,7 +119,32 @@ Every helper returns a `Result` (except `fold`, `getOrNull` and `getOrElse`), so
 - **[Project]** Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. **Never throw for an expected failure** (no connection, wrong password, invalid input, a full disk): return `Result.Failure`, so the caller must handle it and an exhaustive `when` over the error is checked by the compiler. Exceptions are left for bugs.
 - `getOrNull()` drops the error: use it only where the error was already handled or truly doesn't matter (live: `refreshIfStale` treats an unreadable page state as stale).
 - `getOrElse { return … }` unwraps a step and leaves the function on a failure, so a sequence of steps reads top to bottom instead of nesting `when`s (live: `loadNextPage` reads the page state with `local.pageState().getOrElse { return@withLock Result.Failure(toArticlesError(it)) }`). Prefer `flatMap` when every step is itself a `Result` call.
-- Don't add helpers nobody uses (no `zip`, `recover`, `retry`, `errorOrNull`, `getOrThrow` until a real call site needs one). The helpers are tested in `core/common/src/commonTest/.../ResultTest.kt`; a new helper gets a test there.
+
+### Combining results
+
+Three helpers cover what a sequence of steps needs beyond `flatMap` (Phase 27, review C-3):
+
+```kotlin
+// Illustrative — two independent lookups a submit needs: both values, or the first failure in reading order
+val order: Result<Order, CheckoutError> = cartRepository.cart().zip(addressRepository.defaultAddress()) { cart, address ->
+    Order(cart.items, address)
+}
+
+// Illustrative — an expected failure becomes a fallback; every other error stays an error
+val draft: Result<Draft?, DataError.Local> = local.draft(id).recover { error ->
+    if (error == DataError.Local.NOT_FOUND) Result.Success(null) else Result.Failure(error)
+}
+
+// Illustrative — a step that can fail but has no value of its own; the original value is kept
+val profile: Result<Profile, ProfileError> = remote.updateProfile(request).map { it.toDomain() }
+    .andThen { saved -> local.save(saved) }
+```
+
+- **[Project]** `zip` evaluates nothing lazily: both results already exist. Steps that depend on each other use `flatMap`.
+- **[Project]** `recover` is for the one failure a caller can handle. It never turns every error into a success: that would hide a full disk or a lost connection.
+- **[Project]** `andThen` differs from `onSuccess`: the step's own failure becomes the result.
+- **[Project]** There are no `Flow<Result>` helpers: observations are plain `Flow<T>` ([When to use what](#when-to-use-what)), so the pattern doesn't occur.
+- Don't add helpers nobody uses (no `retry`, `errorOrNull`, `getOrThrow`, `Either` library, until a real call site needs one). The helpers are tested in `core/common/src/commonTest/.../ResultTest.kt`; a new helper gets a test there.
 
 ---
 

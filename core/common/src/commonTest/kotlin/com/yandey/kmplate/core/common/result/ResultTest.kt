@@ -80,4 +80,36 @@ class ResultTest {
         success.asEmptyResult() shouldBe Result.Success(Unit)
         failure.asEmptyResult() shouldBe Result.Failure(TestError.FIRST)
     }
+
+    @Test
+    fun zip_combinesTwoSuccesses_andReturnsTheFirstFailureInReadingOrder() {
+        val three: Result<Int, TestError> = Result.Success(3)
+        val second: Result<Int, TestError> = Result.Failure(TestError.SECOND)
+
+        success.zip(three) { a, b -> a * b } shouldBe Result.Success(6)
+        failure.zip(second) { _, _ -> fail("transform must not run when one fails") } shouldBeSameInstanceAs failure
+        success.zip(second) { _, _ -> fail("transform must not run when one fails") } shouldBeSameInstanceAs second
+        second.zip(failure) { _, _ -> fail("transform must not run when one fails") } shouldBeSameInstanceAs second
+    }
+
+    @Test
+    fun recover_turnsAnExpectedFailureIntoAFallback_orAnotherError_andKeepsSuccess() {
+        failure.recover { Result.Success(0) } shouldBe Result.Success(0)
+        failure.recover { Result.Failure(OtherError.MAPPED) } shouldBe Result.Failure(OtherError.MAPPED)
+        failure.recover { if (it == TestError.SECOND) Result.Success(0) else Result.Failure(it) } shouldBe failure
+        success.recover<Int, TestError, OtherError> { fail("transform must not run on a success") } shouldBeSameInstanceAs success
+    }
+
+    @Test
+    fun andThen_keepsTheValue_whenTheStepSucceeds_andReturnsTheStepsFailure() {
+        val seen = mutableListOf<Int>()
+
+        success.andThen {
+            seen += it
+            Result.Success(Unit)
+        } shouldBeSameInstanceAs success
+        success.andThen { Result.Failure(TestError.SECOND) } shouldBe Result.Failure(TestError.SECOND)
+        failure.andThen { fail("the step must not run after a failure") } shouldBeSameInstanceAs failure
+        seen shouldBe listOf(2)
+    }
 }
