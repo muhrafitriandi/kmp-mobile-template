@@ -62,7 +62,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
    - [ ] If this isn't the first release: bump the DB version and add a migration + migration test.
    - [ ] A `@Single` DAO provider function in the database Koin module.
 4. **Data** (`feature/<name>/data`), following `kmp-data-layer`
-   - [ ] `remote/`: `<Name>RemoteDataSource` + `<Name>RemoteDataSourceImpl` (calls `safeApiCall`), `<Name>Endpoints`, and `model/request` + `model/response` (`kmp-network`).
+   - [ ] `remote/`: `<Name>RemoteDataSource` + `<Name>RemoteDataSourceImpl` (calls `safeApiCall`), `resource/<ApiResource>.kt` (typed URLs, ADR 0016), and `model/request` + `model/response` (`kmp-network`).
    - [ ] `local/`: `<Name>LocalDataSource` + `…Impl` (Room via `safeDbCall`), plus a `<Name>Store` + `…Impl` (typed DataStore) if needed.
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
    - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns a `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
@@ -93,7 +93,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
 | Remote source | `<Noun>RemoteDataSource` / `<Noun>RemoteDataSourceImpl` | `ArticleRemoteDataSourceImpl`, not `KtorArticleRemoteDataSource` |
 | Local source / store | `<Noun>LocalDataSource(Impl)` / `<Noun>Store(Impl)` | `ArticleLocalDataSourceImpl`, `AppSettingsStoreImpl` |
 | Network models | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest`, `ArticlePageResponse`, `AuthorDto` |
-| Endpoints / headers | `<Feature>Endpoints` / `<Name>HeaderProvider` | `ArticlesEndpoints`, `AcceptLanguageHeaderProvider` |
+| Request URL / headers | `<ApiResource>` resource / `<Name>HeaderProvider` | `Articles`, `AcceptLanguageHeaderProvider` |
 | Entity / DAO | `<Noun>Entity` / `<Noun>Dao` | `ArticleEntity`, `ArticleDao` |
 | Errors | `<Feature>Error`, `<Field>Error` | `ArticlesError`, `UsernameError` |
 | Validator / form field enum | `<Form>Validator` / `<Screen>Field` | `LoginValidator`, `LoginField` |
