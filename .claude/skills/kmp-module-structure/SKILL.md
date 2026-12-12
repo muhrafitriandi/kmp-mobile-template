@@ -205,7 +205,7 @@ Every PR is checked against this list, and a phase close-out lists any exception
 | A window category (`DeviceConfiguration`) or an adaptive layout | `core:designsystem` (`layout/`, `compose-adaptive-layouts`) |
 | A platform capability (secure storage, logging, connectivity) | the matching `core:*` module: interface in `commonMain`, implementation in `androidMain`/`iosMain` (`expect`/`actual` only for top-level functions or platform builders) |
 | A header every request needs, the API envelope, connectivity | `core:network` (`kmp-network`) |
-| An endpoint path or a request/response model | the feature's `data` module (`remote/`) |
+| A request URL (resource) or a request/response model | the feature's `data` module (`remote/resource/`, `remote/model/`) |
 | A generic validation rule (`requireNotBlank`) | `core:common`; a form's validator goes in the feature's `domain` |
 | A fake or test-data builder for a feature's contracts | `feature:<name>:testing` |
 | A shared test helper (dispatchers, clock, MockEngine, Room builders) | `core:testing` |
@@ -261,7 +261,7 @@ Older versions of this skill and many KMP guides use a different module set. Non
 
 ## Checklist: adding a feature's modules
 
-**[Project]** Generate them: `scripts/new-feature.sh <name>` (one lowercase word). It writes the four modules in the shape below, with their plugins, dependencies and Koin module classes, an empty `Home` screen with tests, and wires everything else:
+**[Project]** Generate them: `scripts/new-feature.sh <name>` (one lowercase word), or `scripts/new-feature.sh <name> --remote <path>` for a feature that calls a backend. It writes the four modules in the shape below, with their plugins, dependencies and Koin module classes, an empty `Home` screen with tests, a copy of its strings for every app language (`AppLanguages.supported`) to translate, and wires everything else. With `--remote` the `data` module also gets the serialization plugin, `core:network` and its first resource (`remote/resource/<Name>.kt`) with a URL test:
 
 - [ ] Generated: `include(...)` lines, the `:composeApp` dependencies and the `<name>Entries` call in `App()`, the `kover(…)` lines, the `<Name>Route` group with its `RouteSerializers` and `RouteSerializersTest` lines, and the regenerated module graph. It reads the base package from the code, so it works after `rename-template.sh`, and stops with an error if an anchor line it edits is missing.
 - [ ] Run `./gradlew check` right away: the untouched output passes it.
