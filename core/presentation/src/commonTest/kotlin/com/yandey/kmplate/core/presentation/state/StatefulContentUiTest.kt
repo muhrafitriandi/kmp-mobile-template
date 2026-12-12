@@ -51,6 +51,7 @@ class StatefulContentUiTest {
 
     @Test
     fun loading_showsNoContent_untilTheValueArrives() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         show()
         onNodeWithText("Value: a").assertDoesNotExist()
 

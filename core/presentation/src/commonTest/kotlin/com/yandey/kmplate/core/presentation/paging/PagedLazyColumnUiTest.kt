@@ -62,6 +62,7 @@ class PagedLazyColumnUiTest {
 
     @Test
     fun nothingIsAsked_atTheEnd_whileLoading_orForAnEmptyList() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         endReached.value = true
         show()
         waitForIdle()
@@ -93,6 +94,7 @@ class PagedLazyColumnUiTest {
 
     @Test
     fun clearingTheError_letsTheListAskAgain() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         error.value = UiText.Dynamic("No internet")
         show()
         waitForIdle()
