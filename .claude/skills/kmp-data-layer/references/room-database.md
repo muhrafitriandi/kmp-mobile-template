@@ -40,13 +40,17 @@ inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName
     // …
 }
 
-// iosMain — DatabaseBuilder.ios.kt (live code, abridged)
-inline fun <reified T : RoomDatabase> databaseBuilder(fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> =
-    Room.databaseBuilder<T>(name = documentDirectoryPath() + "/" + fileName)
+// iosMain — DatabaseBuilder.ios.kt (live code)
+inline fun <reified T : RoomDatabase> databaseBuilder(path: String): RoomDatabase.Builder<T> = Room.databaseBuilder<T>(name = path)
 
 // androidMain — di/PlatformDatabaseBindings.android.kt (live code)
 @Single
 fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+
+// iosMain — di/PlatformDatabaseBindings.ios.kt (live code): the file in the app's Documents directory (AppDirectories)
+@Single
+fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
+    databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
 
 // commonMain — di/CoreDatabaseModule.kt (live code, abridged)
 class CoreDatabaseModule {

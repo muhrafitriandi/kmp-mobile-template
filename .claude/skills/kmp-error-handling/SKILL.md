@@ -265,7 +265,7 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 }
 ```
 
-`localErrorFor` turns "No space left" (ENOSPC) into `DISK_FULL` and anything else into `UNKNOWN`. A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). Every store wraps its `updateData` in it (`AppSettingsStoreImpl` in `feature:settings:data`).
+`localErrorFor` turns "No space left" (ENOSPC) into `DISK_FULL` and anything else into `UNKNOWN`. A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). `KeyValueStore.update` wraps `updateData` in it, so a feature's store needs no catch of its own (`KeyValueStoreFactory.kt` in `core:datastore`).
 
 ### safeApiCall (`core:network`)
 

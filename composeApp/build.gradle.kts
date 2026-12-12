@@ -15,6 +15,7 @@ kotlin {
             implementation(projects.core.navigation)
             implementation(projects.core.presentation)
             implementation(projects.core.database)
+            implementation(projects.core.datastore)
             implementation(projects.feature.articles.domain)
             implementation(projects.feature.articles.data)
             implementation(projects.feature.articles.presentation)

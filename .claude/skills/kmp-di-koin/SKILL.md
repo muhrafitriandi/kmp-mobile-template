@@ -198,7 +198,15 @@ fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDat
 
 // core/database — iosMain/.../di/PlatformDatabaseBindings.ios.kt (live code)
 @Single
-fun appDatabase(dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>().buildAppDatabase(dispatchers)
+fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
+    databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
+
+// composeApp — iosMain/.../di/PlatformAppBindings.ios.kt (live code, abridged): where the app keeps its files
+@Single
+@OptIn(ExperimentalForeignApi::class)
+fun appDirectories(): AppDirectories {
+    // … the one Documents-directory lookup
+}
 
 // core/security — androidMain/.../SecureStoreImpl.kt (live code, abridged)
 @Single

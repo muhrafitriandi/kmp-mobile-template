@@ -33,7 +33,37 @@ abstract class JsonDataStoreSerializer<T>(
     }
 }
 
-fun <T> createDataStore(
+interface KeyValueStore<T> {
+    val data: StateFlow<T>
+
+    suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local>
+}
+
+@Single
+class KeyValueStoreFactory(
+    private val directories: AppDirectories,
+    private val dispatchers: AppDispatchers,
+    @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
+) {
+    /** [fileName] follows `<feature>_<name>.json`. */
+    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
+        require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
+        val path = directories.file(fileName)
+        return DataStoreKeyValueStore(createDataStore(serializer, dispatchers) { path }, serializer.defaultValue, appScope)
+    }
+}
+
+internal class DataStoreKeyValueStore<T>(
+    private val dataStore: DataStore<T>,
+    defaultValue: T,
+    scope: CoroutineScope,
+) : KeyValueStore<T> {
+    override val data: StateFlow<T> = dataStore.data.stateIn(scope, SharingStarted.Eagerly, defaultValue)
+
+    override suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local> = safeDataStoreCall { dataStore.updateData { transform(it) } }.asEmptyResult()
+}
+
+internal fun <T> createDataStore(
     serializer: JsonDataStoreSerializer<T>,
     dispatchers: AppDispatchers,
     producePath: () -> String,
@@ -52,29 +82,19 @@ object DataStoreFiles {
 suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     // …
 }
-
-// androidMain — DataStorePath.android.kt (live code)
-fun dataStorePath(context: Context, fileName: String): String = context.applicationContext.filesDir.resolve(fileName).absolutePath
-
-// iosMain — DataStorePath.ios.kt (live code, abridged)
-@OptIn(ExperimentalForeignApi::class)
-fun dataStorePath(fileName: String): String {
-    // …
-}
 ```
 
 - `systemFileSystem` is `FileSystem.SYSTEM` in both androidMain and iosMain.
 - `safeDataStoreCall` turns an `IOException` into `DISK_FULL` or `UNKNOWN` (full code in **kmp-error-handling** [safeDataStoreCall](../../kmp-error-handling/SKILL.md#safedatastorecall-coredatastore)).
-- Android keeps the file in `filesDir`, not the cache directory, which the system may delete. iOS keeps it in the Documents directory, which survives updates.
-
-`core:datastore` has **no Koin module**: each feature creates its own files.
+- The directory is `AppDirectories`, bound by `:composeApp`: `filesDir` on Android, not the cache directory, which the system may delete; the Documents directory on iOS, which survives updates.
+- `CoreDataStoreModule` binds only the factory; each feature binds its own stores with it.
 
 ## A store, end to end
 
-The live store is `AppSettingsStoreImpl` in `feature:settings:data` (theme and dynamic color). The listing below is its shape, abridged; `onboardingDone` is illustrative.
+The live store is `settings`' `KeyValueStore<AppSettingsPreferences>` (theme and dynamic color). The listing below is its shape, abridged; `onboardingDone` is illustrative. Everything is in `commonMain`.
 
 ```kotlin
-// commonMain — local/
+// local/AppSettingsPreferences.kt
 @Serializable
 internal data class AppSettingsPreferences(                // stored shape: data layer only
     @SerialName("themeMode") val themeMode: String = ThemeMode.SYSTEM.name,
@@ -88,44 +108,32 @@ internal object SettingsFiles {
     const val APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION   // "<feature>_<name>.json"
 }
 
-internal interface AppSettingsStore {
-    val settings: StateFlow<AppSettings>                   // domain model
-    suspend fun update(transform: (AppSettings) -> AppSettings): EmptyResult<DataError.Local>
+// di/SettingsDataModule.kt: the one binding, by type
+class SettingsDataModule {
+    @Single
+    internal fun appSettingsStore(factory: KeyValueStoreFactory): KeyValueStore<AppSettingsPreferences> = factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
 }
 
-@Single  // holds the StateFlow: one instance
-internal class AppSettingsStoreImpl(
-    @Named(KoinQualifiers.APP_SETTINGS_STORE) private val dataStore: DataStore<AppSettingsPreferences>,
-    @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
-) : AppSettingsStore {
-    override val settings: StateFlow<AppSettings> = dataStore.data
-        .map { it.toDomain() }
-        .stateIn(appScope, SharingStarted.Eagerly, AppSettingsPreferences().toDomain())
-
-    override suspend fun update(transform: (AppSettings) -> AppSettings) =
-        safeDataStoreCall { dataStore.updateData { stored -> transform(stored.toDomain()).toPreferences() } }.asEmptyResult()
-}
-
-// commonMain — mapper/: enums stored as String, read with a safe fallback
+// mapper/: enums stored as String, read with a safe fallback
 internal fun AppSettingsPreferences.toDomain() = AppSettings(
     themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: ThemeMode.SYSTEM,
     onboardingDone = onboardingDone,
 )
 internal fun AppSettings.toPreferences() = AppSettingsPreferences(themeMode = themeMode.name, onboardingDone = onboardingDone)
+
+// repository/SettingsRepositoryImpl.kt: maps to the domain and DataError.Local to SettingsError
+@Factory
+internal class SettingsRepositoryImpl(private val store: KeyValueStore<AppSettingsPreferences>) : SettingsRepository {
+    override fun observeSettings(): Flow<AppSettings> = store.data.map { it.toDomain() }.distinctUntilChanged()
+
+    private suspend fun update(transform: (AppSettings) -> AppSettings): EmptyResult<SettingsError> =
+        store.update { stored -> transform(stored.toDomain()).toPreferences() }.mapError { SettingsError.Data(it) }
+}
 ```
 
-```kotlin
-// androidMain — di/PlatformSettingsDataBindings.android.kt
-@Single
-@Named(KoinQualifiers.APP_SETTINGS_STORE)
-internal fun appSettingsDataStore(@Provided context: Context, dispatchers: AppDispatchers): DataStore<AppSettingsPreferences> =
-    createDataStore(AppSettingsSerializer, dispatchers) { dataStorePath(context, SettingsFiles.APP_SETTINGS) }
+The live domain enum is `ThemePreference` (the snippet's `ThemeMode` stands for it): the design system's `ThemeMode` is a UI type, mapped in presentation (`toThemeMode()`).
 
-// iosMain — di/PlatformSettingsDataBindings.ios.kt
-@Single
-@Named(KoinQualifiers.APP_SETTINGS_STORE)
-internal fun appSettingsDataStore(dispatchers: AppDispatchers): DataStore<AppSettingsPreferences> =
-    createDataStore(AppSettingsSerializer, dispatchers) { dataStorePath(SettingsFiles.APP_SETTINGS) }
-```
+## Testing a store
 
-`KoinQualifiers.APP_SETTINGS_STORE` lives in `core:common` (`di/CoreCommonModule.kt`, next to `APP_SCOPE`); a new store adds its own constant there. The live domain enum is `ThemePreference` (the snippet's `ThemeMode` stands for it): the design system's `ThemeMode` is a UI type, mapped in presentation (`toThemeMode()`). The repository (`SettingsRepositoryImpl`) only maps `DataError.Local` to `SettingsError`.
+- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `data` and a `failure` switch (live: `SettingsRepositoryImplTest`).
+- **Integration** (device and simulator, `*IntegrationTest`): the real `KeyValueStoreFactory` with `AppDirectories` on a fresh temp directory and `backgroundScope` as the app scope (live: `SettingsRepositoryIntegrationTest`; the store itself: `KeyValueStoreIntegrationTest` in `core:datastore`).

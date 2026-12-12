@@ -70,6 +70,7 @@ graph TD
     androidApp --> composeApp
     composeApp --> core_common
     composeApp --> core_database
+    composeApp --> core_datastore
     composeApp --> core_designsystem
     composeApp --> core_navigation
     composeApp --> core_network
@@ -89,6 +90,7 @@ graph TD
     core_security --> core_common
     core_testing --> core_common
     core_testing --> core_database
+    core_testing --> core_datastore
     core_testing --> core_network
     feature_articles_data --> core_database
     feature_articles_data --> core_network

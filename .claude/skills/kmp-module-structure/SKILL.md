@@ -47,7 +47,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:common                   Result, Error, DataError, validation rules (requireNotBlank…), AppDispatchers, the Clock binding (CoreCommonModule)
 :core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (BuildKonfig), certificate pinning when pins are set
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
-:core:datastore                typed DataStore factory, JsonDataStoreSerializer, safeDataStoreCall, platform file paths
+:core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), AppInfo (version, environment)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
@@ -85,7 +85,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:common` | `kmp.library` + `koin` |
 | `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
 | `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
-| `core:datastore` | `kmp.library` + `serialization` + `android.device.test` |
+| `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` |
 | `core:navigation` | `cmp.library` + `serialization` |
@@ -117,7 +117,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `core:presentation` | `core:common`, `core:designsystem` (it binds screen state to components) | `core:navigation`, every other core, features, `domain:*`, `data:*` |
 | `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
 | other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
-| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:presentation` (ViewModel and form harnesses, Phase 25) | everything else |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries), `:baselineprofile` through `baselineProfile(...)` only | features or cores directly |
 | `:baselineprofile` | `:androidApp` only, as the app under test (`targetProjectPath`, which AGP records as `testedApks`) | everything else |
@@ -266,6 +266,6 @@ Older versions of this skill and many KMP guides use a different module set. Non
 - [ ] Generated: `include(...)` lines, the `:composeApp` dependencies and the `<name>Entries` call in `App()`, the `kover(…)` lines, the `<Name>Route` group with its `RouteSerializers` and `RouteSerializersTest` lines, and the regenerated module graph. It reads the base package from the code, so it works after `rename-template.sh`, and stops with an error if an anchor line it edits is missing.
 - [ ] Run `./gradlew check` right away: the untouched output passes it.
 - [ ] Add only the dependencies the matrix allows as the feature grows (`data` → `core:network`, `core:database`, `core:datastore`, …). No dependency on another feature: reach its screens through its route.
-- [ ] Entities and DAOs go in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration); a DataStore file gets a `KoinQualifiers` constant and providers in the feature's `data` (`feature:settings`).
+- [ ] Entities and DAOs go in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration); a DataStore file is one `KeyValueStore<<Noun>Preferences>` binding in the feature's `data` module class (`feature:settings`), common code only.
 - [ ] Add the feature's `testing` to `:composeApp` `commonTest` when the app tests need its fakes.
 - [ ] Then follow the feature checklist in `kmp-project-conventions` [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist).

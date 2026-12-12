@@ -92,8 +92,8 @@ object CoreModules {
     val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY)
 
     /**
-     * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02)
+     * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27)
      * and the screen-state harnesses of `core:presentation` (Phase 25).
      */
-    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, PRESENTATION)
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION)
 }
