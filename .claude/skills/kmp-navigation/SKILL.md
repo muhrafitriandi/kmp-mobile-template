@@ -123,7 +123,9 @@ fun EntryProviderScope<NavRoute>.articlesEntries(navigator: Navigator) {
 ObserveEffects(viewModel.effects) { effect ->
     when (effect) {
         is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
-        is ArticleListUiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.asStringAsync())
+
+        // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
+        ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
     }
 }
 

@@ -32,7 +32,7 @@ Versions in use when this skill was last checked: kotlinx-coroutines 1.11.0, Kot
 - **[Testing] Break it before you test it:** walk the break-vector catalogue, one test per distinct angle ([Core methodology](#core-methodology--test-as-someone-who-wants-to-break-the-code)).
 - **[Testing] A unit test has no I/O:** no disk, network, database, real clock or real concurrency ([What is a unit test](#what-is-a-unit-test-sharp-definition)).
 - **[Project] Hand-written fakes, never mocks,** shared from the feature's `:testing` module ([Fakes, not mocks](#fakes-not-mocks)).
-- **[Project] Time and threads are injected:** `TestAppDispatchers`, `TestClock`, `Dispatchers.setMain` ([Dispatchers and time](#dispatchers-and-time), [ViewModel test setup](#viewmodel-test-setup)).
+- **[Project] Time and threads are injected:** `TestAppDispatchers`, `TestClock`, `runViewModelTest` ([Dispatchers and time](#dispatchers-and-time), [ViewModel test setup](#viewmodel-test-setup)).
 
 ---
 
@@ -242,28 +242,26 @@ A unit test is done only when it passes on **both** Android and iOS. Host tests 
 class ArticleListViewModelTest {
     private val repository = FakeArticleRepository()
     private val noInternet = ArticlesError.Data(DataError.Network.NO_INTERNET)
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    private val messages = UserMessageController()
 
     private fun viewModel() = ArticleListViewModel(
         ObserveArticleFeedUseCase(repository),
         RefreshArticlesUseCase(repository),
         LoadMoreArticlesUseCase(repository),
+        messages,
     )
+
+    private val ArticleListViewModel.ids: List<Long> get() = state.value.articles.contentOrNull().orEmpty().map { it.id }
     // …
 }
 ```
 
-- `FakeArticleRepository` comes from `:feature:articles:testing`. The use cases are the real ones: they are pure logic, so faking them would only hide bugs.
-
-- **[Kotlin]** `UnconfinedTestDispatcher` as Main runs `viewModelScope` work eagerly, so after `onEvent(...)` returns, everything that didn't suspend on a collaborator has already happened. No `advanceUntilIdle()` after every event. `runTest` picks up Main's scheduler, so virtual time is shared.
-- **[Kotlin]** Use `StandardTestDispatcher` (plus `runCurrent()`/`advanceTimeBy()`) only when the waiting happens **inside the class under test**: a `delay`, a `debounce`, a retry backoff (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)). To see a state *between* a command's start and its result, gate the fake instead ([Intermediate states](#intermediate-states-loading-before-the-result)).
+- `FakeArticleRepository` comes from `:feature:articles:testing`. The use cases are the real ones: they are pure logic, so faking them would only hide bugs. `UserMessageController` is the real one too: it is a plain queue, and the test reads it.
+- **[Project] Every ViewModel test runs in `runViewModelTest { }`** (`core:testing`, live): it replaces `Dispatchers.Main` with an `UnconfinedTestDispatcher` on the test's scheduler for the length of the test, resets it after, and passes `TestAppDispatchers` on the same scheduler (`runViewModelTest { dispatchers -> … }`) for collaborators that switch threads. No `@BeforeTest setMain` / `@AfterTest resetMain` boilerplate.
+- **[Kotlin]** `UnconfinedTestDispatcher` as Main runs `viewModelScope` work eagerly, so after `onEvent(...)` returns, everything that didn't suspend on a collaborator has already happened. No `advanceUntilIdle()` after every event. Virtual time is shared with the test.
+- **[Kotlin]** Use `StandardTestDispatcher` (plus `runCurrent()`/`advanceTimeBy()`) only when the waiting happens **inside the class under test**: a `delay`, a `debounce`, a retry backoff (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)). Inside `runViewModelTest`, `Dispatchers.setMain(StandardTestDispatcher(testScheduler))` switches for one test, and the harness still resets Main (live: `refreshTwiceInOneTick_callsTheUseCaseOnce`). To see a state *between* a command's start and its result, gate the fake instead ([Intermediate states](#intermediate-states-loading-before-the-result)).
 - **[Kotlin]** Classes that are not ViewModels receive `TestAppDispatchers(StandardTestDispatcher(testScheduler))` ([Dispatchers and time](#dispatchers-and-time)).
-- **[KMP]** `@Test`/`@BeforeTest`/`@AfterTest` come from `kotlin.test`, and `Dispatchers.setMain`/`resetMain` work on iOS too, so this setup runs unchanged on both platforms. `setMain`/`UnconfinedTestDispatcher` need the `@OptIn(ExperimentalCoroutinesApi::class)` at the class.
+- **[KMP]** `kotlin.test` and the coroutines test APIs work on iOS too, so this setup runs unchanged on both platforms.
 
 ---
 
@@ -273,22 +271,22 @@ class ArticleListViewModelTest {
 
 ```kotlin
 @Test
-fun aFailureWithNothingCached_fillsTheScreen_andRetryClearsIt() = runTest {
+fun aFailureWithNothingCached_fillsTheScreen_andRetryClearsIt() = runViewModelTest {
     repository.nextResult = Result.Failure(noInternet)
     val vm = viewModel()
 
-    vm.state.value.fullScreenError shouldBe DataError.Network.NO_INTERNET.toMessage()
+    vm.state.value.articles shouldBe LoadState.Error(DataError.Network.NO_INTERNET.toMessage())
 
     repository.nextResult = Result.Success(Unit)
     repository.articles.value = listOf(anArticle(id = 1))
     vm.onEvent(ArticleListUiEvent.Refresh)
 
-    vm.state.value.fullScreenError.shouldBeNull()
+    vm.state.value.articles.shouldBeInstanceOf<LoadState.Content<*>>()
     repository.calls shouldBe listOf(REFRESH_IF_STALE, REFRESH)
 }
 ```
 
-`fullScreenError` is a `UiText`, compared by value. Use **Turbine** (`vm.state.test { … }`) when the *sequence* of states is the behavior, and for effects ([Testing effects](#testing-effects)) and flows of non-ViewModel classes. `StateFlow` conflates: a collector sees only the states it was scheduled for. To read the latest state inside `test { }`, use `expectMostRecentItem()`. For a state that exists only between two steps, gate the fake (next section).
+`LoadState.Error` holds a `UiText`, compared by value. Use **`vm.test { states; effects }`** ([Testing effects](#testing-effects)) when the *sequence* of states is the behavior. `StateFlow` conflates: a collector sees only the states it was scheduled for. To read the latest state inside `test { }`, use `states.expectMostRecentItem()`. For a state that exists only between two steps, gate the fake (next section).
 
 ### Intermediate states (loading before the result)
 
@@ -297,43 +295,56 @@ A fake that answers at once never shows "loading": the flag goes up and down bef
 ```kotlin
 // live code
 @Test
-fun whileTheFirstLoadRuns_theScreenShowsLoading() = runTest {
+fun whileTheFirstLoadRuns_theScreenShowsLoading() = runViewModelTest {
     repository.gate = CompletableDeferred()
     val vm = viewModel()
 
-    vm.state.value.isInitialLoading shouldBe true
+    vm.state.value.articles shouldBe LoadState.Loading
     repository.articles.value = listOf(anArticle(id = 1))
     repository.gate?.complete(Unit)
 
-    vm.state.value.isInitialLoading shouldBe false
-    vm.state.value.articles.size shouldBe 1
+    vm.ids.size shouldBe 1
 }
 ```
 
-The same gate tests guards ("a second `Refresh` while one runs is ignored": hold the first, send the second, assert `repository.calls`; live: `aSecondRefresh_whileOneRuns_isIgnored`). Reach for `StandardTestDispatcher` + `runCurrent()`/`advanceTimeBy()` only when the waiting happens inside the class under test (a `delay`, a debounce), not in a collaborator.
+With a gate, a sequence reads well in `vm.test { }`: each `states.awaitItem()` is the next distinct state (live: `aRefreshThatEmptiesTheFeed_showsLoading_thenEmpty`). The same gate tests guards ("a second `Refresh` while one runs is ignored": hold the first, send the second, assert `repository.calls`; live: `aSecondRefresh_whileOneRuns_isIgnored`). Reach for `StandardTestDispatcher` + `runCurrent()`/`advanceTimeBy()` only when the waiting happens inside the class under test (a `delay`, a debounce), not in a collaborator.
 
 ## Testing effects
 
-Effects go through `MviViewModel`'s buffered `Channel` (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe)). Collect them with Turbine, and send the event **inside** `test { }`:
+Effects go through `MviViewModel`'s buffered `Channel` (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe)). **`viewModel.test { }`** (`core:testing`, live) collects state and effects together on Turbine; send the event **inside** it:
 
 ```kotlin
-// live code (abridged)
+// live code
 @Test
-fun aFailureWithACachedList_isAMessage_andTheListStays() = runTest {
+fun clickingAnArticle_opensIt() = runViewModelTest {
+    val vm = viewModel()
+
+    vm.test {
+        vm.onEvent(ArticleListUiEvent.ArticleClicked(41_033))
+        effects.awaitItem() shouldBe ArticleListUiEffect.OpenArticle(41_033)
+    }
+}
+```
+
+- Every effect must be consumed (`effects.awaitItem()`): an unexpected one fails the test. Unread states are ignored. `effects.expectNoEvents()` asserts that nothing was sent (live: `readOnSite_withoutAnArticle_doesNothing`).
+- An effect is delivered at most once, to one collector, and is not replayed (`MviViewModelTest`); a test that collects `effects` twice splits them.
+
+**User messages are not effects.** Read the real `UserMessageController` the ViewModel was given:
+
+```kotlin
+// live code
+@Test
+fun aFailureWithACachedList_isAMessage_andTheListStays() = runViewModelTest {
     repository.articles.value = listOf(anArticle(id = 1))
     val vm = viewModel()
     repository.nextResult = Result.Failure(noInternet)
 
-    vm.effects.test {
-        vm.onEvent(ArticleListUiEvent.Refresh)
-        awaitItem() shouldBe ArticleListUiEffect.ShowMessage(DataError.Network.NO_INTERNET.toMessage())
-    }
-    vm.state.value.fullScreenError.shouldBeNull()
-    vm.state.value.articles.size shouldBe 1
+    vm.onEvent(ArticleListUiEvent.Refresh)
+
+    messages.current.first() shouldBe UserMessage(DataError.Network.NO_INTERNET.toMessage())
+    vm.ids shouldBe listOf(1L)
 }
 ```
-
-A short one: `vm.effects.test { vm.onEvent(ArticleListUiEvent.ArticleClicked(42L)); awaitItem() shouldBe ArticleListUiEffect.OpenArticle(42L) }`. An effect is delivered at most once, to one collector, and is not replayed (`MviViewModelTest`); a test that collects `effects` twice splits them.
 
 ---
 
@@ -451,7 +462,7 @@ fun cacheIsStale_exactlyAtTheTtl_andNotBefore() = runTest {
 }
 ```
 
-ViewModels only need `Dispatchers.setMain(...)`. A class that starts a hot coroutine in a scope you pass (`stateIn(appScope, Eagerly, …)`) gets **`backgroundScope`** as that scope (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)).
+ViewModels only need `runViewModelTest`. A class that starts a hot coroutine in a scope you pass (`stateIn(appScope, Eagerly, …)`) gets **`backgroundScope`** as that scope (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)).
 
 ---
 
@@ -534,7 +545,7 @@ If a mutation survives because the production behavior it changes is not observa
 - [ ] Break vectors were listed from the contract before writing (Steps 1–5): unicode/emoji, boundaries and overflow, ordering and races; only distinct angles are kept.
 - [ ] `commonTest` with `kotlin.test`, Kotest assertions and Turbine; no MockK, Mockito, JUnit or `java.*`; names like `thing_doesSomething_whenCondition` ([Tools](#tools)).
 - [ ] Hand-written fakes (from `:feature:<name>:testing`) with a settable failure result (`nextResult`); assertions on state or emissions, never on calls ([Fakes, not mocks](#fakes-not-mocks)).
-- [ ] `TestAppDispatchers`, `TestClock`, and `Dispatchers.setMain`/`resetMain` for ViewModels; no real waits ([Dispatchers and time](#dispatchers-and-time)).
+- [ ] `TestAppDispatchers`, `TestClock`, and `runViewModelTest` / `viewModel.test { }` for ViewModels; no real waits ([Dispatchers and time](#dispatchers-and-time)).
 - [ ] Effects collected with Turbine, the event sent inside `test { }` ([Testing effects](#testing-effects)).
 - [ ] Green on the Android host **and** the iOS simulator (`allTests` on a Mac): CI runs only the host ([Where unit tests live and how they run](#where-unit-tests-live-and-how-they-run)).
 - [ ] A new module is listed in `coverage/build.gradle.kts` (**kmp-kover-setup**).

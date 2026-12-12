@@ -25,7 +25,6 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
-import com.yandey.kmplate.core.designsystem.component.EmptyState
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
@@ -33,6 +32,9 @@ import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.state.LoadState
+import com.yandey.kmplate.core.presentation.state.StatefulContent
+import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_body
@@ -51,28 +53,25 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
     Scaffold(
         topBar = {
             TopBar(
-                title = state.article?.siteName.orEmpty(),
+                title = state.article.contentOrNull()?.siteName.orEmpty(),
                 navigationIcon = AppIcons.ArrowBack,
                 onNavigationClick = { onEvent(ArticleDetailUiEvent.Back) },
                 navigationContentDescription = back,
             )
         },
     ) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
-        when {
-            state.article != null -> ArticleContent(state.article, modifier) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
-
-            state.notFound -> EmptyState(
-                title = stringResource(Res.string.articles_detail_not_found_title),
-                body = stringResource(Res.string.articles_detail_not_found_body),
-                icon = AppIcons.Info,
-                primaryActionLabel = back,
-                onPrimaryActionClick = { onEvent(ArticleDetailUiEvent.Back) },
-                modifier = modifier.padding(Spacing.L),
-            )
-
+        StatefulContent(
+            state = state.article,
+            emptyTitle = stringResource(Res.string.articles_detail_not_found_title),
+            emptyBody = stringResource(Res.string.articles_detail_not_found_body),
+            emptyIcon = AppIcons.Info,
+            emptyActionLabel = back,
+            onEmptyAction = { onEvent(ArticleDetailUiEvent.Back) },
+            modifier = Modifier.fillMaxSize().padding(padding),
             // Loading from the local cache takes a frame: nothing to show yet.
-            else -> Unit
+            loading = {},
+        ) { article ->
+            ArticleContent(article, Modifier.fillMaxSize()) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
         }
     }
 }
@@ -116,12 +115,12 @@ private fun ArticleContent(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleDetailContentPreview() {
-    ArticleDetailScreen(ArticleDetailUiState(article = SampleArticles.first(), isLoading = false), onEvent = {})
+    ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Content(SampleArticles.first())), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleDetailNotFoundPreview() {
-    ArticleDetailScreen(ArticleDetailUiState(isLoading = false), onEvent = {})
+    ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Empty), onEvent = {})
 }
