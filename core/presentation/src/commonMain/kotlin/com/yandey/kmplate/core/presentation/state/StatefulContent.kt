@@ -16,7 +16,7 @@ import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.presentation.generated.resources.Res
-import com.yandey.kmplate.core.presentation.generated.resources.state_retry
+import com.yandey.kmplate.core.presentation.generated.resources.common_retry
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.presentation.text.asString
 import org.jetbrains.compose.resources.stringResource
@@ -66,7 +66,7 @@ fun <T> StatefulContent(
                 title = state.message.asString(),
                 body = errorBody,
                 icon = AppIcons.CloudOff,
-                primaryActionLabel = onRetry?.let { stringResource(Res.string.state_retry) },
+                primaryActionLabel = onRetry?.let { stringResource(Res.string.common_retry) },
                 onPrimaryActionClick = onRetry,
                 modifier = Modifier.fillMaxSize().padding(Spacing.L),
             )
