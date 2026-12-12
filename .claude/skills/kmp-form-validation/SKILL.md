@@ -259,12 +259,12 @@ A backend can reject input the client accepted (username taken, password policy)
    ```kotlin
    // Illustrative — LoginViewModel; field names are the backend's `details[].type`, as constants in the presentation module
    private fun applyError(error: SignInError) {
-       if (error !is SignInError.InvalidInput) return sendEffect(LoginUiEffect.ShowMessage(error.toMessage()))
+       if (error !is SignInError.InvalidInput) return messages.post(UserMessage(error.toMessage()))
        val text = error.message?.let(UiText::Dynamic) ?: UiText.Resource(Res.string.auth_validation_invalid)
        when (error.field) {
            AuthApiFields.USERNAME -> updateState { copy(username = username.copy(error = text)) }
            AuthApiFields.PASSWORD -> updateState { copy(password = password.copy(error = text)) }
-           else -> sendEffect(LoginUiEffect.ShowMessage(text))   // reducers stay pure: effects go outside updateState
+           else -> messages.post(UserMessage(text))   // reducers stay pure: messages go outside updateState
        }
    }
 

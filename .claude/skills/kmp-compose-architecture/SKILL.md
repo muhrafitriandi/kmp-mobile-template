@@ -1,7 +1,7 @@
 ---
 name: kmp-compose-architecture
 description: |
-  Screen-level Compose Multiplatform architecture for this KMP (Android + iOS) project - screen anatomy (Scaffold, a when over derived state, design-system components only), stability and recomposition under strong skipping, state ownership between the ViewModel and Compose-owned holders (LazyListState, SnackbarHostState, rememberSaveable), side effects (ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), the CompositionLocal rule, lazy layouts, deferred state reads, text input, and screen previews. Use it when structuring a screen, optimizing recomposition, deciding who owns a piece of state, or adding a side effect. For single components see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split see kmp-presentation-mvi. Trigger on "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "snapshotFlow", "derivedStateOf", "rememberSaveable", "CompositionLocal", "LazyColumn performance", or "state ownership".
+  Screen-level Compose Multiplatform architecture for this KMP (Android + iOS) project - screen anatomy (Scaffold, StatefulContent over a LoadState, design-system components only), stability and recomposition under strong skipping, state ownership between the ViewModel and Compose-owned holders (LazyListState, SnackbarHostState, rememberSaveable), side effects (ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), the CompositionLocal rule, lazy layouts, deferred state reads, text input, and screen previews. Use it when structuring a screen, optimizing recomposition, deciding who owns a piece of state, or adding a side effect. For single components see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split see kmp-presentation-mvi. Trigger on "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "snapshotFlow", "derivedStateOf", "rememberSaveable", "CompositionLocal", "LazyColumn performance", or "state ownership".
 ---
 
 # KMP Compose Screen Architecture
@@ -62,11 +62,7 @@ Each screen is an `internal` stateful `<Screen>Entry` (ViewModel, `Navigator`, e
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code)
 @Composable
-internal fun ArticleListScreen(
-    state: ArticleListUiState,
-    onEvent: (ArticleListUiEvent) -> Unit,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-) {
+internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
     Scaffold(
         topBar = {
             TopBar(
@@ -80,37 +76,33 @@ internal fun ArticleListScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) { MessageBar(message = it.visuals.message) } },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            val retry = stringResource(Res.string.articles_list_retry)
-            when {
-                state.isInitialLoading -> ShimmerTemplate(Modifier.padding(Spacing.L), layout = ShimmerLayout.ListRow, rows = SHIMMER_ROWS)
-
-                state.fullScreenError != null -> FullScreenMessage(state.fullScreenError, stringResource(Res.string.articles_list_error_body), retry) {
-                    onEvent(ArticleListUiEvent.Refresh)
-                }
-
-                state.isEmpty -> FullScreenMessage(UiText.Resource(Res.string.articles_list_empty_title), stringResource(Res.string.articles_list_empty_body), retry) {
-                    onEvent(ArticleListUiEvent.Refresh)
-                }
-
-                else -> PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                    ArticleList(state, onEvent)
-                }
+        StatefulContent(
+            state = state.articles,
+            emptyTitle = stringResource(Res.string.articles_list_empty_title),
+            emptyBody = stringResource(Res.string.articles_list_empty_body),
+            emptyIcon = AppIcons.CloudOff,
+            emptyActionLabel = stringResource(Res.string.articles_list_retry),
+            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
+            errorBody = stringResource(Res.string.articles_list_error_body),
+            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) { articles ->
+            PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+                ArticleList(articles, state, onEvent)
             }
         }
     }
 }
 ```
 
-- **[Project]** The signature is `(state, onEvent)`, plus a `SnackbarHostState` when the Entry shows messages. No ViewModel, no `Navigator`, no navigation lambdas.
-- **[Project]** Build screens from `core:designsystem` components (`TopBar`, `MessageBar`, `EmptyState`, `ShimmerTemplate`, `PullToRefresh`, `ListRow`, `InputField`, `LoadingOverlay`, …) and tokens (`Spacing`, `ShapeTokens`, `MaterialTheme.colorScheme`). Raw Material 3 is allowed only for scaffolding that has no design-system wrapper (`Scaffold`, `SnackbarHost`, `Text`). Need a missing component? Add it to the spec and `core:designsystem` (**kmp-compose-components**), not inside the feature.
+- **[Project]** The signature is `(state, onEvent)`. No ViewModel, no `Navigator`, no navigation lambdas, no `SnackbarHostState`: messages are shown by `UserMessageHost` at the app root (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)).
+- **[Project]** Build screens from `core:designsystem` components (`TopBar`, `MessageBar`, `EmptyState`, `ShimmerTemplate`, `PullToRefresh`, `ListRow`, `InputField`, `LoadingOverlay`, …) and tokens (`Spacing`, `ShapeTokens`, `MaterialTheme.colorScheme`). Raw Material 3 is allowed only for scaffolding that has no design-system wrapper (`Scaffold`, `Text`). The `core:presentation` building blocks that bind state to those components are used as they are: `StatefulContent` (a `LoadState`), `PagedLazyColumn` (a paged list). Need a missing component? Add it to the spec and `core:designsystem` (**kmp-compose-components**), not inside the feature.
 - **[Compose]** Apply the `Scaffold` padding once, on the content root.
 - **[KMP]** Both apps draw edge to edge (`enableEdgeToEdge()` in `MainActivity`; `.ignoresSafeArea()` in `ContentView.swift`). `Scaffold` puts the system bars, the iOS safe area and the notch into that padding, so the content stays out of them. A screen without a `Scaffold` (full-screen media, a custom sheet) must apply `Modifier.safeDrawingPadding()` or `windowInsetsPadding(…)` itself; text fields near the bottom also need `imePadding()`.
-- **[Project]** One `when` over **derived** state flags picks the branch (loading → error → empty → content). The flags are computed properties on the UiState (`isInitialLoading`, `isEmpty`), so the branch order is the only logic in the Screen.
-- **[Compose]** Split the screen into `private` sub-composables in the same file (`FullScreenMessage`, `ArticleList`, `ArticleRow`, `ArticleContent`). Each takes the narrowest parameters it needs (`article: ArticleUiModel`, `onClick: () -> Unit`), not the whole state, unless it really reads most of it.
-- **[Project]** No magic numbers: file-level `private const val` / `private val` (live: `LOAD_MORE_THRESHOLD`, `SHIMMER_ROWS`, `ThumbnailSize = 56.dp`, `IMAGE_ASPECT_RATIO`), or design tokens.
+- **[Project]** Content that loads is a `LoadState` handed to `StatefulContent`, which draws loading, empty and error the same way in every screen; the Screen passes the texts and draws only the content slot. No Screen writes its own `when` over loading / error / empty flags, or its own full-screen message composable. Secondary work (pull to refresh, load-more footers) is drawn inside the content slot from the UiState's flags.
+- **[Compose]** Split the screen into `private` sub-composables in the same file (`ArticleList`, `ArticleRow`, `ArticleContent`). Each takes the narrowest parameters it needs (`article: ArticleUiModel`, `onClick: () -> Unit`), not the whole state, unless it really reads most of it.
+- **[Project]** No magic numbers: file-level `private const val` / `private val` (live: `ThumbnailSize = 56.dp`, `IMAGE_ASPECT_RATIO`; `LOAD_MORE_THRESHOLD` in `PagedLazyColumn`), or design tokens.
 - **[Compose]** Every screen-level root takes the full size it is given (`fillMaxSize()`); sizes inside follow **kmp-compose-components** [Sizing](../kmp-compose-components/SKILL.md#sizing).
 
 ---
@@ -127,7 +119,7 @@ internal fun ArticleListScreen(
 | Type | Annotation | Why |
 | --- | --- | --- |
 | UI model `<Model>UiModel` (live `ArticleUiModel`) | `@Immutable` | All `val`s, never mutated; passed to many row composables, so `equals` skipping pays off |
-| `UiText`, `FormField<T>` (live, `core:presentation`) | `@Immutable` | Same: small value types used everywhere |
+| `UiText`, `FormField<T>`, `LoadState<T>`, `UserMessage` (live, `core:presentation`) | `@Immutable` | Same: small value types used everywhere. `LoadState` makes the `UiState` that holds a list stable too: the reports showed `ArticleListUiState` *runtime* with a `List` field, stable with `LoadState<List<…>>` |
 | Design-system style/config classes (live: `ListRowColors`, `TopBarColors`, …) | `@Immutable` | **kmp-compose-components** |
 | `<Screen>UiState` (live `ArticleListUiState`) | none | A new instance arrives on every real change anyway; `StateFlow` dedupes equal ones. Children get narrow parameters, not the state |
 | A class with snapshot-backed mutable properties (`var x by mutableStateOf(…)`), e.g. a design-system state holder | `@Stable` | That is what `@Stable` promises: changes are observable by Compose |
@@ -136,7 +128,7 @@ internal fun ArticleListScreen(
 - **[Compose]** `List`, `Set`, `Map` stay plain Kotlin collections in UI models and state. **[Project]** `kotlinx.collections.immutable` is **not** in the approved stack; adding it needs an ADR. A `List` parameter is compared by instance, and `copy()` keeps the same list instance unless that field changed, so skipping still works.
 - **[Compose]** Read state as late and as low as possible: a value read in the Screen recomposes the whole Screen; read inside the child that needs it, or inside a lambda ([Animations & deferred reads](#animations--deferred-reads)).
 - **[Project]** Diagnose with Android Studio's Layout Inspector (recomposition counts) on a debug build. For stability, use the Compose compiler reports: `./gradlew compileAndroidMain -Pcompose.reports=true` writes `<module>/build/compose-compiler/` (**kmp-build-logic**). Read `*-classes.txt` for `unstable class` and `*-composables.txt` for a `restartable` function that isn't `skippable`.
-- **[Project]** There is no stability config file. Add one only when a report shows an unstable class that causes real recomposition (Layout Inspector counts), never just to turn report lines green. The baseline (2026-12-08) has all 228 restartable composables skippable. The unstable classes are ViewModels, the Activity, `BackStackNavigator` and `AppearanceUiState`; Compose never compares any of them as a parameter, or compares them by instance.
+- **[Project]** There is no stability config file. Add one only when a report shows an unstable class that causes real recomposition (Layout Inspector counts), never just to turn report lines green. The baseline (2026-12-08) has all 228 restartable composables skippable; Phase 28 (2026-12-12) added `LoadState`, `UserMessage`, `StatefulContent`, `PagedLazyColumn` and `UserMessageHost` with no unstable parameter and no non-skippable composable in `core:presentation`, both features or `:composeApp`. The unstable classes are ViewModels, the Activity, `BackStackNavigator` and `AppearanceUiState`; Compose never compares any of them as a parameter, or compares them by instance.
 
 ---
 
@@ -147,7 +139,7 @@ internal fun ArticleListScreen(
 | Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
 | Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
 | Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
-| `SnackbarHostState` | the Entry | `remember { SnackbarHostState() }`, passed to the Screen (live `ArticleListEntry`) |
+| `SnackbarHostState` | `UserMessageHost` at the app root | its own `remember { SnackbarHostState() }`; screens own none (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)) |
 | Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** [No Local State](../kmp-compose-components/SKILL.md#no-local-state) |
 
 ```kotlin
@@ -190,20 +182,26 @@ val state by viewModel.state.collectAsStateWithLifecycle()
 **[Compose]** Extract every effect into a dedicated, named composable so the Screen reads as layout:
 
 ```kotlin
-// feature/articles — list/ArticleListScreen.kt (live code)
-/** Fires on every new (count, last visible) pair near the end, so a short list keeps loading until it fills the screen. */
+// core/presentation — paging/PagedLazyColumn.kt (live code)
 @Composable
-private fun LoadMoreWhenNearTheEnd(listState: LazyListState, onLoadMore: () -> Unit) {
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.let { it.totalItemsCount to (it.visibleItemsInfo.lastOrNull()?.index ?: -1) } }
+private fun LoadMoreNearTheEnd(
+    state: LazyListState,
+    canLoadMore: Boolean,
+    onLoadMore: () -> Unit,
+) {
+    val currentCanLoadMore by rememberUpdatedState(canLoadMore)
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(state) {
+        // canLoadMore is part of the key: a list that may load again (an error retried, a refresh done) asks once more.
+        snapshotFlow { Triple(state.layoutInfo.totalItemsCount, state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1, currentCanLoadMore) }
             .distinctUntilChanged()
-            .filter { (total, lastVisible) -> total > 0 && lastVisible >= total - 1 - LOAD_MORE_THRESHOLD }
-            .collect { onLoadMore() }
+            .filter { (total, lastVisible, can) -> can && total > 0 && lastVisible >= total - 1 - LOAD_MORE_THRESHOLD }
+            .collect { currentOnLoadMore() }
     }
 }
 ```
 
-The ViewModel still guards the event (`launchSingle` and `hasMore`), so a duplicate `LoadMore` is harmless.
+`canLoadMore` is part of the snapshot key, so a list that may load again (an error retried) asks once more. The ViewModel still guards the event (`launchSingle` and `hasMore`), so a duplicate `LoadMore` is harmless.
 
 Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here.
 
@@ -258,26 +256,56 @@ Back handling inside a screen (unsaved changes) and system back: **kmp-navigatio
 ## Lazy layouts
 
 ```kotlin
-// feature/articles — list/ArticleListScreen.kt (live code)
+// feature/articles — list/ArticleListScreen.kt (live code, abridged)
 @Composable
-private fun ArticleList(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
-    val listState = rememberLazyListState()
-    LoadMoreWhenNearTheEnd(listState) { onEvent(ArticleListUiEvent.LoadMore) }
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(vertical = Spacing.S)) {
-        items(state.articles, key = { it.id }) { article ->
-            ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }
-        }
-        if (state.isLoadingMore) {
-            item(key = "loading-more") {
+private fun ArticleList(
+    articles: List<ArticleUiModel>,
+    state: ArticleListUiState,
+    onEvent: (ArticleListUiEvent) -> Unit,
+) {
+    PagedLazyColumn(
+        items = articles,
+        key = { it.id },
+        isLoadingMore = state.isLoadingMore,
+        endReached = state.endReached,
+        onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
+        loadMoreError = state.loadMoreError,
+        onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
+        modifier = Modifier.fillMaxSize(),
+        // … endOfList: the end-of-feed line
+    ) { article ->
+        ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }
+    }
+}
+
+// core/presentation — paging/PagedLazyColumn.kt (live code: the list and its footers)
+    LazyColumn(modifier, state = state, contentPadding = contentPadding) {
+        items(items, key = key, itemContent = itemContent)
+        when {
+            isLoadingMore -> item(key = FooterKeys.LOADING) {
                 Box(Modifier.fillMaxWidth().padding(Spacing.L), contentAlignment = Alignment.Center) { ProgressRing(determinate = false) }
             }
+
+            loadMoreError != null -> item(key = FooterKeys.ERROR) {
+                InlineBanner(
+                    message = loadMoreError.asString(),
+                    tone = StatusTone.Error,
+                    icon = AppIcons.CloudOff,
+                    primaryActionLabel = stringResource(Res.string.common_retry),
+                    onPrimaryActionClick = onRetryLoadMore,
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.L),
+                )
+            }
+
+            endReached && endOfList != null -> item(key = FooterKeys.END, content = endOfList)
         }
     }
 }
 ```
 
 - **[Compose]** Give items a `key` when there is an obvious, stable, unique identifier (a domain id). Keys keep scroll position and item state when the list changes. Don't invent one (an index is not a key; an unclear "maybe unique" field is worse than none). Keys must be saveable on both platforms (`Long`, `Int`, `String`); duplicate keys crash.
-- **[Compose]** Fixed extra rows (footer, header) get a constant key that can't collide with item ids (`"loading-more"`).
+- **[Project]** A paged list is `PagedLazyColumn` (`core:presentation`): it owns the end trigger and the footers. A feature never writes its own load-more `snapshotFlow`.
+- **[Compose]** Fixed extra rows (footer, header) get a constant key that can't collide with item ids (`FooterKeys.LOADING`).
 - **[Compose]** Mixed row types (headers + items + ads) pass `contentType` so rows are reused only for the same layout.
 - **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
@@ -371,7 +399,7 @@ internal val SampleArticles = listOf(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListContentPreview() {
-    ArticleListScreen(ArticleListUiState(articles = SampleArticles, isLoadingMore = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), isLoadingMore = true), onEvent = {})
 }
 
 @Preview
@@ -381,7 +409,7 @@ private fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
 }
 
-// … ArticleListEmptyPreview, ArticleListErrorPreview
+// … ArticleListEmptyPreview, ArticleListEndPreview, ArticleListLoadMoreErrorPreview, ArticleListErrorPreview
 ```
 
 - **[Project]** The **content** state gets `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark`: phone to desktop widths, large text and dark mode, where layouts break. The other states (loading, empty, error) keep one plain `@Preview`.
@@ -420,7 +448,7 @@ private fun ArticleListLoadingPreview() {
 
 ## Checklist: screen structure
 
-- [ ] The Screen is `(state, onEvent[, snackbarHostState])`, `internal`, stateless, with no ViewModel, `Navigator` or navigation lambdas.
+- [ ] The Screen is `(state, onEvent)`, `internal`, stateless, with no ViewModel, `Navigator` or navigation lambdas.
 - [ ] `Scaffold` + design-system components and tokens only; padding applied once; no magic numbers.
 - [ ] One `when` over derived UiState flags picks loading / error / empty / content.
 - [ ] Sub-composables are `private` and take narrow parameters (UI models, lambdas).

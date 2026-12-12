@@ -208,16 +208,13 @@ The live code of each layer is in **kmp-data-layer** [Repository (offline-first)
 - **[Kotlin]** The suspending overload `stateIn(scope)` (no `started`, no `initialValue`) waits for the first upstream value and then shares eagerly. Use it when there is no meaningful initial value.
 - **[Kotlin]** The `scope` decides the lifetime. `viewModelScope` dies with the ViewModel. The app scope (`@Named(KoinQualifiers.APP_SCOPE) CoroutineScope`, `core:common`, `SupervisorJob` + `default` dispatcher) lives as long as the process. Never use `GlobalScope` (Konsist rule).
 
-### In ViewModels: this project's default is `launchIn` into `updateState`
+### In ViewModels: this project's default is `collectIntoState`
 
-**[Project]** `MviViewModel` owns one `MutableStateFlow`, so a screen's observed data is folded into it instead of being a separate `stateIn` flow:
+**[Project]** `MviViewModel` owns one `MutableStateFlow`, so a screen's observed data is folded into it instead of being a separate `stateIn` flow. `collectIntoState(flow) { value -> copy(…) }` (`MviViewModel`) is `flow.onEach { updateState { reduce(it) } }.launchIn(viewModelScope)`, written once:
 
 ```kotlin
-init {
-    observeFeed()                                         // Flow<ArticleFeed> from a use case
-        .onEach { feed -> updateState { copy(articles = feed.articles.map { it.toUiModel() }, endReached = feed.endReached) } }
-        .launchIn(viewModelScope)
-}
+// feature/articles — list/ArticleListViewModel.kt (live code)
+        collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
 ```
 
 This collects for as long as the ViewModel lives, including while its screen is hidden in the back stack, like `Eagerly` in `viewModelScope`. That is the right trade-off for Room and DataStore flows (cheap, idle until a write). For an upstream that costs something while active (location, a socket, a polling loop), don't keep it running for a hidden screen. Either:
@@ -253,7 +250,7 @@ override val status: StateFlow<ConnectivityStatus> = callbackFlow { /* … */ }
 // WRONG — shareIn adds a hot coroutine, a buffer and a scope for nothing: there is one collector
 val feed = repository.observeArticles().shareIn(viewModelScope, SharingStarted.Lazily)
 
-// CORRECT — one collector: just collect the cold flow
+// CORRECT — one collector: just collect the cold flow (in a ViewModel: collectIntoState)
 repository.observeArticles().onEach { /* … */ }.launchIn(viewModelScope)
 ```
 
@@ -337,8 +334,8 @@ repository.observeArticles()
 ```
 
 **[Project]** Loading in this project is **state around commands**, not around observation:
-- A command sets its flag before and clears it after the suspend call, whatever the result: `updateState { copy(isRefreshing = true) }`, `refreshArticles()`, `updateState { copy(isRefreshing = false) }` (`ArticleListViewModel`).
-- "Nothing to show yet" is derived: `val isInitialLoading get() = isRefreshing && articles.isEmpty()` (`kmp-presentation-mvi` [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
+- A command sets its flag before and clears it after the suspend call, whatever the result: `launchSingle(Work.REFRESH, busy = { refreshing(it) }) { refreshArticles(onlyIfStale) }` (`ArticleListViewModel`; `MviViewModel` resets the flag in `finally`).
+- "Nothing to show yet" is the main content's `LoadState.Loading`, the field's default until the first value arrives (`kmp-presentation-mvi` [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
 
 Legitimate uses:
 - `onStart { emit(initial) }`: give a flow a first value (for `combine`, or to show a placeholder until a slow source answers).
@@ -570,7 +567,7 @@ Worked examples (a cold flow, `StateFlow`, `SharedFlow`, effects through the `Ch
 - [ ] SharedFlow `replay`, `extraBufferCapacity` and `onBufferOverflow` set on purpose; nothing relies on events reaching a subscriber that isn't collecting yet (`extraBufferCapacity` doesn't store for it); `tryEmit` results are checked when a lost value matters.
 - [ ] Effects go through `sendEffect`, with its real guarantees in mind: kept while no one collects, at most once, lost when the ViewModel is cleared, one collector. Nothing that must never be missed is an effect.
 - [ ] `stateIn`/`shareIn` used only to share one upstream among several collectors or to expose a `.value`; `SharingStarted` chosen by state ownership, upstream cost and subscription pattern (`WhileSubscribed(5_000)` for costly streams only needed while observed, `Eagerly` for app-scope state read via `.value`, `Lazily` when starting should wait for the first collector).
-- [ ] ViewModels fold observed data into state with `onEach { updateState }.launchIn(viewModelScope)`; costly streams don't keep running for hidden screens.
+- [ ] ViewModels fold observed data into state with `collectIntoState(flow) { … }`; costly streams don't keep running for hidden screens.
 - [ ] Observation is `Flow<T>`, commands return `Result`; nothing wraps fetch-and-store in `flow { }`.
 - [ ] `catch`/`retry` only for expected failure types, placed upstream of where they're needed; retry counts stated as retries vs total attempts; `CancellationException` is never swallowed or retried; HTTP retries are left to Ktor.
 - [ ] Loading flags are command state, not `onStart`/`onCompletion` around an endless flow.
