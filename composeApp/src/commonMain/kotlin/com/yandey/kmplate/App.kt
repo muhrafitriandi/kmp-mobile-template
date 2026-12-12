@@ -38,17 +38,13 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun App() {
-    val appLogger = koinInject<Logger>()
-    val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
-    val crashReporter = koinInject<CrashReporter>()
-    val deepLinks = koinInject<DeepLinkInbox>()
     val userMessages = koinInject<UserMessageController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
     val settings = appearance.settings ?: return
     AppTheme(themeMode = settings.themePreference.toThemeMode(), dynamicColor = settings.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
-            AppNavigation(logger, crashReporter, deepLinks)
+            AppNavigation()
             UserMessageHost(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
@@ -58,11 +54,11 @@ fun App() {
 }
 
 @Composable
-private fun AppNavigation(
-    logger: Logger,
-    crashReporter: CrashReporter,
-    deepLinks: DeepLinkInbox,
-) {
+private fun AppNavigation() {
+    val appLogger = koinInject<Logger>()
+    val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
+    val crashReporter = koinInject<CrashReporter>()
+    val deepLinks = koinInject<DeepLinkInbox>()
     NavigationHost(
         startRoute = ArticlesRoute.List,
         // A route without an entry: a feature's entries not wired below, or a bad deep link.
