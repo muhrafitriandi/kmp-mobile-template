@@ -72,6 +72,7 @@ fun NoteItem(
 
 - **[Compose]** Lambdas describe what happened (`onNoteClick`, `onQueryChange`), not what the caller should do. The Screen turns them into `UiEvent`s (live: `ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }`).
 - **[Compose]** Every component has `modifier: Modifier = Modifier`, the first optional parameter, applied once to the root.
+- **[Project]** Text inputs (`InputField`, `PasswordField`, `PhoneField`, `CurrencyField`, `CodeInput`) take `imeAction: ImeAction = ImeAction.Default` and `onImeAction: (() -> Unit)? = null` for the keyboard's action key; with no `onImeAction`, the key does its default (Next moves focus). They know nothing about forms: `core:presentation`'s `Form*` adapters bind them to a `FieldState` (**kmp-form-validation**).
 - **[Project]** Design-system components follow the full M3-style API shape: required content and callbacks, `modifier`, optional content/state/look, then token-defaulted overrides (`colors = <Name>Defaults.colors()`, `shape`, …) ([Design System Spec — the API contract](#design-system-spec--the-api-contract)).
 
 ---

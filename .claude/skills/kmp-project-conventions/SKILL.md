@@ -95,7 +95,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
 | Network models | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest`, `ArticlePageResponse`, `AuthorDto` |
 | Request URL / headers | `<ApiResource>` resource / `<Name>HeaderProvider` | `Articles`, `AcceptLanguageHeaderProvider` |
 | Entity / DAO | `<Noun>Entity` / `<Noun>Dao` | `ArticleEntity`, `ArticleDao` |
-| Errors | `<Feature>Error`, `<Field>Error` | `ArticlesError`, `UsernameError` |
+| Errors | `<Feature>Error`, `<Name>RuleError` | `ArticlesError`, `ProfileRuleError` |
 | Validator / form field enum | `<Form>Validator` / `<Screen>Field` | `LoginValidator`, `LoginField` |
 | String resource | `<feature>_<screen>_<purpose>`, `<feature>_validation_<field>_<rule>`, `<feature>_error_<case>` | `auth_validation_username_required` |
 | Koin module | `<Feature><Layer>Module` | `ArticlesDataModule` |
