@@ -12,7 +12,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /** Parses an ISO date (`2008-02-29`), rejecting impossible ones (`2007-02-29`). */
-fun Rules.date(): Validator<String, LocalDate, NotADate> = Validator { input -> LocalDate.Formats.ISO.parseOrNull(input.trim())?.let(::ok) ?: fail(NotADate) }
+fun Rules.date(): Validator<String, LocalDate, NotADate> = Validator { input ->
+    val date = LocalDate.Formats.ISO.parseOrNull(input.trim())
+    if (date != null) ok(date) else fail(NotADate)
+}
 
 /** Strictly before [date]. */
 fun Rules.before(date: LocalDate): Validator<LocalDate, LocalDate, NotBefore> = Validator { input -> if (input < date) ok(input) else fail(NotBefore(date)) }

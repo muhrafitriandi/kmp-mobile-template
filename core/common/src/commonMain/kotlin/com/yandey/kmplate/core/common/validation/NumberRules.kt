@@ -10,9 +10,12 @@ import com.yandey.kmplate.core.common.validation.ValidationError.TooSmall
  */
 fun Rules.int(): Validator<String, Int, ValidationError> = Validator { input ->
     val text = input.trim()
+    val value = text.takeIf { INTEGER.matches(it) }?.toIntOrNull()
     when {
+        value != null -> ok(value)
         !INTEGER.matches(text) -> fail(NotANumber)
-        else -> text.toIntOrNull()?.let(::ok) ?: if (text.startsWith('-')) fail(TooSmall(Int.MIN_VALUE)) else fail(TooLarge(Int.MAX_VALUE))
+        text.startsWith('-') -> fail(TooSmall(Int.MIN_VALUE))
+        else -> fail(TooLarge(Int.MAX_VALUE))
     }
 }
 
