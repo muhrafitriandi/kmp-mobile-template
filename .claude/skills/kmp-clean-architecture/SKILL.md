@@ -125,7 +125,12 @@ interface ArticleRepository {
 
 ## Use cases
 
-- **[Project]** One class per business action: `<Verb><Noun>UseCase` exposing `operator fun invoke(...)`, annotated `@Factory`. Use cases need no base interface: `operator fun invoke` is the contract.
+- **[Project]** One class per business action: `<Verb><Noun>UseCase` exposing `operator fun invoke(...)`, annotated `@Factory`.
+- **[Project] No base type** ([ADR 0010](../../../docs/adr/0010-use-cases-are-plain-classes.md)): no `UseCase<P, R>`, `SuspendUseCase`, `FlowUseCase` or `BaseUseCase`. `operator fun invoke` is the contract. The reasons:
+  - a base type needs a family of four to six interfaces (sync, suspend, flow, with and without parameters) and a `Params` class for every use case, and it loses named and default arguments (`RefreshArticlesUseCase(onlyIfStale = true)`);
+  - the hook a base class would offer is not needed here: repositories already own dispatchers, the data layer maps errors, and use cases are never mocked (tests use fakes of the repository);
+  - the uniform shape comes from `UseCaseTest` (Konsist) instead: in a domain module, `@Factory`, no supertype, exactly one public member (`operator fun invoke`), and no repository implementation or `.data.` import. Breaking one fails `check`.
+  - If a real cross-cutting concern appears (timing every use case, for example), the fallback is one abstract class for that one concern, through a new ADR.
 - **[Project] Add a use case when there is logic**: combining repositories, validation, filtering, business rules. A ViewModel may call a trivial pass-through use case (live: `LoadMoreArticlesUseCase`), but it **never** calls a repository implementation directly.
 - **[Architecture]** Use cases are stateless and never cache. Caching belongs in the repository.
 - **[Project]** Use cases pass `Result` through and may add business errors (illustrative: `CommentsError.SubscriptionRequired`).
