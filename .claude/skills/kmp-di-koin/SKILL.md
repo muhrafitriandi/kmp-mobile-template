@@ -179,18 +179,19 @@ class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: Corout
 **[KMP]** Top-level provider functions go in `di/Platform<Name>Bindings.android.kt` / `.ios.kt` (same package, so the scan finds both); platform classes stay where they belong in the package tree.
 
 ```kotlin
-// core/network — androidMain/.../di/PlatformNetworkBindings.android.kt (live code)
-/** The app's versionName from the package manager, so it is never duplicated in config. */
+// core/observability — androidMain/.../di/PlatformObservabilityBindings.android.kt (live code)
 @Single
-fun deviceInfo(@Provided context: Context): DeviceInfo {
-    val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-    return currentDeviceInfo(appVersion = packageInfo.versionName.orEmpty())
-}
+fun appInfo(@Provided context: Context): AppInfo = AppInfo(
+    version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
+    environment = BuildKonfig.ENVIRONMENT,
+)
 
-// core/network — iosMain/.../di/PlatformNetworkBindings.ios.kt (live code)
-/** The app's marketing version from Info.plist, so it is never duplicated in config. */
+// core/observability — iosMain/.../di/PlatformObservabilityBindings.ios.kt (live code)
 @Single
-fun deviceInfo(): DeviceInfo = currentDeviceInfo(appVersion = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "")
+fun appInfo(): AppInfo = AppInfo(
+    version = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "",
+    environment = BuildKonfig.ENVIRONMENT,
+)
 
 // core/database — androidMain/.../di/PlatformDatabaseBindings.android.kt (live code)
 @Single
@@ -228,8 +229,8 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | Module | Bindings (live code) |
 | --- | --- |
 | `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `@Named(APP_SCOPE) CoroutineScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
-| `core:observability` | `Logger` (min severity per environment from BuildKonfig: Debug / Info / Warn), `CrashReporter`, `Analytics` |
-| `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (platform function), `ConnectivityObserver` (platform class), `HttpClient` |
+| `core:observability` | `Logger` (min severity per environment from BuildKonfig: Debug / Info / Warn), `CrashReporter`, `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
+| `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (from the injected `AppInfo`), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `AppDatabase` (platform function, built with `buildAppDatabase`), one `@Single` provider per DAO (`articleDao`) |
 | `core:security` | `SecureStore` (platform class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |

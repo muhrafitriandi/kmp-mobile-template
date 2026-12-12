@@ -67,7 +67,7 @@ core/network/src/{androidMain,iosMain}/kotlin/<base package>/core/network/
 ├── engine/PlatformEngine.*.kt  OkHttp / Darwin (+ pinning)
 ├── header/PlatformInfo.*.kt    actual currentLanguageTag() / currentDeviceInfo()
 ├── connectivity/ConnectivityObserverImpl.kt   one class per platform
-└── di/PlatformNetworkBindings.*.kt            deviceInfo(): app version from the package manager / Info.plist
+└── di/PlatformNetworkBindings.*.kt            httpClientEngine(): OkHttp / Darwin
 ```
 
 ---
@@ -163,6 +163,10 @@ class CoreNetworkModule {
 
     @Single(binds = [HeaderProvider::class])
     fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
+
+    /** The OS and model from the platform; the app version from [AppInfo], never read from the platform a second time. */
+    @Single
+    fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
 
     @Single(binds = [HeaderProvider::class])
     fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
@@ -447,7 +451,7 @@ Built-in providers live in `core:network` (`header/HeaderProviders.kt`):
 | `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, encoded once |
 
 - **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `CoreNetworkModule` (**kmp-di-koin** [When `binds` is needed](../kmp-di-koin/SKILL.md#when-binds-is-needed)). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
-- **[KMP]** `DeviceInfo` is a platform binding (`deviceInfo()` in `di/PlatformNetworkBindings.{android,ios}.kt`): the app version comes from the package manager (Android) or `CFBundleShortVersionString` (iOS), never from config.
+- **[KMP]** `DeviceInfo` takes the OS and model from `currentDeviceInfo` (platform `actual`s) and the app version from the injected `AppInfo` (`core:common`), whose one binding in `core:observability` reads the package manager (Android) or `CFBundleShortVersionString` (iOS). The version is read once, never from config.
 - **[Project]** A header already set on the request (by a data source) is never overridden, and blank values are skipped.
 - **[Project] `Authorization` is never a header provider.** The `Auth` plugin owns it, including refresh.
 - **[Project]** A header the backend requires on every call is a provider. A header for one endpoint is set in that data source's request builder.

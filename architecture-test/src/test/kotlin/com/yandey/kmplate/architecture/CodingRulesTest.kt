@@ -23,6 +23,14 @@ class CodingRulesTest {
     }
 
     @Test
+    fun theAppVersion_isReadFromThePlatformOnlyByTheAppInfoBinding() {
+        // Review X-4: everything else (the X-Device-Info header, the settings screen, crash reports) injects AppInfo.
+        AppSources.production
+            .filterNot { it.name in APP_VERSION_OWNERS }
+            .assertFalse { file -> APP_VERSION_READS.any { it in file.code() } }
+    }
+
+    @Test
     fun noGlobalScope() {
         AppSources.production.assertFalse { "GlobalScope" in it.code() }
     }
@@ -106,6 +114,9 @@ class CodingRulesTest {
 
         /** `CoreCommonModule.clock()` is the one `Clock` binding. */
         val CLOCK_OWNERS = setOf("CoreCommonModule")
+
+        val APP_VERSION_OWNERS = setOf("PlatformObservabilityBindings.android", "PlatformObservabilityBindings.ios")
+        val APP_VERSION_READS = listOf(".versionName", "\"CFBundleShortVersionString\"")
 
         val BUSY_FLAG_GUARD = Regex("""if\s*\(\s*!?\s*state\.value\.(is|can)[A-Z]\w*\s*\)\s*return""")
 

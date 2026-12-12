@@ -85,6 +85,7 @@ graph TD
     core_database --> core_common
     core_datastore --> core_common
     core_network --> core_common
+    core_observability --> core_common
     core_presentation --> core_common
     core_security --> core_common
     core_testing --> core_common
@@ -104,7 +105,6 @@ graph TD
     feature_settings_domain --> core_common
     feature_settings_presentation --> core_designsystem
     feature_settings_presentation --> core_navigation
-    feature_settings_presentation --> core_observability
     feature_settings_presentation --> core_presentation
     feature_settings_presentation --> feature_settings_domain
     feature_settings_testing --> feature_settings_domain
@@ -159,7 +159,7 @@ Kept small on purpose: a helper exists because a feature needed it, and a new on
 | `isFresh` (`CachePolicy`) | `core:common` | articles repository (`refreshIfStale`) | keep: one tested TTL rule instead of one per repository |
 | `Result.getOrElse` | `core:common` | articles repository | keep |
 | `AppPreviewWrapper` | `core:designsystem` | every preview (Konsist rule) | keep |
-| `AppInfo` | `core:observability` | settings ("About") | keep: also for crash reports |
+| `AppInfo` | `core:common` (bound in `core:observability`) | settings ("About"), the `X-Device-Info` header | keep: also for crash reports; the version is read from the platform once (KMP-2705) |
 
 Settings needed no data helper (it has no network); that is expected, not a reason to remove one.
 

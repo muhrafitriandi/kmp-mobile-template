@@ -1,7 +1,7 @@
 package com.yandey.kmplate.core.observability.di
 
 import android.content.Context
-import com.yandey.kmplate.core.observability.AppInfo
+import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.observability.BuildKonfig
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
