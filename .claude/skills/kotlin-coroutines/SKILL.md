@@ -45,17 +45,16 @@ Versions in use when this skill was last checked: Kotlin 2.4.21, kotlinx-corouti
 
 ### This project's rule: rethrow `CancellationException` first, at the boundary only
 
-**[Project]** The only `try`/`catch` around suspend calls is in the error-boundary helpers, and each starts with an explicit rethrow. The live helpers are `safeRawApiCall` (**kmp-network** [safeApiCall](../kmp-network/SKILL.md#safeapicall)) and `safeDbCall` (**kmp-error-handling** [safeDbCall](../kmp-error-handling/SKILL.md#safedbcall-coredatabase)); their shape:
+**[Project]** The only `try`/`catch` around suspend calls is in the error-boundary helpers, and each starts with an explicit rethrow. The live helpers are `safeRawApiCall` (**kmp-network** [safeApiCall](../kmp-network/SKILL.md#safeapicall)) and `safeDbCall` / `safeDataStoreCall` (**kmp-error-handling** [The boundary contract](../kmp-error-handling/SKILL.md#the-boundary-contract)); their shape:
 
 ```kotlin
 // Illustrative: the shape of every error boundary
-@Suppress("TooGenericExceptionCaught", "SwallowedException") // the boundary: every failure becomes a DataError, by design
 suspend inline fun <T> safeSdkCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
 } catch (e: CancellationException) {
     throw e                                   // ← first: cancellation is never turned into a Failure
-} catch (e: Exception) {
-    Result.Failure(DataError.Local.UNKNOWN)
+} catch (e: SdkException) {                   // the SDK's own failure type; anything else is a bug and crashes
+    Result.Failure(localErrorFor(e.message))
 }
 ```
 

@@ -85,7 +85,7 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 ```
 
 - `systemFileSystem` is `FileSystem.SYSTEM` in both androidMain and iosMain.
-- `safeDataStoreCall` turns an `IOException` into `DISK_FULL` or `UNKNOWN` (full code in **kmp-error-handling** [safeDataStoreCall](../../kmp-error-handling/SKILL.md#safedatastorecall-coredatastore)).
+- `safeDataStoreCall` turns an `IOException` into `DISK_FULL` or `UNKNOWN` (full code in **kmp-error-handling** [The boundary contract](../../kmp-error-handling/SKILL.md#the-boundary-contract)).
 - The directory is `AppDirectories`, bound by `:composeApp`: `filesDir` on Android, not the cache directory, which the system may delete; the Documents directory on iOS, which survives updates.
 - `CoreDataStoreModule` binds only the factory; each feature binds its own stores with it.
 
