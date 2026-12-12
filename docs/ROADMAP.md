@@ -633,31 +633,85 @@ Owner steps:
 
 ---
 
-## Phase 28: Presentation & screen-state foundation 🔄
+## Phase 28: Presentation & screen-state foundation ✅
 
 Goal: a new screen is its contract, its mapping and its layout. Loading, empty, error, refresh, messages and busy flags come from `core`.
 
 Why here: validation (29) plugs into this state model, and the generator (30) emits it.
 
-- [ ] **Screen-state model** from the Phase 25 ADR (recommended: `LoadState<T>` for the main content plus flags for secondary work), with mappers from `Result` and `DataError` to it
-- [ ] **`MviViewModel` helpers**, each replacing code that is repeated today:
+- [x] **Screen-state model** from the Phase 25 ADR (recommended: `LoadState<T>` for the main content plus flags for secondary work), with mappers from `Result` and `DataError` to it (KMP-2801, #101)
+- [x] **`MviViewModel` helpers**, each replacing code that is repeated today (KMP-2802, #102):
   - `collectIntoState(flow) { reduce }` instead of `onEach { updateState }.launchIn(viewModelScope)`
   - `launchSingle(key, busy = { copy(isRefreshing = it) }) { }` instead of the `try/finally` busy-flag blocks
   - state restoration through `SavedStateHandle` for declared fields only
-- [ ] **`StatefulContent` composable** in `core:presentation` (it binds `LoadState` to design-system components, so it doesn't belong in the stateless design system). It renders loading (shimmer), empty, full-screen error with retry, and content from the state model, with design-system components only. Every screen state looks the same in every app
-- [ ] **User messages:** one app-level `UserMessageController` (a queue the app's `SnackbarHost` shows: message, optional action, duration) instead of a `ShowMessage` effect re-implemented per screen. Duplicate messages are collapsed, and a message survives navigation
-- [ ] **Paged list UI:** a `PagedLazyColumn` in `core:presentation` (end-of-list trigger, load-more footer, error-with-retry footer) driven by Phase 27's pager state. The visual parts (footer, retry row) are design-system components
-- [ ] Every new state type (`LoadState`, form state, message) is `@Immutable` or made of stable types, checked with the Phase 21 compose reports (no new unstable parameters)
-- [ ] **`UiText`:** plurals and format arguments (`UiText.Plural`, `UiText.Resource(args)`) checked by `LocalizationTest`
-- [ ] **ViewModel test harness** in `core:testing`: `viewModel.test { state, effects }` on Turbine, with `TestAppDispatchers` wired in, so a ViewModel test has no setup boilerplate
-- [ ] The `articles` and `settings` screens migrated, so the helpers are proven by live code
-- [ ] Skills: `kmp-presentation-mvi`, `kmp-compose-architecture`, `kmp-compose-components`, `kmp-unit-testing`
+- [x] **`StatefulContent` composable** in `core:presentation` (it binds `LoadState` to design-system components, so it doesn't belong in the stateless design system). It renders loading (shimmer), empty, full-screen error with retry, and content from the state model, with design-system components only. Every screen state looks the same in every app (KMP-2803, #103)
+- [x] **User messages:** one app-level `UserMessageController` (a queue the app's `SnackbarHost` shows: message, optional action, duration) instead of a `ShowMessage` effect re-implemented per screen. Duplicate messages are collapsed, and a message survives navigation (KMP-2804, #104)
+- [x] **Paged list UI:** a `PagedLazyColumn` in `core:presentation` (end-of-list trigger, load-more footer, error-with-retry footer) driven by Phase 27's pager state. The visual parts (footer, retry row) are design-system components (KMP-2803, #103: `ProgressRing`, `InlineBanner`)
+- [x] Every new state type (`LoadState`, form state, message) is `@Immutable` or made of stable types, checked with the Phase 21 compose reports (no new unstable parameters) (KMP-2805, #105)
+- [x] **`UiText`:** plurals and format arguments (`UiText.Plural`, `UiText.Resource(args)`) checked by `LocalizationTest` (KMP-2801, #101; `UiText.Resource(args)` already existed)
+- [x] **ViewModel test harness** in `core:testing`: `viewModel.test { state, effects }` on Turbine, with `TestAppDispatchers` wired in, so a ViewModel test has no setup boilerplate (KMP-2802, #102)
+- [x] The `articles` and `settings` screens migrated, so the helpers are proven by live code (KMP-2805, #105)
+- [x] Skills: `kmp-presentation-mvi`, `kmp-compose-architecture`, `kmp-compose-components`, `kmp-unit-testing` (KMP-2806, #106, with the ADR 0011 Konsist pins)
 
 **Verify:** the article list and detail ViewModels shrink (lines measured before and after) with every existing test passing, the `StatefulContent` states have previews and UI tests on Android device and iOS simulator, and a message shown during navigation appears on the next screen.
 
+Done here:
+- **Screen state** (#101): `LoadState<T>` (`Loading` / `Content` / `Empty` / `Error(UiText)`, `@Immutable`) in `core:presentation/state`, with three mappers: `loadStateOf`, `Result.toLoadState(isEmpty, toMessage)` (`DataError::toMessage` or a feature mapper) and `Flow.asLoadState`. `UiText.Plural` is new. `LocalizationTest` now checks `<plurals>`: every key in every locale, an `other` item, matching placeholders. A deliberate violation of each fails it.
+- **ViewModel helpers** (#102):
+  - `collectIntoState(flow) { reduce }`;
+  - `launchSingle(key, busy = { … })`, which clears the flag also on cancellation;
+  - `saveInHandle(handle, key, field, restore)`, one declared field at a time.
+  
+  In `core:testing`: `runViewModelTest` (Main replaced and reset, `TestAppDispatchers` passed in) and `viewModel.test { states; effects }` on Turbine. `core:testing` now uses `core:presentation`.
+- **`StatefulContent` and `PagedLazyColumn`** (#103):
+  - drawn only from design-system components (`ShimmerTemplate`, `EmptyState`, `ProgressRing`, `InlineBanner`);
+  - previews for every state;
+  - `StatefulContentUiTest` and `PagedLazyColumnUiTest`;
+  - a load-more error stops further requests until it is retried.
+- **User messages** (#104):
+  - one `UserMessageController`, bound in `AppModule`, shown by `UserMessageHost` above the navigation host in `App`;
+  - equal messages collapse; `post` or `show` (which returns `MessageResult`);
+  - `UserMessageHostUiTest` replaces the screen under a posted message, and the message appears on the new one.
+- **Migration** (#105): `articles` (list and detail) and `settings` run on the helpers. Their `ShowMessage` effects and per-screen snackbar hosts are gone. Line counts:
+
+  | File | Before | After |
+  | --- | ---: | ---: |
+  | `ArticleListViewModel` | 79 | 60 |
+  | `ArticleDetailViewModel` | 27 | 25 |
+  | `SettingsHomeViewModel` | 44 | 42 |
+  | `ArticleListScreen` | 206 | 180 |
+  | `ArticleListContract` | 35 | 58 |
+
+  The list contract grew: its two reducers (`withFeed`, `refreshing`) moved there from the ViewModel, and it gained `loadMoreError` / `RetryLoadMore`. Every existing ViewModel test still passes, adapted to the new state shape (list 16, detail 4, settings 5), and new tests cover the new states.
+  - **Behavior change (by design):** a failed page shows a retry footer instead of a snackbar.
+  - **New:** the end of the feed shows a plural count (`articles_list_end`).
+- **Stability** (#105): compose compiler reports before and after, for `core:presentation`, both features and `:composeApp`:
+  - no unstable parameter, no non-skippable composable;
+  - `ArticleListUiState` went from runtime to stable.
+- **Konsist** (#106): `ScreenStateTest` pins ADR 0011 in four rules:
+  - no snackbar host in feature screens;
+  - no effect carrying a `UiText` message;
+  - no `launchIn(viewModelScope)` in ViewModels;
+  - no `try/finally` in ViewModels.
+
+  A deliberate violation fails each. `AppearanceViewModel` moved to `collectIntoState`.
+- **Skills** (#106): `kmp-presentation-mvi` (new "User messages" section, "Loading" rewritten), `kmp-compose-architecture`, `kmp-compose-components`, `kmp-unit-testing`, and the examples in `kmp-navigation`, `kmp-ui-testing`, `kotlin-flows` and `kmp-form-validation`. `check-skills` is OK.
+- **CI:**
+  - `CI` green on every PR: #101 48995474927, #102 48995974819 (attempt 2, a Maven Central 429), #103 48997589990, #104 49003224950, #105 49003226919, #106 49003232179.
+  - `Android device` (emulator): #103 48997590047, #105 48997595533, and 49003226931 at #105's head (attempt 2). Attempt 1 failed on `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen`; the `main` nightly 49003577665 (9abbe8e, no Phase 28 code) failed the same way. So it is a pre-existing flake (see owner steps).
+  - `iOS` (simulator): #106 49003232211 at the stack's head, every simulator test included. The two runs before it failed on the new `UserMessageHostUiTest`: iOS refused a tap on the message action while the bar was still sliding in. The test now waits for the bar to settle (#104).
+- **Not done here:** the generator (`new-feature.sh`) still emits the old screen shape; Phase 30 rebuilds it on these helpers, as planned. `UiText.Plural` has no ViewModel-made text yet: the one live plural is drawn in a composable.
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #101 → #102 → #103 → #104 → #105 → #106 → this close-out, in that order (each is based on the one before)
+- [ ] Decide on the Android `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` flake: "Summary of article 1" exists but is not displayed after the two taps, intermittently (`main` nightly 49003577665, #105 run 49003226931 attempt 1; passed on retry). It fits with the iOS `AppUiTest` flake below; proposed for the same Phase 31 ticket
+- [ ] The earlier owner steps still stand: the iOS `AppUiTest` flake (Phase 27), the stale branches, the nightly runs, the baseline profile on a real phone
+
 ---
 
-## Phase 29: Validation architecture ⏳
+## Phase 29: Validation architecture 🔄
 
 Goal: any form (a registration, a profile, an address, a payment amount) is declared, not hand-coded. Fields, their rules, the rules between fields, async checks, when errors show and when submit is enabled come out the same in every feature, with typed errors, shared default messages and full tests.
 
