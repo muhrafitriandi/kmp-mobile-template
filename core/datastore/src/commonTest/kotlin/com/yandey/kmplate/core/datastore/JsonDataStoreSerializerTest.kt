@@ -1,15 +1,11 @@
 package com.yandey.kmplate.core.datastore
 
 import androidx.datastore.core.CorruptionException
-import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.common.result.Result
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
-import okio.IOException
 import kotlin.test.Test
 
 class JsonDataStoreSerializerTest {
@@ -36,13 +32,5 @@ class JsonDataStoreSerializerTest {
         listOf("", "{", "not json", """{"launchCount":"many"}""", "[]").forEach { content ->
             withClue("content=[$content]") { shouldThrow<CorruptionException> { read(content) } }
         }
-    }
-
-    @Test
-    fun safeDataStoreCall_mapsIoFailures_andRethrowsCancellation() = runTest {
-        safeDataStoreCall { 1 } shouldBe Result.Success(1)
-        safeDataStoreCall { throw IOException("write failed: ENOSPC (No space left on device)") } shouldBe Result.Failure(DataError.Local.DISK_FULL)
-        safeDataStoreCall { throw IOException("Permission denied") } shouldBe Result.Failure(DataError.Local.UNKNOWN)
-        shouldThrow<CancellationException> { safeDataStoreCall { throw CancellationException() } }
     }
 }

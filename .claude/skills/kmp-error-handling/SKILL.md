@@ -208,11 +208,11 @@ sealed interface CommentsError : Error {
 | Origin | Caught in | Becomes |
 | --- | --- | --- |
 | HTTP status, network exception, error envelope, bad JSON | `safeApiCall` / `safeRawApiCall` inside `<Noun>RemoteDataSourceImpl` | `DataError.Remote` (`Network.*` or `Api`); full mapping in `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall) |
-| Room / SQLite exception | `safeDbCall` inside `<Noun>LocalDataSourceImpl` | `DataError.Local.*` |
-| DataStore I/O (`okio.IOException`) | `safeDataStoreCall` inside the store | `DataError.Local.*` |
+| Room / SQLite exception (`SQLiteException`) | `safeDbCall` inside `<Noun>LocalDataSourceImpl` | `DataError.Local.*` |
+| DataStore I/O (`okio.IOException`) | `safeDataStoreCall` inside `KeyValueStore.update` | `DataError.Local.*` |
 | Keystore / Keychain failure | `SecureStoreImpl` (per platform, `core:security`) | `DataError.Local.*` |
 | Invalid input / business rule | use case or validator (domain) | `Result.Failure(<Feature>Error.X)` / `<Field>Error.X` |
-| Programming bug (NPE, `IllegalStateException`, a bug in a DataStore update lambda) | **nobody**: let it crash | n/a |
+| Programming bug (NPE, `IllegalStateException` such as a closed database, a bug in a DataStore update lambda) | **nobody**: let it crash ([The boundary contract](#the-boundary-contract)) | n/a |
 
 - **[Project] Data sources are the error boundary.** Their implementations wrap every call and return `Result<…, DataError.Remote>` or `Result<…, DataError.Local>`. Repositories, use cases and ViewModels only combine `Result`s and never write `try`/`catch` (`kmp-presentation-mvi`: a ViewModel never catches).
 - **[Project]** Only the boundary functions catch broad exceptions, and they say so with `@Suppress("TooGenericExceptionCaught", "SwallowedException")` and a reason. Anywhere else, Detekt's `TooGenericExceptionCaught` / `SwallowedException` findings are real problems.
@@ -225,37 +225,30 @@ sealed interface CommentsError : Error {
   - DataStore: okio's multiplatform `okio.IOException` (DataStore's okio storage), so `safeDataStoreCall` lives in `commonMain`.
   - Keystore / Keychain: platform-only, so `SecureStoreImpl` maps its failures in `androidMain` / `iosMain`.
 
-### safeDbCall (`core:database`)
+### The boundary contract
+
+**[Project]** `safeApiCall` / `safeRawApiCall`, `safeDbCall` and `safeDataStoreCall` follow one contract (Phase 27, review X-6). Each boundary's test checks the same cases.
+
+1. **Shape:** `suspend inline fun <T> safe<Source>Call(crossinline block: suspend () -> T): Result<T, DataError.<Side>>`. The network pair takes the request instead and decodes the body (`reified T`), because decoding can fail too.
+2. **Success** is `Result.Success(value)`, `null` included.
+3. **`CancellationException`** is rethrown, in the first `catch`.
+4. **The source's own failures** become a typed error: SQLite (`SQLiteException`) and file I/O (`okio.IOException`) a `DataError.Local`; HTTP statuses, envelopes, timeouts and bad JSON a `DataError.Remote`.
+5. **A full disk** is `DISK_FULL`, decided by one function for every local boundary: `localErrorFor(message)` in `core:common` (`result/LocalErrors.kt`). Every other local failure is `UNKNOWN`.
+6. **Anything else is a bug and crashes.** The one difference is the platform catch, kept on purpose: an HTTP engine throws platform types with no common supertype (`java.net.*`, `NSError`), so `safeRawApiCall` hands any other `Exception` to `platformNetworkError()`, which is `UNKNOWN` unless it recognizes a connection or timeout failure.
 
 ```kotlin
-// core/database — SafeDbCall.kt (live code)
-/** The error boundary of every local data source on Room (kmp-error-handling skill, "Who catches what" section). */
-@Suppress("TooGenericExceptionCaught", "SwallowedException") // the boundary: anything Room or SQLite throws becomes a DataError.Local
+// core/database — SafeDbCall.kt (live code, abridged: KDoc)
 suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
 } catch (e: CancellationException) {
     throw e
 } catch (e: SQLiteException) {
-    Result.Failure(e.toLocalError())
-} catch (e: Exception) {
-    Result.Failure(DataError.Local.UNKNOWN)
+    Result.Failure(localErrorFor(e.message))
 }
-
-/** SQLite reports a full disk as SQLITE_FULL ("database or disk is full"); everything else can't be acted on by the user. */
-@PublishedApi
-internal fun SQLiteException.toLocalError(): DataError.Local = localErrorFor(message)
-
-internal fun localErrorFor(message: String?): DataError.Local =
-    if (SqliteMessages.DISK_FULL.any { message.orEmpty().contains(it) }) DataError.Local.DISK_FULL else DataError.Local.UNKNOWN
 ```
 
-`SqliteMessages.DISK_FULL` is `listOf("SQLITE_FULL", "disk is full")`. The message logic is a separate function because on Android `SQLiteException` is a framework class: host tests (`SafeDbCallTest`) check the messages, device tests the real exception.
-
-### safeDataStoreCall (`core:datastore`)
-
 ```kotlin
-// core/datastore — SafeDataStoreCall.kt (live code)
-/** The error boundary of every DataStore store, the twin of `safeDbCall`. Bugs in the update lambda still crash. */
+// core/datastore — SafeDataStoreCall.kt (live code, abridged: KDoc)
 suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
 } catch (e: CancellationException) {
@@ -265,7 +258,9 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 }
 ```
 
-`localErrorFor` turns "No space left" (ENOSPC) into `DISK_FULL` and anything else into `UNKNOWN`. A corrupt file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). Every store wraps its `updateData` in it (`AppSettingsStoreImpl` in `feature:settings:data`).
+- **[KMP]** On Android, `androidx.sqlite.SQLiteException` is `android.database.SQLException`, so the framework's `SQLiteFullException` is caught by the same `catch`. Constructing it needs a device: `SafeDbCallIntegrationTest` checks the real exception, `SafeDbCallTest` the rest on the host.
+- A corrupt DataStore file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). `KeyValueStore.update` already wraps its write in `safeDataStoreCall`, so a feature's store needs no catch of its own.
+- A new boundary (a file cache, a platform API) follows the same six rules and gets the same tests.
 
 ### safeApiCall (`core:network`)
 

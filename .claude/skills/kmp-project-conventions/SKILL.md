@@ -91,7 +91,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
 | Any implementation | `<Interface>Impl`, never a library name | `ArticleRepositoryImpl`, not `OfflineFirstArticleRepository` |
 | Use case / input | `<Verb><Noun>UseCase` / `<Action>Params` | `LoadMoreArticlesUseCase`, `SignInParams` |
 | Remote source | `<Noun>RemoteDataSource` / `<Noun>RemoteDataSourceImpl` | `ArticleRemoteDataSourceImpl`, not `KtorArticleRemoteDataSource` |
-| Local source / store | `<Noun>LocalDataSource(Impl)` / `<Noun>Store(Impl)` | `ArticleLocalDataSourceImpl`, `AppSettingsStoreImpl` |
+| Local source / store | `<Noun>LocalDataSource(Impl)` / a `KeyValueStore<<Noun>Preferences>` binding | `ArticleLocalDataSourceImpl`, `KeyValueStore<AppSettingsPreferences>` |
 | Network models | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest`, `ArticlePageResponse`, `AuthorDto` |
 | Request URL / headers | `<ApiResource>` resource / `<Name>HeaderProvider` | `Articles`, `AcceptLanguageHeaderProvider` |
 | Entity / DAO | `<Noun>Entity` / `<Noun>Dao` | `ArticleEntity`, `ArticleDao` |

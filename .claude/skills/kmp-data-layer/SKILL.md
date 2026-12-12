@@ -6,7 +6,7 @@ description: |
 
 # KMP Data Layer
 
-All data code lives in `commonMain` and runs on Android and iOS: a feature's data module (`feature:<name>:data`) plus the shared storage in `core:database`, `core:datastore` and `core:security`. The only platform pieces are the Room builder, the DataStore path and `SecureStore` (all already in the core modules), plus a feature's DataStore providers, each a few lines in **both** `androidMain` and `iosMain`. The domain the data layer implements stays pure Kotlin: no `java.*` (`kotlin.time`, `kotlin.uuid.Uuid`, kotlinx-datetime instead).
+All data code lives in `commonMain` and runs on Android and iOS: a feature's data module (`feature:<name>:data`) plus the shared storage in `core:database`, `core:datastore` and `core:security`. The only platform pieces are the Room builder, `SecureStore` (both in the core modules) and the app's `AppDirectories` (`:composeApp`); a feature's data module is common code only, DataStore stores included. The domain the data layer implements stays pure Kotlin: no `java.*` (`kotlin.time`, `kotlin.uuid.Uuid`, kotlinx-datetime instead).
 
 > For layer rules (what data may import, the observe-vs-command contract, the three model types), see **kmp-clean-architecture**; for `Result`, `DataError`, `<Feature>Error` and who catches what, **kmp-error-handling**; for `HttpClient`, the envelope, `safeApiCall` / `safeRawApiCall`, headers and endpoints, **kmp-network**; for Koin annotations and qualifiers, **kmp-di-koin**; for module dependency rules, **kmp-module-structure**; for convention plugins, **kmp-build-logic**; for tests, **kmp-unit-testing** and **kmp-integration-testing**; for the approved libraries, **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack).
 
@@ -21,14 +21,14 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 How to read its examples:
 - **`(live code)`** marks code in `core:database`, `core:datastore`, `core:security` and `core:network`, which every project keeps. **Abridged** blocks drop lines marked `// …`. In code, `<base package>` stands for your project's root package.
 - **`articles`** examples (`feature/articles/data`, the `Article*` entities in `core:database`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature; the names are the reference feature's.
-- `feature:settings` (`AppSettingsStoreImpl`, `KoinQualifiers.APP_SETTINGS_STORE`) is the live DataStore example. Every other name (the comments backend, `ApiCodes`) is **illustrative**.
+- `feature:settings` (`KeyValueStore<AppSettingsPreferences>`, bound in `SettingsDataModule`) is the live DataStore example. Every other name (the comments backend, `ApiCodes`) is **illustrative**.
 
 Versions in use when this skill was last checked: Room 3.0.3, androidx.sqlite 2.7.1, DataStore 1.3.0, kotlinx-serialization 1.13.0, Ktor 3.6.2. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
 | API | Artifact (`commonMain`) | Added by |
 | --- | --- | --- |
 | `@Entity`, `@Dao`, `@Database`, `RoomDatabase` (`androidx.room3.*`), `BundledSQLiteDriver` | `androidx.room3:room3-runtime`, `androidx.sqlite:sqlite-bundled`, KSP `room3-compiler` | `room` convention plugin, only in `core:database` |
-| `DataStore<T>`, `OkioSerializer`, `createDataStore`, `safeDataStoreCall` | `androidx.datastore:datastore-core-okio`, `core:datastore` | `core:datastore`; a feature adds `projects.core.datastore` |
+| `KeyValueStore<T>`, `KeyValueStoreFactory`, `JsonDataStoreSerializer`, `safeDataStoreCall` | `androidx.datastore:datastore-core-okio`, `core:datastore` | `core:datastore`; a feature adds `projects.core.datastore` |
 | `@Serializable`, `@SerialName` | `kotlinx-serialization-json` | `serialization` convention plugin |
 | `HttpClient`, `safeApiCall`, `safeRawApiCall` | Ktor bundle `ktor-common`, `core:network` | `core:network` |
 | `SecureStore` | `core:security` | `core:security` |
@@ -72,13 +72,10 @@ feature/<name>/data/
     │   ├── local/
     │   │   ├── <Noun>LocalDataSource.kt         internal interface
     │   │   ├── <Noun>LocalDataSourceImpl.kt     DAO + safeDbCall
-    │   │   ├── <Noun>Store.kt                   (optional) internal interface, typed DataStore
-    │   │   └── <Noun>StoreImpl.kt               (optional)
+    │   │   └── <Noun>Preferences.kt             (optional) stored class, serializer, file name (DataStore)
     │   ├── mapper/<Noun>Mappers.kt              toEntity(), toDomain(), toRequest(), …
     │   ├── repository/<Noun>RepositoryImpl.kt   @Single internal
-    │   └── di/<Name>DataModule.kt               @Module @ComponentScan @Configuration
-    ├── androidMain/…/di/Platform<Name>DataBindings.android.kt   (only with a DataStore store)
-    ├── iosMain/…/di/Platform<Name>DataBindings.ios.kt           (only with a DataStore store)
+    │   └── di/<Name>DataModule.kt               @Module @ComponentScan @Configuration (+ store bindings)
     └── commonTest/…                             mappers, repository (fakes), remote impl (TestServer)
 ```
 
@@ -311,32 +308,44 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 | API | What it does |
 | --- | --- |
+| `KeyValueStore<T>` | one file: `val data: StateFlow<T>` and `suspend fun update(transform): EmptyResult<DataError.Local>` |
+| `KeyValueStoreFactory.create(fileName, serializer)` | a `@Single` in `core:datastore`: builds the store in `AppDirectories` on `dispatchers.io`, shares `data` eagerly in the app scope; a corrupt file resets to the default |
 | `JsonDataStoreSerializer<T>(defaultValue, serializer)` | JSON with `ignoreUnknownKeys` + `encodeDefaults`; an unreadable file throws `CorruptionException` |
-| `createDataStore(serializer, dispatchers) { path }` | one `DataStore<T>` on `dispatchers.io`; a corrupt file resets to `defaultValue` |
-| `dataStorePath(context, fileName)` / `dataStorePath(fileName)` | `filesDir` on Android (not the cache dir), Documents on iOS |
 | `DataStoreFiles.EXTENSION` | `".json"` |
-| `safeDataStoreCall { }` | the error boundary: `IOException` → `DataError.Local` |
+| `safeDataStoreCall { }` | the error boundary: `IOException` → `DataError.Local` (`KeyValueStore.update` already uses it) |
 
-A store is an `internal interface <Noun>Store` exposing `StateFlow<Domain>` and `suspend fun update(transform): EmptyResult<DataError.Local>`, implemented by a `@Single <Noun>StoreImpl` over a `@Named` `DataStore<<Noun>Preferences>`:
+A new store is a data class with defaults, its serializer object, a file-name constant and **one binding**:
 
 ```kotlin
-// Illustrative — the core of AppSettingsStoreImpl (the whole store: references/datastore-store.md)
-override val settings: StateFlow<AppSettings> = dataStore.data
-    .map { it.toDomain() }
-    .stateIn(appScope, SharingStarted.Eagerly, AppSettingsPreferences().toDomain())
-
-override suspend fun update(transform: (AppSettings) -> AppSettings) =
-    safeDataStoreCall { dataStore.updateData { stored -> transform(stored.toDomain()).toPreferences() } }.asEmptyResult()
+// feature/settings/data — di/SettingsDataModule.kt (live code, abridged: imports)
+@Module
+@ComponentScan("<base package>.feature.settings.data")
+@Configuration
+class SettingsDataModule {
+    /** One store per file, created once; bound by its type, so no qualifier. */
+    @Single
+    internal fun appSettingsStore(factory: KeyValueStoreFactory): KeyValueStore<AppSettingsPreferences> = factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
+}
 ```
 
-- **[Project]** `core:datastore` has **no Koin module**: each feature creates its own files.
-- **[Project] One file per concern**, named `"<feature>_<name>.json"` from a constant (illustrative: `SettingsFiles.APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION`), created **exactly once** (`@Single`): a second `DataStore` on the same file throws.
-- **[Project]** Every `DataStore<T>` binding has a `@Named` qualifier, a constant added to `KoinQualifiers` in `core:common` (`APP_SETTINGS_STORE = "app_settings_store"`). Koin can't tell `DataStore<A>` from `DataStore<B>` (type erasure), and qualifier names are never string literals (**kmp-di-koin**).
-- **[KMP]** The provider functions sit in the scanned package (`…feature.<name>.data.di`) in **both** `androidMain` and `iosMain`, `internal` because they return `internal` types.
+```kotlin
+// feature/settings/data — repository/SettingsRepositoryImpl.kt (live code, abridged)
+internal class SettingsRepositoryImpl(private val store: KeyValueStore<AppSettingsPreferences>) : SettingsRepository {
+    override fun observeSettings(): Flow<AppSettings> = store.data.map { it.toDomain() }.distinctUntilChanged()
+
+    private suspend fun update(transform: (AppSettings) -> AppSettings): EmptyResult<SettingsError> =
+        store.update { stored -> transform(stored.toDomain()).toPreferences() }.mapError { SettingsError.Data(it) }
+}
+```
+
+- **[Project]** The repository injects `KeyValueStore<<Noun>Preferences>` and maps to the domain itself; the store is the data source (it is the error boundary). No `<Noun>Store` / `<Noun>StoreImpl` wrapper, unless the feature needs more than read-all / update-all over one file.
+- **[Project] One file per concern**, named `"<feature>_<name>.json"` from a constant (live: `SettingsFiles.APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION`), created **exactly once** from a `@Single` binding: a second store on the same file throws on its first read. The factory rejects a name without the extension or with a `/`.
+- **[Project]** Bind each store by its type, `KeyValueStore<<Noun>Preferences>`: Koin keeps the type argument of a declared binding, so no qualifier is needed (ADR 0015 removed `KoinQualifiers.APP_SETTINGS_STORE`). The binding is common code: no `androidMain` / `iosMain`, no path.
+- **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (Android `filesDir`, not the cache directory; iOS Documents, the one Documents lookup). The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
-- **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `createDataStore` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it in `core:datastore` (passed on to `DataStoreFactory.create`), with an integration test.
-- **[Kotlin]** The `StateFlow` (`stateIn(appScope, Eagerly)`) gives synchronous reads after startup without a preload registry. When the first frame depends on a value (theme), `:composeApp` should wait for `dataStore.data.first()` behind the splash screen instead of flashing the default.
-- **[Project]** `safeDataStoreCall` is `safeDbCall`'s twin: it catches `IOException` and returns `DataError.Local` (`DISK_FULL` for "No space left", otherwise `UNKNOWN`). A bug in the update lambda still crashes. A corrupt file never reaches it: the serializer turns it into a `CorruptionException`, and the handler resets the file to defaults.
+- **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (passed on through `createDataStore` to `DataStoreFactory.create`), with an integration test.
+- **[Kotlin]** `data` (`stateIn(appScope, Eagerly)` inside the store) gives synchronous reads after startup without a preload registry; it holds the default until the file is read. When the first frame depends on a value (theme), `:composeApp` should wait for the first value read from the file behind the splash screen instead of flashing the default.
+- **[Project]** `safeDataStoreCall` follows the same contract as `safeDbCall` (**kmp-error-handling** [The boundary contract](../kmp-error-handling/SKILL.md#the-boundary-contract)): `okio.IOException` becomes `DataError.Local` (`DISK_FULL` for a full disk, otherwise `UNKNOWN`), and a bug in the update lambda crashes. A corrupt file never reaches it: the serializer turns it into a `CorruptionException`, and the handler resets the file to defaults.
 
 ---
 
@@ -504,7 +513,7 @@ class ArticlesDataModule
 ```
 
 - **[Project]** Add `projects.core.datastore` / `projects.core.security` only when the module uses them. Allowed dependencies of `feature:x:data`: its own domain, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`. Never presentation modules, UI cores, Compose or another feature (`checkModuleDependencies` fails `./gradlew check`; **kmp-module-structure**).
-- **[Project]** Annotations: data sources `@Factory`; repositories and stores `@Single`; construction logic (a `DataStore` file) as provider functions; platform providers in `androidMain` / `iosMain`.
+- **[Project]** Annotations: data sources `@Factory`; repositories `@Single` when they hold state; construction logic (a `KeyValueStore` file) as a `@Single` provider function in the module class.
 - **[Project]** Add the module to `:composeApp` (`implementation`) and `coverage/build.gradle.kts`, and make `KoinGraphTest` resolve any binding nothing else resolves yet (**kmp-di-koin**).
 
 ---
@@ -534,13 +543,13 @@ class ArticlesDataModule
 | --- | --- | --- |
 | Remote data source | `<Noun>RemoteDataSource` / `<Noun>RemoteDataSourceImpl` | `ArticleRemoteDataSourceImpl` |
 | Local data source | `<Noun>LocalDataSource` / `<Noun>LocalDataSourceImpl` | `ArticleLocalDataSourceImpl` |
-| DataStore store | `<Noun>Store` / `<Noun>StoreImpl`, stored class `<Noun>Preferences`, serializer `<Noun>Serializer` | `AppSettingsStoreImpl` (illustrative) |
+| DataStore store | binding `KeyValueStore<<Noun>Preferences>` from `<noun>Store(factory)`, stored class `<Noun>Preferences`, serializer `<Noun>Serializer` | `appSettingsStore`, `AppSettingsPreferences` |
 | Repository | `<Noun>Repository` (domain) / `<Noun>RepositoryImpl` (data) | `ArticleRepositoryImpl` |
 | Request / response / nested | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest` (illustrative), `ArticlePageResponse` |
 | Entity / DAO | `<Noun>Entity` / `<Noun>Dao`; page state `<Noun>PageStateEntity` | `ArticleEntity`, `ArticlePageStateEntity` |
 | Table / column | `snake_case` | `article_page_state`, `published_at_millis` |
 | Request URL | `<ApiResource>` resource class | `Articles` |
-| DataStore file | `"<feature>_<name>.json"` constant | `SettingsFiles.APP_SETTINGS` (illustrative) |
+| DataStore file | `"<feature>_<name>.json"` constant | `SettingsFiles.APP_SETTINGS` |
 | Mapper | `to<Target>()` extension | `toEntity()`, `toDomain()`, `toRequest()` |
 | Platform providers | `di/Platform<Name>DataBindings.{android,ios}.kt` | `PlatformSettingsDataBindings.android.kt` (illustrative) |
 | DI module | `<Name>DataModule` | `ArticlesDataModule` |

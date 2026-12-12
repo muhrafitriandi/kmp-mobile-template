@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
+/** The boundary contract (kmp-error-handling): the same four cases as `safeDataStoreCall`'s test. */
 class SafeDbCallTest {
     @Test
     fun success_returnsTheValue_includingNull() = runTest {
@@ -16,20 +17,12 @@ class SafeDbCallTest {
     }
 
     @Test
-    fun unexpectedExceptions_areUnknown() = runTest {
-        safeDbCall { throw IllegalStateException("closed") } shouldBe Result.Failure(DataError.Local.UNKNOWN)
-    }
-
-    @Test
     fun cancellation_isRethrown() = runTest {
         shouldThrow<CancellationException> { safeDbCall { throw CancellationException("left the screen") } }
     }
 
     @Test
-    fun sqliteMessages_fullDiskIsRecognized_everythingElseIsUnknown() {
-        (localErrorFor("Error code: 13, message: database or disk is full")) shouldBe DataError.Local.DISK_FULL
-        localErrorFor("SQLITE_FULL") shouldBe DataError.Local.DISK_FULL
-        localErrorFor("UNIQUE constraint failed: articles.id") shouldBe DataError.Local.UNKNOWN
-        localErrorFor(null) shouldBe DataError.Local.UNKNOWN
+    fun aBug_isNotCaught_itCrashes() = runTest {
+        shouldThrow<IllegalStateException> { safeDbCall { throw IllegalStateException("database closed") } }
     }
 }

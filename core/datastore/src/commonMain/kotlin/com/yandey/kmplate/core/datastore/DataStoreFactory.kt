@@ -11,10 +11,11 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 
 /**
- * One DataStore per file, created exactly once (a second instance on the same file throws). [producePath] comes from
- * [dataStorePath] in androidMain / iosMain. A corrupt file resets to the serializer's default instead of failing every read.
+ * One DataStore per file, created exactly once (a second instance on the same file throws). Features don't call this: they
+ * get a [KeyValueStore] from [KeyValueStoreFactory]. A corrupt file resets to the serializer's default instead of failing
+ * every read.
  */
-fun <T> createDataStore(
+internal fun <T> createDataStore(
     serializer: JsonDataStoreSerializer<T>,
     dispatchers: AppDispatchers,
     producePath: () -> String,

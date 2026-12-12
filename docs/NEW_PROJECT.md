@@ -61,7 +61,6 @@ To delete `settings` too (the app then uses the system theme):
 - [ ] `feature/settings/`, its `include` lines, its `composeApp` dependencies (including `projects.feature.settings.testing` in `commonTest`) and its `kover` lines
 - [ ] `composeApp`: the `appearance/` package (`AppearanceViewModel` and its test) and its package in `AppModule`'s `@ComponentScan`; in `App.kt`, use `AppTheme { … }` with no arguments and remove `settingsEntries`; the fake settings repository in `AppUiTest.kt`
 - [ ] `core/navigation`: `route/SettingsRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
-- [ ] `core/common`: `KoinQualifiers.APP_SETTINGS_STORE`
 - [ ] If you keep `articles`: its settings action (`SettingsClicked` / `OpenSettings` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the `TopBar` action in `ArticleListScreen` and its `articles_list_settings` string, `theSettingsAction_opensSettings` in `ArticleListViewModelTest`, `theSettingsAction_opensAnotherFeature_andBackReturns` in `AppUiTest`)
 
 Then `./gradlew ktlintFormat generateModuleGraph check` (this list was checked that way).
