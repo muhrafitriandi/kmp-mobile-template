@@ -44,7 +44,7 @@ The `articles` modules are the **reference feature**: a new project copies them 
 :composeApp                    shared KMP app (library, not application): @KoinApplication, App() (theme + NavigationHost with the start route), iOS MainViewController
 iosApp/                        Xcode project; uses :composeApp as the ComposeApp framework (not a Gradle module)
 
-:core:common                   Result, Error, DataError, validation rules (requireNotBlank…), AppDispatchers, AppInfo, the Clock binding (CoreCommonModule)
+:core:common                   Result, Error, DataError, validation rules (Validator, Rules…), AppDispatchers, AppInfo, the Clock binding (CoreCommonModule)
 :core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (BuildKonfig), certificate pinning when pins are set
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
@@ -207,7 +207,7 @@ Every PR is checked against this list, and a phase close-out lists any exception
 | A platform capability (secure storage, logging, connectivity) | the matching `core:*` module: interface in `commonMain`, implementation in `androidMain`/`iosMain` (`expect`/`actual` only for top-level functions or platform builders) |
 | A header every request needs, the API envelope, connectivity | `core:network` (`kmp-network`) |
 | A request URL (resource) or a request/response model | the feature's `data` module (`remote/resource/`, `remote/model/`) |
-| A generic validation rule (`requireNotBlank`) | `core:common`; a form's validator goes in the feature's `domain` |
+| A generic validation rule (`Rules.required()`) | `core:common`; a form's validator goes in the feature's `domain` |
 | A fake or test-data builder for a feature's contracts | `feature:<name>:testing` |
 | A shared test helper (dispatchers, clock, MockEngine, Room builders) | `core:testing` |
 | App settings (theme mode, onboarding flag) | a `settings` feature: typed DataStore store in its `data`, read by `:composeApp` through a use case |

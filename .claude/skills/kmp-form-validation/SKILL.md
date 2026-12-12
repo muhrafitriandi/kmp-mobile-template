@@ -1,7 +1,7 @@
 ---
 name: kmp-form-validation
 description: |
-  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (requireNotBlank, requireMinLength, requireMatches, requireChecked in core:common, chained with flatMap, per-field error enums, <Form>Validator), the use case validating again, FormField<T> in core:presentation, validate on first submit then live, one FieldChanged(field, value) event, field errors as UiText, errors in InputField / PasswordField (supportingText, isError), backend field errors (DataError.Api) on the right input, and validation string names. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "validate input", "field error", "FormField", "TextFieldState", "ValidationResult", "isValid", "Validator<T>", "required field", "min length", "submit button", "FieldChanged", "isError", "supportingText", "server validation error", or "VALIDATION_ERROR".
+  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (Validator, Rules, Normalize and ValidationError in core:common, combined with then/and/all, a form's rule values in its domain), the use case validating again, FormField<T> in core:presentation, validate on first submit then live, one FieldChanged(field, value) event, field errors as UiText, errors in InputField / PasswordField (supportingText, isError), backend field errors (DataError.Api) on the right input, and validation string names. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "validate input", "field error", "FormField", "TextFieldState", "ValidationResult", "isValid", "Validator<T>", "required field", "min length", "submit button", "FieldChanged", "isError", "supportingText", "server validation error", or "VALIDATION_ERROR".
 ---
 
 # KMP Forms & Validation
@@ -19,7 +19,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this project, enforced by `RulesTest` (the rules), Konsist `LayerTest` in `:architecture-test` (no Compose or resources in the domain), otherwise checked in review |
 
 How to read its examples:
-- **`(live code)`** marks `core:common`'s `validation/Rules.kt` and `core:presentation`'s `form/FormField.kt`, which every project keeps.
+- **`(live code)`** marks `core:common`'s `validation/` and `core:presentation`'s `form/FormField.kt`, which every project keeps.
 - This project has **no form yet**, so every `auth` / `Login*` / `SignIn*` name (`LoginValidator`, `LoginUiState`, `LoginViewModel`, `SignInError`, `AuthApiCodes`, `auth_validation_*` strings) is **illustrative**: the shape every form follows.
 
 ---
@@ -36,65 +36,49 @@ How to read its examples:
 
 ## Rules (domain)
 
-Generic building blocks live in `core:common`. They are pure functions that return `EmptyResult<E>`, so a field's rules chain with `flatMap`:
+A rule is a `Validator`: it takes the input and returns the **parsed** value or a typed error ("parse, don't validate", [ADR 0012](../../../docs/adr/0012-validation-architecture.md)). The building blocks live in `core:common`, `validation/`:
 
 ```kotlin
-// core/common — validation/Rules.kt (live code, abridged: imports)
-// Generic rules; a form chains them with flatMap, so the first failing rule wins (kmp-form-validation).
+// core/common — validation/Validator.kt (live code, abridged: imports, the other combinators)
+fun interface Validator<in I, out O, out E : Error> {
+    fun validate(input: I): Result<O, E>
+}
 
-fun <E : Error> requireNotBlank(value: String, error: E): EmptyResult<E> = if (value.isBlank()) Result.Failure(error) else Result.Success(Unit)
-
-/**
- * Counts code points of the trimmed value: surrounding spaces never satisfy a minimum, and an emoji counts as one, not two UTF-16 chars.
- * shortcut: a multi-code-point grapheme (flag, ZWJ family emoji) still counts as several; needs a grapheme breaker if a form ever cares.
- */
-fun <E : Error> requireMinLength(
-    value: String,
-    min: Int,
-    error: E,
-): EmptyResult<E> = if (value.trim().codePointCount() < min) Result.Failure(error) else Result.Success(Unit)
-
-fun <E : Error> requireMatches(
-    value: String,
-    regex: Regex,
-    error: E,
-): EmptyResult<E> = if (regex.matches(value.trim())) Result.Success(Unit) else Result.Failure(error)
-
-fun <E : Error> requireChecked(value: Boolean, error: E): EmptyResult<E> = if (value) Result.Success(Unit) else Result.Failure(error)
-
-private fun String.codePointCount(): Int = indices.count { i -> !(this[i].isLowSurrogate() && i > 0 && this[i - 1].isHighSurrogate()) }
+/** Pipes this rule's output into [next]: parse, then check the parsed value. The first failure wins. */
+infix fun <I, M, O, E : Error> Validator<I, M, E>.then(next: Validator<M, O, E>): Validator<I, O, E> = Validator { input -> validate(input).flatMap(next::validate) }
 ```
 
-Each field gets its own error enum, and each form gets one validator in the feature's domain:
+| Piece | What it gives |
+|---|---|
+| Combinators | `then` (pipe into the parsed value), `and` (same input, first failure wins), `all(…)` (same input, every failure in `AllFailed`: a password checklist), `optional()` (blank passes as `null`), `map`, `mapError` |
+| `Rules` | presence `required()`, `present()`; text `length(min, max)`, `matches(regex)`, `email()`, `digitsOnly()`; numbers `int()`, `decimal()`, then `atLeast`, `atMost`, `between`; dates `date()`, `before`, `after`, `minAge(years, clock)`; choices `checked()`, `oneOf`, `sameAs`; escape hatch `rule(error) { predicate }` |
+| `Normalize` | validators that never fail, chained first: `trim()`, `collapseSpaces()`, `lowercase()`, `digits()` (drops a mask), `number(decimalSeparator, groupingSeparator)` |
+| `ValidationError` | one sealed error per generic rule, each carrying its limit (`TooShort(min)`, `TooSmall(min)`, `TooYoung(minYears)`, …), with one default message in `core:presentation` |
+| `AsyncValidator` | the interface for I/O checks (username taken), returning `AsyncValidation`: `Valid`, `Invalid(error)` or `Unavailable(cause)`, which is never "invalid" |
+
+A form names its rules once, in the feature's domain, and both the ViewModel and the use case use these values:
 
 ```kotlin
-// Illustrative — feature/auth/domain, validation/
-enum class UsernameError : Error { REQUIRED, TOO_SHORT }
-enum class PasswordError : Error { REQUIRED, TOO_SHORT }
+// Illustrative — feature/auth/domain, validation/LoginRules.kt
+object LoginRules {
+    const val USERNAME_MIN_LENGTH = 6
+    const val PASSWORD_MIN_LENGTH = 8
 
-@Factory
-class LoginValidator {
-    fun validateUsername(value: String): EmptyResult<UsernameError> =
-        requireNotBlank(value, UsernameError.REQUIRED)
-            .flatMap { requireMinLength(value, USERNAME_MIN_LENGTH, UsernameError.TOO_SHORT) }
-
-    fun validatePassword(value: String): EmptyResult<PasswordError> =
-        requireNotBlank(value, PasswordError.REQUIRED)
-            .flatMap { requireMinLength(value, PASSWORD_MIN_LENGTH, PasswordError.TOO_SHORT) }
-
-    companion object {
-        const val USERNAME_MIN_LENGTH = 6
-        const val PASSWORD_MIN_LENGTH = 8
-    }
+    val username = Normalize.trim() then Rules.required() then Rules.length(min = USERNAME_MIN_LENGTH)
+    val password = Rules.required() then Rules.length(min = PASSWORD_MIN_LENGTH)
+    val age = Normalize.trim() then Rules.required() then Rules.int() then Rules.atLeast(18) // String in, Int out
 }
 ```
 
 - **[Kotlin]** Lengths are **code points of the trimmed value**: surrounding spaces never satisfy a minimum, and an emoji counts as one character. A grapheme built from several code points (a flag, a ZWJ family emoji) still counts as several; a form that cares needs a grapheme breaker first.
-- **[Project]** Limits (`USERNAME_MIN_LENGTH`) are constants on the validator, so presentation passes the same number into the message.
-- **[Project]** The use case that submits the form (`SignInUseCase`) **validates again** before calling the repository.
+- **[Kotlin]** `required()` also rejects invisible-only text (zero-width spaces, direction marks), which `isBlank()` lets through. Parsers (`int()`, `decimal()`, `date()`) read the trimmed text and never wrap around: an `Int` overflow is `TooLarge(Int.MAX_VALUE)`.
+- **[Project]** Each rule is an extension on the `Rules` object, one file per kind (`Rules.kt`, `TextRules.kt`, `NumberRules.kt`, `DateRules.kt`): call it as `Rules.int()` and import it (`core.common.validation.int`).
+- **[Project]** Text rules return the input unchanged: put `Normalize.trim()` first when the trimmed value is what gets submitted.
+- **[Project]** The use case that submits the form **validates again** with the same rule values before calling the repository.
 - **[Project]** Rules never return text: no `UiText`, no `StringResource`, no Compose in the domain (Konsist `LayerTest`).
-- **[Kotlin]** No rule registries or `Map<FieldKey, List<Validator<Any>>>`. A validator function per field is typed, needs no casts, and is easy to test.
-- **[Project]** A new generic rule goes into `Rules.kt` with a case in `RulesTest`; a rule only one form needs stays in that form's validator.
+- **[Kotlin]** No rule registries or `Map<FieldKey, List<Validator<Any>>>`: every rule is typed and needs no casts.
+- **[Project]** A new generic rule is one function in `Rules`, one `ValidationError` case and one default message, with rows in `RulesTest`. A rule only one form needs is `Rules.rule(error) { … }` with the form's own error, in that form's domain.
+- **[Project]** Test a rule table-style with `core:testing`'s `shouldAccept` / `shouldReject` / `assertValid` / `assertInvalid`, and run the `AdversarialInputs` groups that apply to the field.
 
 ---
 
