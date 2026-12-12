@@ -125,11 +125,11 @@ On a class with one interface, `binds` changes nothing: leave it out. `binds` ne
 
 ```kotlin
 // feature/articles/data (live code, abridged: class bodies left out)
-@Single // owns the Mutex: one instance
+@Single // owns the pager and its lock: one instance
 internal class ArticleRepositoryImpl(
-    private val remote: ArticleRemoteDataSource,
+    remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,
-    private val clock: Clock,
+    clock: Clock,
 ) : ArticleRepository {
     // …
 }

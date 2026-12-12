@@ -101,24 +101,29 @@ inline fun <D, E : Error, F : Error> Result<D, E>.recover(transform: (E) -> Resu
 inline fun <D, E : Error> Result<D, E>.andThen(step: (D) -> EmptyResult<E>): Result<D, E>
 ```
 
-Every helper returns a `Result` (except `fold`, `getOrNull` and `getOrElse`), so calls chain. The live repository combines a remote and a local call:
+Every helper returns a `Result` (except `fold`, `getOrNull` and `getOrElse`), so calls chain. The offline-first pager combines a remote and a local call, and the repository maps the result once:
+
+```kotlin
+// core/common — paging/OfflineFirstPager.kt (live code, abridged)
+    suspend fun loadNextPage(): EmptyResult<DataError> = mutex.withLock {
+        val state = local.pageState().getOrElse { return@withLock Result.Failure(it) } ?: return@withLock loadFirstPage()
+        val key = state.nextKey ?: return@withLock Result.Success(Unit)
+        remote.fetch(key, pageSize).flatMap { page -> local.append(page.items, state.copy(nextKey = page.nextKeyAfter(key))) }
+    }
+```
 
 ```kotlin
 // feature/articles/data — ArticleRepositoryImpl.kt (live code, abridged)
-    private suspend fun loadFirstPage(): EmptyResult<ArticlesError> = remote.fetchPage(offset = 0, limit = PAGE_SIZE)
-        .flatMap { page ->
-            local.replaceAll(page.toEntities(0), ArticlePageStateEntity(nextOffset = page.nextOffset(0), refreshedAtMillis = clock.now().toEpochMilliseconds()))
-        }
-        .mapError(::toArticlesError)
+    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 ```
 
-- `fetchPage` returns `Result<…, DataError.Remote>`, `replaceAll` returns `EmptyResult<DataError.Local>`, and `toArticlesError` turns the `DataError` into `ArticlesError.Data`.
+- `fetch` returns `Result<…, DataError.Remote>`, `append` returns `EmptyResult<DataError.Local>`, and `toArticlesError` turns the `DataError` into `ArticlesError.Data`.
 - **[Kotlin]** Because `E` is `out`, a `flatMap` from `DataError.Remote` into `DataError.Local` widens to their common supertype `DataError`; one `mapError` at the end turns it into the feature error. No need to map each step.
 - **[Project]** Use `Result` anywhere a function can fail **in an expected way**: data sources, repository commands, use cases, validators. **Never throw for an expected failure** (no connection, wrong password, invalid input, a full disk): return `Result.Failure`, so the caller must handle it and an exhaustive `when` over the error is checked by the compiler. Exceptions are left for bugs.
 - `getOrNull()` drops the error: use it only where the error was already handled or truly doesn't matter (live: `refreshIfStale` treats an unreadable page state as stale).
-- `getOrElse { return … }` unwraps a step and leaves the function on a failure, so a sequence of steps reads top to bottom instead of nesting `when`s (live: `loadNextPage` reads the page state with `local.pageState().getOrElse { return@withLock Result.Failure(toArticlesError(it)) }`). Prefer `flatMap` when every step is itself a `Result` call.
+- `getOrElse { return … }` unwraps a step and leaves the function on a failure, so a sequence of steps reads top to bottom instead of nesting `when`s (live: `OfflineFirstPager.loadNextPage` reads the page state with `local.pageState().getOrElse { return@withLock Result.Failure(it) }`). Prefer `flatMap` when every step is itself a `Result` call.
 
 ### Combining results
 

@@ -65,7 +65,7 @@ Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structu
    - [ ] `remote/`: `<Name>RemoteDataSource` + `<Name>RemoteDataSourceImpl` (calls `safeApiCall`), `resource/<ApiResource>.kt` (typed URLs, ADR 0016), and `model/request` + `model/response` (`kmp-network`).
    - [ ] `local/`: `<Name>LocalDataSource` + `…Impl` (Room via `safeDbCall`), plus a `<Name>Store` + `…Impl` (typed DataStore) if needed.
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
-   - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns a `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
+   - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns an `OfflineFirstPager` and its `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
    - [ ] `di/<Name>DataModule.kt`: generated; platform providers (a DataStore file) go next to it in `androidMain` / `iosMain`.
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
    - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
