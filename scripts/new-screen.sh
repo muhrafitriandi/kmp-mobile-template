@@ -45,7 +45,7 @@ entries="$P/navigation/${Name}Entries.kt"
 [ -e "$route_file" ] || fail "$route_file does not exist"
 [ -e "$entries" ] || fail "$entries does not exist"
 [ ! -e "$P/$screen_name" ] || fail "$P/$screen_name already exists"
-if grep -qE "(object|class) ${Screen}\b" "$route_file"; then fail "${Name}Route.${Screen} already exists"; fi
+if grep -qE "(object|class) ${Screen}([^A-Za-z0-9_]|$)" "$route_file"; then fail "${Name}Route.${Screen} already exists"; fi
 grep -q "${name}Entries(navigator: Navigator)" "$entries" || fail "$entries has no ${name}Entries(navigator: Navigator)"
 
 # --with-form saves through the feature's repository: find it and check the pieces the generated code calls.
