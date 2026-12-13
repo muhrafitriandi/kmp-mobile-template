@@ -72,6 +72,7 @@ Then build your first feature:
 2. Add screens: `bash scripts/new-screen.sh <name> <screen>` (a screen with a back button and a `LoadState` slot) or `--with-form` (rules in the domain, a use case that validates again, the repository command in the interface, implementation and fake, and the form screen).
 3. Fill it in with the feature checklist in `kmp-project-conventions`: shape the model after the API, then replace the in-memory repository with data sources. Use `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer, from the template repository if you removed them.
 4. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`). After `remove-samples.sh`, your first entity replaces `PlaceholderEntity` at version 1 as long as no release has shipped; export the schema and commit `core/database/schemas`.
+5. A concern several features share, with real surface area (a payments or location SDK wrapper), gets its own core module: `bash scripts/new-core-module.sh <name> --for data|presentation`, which also writes a Proposed ADR to fill in (`kmp-module-structure`).
 
 The optional design-system catalog (`core:designsystem-catalog`, ADR 0014: `ReceiptSummary`, `ChatBubble`, `Timeline` and 11 more) is used by no feature. To use a component, add `implementation(projects.core.designsystemCatalog)` to that feature's `presentation` module. To delete it:
 

@@ -229,7 +229,7 @@ The path shape doesn't exist in the dependency matrix, so `checkModuleDependenci
 ### When to create a new `core:*` module
 **[Arch]** Create one only for a self-contained concern with real surface area: several classes, its own configuration, and a clear API (a location or payments SDK wrapper, for example). A single class or helper goes into an existing core module (usually `core:common`).
 
-**[Project]** A new `:core:<name>` path is recognized automatically, but no feature may use it until you add its name to `CoreModules` in `ModuleKind.kt` and to the right set (`FOR_DATA` for a data-side capability, `FOR_PRESENTATION` for a UI-side one). Update the matrix here, `DependencyRulesTest`, and write an ADR. Then add it to `settings.gradle.kts`, to `coverage/build.gradle.kts` (`kover(projects.core.<name>)`), and wire its Koin module through `:composeApp` (`kmp-di-koin`). Run `./gradlew generateModuleGraph`.
+**[Project]** Generate it: `scripts/new-core-module.sh <name> --for data|presentation`. It writes the module (the library and Koin plugins, `api(projects.core.common)`, the `Core<Name>Module` class) and registers it: its name in `CoreModules` (`ModuleKind.kt`) and in `FOR_DATA` or `FOR_PRESENTATION`, a case in `DependencyRulesTest`, `settings.gradle.kts`, `:composeApp` (so Koin finds its module), `kover(projects.core.<name>)` in `coverage/build.gradle.kts`, and the module graph. It also writes a Proposed ADR (`docs/adr/NNNN-core-<name>.md`): fill it in and get it accepted before a feature uses the module, and update the matrix here. By hand, the same steps apply: a new `:core:<name>` path is recognized automatically, but no feature may use it until its name is in `CoreModules` and the right set.
 
 ---
 
