@@ -98,8 +98,9 @@ object CoreModules {
     val FOR_DESIGNSYSTEM_CATALOG = setOf(DESIGNSYSTEM)
 
     /**
-     * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27)
-     * and the screen-state harnesses of `core:presentation` (Phase 25).
+     * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27),
+     * the screen-state harnesses of `core:presentation` (Phase 25) and the fake feature the app shell's navigation
+     * tests run on (Phase 30).
      */
-    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION)
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION)
 }

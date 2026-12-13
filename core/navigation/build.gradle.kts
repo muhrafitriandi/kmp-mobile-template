@@ -9,6 +9,8 @@ kotlin {
         // api: NavKey, NavRoute's parent, and EntryProviderScope are part of this module's public API.
         api(libs.jetbrains.navigation3.ui)
         implementation(libs.jetbrains.lifecycle.viewmodel.navigation3)
+        // api: NavigationHost takes a SerializersModule (routeSerializers).
+        api(libs.kotlinx.serialization.json)
     }
     sourceSets.commonTest.dependencies {
         implementation(projects.core.testing)

@@ -27,14 +27,18 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.modules.EmptySerializersModule
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.plus
 
 /**
  * The app's navigation host. The app decides only what is app-specific: the [startRoute] and which [entries] exist
  * (`articlesEntries(navigator)`, …), plus what happens to a refused route ([onRefusedRoute], e.g. log it) and to each route
  * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
  * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
- * ([resolveDeepLink]). The back stack, its
- * restoration, ViewModel scoping and the refusal of routes without an entry are the same for every app.
+ * ([resolveDeepLink]). [routeSerializers] adds routes from outside this module to the ones the back stack can save and
+ * restore: tests use it for the fake feature in `core:testing`, an app never needs it. The back stack, its restoration,
+ * ViewModel scoping and the refusal of routes without an entry are the same for every app.
  */
 @Composable
 fun NavigationHost(
@@ -44,10 +48,11 @@ fun NavigationHost(
     onRouteShown: (NavRoute) -> Unit = {},
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
+    routeSerializers: SerializersModule = EmptySerializersModule(),
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val backStack = rememberSerializable(
-        configuration = remember { SavedStateConfiguration { serializersModule = routeSerializersModule } },
+        configuration = remember(routeSerializers) { SavedStateConfiguration { serializersModule = routeSerializersModule + routeSerializers } },
         serializer = NavBackStackSerializer(PolymorphicSerializer(NavRoute::class)),
     ) { NavBackStack(startRoute) }
 

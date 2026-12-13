@@ -13,12 +13,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.appearance.AppearanceViewModel
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.NavigationHost
+import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.breadcrumb
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.observability.LogTags
@@ -28,21 +32,45 @@ import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepL
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
+import kotlinx.serialization.modules.EmptySerializersModule
+import kotlinx.serialization.modules.SerializersModule
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Root of the shared UI: decides the theme (through `AppearanceSource`, so no feature is needed), the start route and which
- * screens exist. It draws from the first frame.
+ * Root of the shared UI: the start route, which screens exist and which links open them. Everything around them (theme,
+ * messages, logging, deep links) is [AppShell].
  */
 @Composable
-fun App() {
+fun App() = AppShell(
+    startRoute = ArticlesRoute.List,
+    // One parser per feature, like the entries below.
+    deepLinkParsers = listOf(articlesDeepLinks),
+) {
+    // One line per feature.
+    articlesEntries(navigator = it)
+    settingsEntries(navigator = it)
+    registrationEntries(navigator = it)
+}
+
+/**
+ * The app's frame, the same for every app: the theme (through `AppearanceSource`, so no feature is needed), the message
+ * host and the navigation host with refused-route logging, crash breadcrumbs and deep links. It draws from the first
+ * frame. [App] fills it in; the shell tests fill it with the fake feature from `core:testing` ([routeSerializers]).
+ */
+@Composable
+internal fun AppShell(
+    startRoute: NavRoute,
+    deepLinkParsers: List<DeepLinkParser>,
+    routeSerializers: SerializersModule = EmptySerializersModule(),
+    entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
+) {
     val userMessages = koinInject<UserMessageController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
-            AppNavigation()
+            AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
             UserMessageHost(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
@@ -52,14 +80,19 @@ fun App() {
 }
 
 @Composable
-private fun AppNavigation() {
+private fun AppNavigation(
+    startRoute: NavRoute,
+    deepLinkParsers: List<DeepLinkParser>,
+    routeSerializers: SerializersModule,
+    entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
+) {
     val appLogger = koinInject<Logger>()
     val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
     val crashReporter = koinInject<CrashReporter>()
     val deepLinks = koinInject<DeepLinkInbox>()
     NavigationHost(
-        startRoute = ArticlesRoute.List,
-        // A route without an entry: a feature's entries not wired below, or a bad deep link.
+        startRoute = startRoute,
+        // A route without an entry: a feature's entries not wired in App(), or a bad deep link.
         onRefusedRoute = { route ->
             logger.w { "No entry for $route: navigation ignored" }
             crashReporter.log("Navigation refused: ${route.breadcrumb()}")
@@ -67,12 +100,8 @@ private fun AppNavigation() {
         // Breadcrumbs: the screens before a crash, by type only (never route arguments).
         onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
         deepLinks = deepLinks.links,
-        // One parser per feature, like the entries below.
-        deepLinkParsers = listOf(articlesDeepLinks),
-    ) {
-        // One line per feature.
-        articlesEntries(navigator = it)
-        settingsEntries(navigator = it)
-        registrationEntries(navigator = it)
-    }
+        deepLinkParsers = deepLinkParsers,
+        routeSerializers = routeSerializers,
+        entries = entries,
+    )
 }

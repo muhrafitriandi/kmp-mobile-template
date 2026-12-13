@@ -54,7 +54,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, the kit components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
 :core:designsystem-catalog     the 14 optional business components of the spec (ReceiptSummary, ChatBubble, Timeline, …; ADR 0014): no feature uses it by default, an app adds it or deletes it
-:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, presentation test harnesses (test source sets only)
+:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, presentation test harnesses, the fake feature for the shell's navigation tests, the design-system spec parity checks (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
@@ -93,7 +93,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:presentation` | `cmp.library` |
 | `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |
 | `core:designsystem-catalog` | `cmp.library` + `compose.ui.test` + `spec.parity` |
-| `core:testing` | `kmp.library` |
+| `core:testing` | `cmp.library` + `serialization` (the fake feature has routes and composable entries) |
 | `:composeApp` | `cmp.application` + `koin` + `compose.ui.test` |
 | `:androidApp` | `android.application.compose` |
 | `:baselineprofile` | `baselineprofile` |
@@ -120,7 +120,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
 | `core:designsystem-catalog` | `core:designsystem` | every other core, features |
 | other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
-| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25) | everything else |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25), `core:navigation` (the fake feature the shell's tests run on, Phase 30) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries), `:baselineprofile` through `baselineProfile(...)` only | features or cores directly |
 | `:baselineprofile` | `:androidApp` only, as the app under test (`targetProjectPath`, which AGP records as `testedApks`) | everything else |

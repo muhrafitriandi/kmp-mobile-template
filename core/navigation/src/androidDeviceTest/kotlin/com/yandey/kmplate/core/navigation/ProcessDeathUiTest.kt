@@ -15,7 +15,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.testing.navigation.FakeRoute
+import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -38,18 +39,18 @@ class ProcessDeathUiTest {
         restoration.setContent {
             val owner = remember { FreshViewModelStoreOwner() }
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                NavigationHost(startRoute = ArticlesRoute.List) {
+                NavigationHost(startRoute = FakeRoute.Home, routeSerializers = fakeRouteSerializers) {
                     navigator = it
-                    entry<ArticlesRoute.List> { Marker("list") }
-                    entry<ArticlesRoute.Detail> { route ->
+                    entry<FakeRoute.Home> { Marker("list") }
+                    entry<FakeRoute.Detail> { route ->
                         // The detail ViewModel takes its argument from the route, the one thing that is saved.
-                        val viewModel = viewModel { DetailViewModel(route.articleId).also { created += it.articleId } }
-                        Marker("detail ${viewModel.articleId}")
+                        val viewModel = viewModel { DetailViewModel(route.id).also { created += it.id } }
+                        Marker("detail ${viewModel.id}")
                     }
                 }
             }
         }
-        runOnIdle { navigator.goTo(ArticlesRoute.Detail(articleId = 42)) }
+        runOnIdle { navigator.goTo(FakeRoute.Detail(id = 42)) }
         onNodeWithTag("detail 42").assertExists()
 
         restoration.emulateSaveAndRestore()
@@ -64,7 +65,7 @@ class ProcessDeathUiTest {
     @Composable
     private fun Marker(tag: String) = Layout(modifier = Modifier.testTag(tag)) { _, _ -> layout(0, 0) {} }
 
-    private class DetailViewModel(val articleId: Long) : ViewModel()
+    private class DetailViewModel(val id: Long) : ViewModel()
 
     private class FreshViewModelStoreOwner : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()

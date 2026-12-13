@@ -145,35 +145,35 @@ The ViewModel decides *that* the user moves on (it sends an effect); only the En
 ```kotlin
 // composeApp — App.kt (live code)
 @Composable
-fun App() {
-    val appLogger = koinInject<Logger>()
-    val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
-    val crashReporter = koinInject<CrashReporter>()
-    val deepLinks = koinInject<DeepLinkInbox>()
-    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
-    AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
-        NavigationHost(
-            startRoute = ArticlesRoute.List,
-            // A route without an entry: a feature's entries not wired below, or a bad deep link.
-            onRefusedRoute = { route ->
-                logger.w { "No entry for $route: navigation ignored" }
-                crashReporter.log("Navigation refused: ${route.breadcrumb()}")
-            },
-            // Breadcrumbs: the screens before a crash, by type only (never route arguments).
-            onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
-            deepLinks = deepLinks.links,
-            // One parser per feature, like the entries below.
-            deepLinkParsers = listOf(articlesDeepLinks),
-        ) {
-            // One line per feature.
-            articlesEntries(navigator = it)
-            settingsEntries(navigator = it)
-        }
-    }
+fun App() = AppShell(
+    startRoute = ArticlesRoute.List,
+    // One parser per feature, like the entries below.
+    deepLinkParsers = listOf(articlesDeepLinks),
+) {
+    // One line per feature.
+    articlesEntries(navigator = it)
+    settingsEntries(navigator = it)
+    registrationEntries(navigator = it)
 }
+
+// AppShell (live code, abridged): the frame every app shares, around the navigation host
+    NavigationHost(
+        startRoute = startRoute,
+        // A route without an entry: a feature's entries not wired in App(), or a bad deep link.
+        onRefusedRoute = { route ->
+            logger.w { "No entry for $route: navigation ignored" }
+            crashReporter.log("Navigation refused: ${route.breadcrumb()}")
+        },
+        // Breadcrumbs: the screens before a crash, by type only (never route arguments).
+        onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
+        deepLinks = deepLinks.links,
+        deepLinkParsers = deepLinkParsers,
+        routeSerializers = routeSerializers,
+        entries = entries,
+    )
 ```
 
-Nothing else about navigation lives in `:composeApp`. A route argument is the id the domain uses (`Long` for articles), never a whole model: the detail screen reads the cache by id.
+`App()` says what is app-specific: the start route, the entries and the deep-link parsers. `AppShell` (internal) is the same for every app: theme, message host, and the navigation host with logging, breadcrumbs and deep links. Nothing else about navigation lives in `:composeApp`. A route argument is the id the domain uses (`Long` for articles), never a whole model: the detail screen reads the cache by id.
 
 **[Project]** The refusal is logged here, not in `core:navigation`: the module dependency rules let `core:navigation` depend only on `core:common` and the other UI core modules, not on `core:observability`. The host reports, the app decides.
 
@@ -185,6 +185,13 @@ Nothing else about navigation lives in `:composeApp`. A route argument is the id
 - **Restored route whose screen was removed** in an app update: a restored back stack that still holds it renders an empty entry instead of crashing.
 - **Back at the root.** `goBack()` with one entry left does nothing and returns `false`. `NavDisplay`'s `onBack` then lets the platform handle it (Android finishes the activity, iOS has no root back). Never pop the last route, because an empty back stack renders nothing.
 - **Double taps.** `goTo` ignores a route equal to the current top; that is not a refusal and is not reported. It also ignores any push until the previous one has been drawn (the host calls `onPushShown()` on the next frame) and within 300 ms of it, so two different rows tapped at once open one screen, even on a device where a frame takes longer than 300 ms. A test that taps twice in one frame (`mainClock.autoAdvance = false`) is deterministic for that reason; it never depends on real time. `replaceAll` adds the new route before trimming, so the stack is never empty.
+
+### Testing the shell: the fake feature
+
+**[Project]** The shell's own tests never use a sample feature, so they survive `remove-samples.sh`. `core:testing` has a two-screen fake feature (`testing/navigation/FakeRoute.kt`): `FakeRoute` (`Home`, `Detail(id)`), `fakeRouteSerializers`, the `fakeDeepLinks` parser for `test://fake/detail/<id>` (`fakeDetailLink(id)`) and `fakeEntries(navigator)`. `NavigationHost(routeSerializers = fakeRouteSerializers)` lets the back stack save and restore routes from outside `core:navigation`; an app never needs it, because its routes are registered in `RouteSerializers.kt`.
+
+- `core:navigation`: `NavigationHostUiTest` (breadcrumbs, deep links) and `ProcessDeathUiTest` (the back stack and the detail screen restored from the route alone, Android) run on `FakeRoute`.
+- `:composeApp`: `AppShellUiTest` runs `AppShell` on the real Koin graph with the fake feature: open a screen and go back, a deep link that cold-starts the app, a user message over the screens.
 
 ### Sharing a ViewModel between screens
 

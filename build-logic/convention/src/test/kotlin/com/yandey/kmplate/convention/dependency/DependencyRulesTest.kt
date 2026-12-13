@@ -80,7 +80,7 @@ class DependencyRulesTest {
         assertForbidden(":core:designsystem", ":core:designsystem-catalog")
         assertAllowed(":core:designsystem-catalog", ":core:designsystem")
         listOf(":core:common", ":core:presentation", ":core:navigation").forEach { assertForbidden(":core:designsystem-catalog", it) }
-        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database", ":core:presentation")
+        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database", ":core:presentation", ":core:navigation")
         assertForbidden(":core:testing", ":core:security")
         listOf(":feature:auth:domain", ":domain:user", ":composeApp").forEach { assertForbidden(":core:common", it) }
     }

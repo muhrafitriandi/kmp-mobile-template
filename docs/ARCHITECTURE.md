@@ -102,6 +102,7 @@ graph TD
     core_testing --> core_common
     core_testing --> core_database
     core_testing --> core_datastore
+    core_testing --> core_navigation
     core_testing --> core_network
     core_testing --> core_presentation
     feature_articles_data --> core_database
