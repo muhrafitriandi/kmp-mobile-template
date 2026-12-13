@@ -189,7 +189,7 @@ package <base package>.core.designsystem.layout
 
 - **[Project]** One-off layouts (unique to one screen) go there too: a structure worth branching on is worth previewing per configuration in one place.
 - **[Project]** `DeviceConfiguration` lives in the same `layout` package, so a layout needs no other module. It is a window category, not screen state: `core:designsystem` never depends on `core:presentation` or `core:navigation` (`checkModuleDependencies`, `kmp-module-structure`).
-- **[Project]** Adaptive layouts are **not** design-system spec components: they are not in `docs/design-system/scripts/spec.js`, and not in the `component` package. The playground can't simulate a window size, and the parity test looks components up as `component.<Name>Kt`. They are checked by previews and UI tests per configuration instead ([Previews and tests](#previews-and-tests)). The visual pieces *inside* a layout (buttons, fields, cards) are spec components as usual.
+- **[Project]** Adaptive layouts are **not** design-system spec components: they are not in `docs/design-system/scripts/spec.js`, not in `DesignSystemSpecParityTest`'s `IMPLEMENTED` list, and not in the `component` package. The playground can't simulate a window size, and the parity test looks components up as `component.<Name>Kt`. They are checked by previews and UI tests per configuration instead ([Previews and tests](#previews-and-tests)). The visual pieces *inside* a layout (buttons, fields, cards) are spec components as usual.
 - **[Project]** Name: `Adaptive<Purpose>Layout`, no project prefix (`kmp-compose-components` naming rule: names describe look or function, never `App…`).
 
 | Purpose | Name |
