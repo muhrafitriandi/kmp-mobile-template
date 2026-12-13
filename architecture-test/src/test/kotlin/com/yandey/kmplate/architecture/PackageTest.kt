@@ -15,10 +15,10 @@ class PackageTest {
         }
     }
 
-    /** `/core/network/src/…` → `com.yandey.kmplate.core.network`, `/core/designsystem-catalog/…` → `…core.designsystem.catalog`; the app modules use the root package. */
+    /** `/core/network/src/…` → `com.yandey.kmplate.core.network`; the app modules use the root package. */
     private fun expectedPackage(projectPath: String): String {
         val modulePath = projectPath.removePrefix("/").substringBefore("/src/")
-        return if (modulePath in APP_MODULES) BASE_PACKAGE else BASE_PACKAGE + "." + modulePath.replace("/", ".").replace("-", ".")
+        return if (modulePath in APP_MODULES) BASE_PACKAGE else BASE_PACKAGE + "." + modulePath.replace("/", ".")
     }
 
     private companion object {

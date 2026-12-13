@@ -68,19 +68,17 @@ object StepIndicatorDefaults {
     ) = StepIndicatorColors(activeColor, completedColor, inactiveColor)
 }
 
-/** Where a step or event is relative to the current one. Shared by StepIndicator and the catalog's Timeline. */
-enum class StepState { Done, Current, Upcoming }
+/** Where a step or event is relative to the current one. Shared by StepIndicator and Timeline. */
+internal enum class StepState { Done, Current, Upcoming }
 
-/** The [StepState] of the step at [index] when [current] is the current one. */
-fun stepState(index: Int, current: Int): StepState = when {
+internal fun stepState(index: Int, current: Int): StepState = when {
     index < current -> StepState.Done
     index == current -> StepState.Current
     else -> StepState.Upcoming
 }
 
-/** The state read out by screen readers: "done", "current" or "upcoming". */
 @Composable
-fun StepState.label(): String = stringResource(
+internal fun StepState.label(): String = stringResource(
     when (this) {
         StepState.Done -> Res.string.common_step_done
         StepState.Current -> Res.string.common_step_current
@@ -90,7 +88,7 @@ fun StepState.label(): String = stringResource(
 
 /** A round marker: filled in [color], or a ring of it when not [filled]. */
 @Composable
-fun StepCircle(
+internal fun StepCircle(
     size: Dp,
     color: Color,
     filled: Boolean,
@@ -101,8 +99,7 @@ fun StepCircle(
     Box(modifier.size(size).then(fill), contentAlignment = Alignment.Center) { content() }
 }
 
-/** The ring width of an unfilled [StepCircle]. */
-val MarkerRingWidth = 2.dp
+internal val MarkerRingWidth = 2.dp
 private val DefaultMarkerSize = 28.dp
 private val DefaultConnectorThickness = 2.dp
 private val DotMinSize = 8.dp

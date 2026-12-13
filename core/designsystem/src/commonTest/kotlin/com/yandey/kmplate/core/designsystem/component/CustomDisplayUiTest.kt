@@ -33,6 +33,14 @@ class CustomDisplayUiTest {
     }
 
     @Test
+    fun avatarGroup_readsAsOneGroupOfPeople() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { AppTheme(dynamicColor = false) { AvatarGroup(avatars = List(6) { AvatarData("P$it") }, maxVisible = 4) } }
+
+        onNodeWithContentDescription("6 people").assertIsDisplayed()
+    }
+
+    @Test
     fun stepIndicator_announcesEachStepsState() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         setContent { AppTheme(dynamicColor = false) { StepIndicator(steps = listOf(StepItem("Cart"), StepItem("Payment"), StepItem("Review")), currentStep = 1) } }
@@ -40,6 +48,14 @@ class CustomDisplayUiTest {
         onNodeWithText("Cart").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Completed"))
         onNodeWithText("Payment").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Current step"))
         onNodeWithText("Review").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Not started"))
+    }
+
+    @Test
+    fun countdown_readsTheWholeTimeAtOnce() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { AppTheme(dynamicColor = false) { Countdown(remaining = 93_784.seconds) } }
+
+        onNodeWithContentDescription("1 days 2 hours 3 min 4 sec").assertIsDisplayed()
     }
 
     @Test
@@ -59,10 +75,52 @@ class CustomDisplayUiTest {
     }
 
     @Test
-    fun cornerBadge_showsItsTextOverTheContent() = runComposeUiTest {
+    fun receiptSummary_totalsWhatIsShown() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { AppTheme(dynamicColor = false) { CornerBadge(text = "NEW") { StatusTag(text = "Glacier hike") } } }
+        setContent {
+            AppTheme(dynamicColor = false) {
+                // Tax is switched on without an amount: no tax row.
+                ReceiptSummary(lines = listOf(ReceiptLine("Hike", 9_600), ReceiptLine("Gear", 2_450)), showDiscount = true, discount = 1_000, showTax = true)
+            }
+        }
 
+        onNodeWithText("$110.50").assertIsDisplayed()
+        onNodeWithText("-$10.00").assertIsDisplayed()
+        onNodeWithText("Tax").assertDoesNotExist()
+    }
+
+    @Test
+    fun statCardAndUsageBar_showTheirNumbers() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                Column {
+                    StatCard(label = "Balance", value = 482_000, format = StatFormat.Money, deltaPercent = 12.4f)
+                    UsageBar(segments = listOf(UsageSegment("Photos", 0.38f, Color.Red), UsageSegment("Videos", 0.22f, Color.Blue)))
+                }
+            }
+        }
+
+        onNodeWithText("$4,820.00").assertIsDisplayed()
+        onNodeWithText("+12.4%").assertIsDisplayed()
+        onNodeWithContentDescription("Photos 38%, Videos 22%").assertIsDisplayed()
+    }
+
+    @Test
+    fun chatBubbleAndCornerBadge_showTheirText() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                Column {
+                    ChatBubble(text = "See you there", status = MessageStatus.Read)
+                    ChatBubble(text = "Great", sender = MessageSender.Other, status = MessageStatus.Read)
+                    CornerBadge(text = "NEW") { StatusTag(text = "Glacier hike") }
+                }
+            }
+        }
+
+        // Only the sent message shows its status.
+        onAllNodesWithContentDescription("Read", useUnmergedTree = true).assertCountEquals(1)
         onNodeWithText("NEW").assertExists()
         onNodeWithText("Glacier hike").assertIsDisplayed()
     }

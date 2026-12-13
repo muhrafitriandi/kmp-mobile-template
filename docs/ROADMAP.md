@@ -894,7 +894,7 @@ Why here: the generator must emit the patterns from Phases 26–29, which the sa
   - keeps E2E navigation, process-death and deep-link coverage through a small fake feature in `core:testing` fixtures (`FakeRoute`, `fakeEntries`, `AppShellUiTest`, KMP-3003, #120)
 - [x] **Generators:** `new-feature.sh` emits the Phase 26–29 shape (typed resources, state model, `collectIntoState`, use-case contract, optional form scaffold, fakes and tests), plus `new-screen.sh` (a screen in an existing feature) and `new-core-module.sh` (convention plugin, DI module, dependency-rule entry) (KMP-3005, #122: `new-feature.sh`, `new-screen.sh`, `scripts/lib/scaffold.sh`; KMP-3006, #123: `new-core-module.sh`)
 - [x] CI runs, on a renamed copy: remove the samples, generate a feature, a screen with a form and a core module, then `check`. A generator or removal script that drifts from the conventions fails the build (KMP-3007, #124: `scripts/ci-scaffold.sh`, `scaffold.yml` on every PR, `scaffolded ios app` nightly)
-- [x] The design-system catalog split from the Phase 25 ADR: the foundation kit stays in `core:designsystem`, and the optional components move to the spec's catalog with copy-in instructions (KMP-3002, #119: a compiled, optional `core:designsystem-catalog` instead of copy-in snippets, see Done here)
+- [x] ~~The design-system catalog split from the Phase 25 ADR: the foundation kit stays in `core:designsystem`, and the optional components move to the spec's catalog with copy-in instructions~~ Built (KMP-3002, #119), then reversed at the owner's request: every shared component stays in `core:designsystem` (ADR 0019 supersedes 0014; KMP-3010, #127)
 - [x] Skills: `kmp-module-structure`, `kmp-project-conventions` (feature checklist, "samples are references, not foundation"), `kmp-navigation` (KMP-3008, #125; generator sections in #122 and #123)
 
 **Verify:**
@@ -903,9 +903,10 @@ Why here: the generator must emit the patterns from Phases 26–29, which the sa
 
 Done here:
 - **Theme seam** (#118): `App()` reads the theme from any `AppearanceSource` in `core:presentation`; with none it follows the system. The settings sample binds the one source, so deleting it no longer breaks the shell. It draws from the first frame (the trade-off ADR 0013 accepted).
-- **Catalog** (#119, ADR 0014): the 14 business-specific components moved to `core:designsystem-catalog`, a compiled module no feature uses by default.
-  - Each `spec.js` component says `"module": "kit"` or `"catalog"`, and each module's parity test checks its own part.
-  - **Deviation:** the roadmap said "the spec's catalog with copy-in instructions". A compiled module keeps the components tested and their parity checked, and an app deletes it as one module. ADR 0014 records the choice.
+- **Catalog, built and reversed** (#119, then #127): #119 moved the 14 business-specific components to a compiled `core:designsystem-catalog` (ADR 0014). Reviewing it, the owner found that two homes for a component would leave every team that adopts the template deciding which one a new component belongs in. KMP-3010 moved them back (a revert of #119), with ADR 0019 superseding 0014:
+  - one module for shared UI, and the existing rule (used by two features: `core:designsystem`; by one: that feature);
+  - the kit helpers #119 made public are `internal` again, and `spec.js` has no `"module"` field;
+  - unused components cost an app build and test time only; R8 and Kotlin/Native keep them out of the shipped app.
 - **Fake feature** (#120): `FakeRoute`, `fakeEntries`, `fakeDeepLinks` and `fakeRouteSerializers` in `core:testing`. `NavigationHostUiTest`, `BreadcrumbTest` and `ProcessDeathUiTest` run on it. `App()` delegates to `AppShell(...)`, which `AppShellUiTest` drives on the real Koin graph: the start route, opening a screen, back from a screen the `Navigator` opened, a cold-start deep link, and a user message.
 - **Removal** (#121): `remove-samples.sh [--keep-settings] [--allow-dirty]`, the marker grammar (`// sample:<name>`, `sample:start/end`, `sample:file`, `// shell:<name>`), the empty shell, and a placeholder Room table at version 1.
   - `rename-template.sh --remove-samples|--keep-samples` (it asks in a terminal).
@@ -939,11 +940,11 @@ Done here:
 Review-checklist exceptions: none.
 
 Owner steps:
-- [ ] Merge #118 → #119 → #120 → #121 → #122 → #123 → #124 → #125 → this close-out, in that order (each is based on the one before)
+- [ ] Merge #118 → #119 → #120 → #121 → #122 → #123 → #124 → #125 → #126 (this close-out) → #127 (the catalog merged back), in that order (each is based on the one before)
 - [ ] Try the template's samples by hand on an Android phone and the iOS simulator
 - [ ] Optional: make `scaffold` a required check in branch protection next to `ci`
 - [ ] Delete the merged Phase 30 branches
-- [ ] The iOS first-test hang now hits any simulator binary's first UI test (`:composeApp`, the catalog, a generated feature), about one iOS run in three in this phase. Together with the Android `twoRowsTappedInOneFrame` flake, it is the case for the Phase 31 ticket proposed in Phase 27; consider moving it ahead
+- [ ] The iOS first-test hang now hits any simulator binary's first UI test (`:composeApp`, the design system, a generated feature), about one iOS run in three in this phase. Together with the Android `twoRowsTappedInOneFrame` flake, it is the case for the Phase 31 ticket proposed in Phase 27; consider moving it ahead
 - [ ] The earlier owner steps still stand: the nightly runs, the baseline profile on a real phone
 
 ---
