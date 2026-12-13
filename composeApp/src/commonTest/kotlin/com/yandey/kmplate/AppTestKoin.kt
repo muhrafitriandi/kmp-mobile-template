@@ -20,6 +20,8 @@ internal fun startAppTestKoin(vararg overrides: Module) {
 private val deviceBoundaryModule = module {
     // The Android provider reads the PackageManager, and these tests have no Context.
     single { AppInfo(version = "1.0.0", environment = "test") }
+    // sample:start settings
     // The settings sample is the app's AppearanceSource; its real store is a DataStore file, which needs a Context.
     single<SettingsRepository> { FakeSettingsRepository() }
+    // sample:end
 }

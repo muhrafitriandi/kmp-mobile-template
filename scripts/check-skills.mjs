@@ -53,7 +53,7 @@ const applicationFile = walk(path.join(root, 'androidApp', 'src', 'main'), (n) =
 const appName = path.basename(applicationFile).replace(/Application\.kt$/, '');
 const banned = new RegExp([basePackage, basePackage.replaceAll('.', '/'), appName].map((s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|'), 'i');
 // Once a project deletes a reference feature, excerpts quoting it can't be verified any more and are skipped.
-const referenceFeatures = { articles: /article/i, registration: /registration|CreateProfile|ProfileRule/ };
+const referenceFeatures = { articles: /article/i, settings: /setting|ThemePreference/i, registration: /registration|CreateProfile|ProfileRule/ };
 const goneReferences = Object.entries(referenceFeatures).filter(([name]) => !fs.existsSync(path.join(root, 'feature', name))).map(([, quotes]) => quotes);
 
 function fail(message) {

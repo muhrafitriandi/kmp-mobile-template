@@ -20,10 +20,11 @@ class RouteSerializersTest {
     fun everyRouteOfAFeatureGroup_survivesARoundTrip() {
         // Add each new route group here when it is added to routeSerializersModule.
         val routes: List<NavRoute> = listOf(
-            SettingsRoute.Home,
-            ArticlesRoute.List,
-            ArticlesRoute.Detail(articleId = 41_033),
-            RegistrationRoute.CreateProfile,
+            SettingsRoute.Home, // sample:settings
+            ArticlesRoute.List, // sample:articles
+            ArticlesRoute.Detail(articleId = 41_033), // sample:articles
+            RegistrationRoute.CreateProfile, // sample:registration
+            // shell:articles ShellRoute.Home,
         )
 
         routes.forEach { route -> json.decodeFromString(routeSerializer, json.encodeToString(routeSerializer, route)) shouldBe route }

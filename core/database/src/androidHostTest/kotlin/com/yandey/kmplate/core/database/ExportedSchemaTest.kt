@@ -1,5 +1,7 @@
 package com.yandey.kmplate.core.database
 
+// sample:file articles (the articles tables' migration; remove-samples.sh deletes it with them)
+
 import io.kotest.matchers.shouldBe
 import java.io.File
 import kotlin.test.Test

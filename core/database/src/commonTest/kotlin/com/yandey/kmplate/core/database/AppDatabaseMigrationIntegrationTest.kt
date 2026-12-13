@@ -1,5 +1,7 @@
 package com.yandey.kmplate.core.database
 
+// sample:file articles (the articles tables' migration; remove-samples.sh deletes it with them)
+
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers

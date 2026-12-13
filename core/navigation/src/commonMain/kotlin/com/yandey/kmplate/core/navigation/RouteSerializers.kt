@@ -15,8 +15,9 @@ import kotlinx.serialization.modules.subclassesOfSealed
 @OptIn(ExperimentalSerializationApi::class)
 internal val routeSerializersModule = SerializersModule {
     polymorphic(NavRoute::class) {
-        subclassesOfSealed<ArticlesRoute>()
-        subclassesOfSealed<SettingsRoute>()
-        subclassesOfSealed<RegistrationRoute>()
+        subclassesOfSealed<ArticlesRoute>() // sample:articles
+        subclassesOfSealed<SettingsRoute>() // sample:settings
+        subclassesOfSealed<RegistrationRoute>() // sample:registration
+        // shell:articles subclassesOfSealed<ShellRoute>()
     }
 }

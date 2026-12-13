@@ -18,13 +18,15 @@ bash scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" -
 - `--app-name` is the display name ("Acme Shop", "Acme Shop Dev", …). Classes get it without spaces (`AcmeShopApplication`).
 - It refuses to run on a tree with uncommitted changes and fails if anything still mentions the template afterwards.
 - It strips what only the template repo needs: `docs/ROADMAP.md`, `CHANGELOG.md`, the `<!-- template-only -->` blocks in `README.md`, `CLAUDE.md` and `docs/ARCHITECTURE.md`, and itself. The version restarts at `0.1.0` (release-please manifest, version catalog, iOS `Config.xcconfig`).
+- It asks whether to remove the sample features with `scripts/remove-samples.sh` (step 3) in the same diff; `--remove-samples` or `--keep-samples` answers ahead (a run without a terminal keeps them).
 - This guide stays until step 3 is done.
 
 Create your local, git-ignored `env.properties` (the keys are listed in README [CI](../README.md#ci) step 1, the format in `kmp-build-logic` [Environments](../.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod); every build reads it), then check and commit:
 
 ```bash
 git status
-./gradlew ktlintFormat                    # the new package name changes the import order
+./gradlew ktlintFormat generateModuleGraph   # the new package name changes the import order
+./gradlew -p build-logic ktlintFormat            # build-logic is an included build, formatted on its own
 ./gradlew :androidApp:assembleDebug check
 git add -A && git commit -m "chore: rename template to Acme Shop"
 ```
@@ -39,40 +41,30 @@ The template ships three reference features, reached from the articles list's ov
 - **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
 - **`registration`**: the form validation sample (ADR 0012): domain rules checked again by the use case, a `FormSchema` with an async username check, submit with focus, and a confirmation. It stores the profile in DataStore and has no backend.
 
-Most apps keep `settings`, replace `articles`, and delete `registration` once their first form exists. Build your first feature **before** deleting either one: Room needs at least one entity and the app needs a start route.
+Keep them while they help as examples, or remove them in one step. `scripts/rename-template.sh` asks; later, run it yourself on a clean tree:
+
+```bash
+bash scripts/remove-samples.sh                   # all three
+bash scripts/remove-samples.sh --keep-settings   # keep settings (the theme switch, app version and environment)
+./gradlew ktlintFormat generateModuleGraph check
+```
+
+It removes the samples' modules, routes, entries, Room tables and schemas, strings and tests, and every place that wires them in (`settings.gradle.kts`, `:composeApp`, `:coverage`, `RouteSerializers.kt`, `AppDatabase`, `KoinGraphTest`, the baseline-profile journey). What is left is an empty shell that passes `check`:
+
+- The start route is `ShellRoute.Home` (`core/navigation/.../route/ShellRoute.kt`), an empty screen in `:composeApp` (`ShellHome.kt`, with its strings).
+- `AppDatabase` is at `version = 1` with one `PlaceholderEntity`, because Room needs a table. Replace it with your first feature's entities and keep version 1 until the app ships. Room exports the new v1 schema on the next build.
+- Without `settings`, nothing binds an `AppearanceSource`, so the app follows the system theme.
+- The shell's own tests keep running on a fake feature in `core:testing` (`AppShellUiTest`, `NavigationHostUiTest`, `ProcessDeathUiTest`).
+- Still yours to change: the API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API), and mentions of the samples in docs. The script prints the `git grep` that finds them; skill excerpts that quote a removed sample are skipped by `check-skills`.
+
+How it knows what to remove: shared files mark sample code with `// sample:<name>` at the end of a line, `// sample:start <names>` … `// sample:end` around a block, `// shell:<name> <code>` for the line that takes its place, and `// sample:file <name>` for a whole file. Keep the markers when you edit those files while the samples are still there.
+
+Then build your first feature:
 
 1. Generate it: `bash scripts/new-feature.sh <name>`, or `bash scripts/new-feature.sh <name> --remote v1/<path>/` when it calls a backend (its first typed request, ADR 0016), then `./gradlew check` (the untouched output passes). This creates the four modules, the route group and an empty `Home` screen, and wires them into `App()`, `settings.gradle.kts` and `:coverage`.
-2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer.
+2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer, from the template repository if you removed them.
 3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
 4. Make your screen the start route in `App.kt`.
-
-Then delete `articles` (each item below references it at compile time):
-
-- [ ] `feature/articles/` and its four `include(":feature:articles:…")` lines in `settings.gradle.kts`
-- [ ] `composeApp/build.gradle.kts`: the `projects.feature.articles.*` dependencies
-- [ ] `coverage/build.gradle.kts`: the `kover(projects.feature.articles.*)` lines
-- [ ] `composeApp`: `App.kt` (start route + `articlesEntries`), `AppUiTest.kt` (fake repository), `di/KoinGraphTest.kt` (device test)
-- [ ] `core/navigation`: `route/ArticlesRoute.kt`, its line in `RouteSerializers.kt` and in `RouteSerializersTest.kt`
-- [ ] `core/database`: the `articles/` package (entities + DAO), `articleDao()` in `AppDatabase` and `CoreDatabaseModule`, the tests `articles/ArticleDaoIntegrationTest.kt`, `AppDatabaseMigrationIntegrationTest.kt` and `ExportedSchemaTest.kt`
-- [ ] Database history: since no app has shipped yet, start over at `version = 1` with no `autoMigrations` and delete `core/database/schemas/`. Room exports the new v1 schema on the next build. Write the first migration test with your first schema change (`kmp-data-layer`).
-- [ ] The API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API)
-
-To delete `settings` too (the app then uses the system theme):
-
-- [ ] `feature/settings/`, its `include` lines, its `composeApp` dependencies (including `projects.feature.settings.testing` in `commonTest`) and its `kover` lines
-- [ ] `composeApp`: `settingsEntries` in `App.kt`; the fake settings repository in `AppUiTest.kt`; `SettingsRepository` and `theSettingsSample_isTheOneAppearanceSource` in `di/KoinGraphTest.kt`. The shell keeps `AppearanceViewModel`: with no `AppearanceSource` bound, it follows the system theme
-- [ ] `core/navigation`: `route/SettingsRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
-- [ ] If you keep `articles`: its Settings menu item (`SettingsClicked` / `OpenSettings` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the item in `ArticleListMenu` (`ArticleListScreen`) and its `articles_list_settings` string, `theSettingsAction_opensSettings` in `ArticleListViewModelTest`, `theSettingsAction_opensAnotherFeature_andBackReturns` in `AppUiTest`)
-
-To delete `registration`:
-
-- [ ] `feature/registration/`, its four `include` lines, its `composeApp` dependencies (including `projects.feature.registration.testing` in `commonTest`) and its `kover` lines
-- [ ] `composeApp`: `registrationEntries` in `App.kt`; in `AppUiTest.kt` the `FakeProfileRepository` / `ProfileRepository` lines and `theFormSampleAction_opensTheRegistrationForm_andBackReturns`; `ProfileRepository` in `di/KoinGraphTest.kt`
-- [ ] `core/navigation`: `route/RegistrationRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
-- [ ] If you keep `articles`: its form sample menu item (`FormSampleClicked` / `OpenFormSample` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the item in `ArticleListMenu` and its `articles_list_form_sample` string, the menu tests in `ArticleListViewModelTest` and `ArticleListUiTest`)
-- [ ] The `ProfileRepository` lines in the `kmp-ui-testing` skill's `AppUiTest` excerpt (`check-skills` skips the other excerpts that quote the sample)
-
-Then `./gradlew ktlintFormat generateModuleGraph check` (this list was checked that way).
 
 The optional design-system catalog (`core:designsystem-catalog`, ADR 0014: `ReceiptSummary`, `ChatBubble`, `Timeline` and 11 more) is used by no feature. To use a component, add `implementation(projects.core.designsystemCatalog)` to that feature's `presentation` module. To delete it:
 
