@@ -23,7 +23,6 @@ import org.koin.mp.KoinPlatform
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.minutes
 
 /**
  * The app's frame ([AppShell]: theme, message host, navigation host, deep links) on the real Koin graph, filled with the
@@ -39,7 +38,7 @@ class AppShellUiTest {
     fun tearDown() = stopKoin()
 
     @Test
-    fun theShell_showsTheStartRoute() = runComposeUiTest(testTimeout = SHELL_TEST_TIMEOUT) {
+    fun theShell_showsTheStartRoute() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         setContent { FakeApp() }
 
@@ -47,7 +46,7 @@ class AppShellUiTest {
     }
 
     @Test
-    fun theShell_opensAScreen() = runComposeUiTest(testTimeout = SHELL_TEST_TIMEOUT) {
+    fun theShell_opensAScreen() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         setContent { FakeApp() }
 
@@ -57,7 +56,7 @@ class AppShellUiTest {
     }
 
     @Test
-    fun aScreenOpenedByTheNavigator_closesWithBack() = runComposeUiTest(testTimeout = SHELL_TEST_TIMEOUT) {
+    fun aScreenOpenedByTheNavigator_closesWithBack() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         lateinit var navigator: Navigator
         setContent { FakeApp { navigator = it } }
@@ -70,7 +69,7 @@ class AppShellUiTest {
     }
 
     @Test
-    fun aDeepLink_opensItsScreen_overTheStartRoute() = runComposeUiTest(testTimeout = SHELL_TEST_TIMEOUT) {
+    fun aDeepLink_opensItsScreen_overTheStartRoute() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         // Before the first frame, like a link that cold-starts the app (Android MainActivity / iOS onOpenURL → openDeepLink).
         KoinPlatform.getKoin().get<DeepLinkInbox>().open(fakeDetailLink(id = 7))
@@ -82,7 +81,7 @@ class AppShellUiTest {
     }
 
     @Test
-    fun aUserMessage_isShownOverTheScreens() = runComposeUiTest(testTimeout = SHELL_TEST_TIMEOUT) {
+    fun aUserMessage_isShownOverTheScreens() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         setContent { FakeApp() }
 
@@ -91,12 +90,6 @@ class AppShellUiTest {
         onNodeWithText("Saved").assertIsDisplayed()
     }
 }
-
-/**
- * This class sorts first among `:composeApp`'s simulator tests, so its first test pays for the cold simulator (the first
- * composition of the whole app). On CI that took more than the default minute (#120): whichever test ran first timed out.
- */
-private val SHELL_TEST_TIMEOUT = 3.minutes
 
 /** [AppShell] as `App()` uses it, with the fake feature in place of the real ones. */
 @Composable
