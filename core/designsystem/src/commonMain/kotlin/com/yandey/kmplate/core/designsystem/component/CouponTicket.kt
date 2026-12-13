@@ -54,10 +54,10 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Horizontal = the stub at the end, Vertical = the stub at the bottom. */
-public enum class TicketLayout { Horizontal, Vertical }
+enum class TicketLayout { Horizontal, Vertical }
 
 /** The line between the body and the stub. */
-public enum class Perforation { Dashed, Dotted, None }
+enum class Perforation { Dashed, Dotted, None }
 
 /**
  * Color overrides for [CouponTicket]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -67,16 +67,16 @@ public enum class Perforation { Dashed, Dotted, None }
  * @property contentColor The content color.
  */
 @Immutable
-public data class CouponTicketColors(
+data class CouponTicketColors(
     val containerColor: Color = Color.Unspecified,
     val stubColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
 /** Default values for [CouponTicket]. */
-public object CouponTicketDefaults {
+object CouponTicketDefaults {
     /** [CouponTicketColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         stubColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,
@@ -132,7 +132,7 @@ private const val CODE_LETTER_SPACING = 0.12f
  * clipboard is the caller's job (`LocalClipboard`).
  */
 @Composable
-public fun CouponTicket(
+fun CouponTicket(
     title: String,
     discount: String,
     modifier: Modifier = Modifier,

@@ -1,13 +1,13 @@
 package com.yandey.kmplate.core.designsystem.money
 
 /** How the currency is shown next to the amount: its symbol ($), its ISO code (USD) or nothing. */
-public enum class CurrencyDisplay { Symbol, Code, None }
+enum class CurrencyDisplay { Symbol, Code, None }
 
 /** Default = the currency's own convention. */
-public enum class SymbolPosition { Default, Prefix, Suffix }
+enum class SymbolPosition { Default, Prefix, Suffix }
 
 /** The character between digit groups. Default = the currency's own convention. */
-public enum class GroupingSeparator(internal val text: String) {
+enum class GroupingSeparator(internal val text: String) {
     Default(""),
     Comma(","),
     Period("."),
@@ -17,20 +17,20 @@ public enum class GroupingSeparator(internal val text: String) {
 }
 
 /** The character before the decimals. Default = the currency's own convention. */
-public enum class DecimalSeparator(internal val text: String) {
+enum class DecimalSeparator(internal val text: String) {
     Default(""),
     Period("."),
     Comma(","),
 }
 
 /** Thousands: 1,234,567. Indian: 12,34,567 (lakh and crore). */
-public enum class DigitGrouping { Default, Thousands, Indian }
+enum class DigitGrouping { Default, Thousands, Indian }
 
 /** How a negative amount is shown: -$5.00 (Minus) or ($5.00) (Parentheses). */
-public enum class NegativeStyle { Minus, Parentheses }
+enum class NegativeStyle { Minus, Parentheses }
 
 /** Natural: people type the amount, a decimal separator starts the decimals. Cents: digits shift in from the right, like a card terminal. */
-public enum class MoneyInputMode { Natural, Cents }
+enum class MoneyInputMode { Natural, Cents }
 
 /**
  * Currency presets from the design system spec (`spec.currencies`): each one's local formatting convention.
@@ -44,14 +44,14 @@ public enum class MoneyInputMode { Natural, Cents }
  * @property symbolSpacing Whether a space separates the symbol from the amount.
  */
 @Suppress("LongParameterList", "MagicNumber") // the currency table is data from spec.currencies
-public enum class Currency(
-    public val symbol: String,
-    public val fractionDigits: Int,
-    public val groupingSeparator: GroupingSeparator,
-    public val decimalSeparator: DecimalSeparator,
-    public val grouping: DigitGrouping,
-    public val symbolPosition: SymbolPosition,
-    public val symbolSpacing: Boolean,
+enum class Currency(
+    val symbol: String,
+    val fractionDigits: Int,
+    val groupingSeparator: GroupingSeparator,
+    val decimalSeparator: DecimalSeparator,
+    val grouping: DigitGrouping,
+    val symbolPosition: SymbolPosition,
+    val symbolSpacing: Boolean,
 ) {
     IDR("Rp", 0, GroupingSeparator.Period, DecimalSeparator.Comma, DigitGrouping.Thousands, SymbolPosition.Prefix, true),
     USD("$", 2, GroupingSeparator.Comma, DecimalSeparator.Period, DigitGrouping.Thousands, SymbolPosition.Prefix, false),

@@ -142,7 +142,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `ModuleBoundariesTest.*` | entities and DAOs sit in `core.database.<feature>`, and only that feature's `data` module imports the package; `core:navigation` imports no feature, and `route/` holds one `<Feature>Route` file per feature (ADR 0015); `androidx.work.*` and `platform.BackgroundTasks.*` only in `core:background`'s `androidMain` / `iosMain` (ADR 0017) |
 | `PublicApiTest.*` | a feature's `data` and `presentation` modules are `internal` but for the Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any` ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)) |
 | `DeadCodeTest.*` | every public declaration in `core` (top level, and members of top-level objects) is used by other production code, used in its own file, or named by a test; Koin-annotated declarations count as used; `core:testing` and `core:designsystem` (a catalog held to the spec by its parity tests) are out of scope; an exception is listed in `EXCEPTIONS` with its reason |
-| `CodingRulesTest.*` | no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
+| `CodingRulesTest.*` | no redundant `public` (it is the default; ADR 0018), no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
 
 ---
 

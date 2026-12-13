@@ -29,16 +29,16 @@ import kotlin.math.roundToInt
  * @property thumbColor The thumb color.
  */
 @Immutable
-public data class RangeValueSliderColors(
+data class RangeValueSliderColors(
     val activeTrackColor: Color = Color.Unspecified,
     val inactiveTrackColor: Color = Color.Unspecified,
     val thumbColor: Color = Color.Unspecified,
 )
 
 /** Default values for [RangeValueSlider]. */
-public object RangeValueSliderDefaults {
+object RangeValueSliderDefaults {
     /** [RangeValueSliderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         activeTrackColor: Color = Color.Unspecified,
         inactiveTrackColor: Color = Color.Unspecified,
         thumbColor: Color = Color.Unspecified,
@@ -47,7 +47,7 @@ public object RangeValueSliderDefaults {
 
 /** Picks a start and end value from [valueRange], like a price filter (M3 Expressive RangeSlider). Same options as ValueSlider. */
 @Composable
-public fun RangeValueSlider(
+fun RangeValueSlider(
     value: IntRange,
     onValueChange: (IntRange) -> Unit,
     modifier: Modifier = Modifier,

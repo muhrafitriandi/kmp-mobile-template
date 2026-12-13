@@ -55,10 +55,10 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The day a week starts on. */
-public enum class FirstDayOfWeek { Monday, Sunday }
+enum class FirstDayOfWeek { Monday, Sunday }
 
 /** The shape of a day cell. Pill cells are taller than wide. */
-public enum class CellShape { Circle, Rounded, Pill }
+enum class CellShape { Circle, Rounded, Pill }
 
 /**
  * Color overrides for [CalendarStrip]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -69,7 +69,7 @@ public enum class CellShape { Circle, Rounded, Pill }
  * @property eventColor The event color.
  */
 @Immutable
-public data class CalendarStripColors(
+data class CalendarStripColors(
     val selectedContainerColor: Color = Color.Unspecified,
     val selectedContentColor: Color = Color.Unspecified,
     val todayColor: Color = Color.Unspecified,
@@ -77,9 +77,9 @@ public data class CalendarStripColors(
 )
 
 /** Default values for [CalendarStrip]. */
-public object CalendarStripDefaults {
+object CalendarStripDefaults {
     /** [CalendarStripColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         selectedContainerColor: Color = Color.Unspecified,
         selectedContentColor: Color = Color.Unspecified,
         todayColor: Color = Color.Unspecified,
@@ -92,7 +92,7 @@ public object CalendarStripDefaults {
  * dot. Common in booking and habit apps. Moving to another week is the screen's job: select a day in it.
  */
 @Composable
-public fun CalendarStrip(
+fun CalendarStrip(
     selectedDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,

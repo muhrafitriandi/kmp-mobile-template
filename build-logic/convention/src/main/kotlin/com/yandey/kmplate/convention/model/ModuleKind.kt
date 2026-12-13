@@ -29,7 +29,7 @@ sealed interface ModuleKind {
     val isTestOnly: Boolean
         get() = this == Core(CoreModules.TESTING) || (this is Feature && layer == FeatureLayer.TESTING)
 
-    /** A `core:*` module that apps ship: explicit API and a KDoc on every public declaration (ADR 0018). */
+    /** A `core:*` module that apps ship: a KDoc on every public declaration (ADR 0018). */
     val isShippedCore: Boolean
         get() = this is Core && !isTestOnly
 

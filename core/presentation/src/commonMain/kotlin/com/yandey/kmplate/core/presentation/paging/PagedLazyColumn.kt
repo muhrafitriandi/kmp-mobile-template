@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
 
 /** [onLoadMore] runs when the last visible row is this close to the end (kmp-data-layer skill, "Offline-first pagination"). */
-public const val LOAD_MORE_THRESHOLD: Int = 5
+const val LOAD_MORE_THRESHOLD: Int = 5
 
 private object FooterKeys {
     const val LOADING = "paged-list-loading"
@@ -53,7 +53,7 @@ private object FooterKeys {
  * @param endReached no next page: no request is made, and [endOfList] is shown if given
  */
 @Composable
-public fun <T> PagedLazyColumn(
+fun <T> PagedLazyColumn(
     items: List<T>,
     key: (T) -> Any,
     isLoadingMore: Boolean,

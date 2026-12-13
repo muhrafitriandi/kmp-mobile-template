@@ -34,7 +34,7 @@ import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
  * @property trailingText Text at the end of the row, e.g. a shortcut, or null.
  */
 @Immutable
-public data class MenuItem(
+data class MenuItem(
     val text: String,
     val icon: Painter? = null,
     val trailingText: String? = null,
@@ -48,15 +48,15 @@ public data class MenuItem(
  * @property textColor The text color.
  */
 @Immutable
-public data class PopupMenuColors(
+data class PopupMenuColors(
     val containerColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
 /** Default values for [PopupMenu]. */
-public object PopupMenuDefaults {
+object PopupMenuDefaults {
     /** [PopupMenuColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, textColor: Color = Color.Unspecified): PopupMenuColors = PopupMenuColors(containerColor, textColor)
+    fun colors(containerColor: Color = Color.Unspecified, textColor: Color = Color.Unspecified): PopupMenuColors = PopupMenuColors(containerColor, textColor)
 }
 
 /**
@@ -65,7 +65,7 @@ public object PopupMenuDefaults {
  * [showDivider] separates the last item (often a destructive one); [lastItemEnabled] = false greys it out.
  */
 @Composable
-public fun PopupMenu(
+fun PopupMenu(
     items: List<MenuItem>,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,

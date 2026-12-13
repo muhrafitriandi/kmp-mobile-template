@@ -39,10 +39,10 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** The M3 floating action button sizes. */
-public enum class FloatingButtonSize { Regular, Medium, Large }
+enum class FloatingButtonSize { Regular, Medium, Large }
 
 /** Container/content pairs: Primary = primaryContainer, …, Surface = surfaceContainerHigh with primary content. */
-public enum class FloatingButtonColor { Primary, Secondary, Tertiary, Surface }
+enum class FloatingButtonColor { Primary, Secondary, Tertiary, Surface }
 
 internal data class FloatingButtonTokens(
     val iconSize: Dp,
@@ -71,7 +71,7 @@ private fun FloatingButtonColor.colors(scheme: ColorScheme): StyleColors = with(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun FloatingButton(
+fun FloatingButton(
     icon: Painter,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -118,9 +118,9 @@ public fun FloatingButton(
 }
 
 /** Default values for [FloatingButton]. */
-public object FloatingButtonDefaults {
+object FloatingButtonDefaults {
     /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

@@ -29,16 +29,16 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
  * @property textColor The text color.
  */
 @Immutable
-public data class ConfirmDialogColors(
+data class ConfirmDialogColors(
     val containerColor: Color = Color.Unspecified,
     val titleColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ConfirmDialog]. */
-public object ConfirmDialogDefaults {
+object ConfirmDialogDefaults {
     /** [ConfirmDialogColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
@@ -51,7 +51,7 @@ public object ConfirmDialogDefaults {
  * [destructive] paints the confirm action in the error color. Without [dismissText] there is only the confirm action.
  */
 @Composable
-public fun ConfirmDialog(
+fun ConfirmDialog(
     title: String,
     confirmText: String,
     onConfirm: () -> Unit,

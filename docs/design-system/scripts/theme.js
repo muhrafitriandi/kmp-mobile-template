@@ -210,12 +210,12 @@
 
   function kotlinScheme(name, builder, colors) {
     const lines = ROLES.map((role) => "    " + role + " = " + hex(colors, role) + ",");
-    return "/** The " + (builder.startsWith("dark") ? "dark" : "light") + " color scheme from the spec. */\npublic val " + name + ": ColorScheme = " + builder + "(\n" + lines.join("\n") + "\n)";
+    return "/** The " + (builder.startsWith("dark") ? "dark" : "light") + " color scheme from the spec. */\nval " + name + ": ColorScheme = " + builder + "(\n" + lines.join("\n") + "\n)";
   }
 
   function kotlinExtended(name, colors) {
     const lines = EXTENDED_ROLES.map((role) => "    " + role + " = " + hex(colors, role) + ",");
-    return "/** The " + (name.startsWith("Dark") ? "dark" : "light") + " extended colors from the spec. */\npublic val " + name + ": ExtendedColors = ExtendedColors(\n" + lines.join("\n") + "\n)";
+    return "/** The " + (name.startsWith("Dark") ? "dark" : "light") + " extended colors from the spec. */\nval " + name + ": ExtendedColors = ExtendedColors(\n" + lines.join("\n") + "\n)";
   }
 
   /** True for roles outside MaterialTheme.colorScheme; Kotlin reads them from AppTheme.extendedColors. */
@@ -248,8 +248,8 @@
       "",
       "/** Semantic roles M3 doesn't have; AppTheme provides them as AppTheme.extendedColors. */",
       "@Immutable",
-      "public data class ExtendedColors(",
-      EXTENDED_ROLES.map((role) => "    /** The " + role + " role. */\n    public val " + role + ": Color,").join("\n"),
+      "data class ExtendedColors(",
+      EXTENDED_ROLES.map((role) => "    /** The " + role + " role. */\n    val " + role + ": Color,").join("\n"),
       ")",
       "",
       kotlinExtended("LightExtendedColors", scheme(config, false)),
