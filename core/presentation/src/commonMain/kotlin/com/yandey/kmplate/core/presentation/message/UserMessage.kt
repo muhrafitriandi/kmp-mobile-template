@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.yandey.kmplate.core.presentation.text.UiText
 
 /** How long a [UserMessage] stays, like the design system's `MessageBar` durations. */
-public enum class MessageDuration { Short, Long, Indefinite }
+enum class MessageDuration { Short, Long, Indefinite }
 
 /**
  * A short message over the current screen (a snackbar): a failure of secondary work over content (ADR 0011), or a
@@ -15,11 +15,11 @@ public enum class MessageDuration { Short, Long, Indefinite }
  * @property duration How long it stays: short without an action, long with one, by default.
  */
 @Immutable
-public data class UserMessage(
+data class UserMessage(
     val text: UiText,
     val actionLabel: UiText? = null,
     val duration: MessageDuration = if (actionLabel == null) MessageDuration.Short else MessageDuration.Long,
 )
 
 /** How a shown message ended: dismissed or timed out, or its action tapped. */
-public enum class MessageResult { Dismissed, ActionPerformed }
+enum class MessageResult { Dismissed, ActionPerformed }

@@ -51,7 +51,7 @@ import platform.Security.kSecValueData
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Single
-public class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
+class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
     override suspend fun get(key: String): Result<String?, DataError.Local> = memScoped {
         val result = alloc<CFTypeRefVar>()
         val status = withQuery(itemQuery(key) + (kSecReturnData to kCFBooleanTrue) + (kSecMatchLimit to kSecMatchLimitOne)) {

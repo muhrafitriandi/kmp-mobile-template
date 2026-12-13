@@ -191,12 +191,12 @@ fun TintedIconButton(icon: Painter, contentDescription: String?, onClick: () -> 
 
 ```kotlin
 // core/designsystem — icon/AppIcons.kt (live code, abridged)
-public object AppIcons {
-    public val Delete: Painter @Composable get() = painterResource(Res.drawable.ic_delete)
-    public val Edit: Painter @Composable get() = painterResource(Res.drawable.ic_edit)
-    public val Search: Painter @Composable get() = painterResource(Res.drawable.ic_search)
-    public val Visibility: Painter @Composable get() = painterResource(Res.drawable.ic_visibility)
-    public val VisibilityOff: Painter @Composable get() = painterResource(Res.drawable.ic_visibility_off)
+object AppIcons {
+    val Delete: Painter @Composable get() = painterResource(Res.drawable.ic_delete)
+    val Edit: Painter @Composable get() = painterResource(Res.drawable.ic_edit)
+    val Search: Painter @Composable get() = painterResource(Res.drawable.ic_search)
+    val Visibility: Painter @Composable get() = painterResource(Res.drawable.ic_visibility)
+    val VisibilityOff: Painter @Composable get() = painterResource(Res.drawable.ic_visibility_off)
     // …
 }
 ```
@@ -317,7 +317,7 @@ The values of every token are in [references/design-system-spec.md](references/d
 ```kotlin
 // core/designsystem — component/ContentCard.kt (live code, signature)
 @Composable
-public fun ContentCard(
+fun ContentCard(
     modifier: Modifier = Modifier,
     style: CardStyle = CardStyle.Elevated,
     media: (@Composable () -> Unit)? = null,
@@ -349,7 +349,7 @@ public fun ContentCard(
 |---|---|
 | `private` | Used only in the same file (live: `ArticleRow`, `FullScreenMessage` in `ArticleListScreen.kt`) |
 | `internal` | Used across files of one feature module (live: `ArticleListScreen`, `SampleArticles`) |
-| `public` | Only in `core:designsystem` (components) and `core:presentation` (shared helpers) |
+| public (no modifier: Kotlin's default) | Only in `core:designsystem` (components) and `core:presentation` (shared helpers) |
 
 When in doubt, start `private` and widen only when reuse actually happens.
 
@@ -419,10 +419,10 @@ String names follow one pattern, so a key tells you where it's used:
 
 ```kotlin
 // core/designsystem — component/LoadingOverlay.kt (live code, signature)
-public enum class LoadingMode { Blocking, Inline }
+enum class LoadingMode { Blocking, Inline }
 
 @Composable
-public fun LoadingOverlay(
+fun LoadingOverlay(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
     mode: LoadingMode = LoadingMode.Blocking,
@@ -616,4 +616,4 @@ Row {
 - [ ] Animations read in `graphicsLayer {}` / `offset {}`; no effect handlers unless Compose-internal.
 - [ ] Previews for every distinct state (every UI-affecting `Boolean`/`enum` value, content variations, short *and* long text, plus a width where it shows something new), all with `@PreviewWrapper(AppPreviewWrapper::class)`, the representative one with `@PreviewLightDark` + `@PreviewFontScale`, named `<Component><State>Preview`.
 - [ ] Decorative elements have `contentDescription = null`; interactive ones have a role and a 48dp target; behaviour covered by a UI test (**kmp-ui-testing**).
-- [ ] Visibility as narrow as possible: `private` → `internal` → `public` (only in core modules). In `core:designsystem` a public declaration states `public` and its type and has a KDoc, `@property` for each constructor property (explicit-API mode and Detekt, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
+- [ ] Visibility as narrow as possible: `private` → `internal` → public (only in core modules; public is the default, so no modifier). In `core:designsystem` a public declaration has a KDoc, `@property` for each constructor property (Detekt, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).

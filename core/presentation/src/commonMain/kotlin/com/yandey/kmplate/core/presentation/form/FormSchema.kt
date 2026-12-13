@@ -8,7 +8,7 @@ import com.yandey.kmplate.core.common.validation.Validator
 import com.yandey.kmplate.core.presentation.text.UiText
 
 /** When a field's error becomes visible. Before the first submit, a field the user hasn't touched never shows one. */
-public enum class ErrorDisplay {
+enum class ErrorDisplay {
     /** After the first submit attempt, then live. The default. */
     AfterSubmit,
 
@@ -24,15 +24,15 @@ public enum class ErrorDisplay {
  *
  * @property key The field it reads.
  */
-public class Field<K : Enum<K>, out O> internal constructor(public val key: K)
+class Field<K : Enum<K>, out O> internal constructor(val key: K)
 
 /** Read access to a form's current raw values, for a cross-field rule. [FormState] implements it. */
-public interface FormValues<K : Enum<K>> {
+interface FormValues<K : Enum<K>> {
     /** The raw text of [key]'s field. */
-    public fun text(key: K): String
+    fun text(key: K): String
 
     /** Whether [key]'s checkbox or switch is on. */
-    public fun checked(key: K): Boolean
+    fun checked(key: K): Boolean
 }
 
 /**
@@ -54,9 +54,9 @@ public interface FormValues<K : Enum<K>> {
  * throws. [messages] maps the form's own business errors to text; every [com.yandey.kmplate.core.common.validation.ValidationError]
  * already has a default message.
  */
-public class FormSchema<K : Enum<K>>(
+class FormSchema<K : Enum<K>>(
     /** When a field's error becomes visible. */
-    public val errorDisplay: ErrorDisplay = ErrorDisplay.AfterSubmit,
+    val errorDisplay: ErrorDisplay = ErrorDisplay.AfterSubmit,
     private val messages: (Error) -> UiText? = { null },
 ) {
     private val specs = LinkedHashMap<K, FieldSpec<K>>()
@@ -64,7 +64,7 @@ public class FormSchema<K : Enum<K>>(
     private var frozen = false
 
     /** A text field validated by [rule]. [async] runs on the parsed value once [rule] passes (the orchestration is in `form/`). */
-    public fun <O> text(
+    fun <O> text(
         key: K,
         rule: Validator<String, O, Error>,
         async: AsyncValidator<O, Error>? = null,
@@ -83,12 +83,12 @@ public class FormSchema<K : Enum<K>>(
     }
 
     /** A checkbox validated by [rule] (`Rules.checked()` for terms that must be accepted). */
-    public fun <O> checkbox(key: K, rule: Validator<Boolean, O, Error>): Field<K, O> = register(
+    fun <O> checkbox(key: K, rule: Validator<Boolean, O, Error>): Field<K, O> = register(
         FieldSpec(key, FieldKind.Checkbox, emptySet(), validate = { values -> rule.validate(values.checked(key)) }, asyncCheck = null),
     )
 
     /** A text field whose rule reads other fields: re-validated whenever one of [dependsOn] changes (a password confirmation). */
-    public fun <O> crossField(
+    fun <O> crossField(
         key: K,
         dependsOn: Set<K>,
         rule: (FormValues<K>) -> Validator<String, O, Error>,
@@ -100,7 +100,7 @@ public class FormSchema<K : Enum<K>>(
     }
 
     /** The state of a new form: every field validated (errors hidden), so `canSubmit` is false until every rule passes. */
-    public fun initialState(text: Map<K, String> = emptyMap(), checked: Map<K, Boolean> = emptyMap()): FormState<K> {
+    fun initialState(text: Map<K, String> = emptyMap(), checked: Map<K, Boolean> = emptyMap()): FormState<K> {
         freeze()
         val fields = specs.keys.associateWith { key -> FieldState(text = text[key].orEmpty(), checked = checked[key] ?: false) }
         return FormState(fields).revalidate(this, specs.keys)
@@ -122,7 +122,7 @@ public class FormSchema<K : Enum<K>>(
     }
 
     /** The text for [error]: the form's own message for it, or the default one. */
-    public fun messageFor(error: Error): UiText = messages(error) ?: error.defaultMessage(::messageFor)
+    fun messageFor(error: Error): UiText = messages(error) ?: error.defaultMessage(::messageFor)
 
     private fun <O> register(spec: FieldSpec<K>): Field<K, O> {
         check(!frozen) { "declare every field before the form is first used" }

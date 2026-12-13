@@ -8,7 +8,7 @@ import com.yandey.kmplate.core.common.validation.ValidationError.TooSmall
  * Parses an optionally signed whole number written with 0–9. A number too large for an `Int` fails with [TooLarge] (or
  * [TooSmall] when negative), never wraps around.
  */
-public fun Rules.int(): Validator<String, Int, ValidationError> = Validator { input ->
+fun Rules.int(): Validator<String, Int, ValidationError> = Validator { input ->
     val text = input.trim()
     val value = text.takeIf { INTEGER.matches(it) }?.toIntOrNull()
     when {
@@ -24,7 +24,7 @@ public fun Rules.int(): Validator<String, Int, ValidationError> = Validator { in
  * exponent, `NaN` or `Infinity`. shortcut: a `Double`, fine for a measurement; for money, parse to minor units once a form needs
  * it.
  */
-public fun Rules.decimal(): Validator<String, Double, ValidationError> = Validator { input ->
+fun Rules.decimal(): Validator<String, Double, ValidationError> = Validator { input ->
     val text = input.trim()
     if (!DECIMAL.matches(text)) return@Validator fail(NotANumber)
     val value = text.toDouble()
@@ -36,13 +36,13 @@ public fun Rules.decimal(): Validator<String, Double, ValidationError> = Validat
 }
 
 /** At least [min] (inclusive). */
-public fun <T> Rules.atLeast(min: T): Validator<T, T, TooSmall> where T : Number, T : Comparable<T> = Validator { input -> if (input < min) fail(TooSmall(min)) else ok(input) }
+fun <T> Rules.atLeast(min: T): Validator<T, T, TooSmall> where T : Number, T : Comparable<T> = Validator { input -> if (input < min) fail(TooSmall(min)) else ok(input) }
 
 /** At most [max] (inclusive). */
-public fun <T> Rules.atMost(max: T): Validator<T, T, TooLarge> where T : Number, T : Comparable<T> = Validator { input -> if (input > max) fail(TooLarge(max)) else ok(input) }
+fun <T> Rules.atMost(max: T): Validator<T, T, TooLarge> where T : Number, T : Comparable<T> = Validator { input -> if (input > max) fail(TooLarge(max)) else ok(input) }
 
 /** Between [min] and [max], both inclusive. */
-public fun <T> Rules.between(min: T, max: T): Validator<T, T, ValidationError> where T : Number, T : Comparable<T> {
+fun <T> Rules.between(min: T, max: T): Validator<T, T, ValidationError> where T : Number, T : Comparable<T> {
     require(min <= max) { "between needs min <= max, was min=$min max=$max" }
     return atLeast(min) then atMost(max)
 }

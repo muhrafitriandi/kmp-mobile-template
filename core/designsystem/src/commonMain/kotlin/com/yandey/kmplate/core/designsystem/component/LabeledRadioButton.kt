@@ -47,21 +47,21 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
  * @property unselectedColor The unselected color.
  */
 @Immutable
-public data class LabeledRadioButtonColors(
+data class LabeledRadioButtonColors(
     val selectedColor: Color = Color.Unspecified,
     val unselectedColor: Color = Color.Unspecified,
 )
 
 /** Default values for [LabeledRadioButton]. */
-public object LabeledRadioButtonDefaults {
+object LabeledRadioButtonDefaults {
     /** [LabeledRadioButtonColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(selectedColor: Color = Color.Unspecified, unselectedColor: Color = Color.Unspecified): LabeledRadioButtonColors =
+    fun colors(selectedColor: Color = Color.Unspecified, unselectedColor: Color = Color.Unspecified): LabeledRadioButtonColors =
         LabeledRadioButtonColors(selectedColor, unselectedColor)
 }
 
 /** One option of a group with its [label]; the whole row is the touch target. */
 @Composable
-public fun LabeledRadioButton(
+fun LabeledRadioButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

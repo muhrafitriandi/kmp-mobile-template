@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.updateAndGet
  * Duplicates collapse: a message equal to one already queued (or on screen) joins it instead of queuing again, and both
  * callers get the same result. Thread-safe.
  */
-public class UserMessageController {
+class UserMessageController {
     private class Entry(val message: UserMessage) {
         val result = CompletableDeferred<MessageResult>()
     }
@@ -24,10 +24,10 @@ public class UserMessageController {
     private val queue = MutableStateFlow<List<Entry>>(emptyList())
 
     /** The message to show now, or null. Read by [UserMessageHost]. */
-    public val current: Flow<UserMessage?> = queue.map { it.firstOrNull()?.message }.distinctUntilChanged()
+    val current: Flow<UserMessage?> = queue.map { it.firstOrNull()?.message }.distinctUntilChanged()
 
     /** Queues [message] and returns at once: for a message whose action nobody waits for. */
-    public fun post(message: UserMessage) {
+    fun post(message: UserMessage) {
         enqueue(message)
     }
 
@@ -35,10 +35,10 @@ public class UserMessageController {
      * Queues [message] and suspends until it is dismissed or its action is tapped. Cancelling the caller (its ViewModel is
      * cleared) doesn't remove the message: it is still shown, and its result goes to nobody.
      */
-    public suspend fun show(message: UserMessage): MessageResult = enqueue(message).result.await()
+    suspend fun show(message: UserMessage): MessageResult = enqueue(message).result.await()
 
     /** Called by [UserMessageHost] when the shown [message] ends; the next one, if any, becomes [current]. */
-    public fun onResult(message: UserMessage, result: MessageResult) {
+    fun onResult(message: UserMessage, result: MessageResult) {
         var finished: Entry? = null
         queue.update { entries ->
             val head = entries.firstOrNull()?.takeIf { it.message == message } ?: return@update entries

@@ -8,7 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /** The light color scheme from the spec. */
-public val LightColors: ColorScheme = lightColorScheme(
+val LightColors: ColorScheme = lightColorScheme(
     primary = Color(0xFF6750A4),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFEADDFF),
@@ -48,7 +48,7 @@ public val LightColors: ColorScheme = lightColorScheme(
 )
 
 /** The dark color scheme from the spec. */
-public val DarkColors: ColorScheme = darkColorScheme(
+val DarkColors: ColorScheme = darkColorScheme(
     primary = Color(0xFFD0BCFF),
     onPrimary = Color(0xFF381E72),
     primaryContainer = Color(0xFF4F378B),
@@ -89,35 +89,35 @@ public val DarkColors: ColorScheme = darkColorScheme(
 
 /** Semantic roles M3 doesn't have; AppTheme provides them as AppTheme.extendedColors. */
 @Immutable
-public data class ExtendedColors(
+data class ExtendedColors(
     /** The success role. */
-    public val success: Color,
+    val success: Color,
     /** The onSuccess role. */
-    public val onSuccess: Color,
+    val onSuccess: Color,
     /** The successContainer role. */
-    public val successContainer: Color,
+    val successContainer: Color,
     /** The onSuccessContainer role. */
-    public val onSuccessContainer: Color,
+    val onSuccessContainer: Color,
     /** The warning role. */
-    public val warning: Color,
+    val warning: Color,
     /** The onWarning role. */
-    public val onWarning: Color,
+    val onWarning: Color,
     /** The warningContainer role. */
-    public val warningContainer: Color,
+    val warningContainer: Color,
     /** The onWarningContainer role. */
-    public val onWarningContainer: Color,
+    val onWarningContainer: Color,
     /** The info role. */
-    public val info: Color,
+    val info: Color,
     /** The onInfo role. */
-    public val onInfo: Color,
+    val onInfo: Color,
     /** The infoContainer role. */
-    public val infoContainer: Color,
+    val infoContainer: Color,
     /** The onInfoContainer role. */
-    public val onInfoContainer: Color,
+    val onInfoContainer: Color,
 )
 
 /** The light extended colors from the spec. */
-public val LightExtendedColors: ExtendedColors = ExtendedColors(
+val LightExtendedColors: ExtendedColors = ExtendedColors(
     success = Color(0xFF006D43),
     onSuccess = Color(0xFFFFFFFF),
     successContainer = Color(0xFF92F7BC),
@@ -133,7 +133,7 @@ public val LightExtendedColors: ExtendedColors = ExtendedColors(
 )
 
 /** The dark extended colors from the spec. */
-public val DarkExtendedColors: ExtendedColors = ExtendedColors(
+val DarkExtendedColors: ExtendedColors = ExtendedColors(
     success = Color(0xFF76DAA1),
     onSuccess = Color(0xFF003920),
     successContainer = Color(0xFF005231),

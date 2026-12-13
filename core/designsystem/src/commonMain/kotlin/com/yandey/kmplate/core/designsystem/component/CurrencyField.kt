@@ -67,7 +67,7 @@ import kotlin.math.absoluteValue
  * @property symbolColor The symbol color.
  */
 @Immutable
-public data class CurrencyFieldColors(
+data class CurrencyFieldColors(
     val containerColor: Color = Color.Unspecified,
     val focusedIndicatorColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
@@ -75,9 +75,9 @@ public data class CurrencyFieldColors(
 )
 
 /** Default values for [CurrencyField]. */
-public object CurrencyFieldDefaults {
+object CurrencyFieldDefaults {
     /** [CurrencyFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         focusedIndicatorColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
@@ -92,7 +92,7 @@ public object CurrencyFieldDefaults {
  * [showCurrencyPicker] adds a currency chip; [onCurrencyClick] opens your picker.
  */
 @Composable
-public fun CurrencyField(
+fun CurrencyField(
     amount: Long,
     onAmountChange: (Long) -> Unit,
     modifier: Modifier = Modifier,

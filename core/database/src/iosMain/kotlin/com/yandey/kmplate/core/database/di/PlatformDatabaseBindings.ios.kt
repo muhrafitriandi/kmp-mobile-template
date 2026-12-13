@@ -10,5 +10,5 @@ import org.koin.core.annotation.Single
 
 /** Documents, from the app's [AppDirectories] (backed up, kept across updates). */
 @Single
-public fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
+fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
     databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)

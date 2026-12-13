@@ -9,7 +9,7 @@ package com.yandey.kmplate.core.common.app
  * @property version The app's version name, e.g. "1.4.0".
  * @property environment The build's environment: `dev`, `qa` or `prod`.
  */
-public data class AppInfo(
+data class AppInfo(
     val version: String,
     val environment: String,
 )

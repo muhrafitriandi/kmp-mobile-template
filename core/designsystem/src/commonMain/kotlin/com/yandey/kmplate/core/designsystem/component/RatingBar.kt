@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /** The icon each rating step draws. */
-public enum class RatingIcon { Star, Heart, Circle }
+enum class RatingIcon { Star, Heart, Circle }
 
 /**
  * Color overrides for [RatingBar]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -63,15 +63,15 @@ public enum class RatingIcon { Star, Heart, Circle }
  * @property inactiveColor The inactive color.
  */
 @Immutable
-public data class RatingBarColors(
+data class RatingBarColors(
     val activeColor: Color = Color.Unspecified,
     val inactiveColor: Color = Color.Unspecified,
 )
 
 /** Default values for [RatingBar]. */
-public object RatingBarDefaults {
+object RatingBarDefaults {
     /** [RatingBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(activeColor: Color = Color.Unspecified, inactiveColor: Color = Color.Unspecified): RatingBarColors = RatingBarColors(activeColor, inactiveColor)
+    fun colors(activeColor: Color = Color.Unspecified, inactiveColor: Color = Color.Unspecified): RatingBarColors = RatingBarColors(activeColor, inactiveColor)
 }
 
 /**
@@ -79,7 +79,7 @@ public object RatingBarDefaults {
  * (the left, or the right in right-to-left layouts) picks the half step. [readOnly] shows the rating only; [showValue] adds the number ("3.5").
  */
 @Composable
-public fun RatingBar(
+fun RatingBar(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,

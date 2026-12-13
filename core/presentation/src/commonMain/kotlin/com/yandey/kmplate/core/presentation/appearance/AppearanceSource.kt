@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @property dynamicColor Whether to use the wallpaper-based colors where the platform has them (Android 12+).
  */
 @Immutable
-public data class Appearance(
+data class Appearance(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
 )
@@ -21,7 +21,7 @@ public data class Appearance(
  * binds it (live: the settings sample, from the stored choice); with none, the app follows the system. The value is there
  * from the first frame: the shell renders at once and never waits for a store.
  */
-public interface AppearanceSource {
+interface AppearanceSource {
     /** The current appearance, with a value from the first frame. */
-    public val appearance: StateFlow<Appearance>
+    val appearance: StateFlow<Appearance>
 }

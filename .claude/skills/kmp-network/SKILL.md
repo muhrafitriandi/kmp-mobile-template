@@ -76,7 +76,7 @@ core/network/src/{androidMain,iosMain}/kotlin/<base package>/core/network/
 
 ```kotlin
 // core/network — HttpClientFactory.kt (live code, abridged: KDoc and imports)
-public fun createHttpClient(
+fun createHttpClient(
     engine: HttpClientEngine,
     config: NetworkConfig,
     headerProviders: List<HeaderProvider>,
@@ -156,23 +156,23 @@ Wiring:
 @Module
 @ComponentScan("<base package>.core.network")
 @Configuration
-public class CoreNetworkModule {
+class CoreNetworkModule {
     /** The only place BuildKonfig is read for networking. */
     @Single
-    public fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
+    fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
 
     @Single(binds = [HeaderProvider::class])
-    public fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
+    fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
 
     /** The OS and model from the platform; the app version from [AppInfo], never read from the platform a second time. */
     @Single
-    public fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
+    fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
 
     @Single(binds = [HeaderProvider::class])
-    public fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
+    fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
 
     @Single
-    public fun httpClient(
+    fun httpClient(
         engine: HttpClientEngine,
         config: NetworkConfig,
         headerProviders: List<HeaderProvider>,
@@ -184,7 +184,7 @@ public class CoreNetworkModule {
 
 ```kotlin
 // core/network — NetworkConfig.kt (live code, abridged: KDoc)
-public data class NetworkConfig(
+data class NetworkConfig(
     /** Absolute, ending with `/`; endpoint paths are relative. */
     val baseUrl: String,
     val clientId: String,
@@ -192,7 +192,7 @@ public data class NetworkConfig(
     /** SHA-256 SPKI pins (`sha256/…`) for the base URL host. Empty means no pinning; ship at least two when enabled. */
     val certificatePins: List<String> = emptyList(),
 ) {
-    public companion object
+    companion object
 }
 
 internal fun NetworkConfig.Companion.fromBuildKonfig(): NetworkConfig = NetworkConfig(
@@ -210,7 +210,7 @@ internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNu
 ```kotlin
 // core/network — di/PlatformNetworkBindings.android.kt (live code)
 @Single
-public fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = createOkHttpEngine(config, interceptors)
+fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = createOkHttpEngine(config, interceptors)
 ```
 
 - **[Project]** `List<okhttp3.Interceptor>` is the Android shell's hook ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)): it is empty, except in `:androidApp` debug builds, where `NetworkInspectionModule` binds Chucker ([Inspecting traffic](#inspecting-traffic)). Shared modules never bind an `Interceptor`; request behavior is a Ktor plugin, so it runs on iOS too. `OkHttpEngineTest` proves a bound interceptor sees every request.
@@ -251,7 +251,7 @@ fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProvid
 ```kotlin
 // core/network — envelope/BaseResponse.kt (live code, abridged: KDoc)
 @Serializable
-public data class BaseResponse<T>(
+data class BaseResponse<T>(
     @SerialName("success") val success: Boolean = false,
     @SerialName("payload") val payload: T? = null,
     @SerialName("timeStamp") val timeStamp: String? = null,
@@ -261,19 +261,19 @@ public data class BaseResponse<T>(
 )
 
 @Serializable
-public data class ErrorResponse(
+data class ErrorResponse(
     @SerialName("code") val code: String? = null,
     @SerialName("details") val details: List<ErrorDetailResponse> = emptyList(),
 )
 
 @Serializable
-public data class ErrorDetailResponse(
+data class ErrorDetailResponse(
     @SerialName("message") val message: String? = null,
     @SerialName("type") val type: String? = null,
 )
 
 @Serializable
-public data class TokenResponse(
+data class TokenResponse(
     @SerialName("accessToken") val accessToken: String? = null,
     @SerialName("accessTokenExp") val accessTokenExp: Long? = null,
     @SerialName("refreshToken") val refreshToken: String? = null,
@@ -309,7 +309,7 @@ private fun ErrorDetailResponse.toFieldError(): DataError.Api.FieldError? =
 ```kotlin
 // core/network — SafeApiCall.kt (live code)
 /** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network skill, "safeApiCall" section). */
-public suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
+suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
     safeRawApiCall<BaseResponse<T>> { request() }.flatMap { envelope ->
         val payload = envelope.payload ?: (Unit as? T)
         val succeeded = envelope.success && envelope.errors == null
@@ -325,7 +325,7 @@ public suspend inline fun <reified T> safeApiCall(crossinline request: suspend (
 
 /** Endpoints without the envelope (third-party APIs, or a backend without one). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
-public suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
+suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
     Result.Success(request().body<T>())
 } catch (e: CancellationException) {
     throw e
@@ -373,8 +373,8 @@ internal expect fun Exception.platformNetworkError(): DataError.Network
 
 /** Codes this client invents when the backend gave none. */
 internal object ApiErrorCodes {
-    public const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
-    public const val HTTP_PREFIX: String = "HTTP_"
+    const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
+    const val HTTP_PREFIX: String = "HTTP_"
 }
 
 internal object HttpStatus {
@@ -419,16 +419,16 @@ override suspend fun createComment(request: CreateCommentRequest): EmptyResult<D
 
 ```kotlin
 // core/network — header/HeaderProvider.kt (live code, abridged: KDoc)
-public fun interface HeaderProvider {
+fun interface HeaderProvider {
     /** The header to add, or null to skip it for this request. Called per request. */
-    public suspend fun provide(): Pair<String, String>?
+    suspend fun provide(): Pair<String, String>?
 }
 
-public class CommonHeadersConfig {
-    public var providers: List<HeaderProvider> = emptyList()
+class CommonHeadersConfig {
+    var providers: List<HeaderProvider> = emptyList()
 }
 
-public val CommonHeaders: ClientPlugin<CommonHeadersConfig> = createClientPlugin(name = "CommonHeaders", createConfiguration = ::CommonHeadersConfig) {
+val CommonHeaders: ClientPlugin<CommonHeadersConfig> = createClientPlugin(name = "CommonHeaders", createConfiguration = ::CommonHeadersConfig) {
     val providers = pluginConfig.providers
     onRequest { request, _ ->
         providers.forEach { provider ->
@@ -438,10 +438,10 @@ public val CommonHeaders: ClientPlugin<CommonHeadersConfig> = createClientPlugin
     }
 }
 
-public object HttpHeaderNames {
-    public const val CLIENT_ID: String = "X-Client-Id"
-    public const val REQUEST_ID: String = "X-Request-Id"
-    public const val DEVICE_INFO: String = "X-Device-Info"
+object HttpHeaderNames {
+    const val CLIENT_ID: String = "X-Client-Id"
+    const val REQUEST_ID: String = "X-Request-Id"
+    const val DEVICE_INFO: String = "X-Device-Info"
 }
 ```
 
@@ -537,11 +537,11 @@ client.delete(Comments.ById(commentId = 7))                // DELETE articles/7
 
 ```kotlin
 // core/network — connectivity/ConnectivityObserver.kt (live code, abridged: KDoc)
-public enum class ConnectivityStatus { AVAILABLE, UNAVAILABLE, UNKNOWN }
+enum class ConnectivityStatus { AVAILABLE, UNAVAILABLE, UNKNOWN }
 
-public interface ConnectivityObserver {
+interface ConnectivityObserver {
     /** Starts at [ConnectivityStatus.UNKNOWN], which means "assume online". */
-    public val status: StateFlow<ConnectivityStatus>
+    val status: StateFlow<ConnectivityStatus>
 }
 ```
 

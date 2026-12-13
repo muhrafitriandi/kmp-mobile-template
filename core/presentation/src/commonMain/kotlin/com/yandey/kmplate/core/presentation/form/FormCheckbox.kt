@@ -15,7 +15,7 @@ import com.yandey.kmplate.core.presentation.text.asString
 
 /** [LabeledCheckbox] bound to a checkbox [field], with its visible error under it (the checkbox has no supporting line). */
 @Composable
-public fun FormCheckbox(
+fun FormCheckbox(
     field: FieldState,
     onCheckedChange: (Boolean) -> Unit,
     label: String,

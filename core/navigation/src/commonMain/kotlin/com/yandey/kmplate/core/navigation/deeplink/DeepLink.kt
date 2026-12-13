@@ -11,16 +11,16 @@ import com.yandey.kmplate.core.navigation.NavRoute
  * @property path The decoded path segments.
  * @property query The decoded query parameters; a repeated key keeps its last value.
  */
-public data class DeepLink(
+data class DeepLink(
     val scheme: String,
     val host: String,
     val path: List<String>,
     val query: Map<String, String>,
 ) {
     /** Parses a URL into a [DeepLink]. */
-    public companion object {
+    companion object {
         /** `null` when [url] isn't `scheme://host…`. */
-        public fun parse(url: String): DeepLink? {
+        fun parse(url: String): DeepLink? {
             val match = DEEP_LINK.matchEntire(url.trim()) ?: return null
             val (scheme, host, path, query) = match.destructured
             return DeepLink(
@@ -38,16 +38,16 @@ public data class DeepLink(
 }
 
 /** One feature's links: the back stack to show for a link it owns, or `null` when the link isn't its own or is malformed. */
-public fun interface DeepLinkParser {
+fun interface DeepLinkParser {
     /** The back stack for [link], or `null` when this feature doesn't own it or it is malformed. */
-    public fun parse(link: DeepLink): List<NavRoute>?
+    fun parse(link: DeepLink): List<NavRoute>?
 }
 
 /**
  * The back stack for [url]: the first parser's answer, or just [startRoute] for anything no parser understands (unknown
  * host, bad id, not a link). A deep link never leaves the user on an empty or wrong screen.
  */
-public fun resolveDeepLink(
+fun resolveDeepLink(
     url: String,
     parsers: List<DeepLinkParser>,
     startRoute: NavRoute,

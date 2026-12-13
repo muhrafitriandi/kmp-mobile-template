@@ -8,16 +8,16 @@ import com.yandey.kmplate.core.common.result.Result
  * Encrypted key-value storage for secrets (tokens): Android Keystore on Android, Keychain on iOS. Never put secrets in
  * DataStore, Room, logs or build config. Values survive app restarts but not a reinstall or a restore onto another device.
  */
-public interface SecureStore {
+interface SecureStore {
     /** The stored value, or `Success(null)` when there is none. `Failure(NOT_FOUND)` means stored values were lost (key invalidated). */
-    public suspend fun get(key: String): Result<String?, DataError.Local>
+    suspend fun get(key: String): Result<String?, DataError.Local>
 
     /** Stores [value] under [key], replacing any value already there. */
-    public suspend fun put(key: String, value: String): EmptyResult<DataError.Local>
+    suspend fun put(key: String, value: String): EmptyResult<DataError.Local>
 
     /** Removes the value under [key]; removing a missing key succeeds. */
-    public suspend fun remove(key: String): EmptyResult<DataError.Local>
+    suspend fun remove(key: String): EmptyResult<DataError.Local>
 
     /** Removes every value of this app, e.g. on sign-out. */
-    public suspend fun clear(): EmptyResult<DataError.Local>
+    suspend fun clear(): EmptyResult<DataError.Local>
 }

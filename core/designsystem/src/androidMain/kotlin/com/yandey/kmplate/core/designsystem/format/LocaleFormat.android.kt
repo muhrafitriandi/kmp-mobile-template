@@ -9,7 +9,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /** The current locale as a BCP 47 tag, e.g. "en-US". */
-public actual fun currentLocaleTag(): String = Locale.getDefault().toLanguageTag()
+actual fun currentLocaleTag(): String = Locale.getDefault().toLanguageTag()
 
 internal actual fun platformMediumDate(date: LocalDate, localeTag: String): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     .withLocale(Locale.forLanguageTag(localeTag))

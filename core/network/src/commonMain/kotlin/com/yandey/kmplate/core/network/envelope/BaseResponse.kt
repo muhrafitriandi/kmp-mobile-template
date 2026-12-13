@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
  * @property errors What went wrong, when [success] is false.
  */
 @Serializable
-public data class BaseResponse<T>(
+data class BaseResponse<T>(
     @SerialName("success") val success: Boolean = false,
     @SerialName("payload") val payload: T? = null,
     @SerialName("timeStamp") val timeStamp: String? = null,
@@ -32,7 +32,7 @@ public data class BaseResponse<T>(
  * @property details One entry per problem; an entry with a [ErrorDetailResponse.type] names an input field.
  */
 @Serializable
-public data class ErrorResponse(
+data class ErrorResponse(
     @SerialName("code") val code: String? = null,
     @SerialName("details") val details: List<ErrorDetailResponse> = emptyList(),
 )
@@ -44,7 +44,7 @@ public data class ErrorResponse(
  * @property type The input field it belongs to, or null for a general problem.
  */
 @Serializable
-public data class ErrorDetailResponse(
+data class ErrorDetailResponse(
     @SerialName("message") val message: String? = null,
     @SerialName("type") val type: String? = null,
 )
@@ -58,7 +58,7 @@ public data class ErrorDetailResponse(
  * @property refreshTokenExp When the refresh token expires, as the server sends it.
  */
 @Serializable
-public data class TokenResponse(
+data class TokenResponse(
     @SerialName("accessToken") val accessToken: String? = null,
     @SerialName("accessTokenExp") val accessTokenExp: Long? = null,
     @SerialName("refreshToken") val refreshToken: String? = null,
