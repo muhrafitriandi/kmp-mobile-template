@@ -500,6 +500,8 @@ When you do run it:
 4. Re-run `kotlin-mutation-testing` on just the revised tests until every mutation is killed (or correctly skipped per that skill's rules).
 5. Report to the user: which tests were healthy on first pass, which needed revision, and what the revisions covered.
 
+**[Project]** Phase 31 (KMP-3106) ran one scripted pass over the host-tested code of `core:common` and `core:presentation` (106 operator mutants, composables excluded as in Kover): 10 survivors were real gaps (public defaults and inclusive boundaries) and got tests; 1 is an equivalent mutant, explained in a comment next to it (`AsyncChecks`). Defaults of a public type and the edge of an inclusive range are the usual blind spots: assert them.
+
 If a mutation survives because the production behavior it changes is not observable through the public API, the answer is usually that the unit needs a new public observation point — not that the test should be loosened.
 
 ---
