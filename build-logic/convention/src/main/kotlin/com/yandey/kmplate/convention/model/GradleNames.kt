@@ -75,8 +75,52 @@ object ArchitectureScope {
  * counts; per-module reports are for monitoring only (owner decision 2026-12-02).
  */
 object CoverageConfig {
-    /** Line coverage of the merged report, verified at the root by `koverVerify` in `check`. */
+    /** Line coverage of the whole merged report, verified by `:coverage:koverVerify` in `check`: the backstop under [LAYERS]. */
     const val MIN_LINE_COVERAGE_PERCENT = 70
+
+    /**
+     * Line-coverage floors per layer of the merged report, verified by `:coverage:verifyLayerCoverage` in `check` (Phase 31).
+     * A package counts for the first layer whose pattern matches it; a package that matches none fails the check, so new
+     * code is placed on purpose. Floors sit about five points under what the code measured when they were set
+     * (2026-12-13: validation 97.0%, domain 100%, data 83.2%, presentation 91.8%, core 91.4%).
+     */
+    val LAYERS = listOf(
+        // Rules and form state: every branch is a user-visible message.
+        CoverageLayer(
+            "validation",
+            90,
+            listOf(
+                """com\.yandey\.kmplate\.core\.common\.validation(\..*)?""",
+                """com\.yandey\.kmplate\.core\.presentation\.form(\..*)?""",
+                """com\.yandey\.kmplate\.(feature\.[^.]+\.)?domain(\.[^.]+)?\.validation(\..*)?""",
+            ),
+        ),
+        // Use cases and models: pure Kotlin, nothing stops a test.
+        CoverageLayer("domain", 95, listOf("""com\.yandey\.kmplate\.feature\.[^.]+\.domain(\..*)?""", """com\.yandey\.kmplate\.domain(\..*)?""")),
+        // Repositories, data sources, mappers and the core data modules. Room and platform code run on devices too, which Kover doesn't see.
+        CoverageLayer(
+            "data",
+            75,
+            listOf(
+                """com\.yandey\.kmplate\.feature\.[^.]+\.data(\..*)?""",
+                """com\.yandey\.kmplate\.data(\..*)?""",
+                """com\.yandey\.kmplate\.core\.(network|database|datastore|security)(\..*)?""",
+            ),
+        ),
+        // ViewModels, UI mappers and models, navigation.
+        CoverageLayer(
+            "presentation",
+            85,
+            listOf("""com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""", """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?"""),
+        ),
+        // UI glue: design-system tokens and helpers, the app's wiring. Its composables run only in device UI tests.
+        CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di)(\..*)?)?""")),
+        // Every other core module (common, observability, and new ones from new-core-module.sh).
+        CoverageLayer("core", 85, listOf("""com\.yandey\.kmplate\.core\.[^.]+(\..*)?""")),
+    )
+
+    /** Where `verifyLayerCoverage` writes the per-layer numbers, under `:coverage`'s build directory. */
+    const val LAYER_SUMMARY = "reports/kover/layers.txt"
 
     /** Generated code: Compose resources, BuildKonfig, Room `_Impl`, Compose lambda singletons. */
     val GENERATED_CLASSES = listOf(
@@ -130,6 +174,13 @@ object CoverageConfig {
         "org.koin.core.annotation.Module",
     )
 }
+
+/** A layer of the merged coverage report: the packages it owns (regexes, dotted names) and its line floor, `null` when only measured. */
+data class CoverageLayer(
+    val name: String,
+    val minLinePercent: Int?,
+    val packagePatterns: List<String>,
+)
 
 /** `run<Variant>` tasks of `:androidApp`: install, then start the launcher activity (shared `.run/` configurations use them). */
 object AppLaunch {

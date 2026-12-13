@@ -26,6 +26,8 @@ class ValidationMessagesTest {
     fun limits_areArguments_andAWholeNumberReadsAsOne() {
         ValidationError.TooSmall(18.0).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "18")
         ValidationError.TooSmall(0.5).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "0.5")
+        ValidationError.TooSmall(18f).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "18")
+        ValidationError.TooSmall(0.5f).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "0.5")
         ValidationError.TooYoung(18).toUiText() shouldBe UiText.Plural(Res.plurals.common_validation_too_young, 18, 18)
     }
 

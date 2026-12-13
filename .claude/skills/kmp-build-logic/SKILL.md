@@ -65,7 +65,7 @@ spec.parity            parameter names in bytecode + JSON parser for the design-
 
 Quality modules (one each):
 konsist                :architecture-test: kotlin-jvm + Konsist tests over every app source file (all of them are test inputs)
-coverage               :coverage: merged Kover report + the one coverage floor, koverVerify in check (kmp-kover-setup)
+coverage               :coverage: merged Kover report + coverage floors per layer, verifyLayerCoverage and koverVerify in check (kmp-kover-setup)
 documentation          :documentation: Dokka site of every shipped library (dokkaGenerate) + generateModuleGraph /
                        checkModuleGraph (Mermaid graph in docs/ARCHITECTURE.md, checked in check). It finds the modules
                        from their paths (ModuleKind), so a new module needs no edit there
