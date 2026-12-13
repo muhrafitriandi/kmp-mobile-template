@@ -27,7 +27,7 @@ In `core`, a declaration is public unless someone remembered `internal`. Helpers
 - ~~`KotlinMultiplatform.kt` turns on `explicitApi()` for every module where `ModuleKind.isShippedCore` is true: each `core:*` but `core:testing`.~~ Removed by the amendment.
 - The KDoc requirement is enforced by Detekt, in `check`: `config/detekt/detekt-core.yml` (`UndocumentedPublicClass`, `UndocumentedPublicFunction`, `UndocumentedPublicProperty`; enum entries excepted) is added for those modules only.
 - Dokka reports undocumented public API in those modules (`reportUndocumented`) but doesn't fail on it. Its `failOnWarning` also fails when an external package list (kotlinlang.org, developer.android.com) can't be downloaded, which would make the docs task depend on those sites. Detekt catches the same gap first. `./gradlew :documentation:dokkaGenerate` reported no undocumented `core` declaration when this was set up.
-- Implementation details named in the context became `internal`: `createOkHttpEngine` and `createPlatformEngine`, and `@PublishedApi internal` for what the inline `safeApiCall` / `safeRawApiCall` reach (`envelopeErrorOrNull`, `toNetworkError`, `platformNetworkError`, `ApiErrorCodes`).
+- Implementation details named in the context became `internal`: `createOkHttpEngine` and `createPlatformEngine`, and `@PublishedApi internal` for what the public inline `safeApiCall` / `safeRawApiCall` reach (`envelopeErrorOrNull`, `toNetworkError`, `platformNetworkError`, `ApiErrorCodes`).
 - The scaffold scripts write a KDoc where they generate public code in a core module (routes, the shell route, the placeholder entity, a new core module's Koin class).
 
 ## Implementation (Phase 31, KMP-3102)
