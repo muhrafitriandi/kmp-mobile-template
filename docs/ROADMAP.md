@@ -421,7 +421,7 @@ Placement rules:
 | 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ✅ 2026-12-13 (owner steps open) |
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ✅ 2026-12-13 (owner steps open) |
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ✅ 2026-12-13 (owner steps open) |
-| 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ⏳ approved |
+| 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ✅ 2026-12-13 (owner steps open) |
 | 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⏳ approved |
 | 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ⏳ approved |
 | 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ⏳ approved |
@@ -931,11 +931,11 @@ Done here:
   - The samples run on both platforms: `AppUiTest` (articles, the registration form, settings) and every sample's UI tests pass on the emulator and the iOS simulator with the whole chain merged in (#123: `Android device` 49093029717, `iOS` 49093029643). Trying them by hand is an owner step.
   - Rename, `remove-samples.sh`, `new-feature.sh orders --with-form` (plus a screen and a core module): `check` passes in `Scaffold` on every PR, and `scaffolded ios app` passes the simulator tests and the Xcode build (see CI). The leftover check finds no sample code.
 - **CI:**
-  - `CI`: #118 49071907480, #119 49072022014, #120 49093020624, #121 49093024022, #122 49093028655, #123 49093029729, #124 49093032433, #125 49093035477.
-  - `Scaffold`: on a scaffolded copy (rename, removal, `orders --with-form`, a screen, `core:payments`, then `check :androidApp:assembleDebug`): #124 49093032429, #125 49093035499 (also 49078989587 and 49079100553 before the macOS fixes).
-  - `Android device` (emulator): #118 49071932007, #119 49072022030 (attempt 2), #120 49093020634 (attempt 3; attempts 1 and 2 failed only on the `twoRowsTappedInOneFrame` flake), #121 49093023954, #122 49093028619, #123 49093029717. Every failed attempt in this phase failed only on the known `twoRowsTappedInOneFrame` flake, apart from one AGP packaging error (`IncrementalSplitterRunnable`).
-  - `iOS` (simulator): #118 49071941647, #119 49072029900, #120 49093020791 (attempt 3; attempts 1 and 2 hung in `AppShellUiTest`'s first test, the hang below), #121 49093023934, #122 49093028755, #123 49093029643. The failed attempts hit only the first-test hang below.
-  - With the catalog merged back (the same code, verified on a separate branch before it moved into KMP-3002): `CI` 49110830318, `Scaffold` 49110830334, `Android device` 49110830291, `iOS` 49110840090.
+  - `CI`: #118 49071907480, #119 49118514340, #120 49093020624, #121 49093024022, #122 49093028655, #123 49093029729, #124 49093032433, #125 49093035477.
+  - `Scaffold`: on a scaffolded copy (rename, removal, `orders --with-form`, a screen, `core:payments`, then `check :androidApp:assembleDebug`): #119 49118514258, #124 49093032429, #125 49093035499 (also 49078989587 and 49079100553 before the macOS fixes).
+  - `Android device` (emulator): #118 49071932007, #119 49118514401 (three attempts, each failed only on a known flake: `twoRowsTappedInOneFrame` twice, then AGP packaging; the same code passed in 49110830291 below), #120 49093020634 (attempt 3; attempts 1 and 2 failed only on the `twoRowsTappedInOneFrame` flake), #121 49093023954, #122 49093028619, #123 49093029717. Every failed attempt in this phase failed only on the known `twoRowsTappedInOneFrame` flake, apart from one AGP packaging error (`IncrementalSplitterRunnable`).
+  - `iOS` (simulator): #118 49071941647, #119 49118514289, #120 49093020791 (attempt 3; attempts 1 and 2 hung in `AppShellUiTest`'s first test, the hang below), #121 49093023934, #122 49093028755, #123 49093029643. The failed attempts hit only the first-test hang below.
+  - #119's IDs above are of its merged head (7844d0c), corrected in the Phase 31 close-out: earlier versions listed the runs of its first head, with the catalog still split out. With the catalog merged back (the same code, verified on a separate branch before it moved into KMP-3002): `CI` 49110830318, `Scaffold` 49110830334, `Android device` 49110830291, `iOS` 49110840090.
   - `scaffolded ios app` (dispatched on `KMP-3008-skills`): 49093052862: `ci-scaffold.sh`, the simulator tests of the generated `orders` modules and `:composeApp`, and the Xcode build of `Acme Shop Dev` passed, and the template's own `ios` job in the same run passed too. Earlier dispatches failed on the macOS awk bug (49081378023) and the first-test hang (49084315068, 49087406137).
 
 Review-checklist exceptions: none.
@@ -950,20 +950,85 @@ Owner steps:
 
 ---
 
-## Phase 31: Code health gates ⏳
+## Phase 31: Code health gates ✅
 
 Goal: the codebase stays at the Cycle 3 standard without someone watching it.
 
 Why here: the gates check the final shape from Phases 26–30, so they don't churn.
 
-- [ ] Explicit-API mode on every `core:*` module (from the Phase 25 ADR), with KDoc on each public declaration. Dokka fails on undocumented public API in `core`
-- [ ] Konsist: one rule per Cycle 3 convention not yet covered (state model use, no hand-rolled busy flags, form types, `internal` by default in features, no `Any`-typed collections in public API)
-- [ ] Detekt: complexity thresholds reviewed against the code, `ForbiddenComment` for `TODO` without an issue, and a baseline file kept empty
-- [ ] Dead code: unused public declarations in `core` reported in CI, and removed or justified
-- [ ] An optional mutation-testing pass on `core:common` and `core:presentation`, with the surviving mutants triaged (kept only if a test should catch them)
-- [ ] Coverage floor re-evaluated per layer (domain and validation high, UI glue measured but not gated), `kmp-kover-setup` updated
+- [x] Explicit-API mode on every `core:*` module (from the Phase 25 ADR), with KDoc on each public declaration. Dokka fails on undocumented public API in `core` (KMP-3101, #128; **deviation:** Detekt fails `check` on it and Dokka reports it, see below)
+- [x] Konsist: one rule per Cycle 3 convention not yet covered (state model use, no hand-rolled busy flags, form types, `internal` by default in features, no `Any`-typed collections in public API) (KMP-3102, #129)
+- [x] Detekt: complexity thresholds reviewed against the code, `ForbiddenComment` for `TODO` without an issue, and a baseline file kept empty (KMP-3103, #130)
+- [x] Dead code: unused public declarations in `core` reported in CI, and removed or justified (KMP-3104, #131)
+- [x] An optional mutation-testing pass on `core:common` and `core:presentation`, with the surviving mutants triaged (kept only if a test should catch them) (KMP-3106, #133)
+- [x] Coverage floor re-evaluated per layer (domain and validation high, UI glue measured but not gated), `kmp-kover-setup` updated (KMP-3105, #132)
 
 **Verify:** a deliberate violation of each new rule fails `check`, Dokka reports no undocumented `core` API, and the coverage floor is met with the new per-layer split.
+
+Done here:
+- **Explicit API and KDoc** (#128):
+  - Explicit-API mode in every shipped `core` module (`ModuleKind.isShippedCore`); KDoc on every public declaration, required by `config/detekt/detekt-core.yml`.
+  - Implementation details became `internal` or `@PublishedApi internal` (the network engines and error mapping).
+  - The generators write `public` and a KDoc where core code needs them.
+  - **Deviation from the item:** Dokka with `failOnWarning` also fails on package lists it can't download (hosts outside CI's allowlist), so Dokka only *reports* undocumented API (`reportUndocumented` in shipped core). Detekt is what fails `check`. ADR 0018 is amended to say so.
+- **Konsist** (#129):
+  - `PublicApiTest`: feature `data`/`presentation` declarations are `internal` but the Koin module, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any`.
+  - `ScreenStateTest`: a UI state holds its content in a `LoadState` (no `isLoading` / `error` flags), and a field's error lives in a `FormState`, never next to its input.
+  - 22 feature presentation declarations became `internal`; `new-feature.sh` and `new-screen.sh` generate them so.
+- **Detekt** (#130):
+  - Thresholds reviewed against the measured maxima, recorded in `detekt.yml`.
+  - `CognitiveComplexMethod` at 15, outside the design-system components.
+  - `ForbiddenComment` for `TODO` / `FIXME` / `STOPSHIP`, unless the `TODO` links an issue.
+  - `check` fails when a baseline file has an entry.
+- **Dead code** (#131):
+  - `DeadCodeTest`: a public `core` declaration that no production code uses and no test names fails `check`.
+  - Koin-annotated declarations count as used.
+  - `core:testing` and `core:designsystem` are out of scope (the catalog is held to its spec by the parity tests); exceptions need a reason (none today).
+  - Findings:
+    - `FormPhoneField`, `FormCurrencyField` and `FormCodeInput` had no user and no test. They got `FormInputAdaptersUiTest`.
+    - `AppDispatchersImpl` became `internal`.
+    - The Scaffold run then found `FormPasswordField` unused once the registration sample is removed. It joined the test.
+- **Coverage per layer** (#132):
+  - `:coverage:verifyLayerCoverage` splits the merged report into layers. Every package must belong to one.
+  - Floors were set about five points under the measured value:
+
+    | Layer | Floor | Measured when set |
+    | --- | --- | --- |
+    | validation | 90% | 97.0% |
+    | domain | 95% | 100% |
+    | data | 75% | 83.2% |
+    | presentation | 85% | 91.8% |
+    | core | 85% | 91.4% |
+    | UI glue | not gated | 79.9% |
+
+  - The 70% whole-report floor stays as the backstop.
+- **Mutation pass** (#133):
+  - A throwaway script, with no new dependency; the `kotlin-mutation-testing` skill isn't installed. It changed one operator at a time in the host-tested `commonMain` code and ran both modules' host tests after each.
+  - 106 mutants: 78 killed by tests, 1 by a hang, 16 didn't compile, 11 survived.
+  - 10 survivors were real gaps (public defaults, inclusive boundaries) and got tests. All 10 are killed now.
+  - 1 is equivalent under one thread (the `AsyncChecks` stale-result guard). A comment next to it says why it stays.
+- **Verify**, item by item. Each new rule failed `check` on a deliberate violation:
+  - an undocumented public function (Detekt) and a missing visibility modifier (compiler);
+  - a public feature ViewModel, a `List<Any>` parameter, an `isLoading` flag and a field error next to its input (Konsist);
+  - a bare `TODO`, a function of cognitive complexity 26 and a baseline entry (Detekt);
+  - an unused public function, object and constant (`DeadCodeTest`);
+  - a layer floor above the measured value (`verifyLayerCoverage`).
+
+  Dokka reports no undocumented `core` declaration. Every layer meets its floor.
+- **CI:**
+  - `CI`: #128 49123815244, #129 49125561666, #130 49126012145, #131 49127931290, #132 49131393323, #133 49131419559.
+  - `Scaffold`: #128 49123815341, #129 49125561723, #130 49126012229, #131 49127931273 (on the first head, 49126873339 failed on `FormPasswordField`: a real finding of the new rule, fixed in #131), #132 49131393263 (on the first head, 49127934679 failed because `LayerCoverageTest` named a sample feature; renamed), #133 49131419574.
+  - `Android device` (emulator): #128 49123815297 (attempt 3), #129 49125562002 (attempt 2), #130 49126013039, #131 49127931300, #132 49131393301 (attempt 2), #133 49131422681 (attempt 2). Every failed attempt failed only on the `twoRowsTappedInOneFrame` flake or AGP packaging.
+  - `iOS` (simulator): #128 49123825476, #129 49125572803 (attempt 3), #130 49126023378, #131 49127931220 (attempt 2), #132 49131393269, #133 49131434161. Every failed attempt hung in `AppShellUiTest`'s first test (the Phase 30 first-test hang).
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #128 → #129 → #130 → #131 → #132 → #133 → this close-out, in that order (each is based on the one before)
+- [ ] Confirm the coverage floors per layer (#132). Changing a floor is your call (`kmp-kover-setup`); these sit about five points under today's numbers
+- [ ] Delete the merged Phase 31 branches
+- [ ] The flaky-test decision from Phase 30 is still open: in this phase the Android `twoRowsTappedInOneFrame` flake and the iOS first-test hang again needed re-runs on most PRs (see CI)
+- [ ] The earlier owner steps still stand: the nightly runs, the baseline profile on a real phone
 
 ---
 
