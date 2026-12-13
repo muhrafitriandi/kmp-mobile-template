@@ -41,13 +41,21 @@ import org.jetbrains.compose.resources.stringResource
 /** Tonal = the tone's container, Outlined = surface with a border in the tone's accent, Filled = the tone's solid color. */
 public enum class BannerStyle { Tonal, Outlined, Filled }
 
+/**
+ * Color overrides for [InlineBanner]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 public data class InlineBannerColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [InlineBanner]. */
 public object InlineBannerDefaults {
+    /** [InlineBannerColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): InlineBannerColors = InlineBannerColors(containerColor, contentColor)
 }
 

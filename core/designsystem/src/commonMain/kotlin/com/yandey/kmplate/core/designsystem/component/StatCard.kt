@@ -50,6 +50,13 @@ import kotlin.math.roundToLong
 /** Number = grouped digits, Money = minor units of the currency (MoneyFormat), Percent = tenths of a percent. */
 public enum class StatFormat { Number, Money, Percent }
 
+/**
+ * Color overrides for [StatCard]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property valueColor The value color.
+ * @property sparklineColor The sparkline color.
+ */
 @Immutable
 public data class StatCardColors(
     val containerColor: Color = Color.Unspecified,
@@ -57,7 +64,9 @@ public data class StatCardColors(
     val sparklineColor: Color = Color.Unspecified,
 )
 
+/** Default values for [StatCard]. */
 public object StatCardDefaults {
+    /** [StatCardColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         valueColor: Color = Color.Unspecified,

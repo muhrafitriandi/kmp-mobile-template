@@ -13,7 +13,11 @@ public sealed interface SubmitAttempt<K : Enum<K>> {
     /** The form with every error now visible. */
     public val state: FormState<K>
 
-    /** Everything passes: hand [values] to the use case, inside `launchSingle(busy = …)`. */
+    /**
+     * Everything passes: hand [values] to the use case, inside `launchSingle(busy = …)`.
+     *
+     * @property values The parsed values to submit.
+     */
     public data class Ready<K : Enum<K>>(
         override val state: FormState<K>,
         val values: ValidForm<K>,
@@ -22,6 +26,8 @@ public sealed interface SubmitAttempt<K : Enum<K>> {
     /**
      * Something blocks the submit: focus [firstInvalidField] (the screen scrolls to it). It is null when no field is invalid but
      * an async check is still running or a submit is already in flight.
+     *
+     * @property firstInvalidField The field to focus, or null.
      */
     public data class Blocked<K : Enum<K>>(
         override val state: FormState<K>,
@@ -48,6 +54,10 @@ public fun <K : Enum<K>> FormState<K>.attemptSubmit(schema: FormSchema<K>): Subm
 /**
  * What [withServerFieldErrors] did: [state] has the errors that name one of this form's fields, [firstField] is the first of
  * them in form order (focus it), and [unmatched] are the ones that name no field here (show them as a message).
+ *
+ * @property state The form with the server's errors on their fields.
+ * @property firstField The first field with an error: where focus goes, or null.
+ * @property unmatched Errors naming no field of this form.
  */
 public data class ServerFieldErrors<K : Enum<K>>(
     val state: FormState<K>,

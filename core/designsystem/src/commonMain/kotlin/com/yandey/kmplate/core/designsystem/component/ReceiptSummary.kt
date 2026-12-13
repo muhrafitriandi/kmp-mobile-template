@@ -40,22 +40,36 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
+/** Comfortable = the spec's row spacing; Compact = tighter rows for long receipts. */
 public enum class ReceiptDensity { Comfortable, Compact }
 
-/** One item of a ReceiptSummary: [amount] in minor units of the receipt's currency. */
+/**
+ * One item of a ReceiptSummary: [amount] in minor units of the receipt's currency.
+ *
+ * @property label What the amount is for, e.g. "Delivery".
+ * @property amount The amount in minor units (cents).
+ */
 @Immutable
 public data class ReceiptLine(
     val label: String,
     val amount: Long,
 )
 
+/**
+ * Color overrides for [ReceiptSummary]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property discountColor The discount color.
+ * @property totalColor The total color.
+ */
 @Immutable
 public data class ReceiptSummaryColors(
     val discountColor: Color = Color.Unspecified,
     val totalColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ReceiptSummary]. */
 public object ReceiptSummaryDefaults {
+    /** [ReceiptSummaryColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(discountColor: Color = Color.Unspecified, totalColor: Color = Color.Unspecified): ReceiptSummaryColors = ReceiptSummaryColors(discountColor, totalColor)
 }
 

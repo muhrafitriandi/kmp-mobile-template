@@ -12,6 +12,8 @@ public fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatche
     .setQueryCoroutineContext(dispatchers.io)
     .build()
 
+/** Database file names. */
 public object DatabaseFiles {
+    /** The file of [AppDatabase]. */
     public const val APP_DATABASE: String = "app.db"
 }

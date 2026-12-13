@@ -53,15 +53,24 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+/** The icon each rating step draws. */
 public enum class RatingIcon { Star, Heart, Circle }
 
+/**
+ * Color overrides for [RatingBar]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property activeColor The active color.
+ * @property inactiveColor The inactive color.
+ */
 @Immutable
 public data class RatingBarColors(
     val activeColor: Color = Color.Unspecified,
     val inactiveColor: Color = Color.Unspecified,
 )
 
+/** Default values for [RatingBar]. */
 public object RatingBarDefaults {
+    /** [RatingBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(activeColor: Color = Color.Unspecified, inactiveColor: Color = Color.Unspecified): RatingBarColors = RatingBarColors(activeColor, inactiveColor)
 }
 

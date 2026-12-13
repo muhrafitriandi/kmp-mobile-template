@@ -6,11 +6,14 @@ import io.ktor.client.plugins.logging.LogLevel
 public data class NetworkConfig(
     /** Absolute, ending with `/`; endpoint paths are relative. */
     val baseUrl: String,
+    /** Sent as `X-Client-Id` on every request. */
     val clientId: String,
+    /** How much of each request and response is logged. Headers are sanitized whatever the level. */
     val logLevel: LogLevel,
     /** SHA-256 SPKI pins (`sha256/…`) for the base URL host. Empty means no pinning; ship at least two when enabled. */
     val certificatePins: List<String> = emptyList(),
 ) {
+    /** Lets `CoreNetworkModule` add a factory that reads BuildKonfig. */
     public companion object
 }
 

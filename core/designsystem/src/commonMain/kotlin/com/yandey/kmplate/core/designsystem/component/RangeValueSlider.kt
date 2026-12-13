@@ -21,6 +21,13 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.roundToInt
 
+/**
+ * Color overrides for [RangeValueSlider]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property activeTrackColor The active track color.
+ * @property inactiveTrackColor The inactive track color.
+ * @property thumbColor The thumb color.
+ */
 @Immutable
 public data class RangeValueSliderColors(
     val activeTrackColor: Color = Color.Unspecified,
@@ -28,7 +35,9 @@ public data class RangeValueSliderColors(
     val thumbColor: Color = Color.Unspecified,
 )
 
+/** Default values for [RangeValueSlider]. */
 public object RangeValueSliderDefaults {
+    /** [RangeValueSliderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         activeTrackColor: Color = Color.Unspecified,
         inactiveTrackColor: Color = Color.Unspecified,

@@ -12,8 +12,10 @@ public interface SecureStore {
     /** The stored value, or `Success(null)` when there is none. `Failure(NOT_FOUND)` means stored values were lost (key invalidated). */
     public suspend fun get(key: String): Result<String?, DataError.Local>
 
+    /** Stores [value] under [key], replacing any value already there. */
     public suspend fun put(key: String, value: String): EmptyResult<DataError.Local>
 
+    /** Removes the value under [key]; removing a missing key succeeds. */
     public suspend fun remove(key: String): EmptyResult<DataError.Local>
 
     /** Removes every value of this app, e.g. on sign-out. */

@@ -28,7 +28,8 @@ public fun <K : Enum<K>> FormState<K>.onCheckedChange(
 }
 
 /** The user left a field: it counts as touched, which [ErrorDisplay.AfterBlur] and [ErrorDisplay.Live] read. */
-public fun <K : Enum<K>> FormState<K>.onBlur(schema: FormSchema<K>, key: K): FormState<K> = if (get(key).touched) this else update(key) { it.copy(touched = true) }.withDisplay(schema)
+public fun <K : Enum<K>> FormState<K>.onBlur(schema: FormSchema<K>, key: K): FormState<K> =
+    if (get(key).touched) this else update(key) { it.copy(touched = true) }.withDisplay(schema)
 
 /** The user asked to submit: every error becomes visible, and stays live from now on. Then call [validatedValues]. */
 public fun <K : Enum<K>> FormState<K>.onSubmitAttempt(schema: FormSchema<K>): FormState<K> = copy(submitAttempted = true).withDisplay(schema)
@@ -52,6 +53,7 @@ public fun <K : Enum<K>> FormState<K>.validatedValues(schema: FormSchema<K>): Va
 
 /** A form's parsed values, read through its typed [Field] handles. */
 public class ValidForm<K : Enum<K>> internal constructor(private val outputs: Map<K, Any?>) {
+    /** The parsed value of [field]. */
     @Suppress("UNCHECKED_CAST") // Field<K, O> is only created by FormSchema with the rule whose output is stored under its key.
     public operator fun <O> get(field: Field<K, O>): O = outputs.getValue(field.key) as O
 }

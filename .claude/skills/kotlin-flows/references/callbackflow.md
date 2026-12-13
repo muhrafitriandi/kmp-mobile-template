@@ -9,7 +9,7 @@ The real example: connectivity on Android, wrapped behind the common `Connectivi
 ```kotlin
 // core:network — androidMain/…/connectivity/ConnectivityObserverImpl.kt (live code)
 @Single
-class ConnectivityObserverImpl(
+public class ConnectivityObserverImpl(
     @Provided context: Context,
     @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
 ) : ConnectivityObserver {

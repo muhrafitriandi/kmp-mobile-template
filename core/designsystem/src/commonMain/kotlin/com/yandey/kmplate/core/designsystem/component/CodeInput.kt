@@ -52,6 +52,13 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 /** Box: a bordered cell. Underline: a line under each cell. Filled: a tinted cell with an underline. */
 public enum class CodeInputStyle { Box, Underline, Filled }
 
+/**
+ * Color overrides for [CodeInput]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property focusedColor The focused color.
+ * @property containerColor The container color.
+ * @property textColor The text color.
+ */
 @Immutable
 public data class CodeInputColors(
     val focusedColor: Color = Color.Unspecified,
@@ -59,7 +66,9 @@ public data class CodeInputColors(
     val textColor: Color = Color.Unspecified,
 )
 
+/** Default values for [CodeInput]. */
 public object CodeInputDefaults {
+    /** [CodeInputColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         focusedColor: Color = Color.Unspecified,
         containerColor: Color = Color.Unspecified,

@@ -9,7 +9,9 @@ public fun interface HeaderProvider {
     public suspend fun provide(): Pair<String, String>?
 }
 
+/** Configuration of [CommonHeaders]. */
 public class CommonHeadersConfig {
+    /** The providers applied to every request, in order. */
     public var providers: List<HeaderProvider> = emptyList()
 }
 
@@ -26,7 +28,12 @@ public val CommonHeaders: ClientPlugin<CommonHeadersConfig> = createClientPlugin
 
 /** Custom header names. Standard ones come from Ktor's `HttpHeaders`. */
 public object HttpHeaderNames {
+    /** The app's client id, from [NetworkConfig.clientId]. */
     public const val CLIENT_ID: String = "X-Client-Id"
+
+    /** A new id per request. */
     public const val REQUEST_ID: String = "X-Request-Id"
+
+    /** The device, as JSON ([DeviceInfo]). */
     public const val DEVICE_INFO: String = "X-Device-Info"
 }

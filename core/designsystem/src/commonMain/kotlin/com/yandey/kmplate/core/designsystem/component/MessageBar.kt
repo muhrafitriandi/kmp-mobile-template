@@ -29,6 +29,13 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Color overrides for [MessageBar]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ * @property actionColor The action color.
+ */
 @Immutable
 public data class MessageBarColors(
     val containerColor: Color = Color.Unspecified,
@@ -36,7 +43,9 @@ public data class MessageBarColors(
     val actionColor: Color = Color.Unspecified,
 )
 
+/** Default values for [MessageBar]. */
 public object MessageBarDefaults {
+    /** [MessageBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,

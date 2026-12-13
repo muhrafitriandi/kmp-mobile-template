@@ -62,7 +62,14 @@ import kotlin.math.roundToInt
 /** The edge the actions sit on: End = swipe toward the start to reveal them, Start = swipe toward the end. */
 public enum class SwipeSide { Start, End }
 
-/** One action behind a SwipeRevealRow. [contentColor] defaults to the theme's "on" color for [containerColor]. */
+/**
+ * One action behind a SwipeRevealRow. [contentColor] defaults to the theme's "on" color for [containerColor].
+ *
+ * @property label The action's name, under its icon and read by screen readers.
+ * @property icon The action's icon.
+ * @property containerColor The action's background.
+ * @property contentColor Its icon and label color; unspecified picks one that contrasts with [containerColor].
+ */
 @Immutable
 public data class SwipeAction(
     val label: String,

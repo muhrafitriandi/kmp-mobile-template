@@ -59,6 +59,13 @@ public enum class TicketLayout { Horizontal, Vertical }
 /** The line between the body and the stub. */
 public enum class Perforation { Dashed, Dotted, None }
 
+/**
+ * Color overrides for [CouponTicket]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property stubColor The stub color.
+ * @property contentColor The content color.
+ */
 @Immutable
 public data class CouponTicketColors(
     val containerColor: Color = Color.Unspecified,
@@ -66,7 +73,9 @@ public data class CouponTicketColors(
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [CouponTicket]. */
 public object CouponTicketDefaults {
+    /** [CouponTicketColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         stubColor: Color = Color.Unspecified,

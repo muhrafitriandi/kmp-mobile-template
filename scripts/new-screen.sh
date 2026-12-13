@@ -78,8 +78,9 @@ echo "Adding screen '$screen_name' to feature '$name' ($screen${with_form:+, for
 # --- Route and entry ---------------------------------------------------------------------------------------------------
 insert_before_closing_brace "$route_file" <<EOF
 
+    /** The ${screen_name} screen. */
     @Serializable
-    data object ${Screen} : ${Name}Route
+    public data object ${Screen} : ${Name}Route
 EOF
 add_import "$entries" "$screen.${prefix}Entry"
 insert_after_last "$entries" "    entry<" "    entry<${Name}Route.${Screen}> { ${prefix}Entry(navigator) }"

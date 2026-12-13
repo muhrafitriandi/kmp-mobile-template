@@ -50,8 +50,16 @@ public enum class CountdownUnits { DaysHoursMinutesSeconds, HoursMinutesSeconds,
 /** Boxes = each unit on a tile, Inline = plain digits, Ring = each unit in a progress ring. */
 public enum class CountdownStyle { Boxes, Inline, Ring }
 
+/** What goes between the units: a colon, a space, or nothing. */
 public enum class CountdownSeparator { Colon, Space, None }
 
+/**
+ * Color overrides for [Countdown]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ * @property urgentColor The urgent color.
+ */
 @Immutable
 public data class CountdownColors(
     val containerColor: Color = Color.Unspecified,
@@ -59,7 +67,9 @@ public data class CountdownColors(
     val urgentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [Countdown]. */
 public object CountdownDefaults {
+    /** [CountdownColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,

@@ -414,29 +414,29 @@ private object ApiCodes { const val SUBSCRIPTION_REQUIRED = "SUBSCRIPTION_REQUIR
 
 ```kotlin
 // core/common — paging/PagingSources.kt (live code, abridged: KDoc)
-data class Page<Key : Any, Item>(
+public data class Page<Key : Any, Item>(
     val items: List<Item>,
     val nextKey: Key?,
 )
 
-data class PageState<Key : Any>(
+public data class PageState<Key : Any>(
     val nextKey: Key?,
     val refreshedAt: Instant,
 )
 
-fun interface RemotePageSource<Key : Any, Item> {
-    suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
+public fun interface RemotePageSource<Key : Any, Item> {
+    public suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
 }
 
-interface LocalPageStore<Key : Any, Item> {
-    fun observePageState(): Flow<PageState<Key>?>
+public interface LocalPageStore<Key : Any, Item> {
+    public fun observePageState(): Flow<PageState<Key>?>
 
     /** Null before the first successful refresh. */
-    suspend fun pageState(): Result<PageState<Key>?, DataError.Local>
+    public suspend fun pageState(): Result<PageState<Key>?, DataError.Local>
 
-    suspend fun replaceAll(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
+    public suspend fun replaceAll(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
 
-    suspend fun append(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
+    public suspend fun append(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
 }
 ```
 
@@ -496,13 +496,13 @@ internal fun ArticlePageResponse.nextOffset(offset: Int): Int? = if (next == nul
 
 ```kotlin
 // core/security — SecureStore.kt (live code, abridged: KDoc)
-interface SecureStore {
+public interface SecureStore {
     /** The stored value, or `Success(null)` when there is none. `Failure(NOT_FOUND)` means stored values were lost (key invalidated). */
-    suspend fun get(key: String): Result<String?, DataError.Local>
-    suspend fun put(key: String, value: String): EmptyResult<DataError.Local>
-    suspend fun remove(key: String): EmptyResult<DataError.Local>
+    public suspend fun get(key: String): Result<String?, DataError.Local>
+    public suspend fun put(key: String, value: String): EmptyResult<DataError.Local>
+    public suspend fun remove(key: String): EmptyResult<DataError.Local>
     /** Removes every value of this app, e.g. on sign-out. */
-    suspend fun clear(): EmptyResult<DataError.Local>
+    public suspend fun clear(): EmptyResult<DataError.Local>
 }
 ```
 

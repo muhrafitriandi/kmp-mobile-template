@@ -21,5 +21,6 @@ public class FormFocus<K : Enum<K>> internal constructor() {
     public fun focus(key: K): Boolean = requester(key).requestFocus()
 }
 
+/** A [FormFocus] for the form's field enum [K], kept across recompositions. */
 @Composable
 public fun <K : Enum<K>> rememberFormFocus(): FormFocus<K> = remember { FormFocus() }

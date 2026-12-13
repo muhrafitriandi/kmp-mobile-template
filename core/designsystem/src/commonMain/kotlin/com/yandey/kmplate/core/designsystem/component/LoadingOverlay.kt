@@ -33,13 +33,21 @@ import org.jetbrains.compose.resources.stringResource
 /** Blocking dims the screen and stops input; Inline shows only the indicator, for one region. */
 public enum class LoadingMode { Blocking, Inline }
 
+/**
+ * Color overrides for [LoadingOverlay]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property scrimColor The scrim color.
+ * @property indicatorColor The indicator color.
+ */
 @Immutable
 public data class LoadingOverlayColors(
     val scrimColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
 )
 
+/** Default values for [LoadingOverlay]. */
 public object LoadingOverlayDefaults {
+    /** [LoadingOverlayColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(scrimColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified): LoadingOverlayColors = LoadingOverlayColors(scrimColor, indicatorColor)
 }
 

@@ -19,9 +19,11 @@ internal val DataStoreJson = Json {
  * [CorruptionException], which [createDataStore]'s handler turns into a reset to [defaultValue].
  */
 public abstract class JsonDataStoreSerializer<T>(
+    /** The value of a missing or unreadable file. */
     override val defaultValue: T,
     private val serializer: KSerializer<T>,
 ) : OkioSerializer<T> {
+    /** Decodes the file. A file that isn't valid JSON for [T] throws [CorruptionException]. */
     override suspend fun readFrom(source: BufferedSource): T = try {
         DataStoreJson.decodeFromString(serializer, source.readUtf8())
     } catch (e: SerializationException) {
@@ -31,6 +33,7 @@ public abstract class JsonDataStoreSerializer<T>(
         throw CorruptionException(CORRUPT_FILE_MESSAGE + serializer.descriptor.serialName, e)
     }
 
+    /** Encodes [t] as JSON into [sink]. */
     override suspend fun writeTo(t: T, sink: BufferedSink) {
         sink.writeUtf8(DataStoreJson.encodeToString(serializer, t))
     }

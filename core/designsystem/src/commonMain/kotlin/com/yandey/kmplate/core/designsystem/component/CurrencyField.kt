@@ -58,6 +58,14 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 
+/**
+ * Color overrides for [CurrencyField]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property focusedIndicatorColor The focused indicator color.
+ * @property textColor The text color.
+ * @property symbolColor The symbol color.
+ */
 @Immutable
 public data class CurrencyFieldColors(
     val containerColor: Color = Color.Unspecified,
@@ -66,7 +74,9 @@ public data class CurrencyFieldColors(
     val symbolColor: Color = Color.Unspecified,
 )
 
+/** Default values for [CurrencyField]. */
 public object CurrencyFieldDefaults {
+    /** [CurrencyFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         focusedIndicatorColor: Color = Color.Unspecified,

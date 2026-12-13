@@ -30,6 +30,11 @@ public enum class NavLabelVisibility { Always, Selected, Never }
 /**
  * One destination of a BottomNavBar. [selectedIcon] (often the filled variant) replaces [icon] while selected.
  * [badgeCount]: null = no badge, 0 = a dot, n = the count (999+ above 999).
+ *
+ * @property label The destination's name, always shown under the icon.
+ * @property icon The icon.
+ * @property selectedIcon The icon while selected, or null to keep [icon].
+ * @property badgeCount The badge number, or null for no badge.
  */
 @Immutable
 public data class NavItem(
@@ -39,6 +44,14 @@ public data class NavItem(
     val badgeCount: Int? = null,
 )
 
+/**
+ * Color overrides for [BottomNavBar]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property indicatorColor The indicator color.
+ * @property selectedContentColor The selected content color.
+ * @property unselectedContentColor The unselected content color.
+ */
 @Immutable
 public data class BottomNavBarColors(
     val containerColor: Color = Color.Unspecified,
@@ -47,7 +60,9 @@ public data class BottomNavBarColors(
     val unselectedContentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [BottomNavBar]. */
 public object BottomNavBarDefaults {
+    /** [BottomNavBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         indicatorColor: Color = Color.Unspecified,

@@ -70,9 +70,10 @@ import kotlinx.serialization.Serializable
 
 /** The $name feature's destinations. Routes carry ids, never domain models (kmp-navigation). */
 @Serializable // on the group too: subclassesOfSealed needs the sealed serializer
-sealed interface ${Name}Route : NavRoute {
+public sealed interface ${Name}Route : NavRoute {
+    /** The $name home screen. */
     @Serializable
-    data object Home : ${Name}Route
+    public data object Home : ${Name}Route
 }
 EOF
 serializers="$(dirname "$nav_route")/RouteSerializers.kt"

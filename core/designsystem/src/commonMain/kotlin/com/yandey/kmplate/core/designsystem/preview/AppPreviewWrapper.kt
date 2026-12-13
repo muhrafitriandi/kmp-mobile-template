@@ -10,6 +10,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
  * machine and never repeat the theme call.
  */
 public class AppPreviewWrapper : PreviewWrapperProvider {
+    /** Wraps [content] in [AppTheme], with dynamic color off so previews show the spec's colors. */
     @Composable
     override fun Wrap(content: @Composable () -> Unit): Unit = AppTheme(dynamicColor = false, content = content)
 }

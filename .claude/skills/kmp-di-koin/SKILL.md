@@ -73,13 +73,13 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 @Module
 @ComponentScan("<base package>.core.network")
 @Configuration
-class CoreNetworkModule {
+public class CoreNetworkModule {
     /** The only place BuildKonfig is read for networking. */
     @Single
-    fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
+    public fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
 
     @Single(binds = [HeaderProvider::class])
-    fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
+    public fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
     // …
 }
 
@@ -159,16 +159,16 @@ class ArticleDetailViewModel(
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
     @Named(KoinQualifiers.APP_SCOPE)
-    fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    public fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
 /** Qualifier names, so a definition and its injection point can't drift apart. */
-object KoinQualifiers {
-    const val APP_SCOPE = "app_scope"
+public object KoinQualifiers {
+    public const val APP_SCOPE: String = "app_scope"
 }
 
 // core/network — iosMain/.../connectivity/ConnectivityObserverImpl.kt (live code, abridged)
 @Single
-class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver {
+public class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver {
     // …
 }
 ```
@@ -182,25 +182,25 @@ class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: Corout
 ```kotlin
 // core/observability — androidMain/.../di/PlatformObservabilityBindings.android.kt (live code)
 @Single
-fun appInfo(@Provided context: Context): AppInfo = AppInfo(
+public fun appInfo(@Provided context: Context): AppInfo = AppInfo(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
     environment = BuildKonfig.ENVIRONMENT,
 )
 
 // core/observability — iosMain/.../di/PlatformObservabilityBindings.ios.kt (live code)
 @Single
-fun appInfo(): AppInfo = AppInfo(
+public fun appInfo(): AppInfo = AppInfo(
     version = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "",
     environment = BuildKonfig.ENVIRONMENT,
 )
 
 // core/database — androidMain/.../di/PlatformDatabaseBindings.android.kt (live code)
 @Single
-fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+public fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
 
 // core/database — iosMain/.../di/PlatformDatabaseBindings.ios.kt (live code)
 @Single
-fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
+public fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
     databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
 
 // composeApp — iosMain/.../di/PlatformAppBindings.ios.kt (live code, abridged): where the app keeps its files
@@ -212,7 +212,7 @@ fun appDirectories(): AppDirectories {
 
 // core/security — androidMain/.../SecureStoreImpl.kt (live code, abridged)
 @Single
-class SecureStoreImpl(
+public class SecureStoreImpl(
     @Provided context: Context,
     private val dispatchers: AppDispatchers,
 ) : SecureStore {
@@ -222,7 +222,7 @@ class SecureStoreImpl(
 // core/security — iosMain/.../SecureStoreImpl.kt (live code, abridged)
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Single
-class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
+public class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
     // …
 }
 ```

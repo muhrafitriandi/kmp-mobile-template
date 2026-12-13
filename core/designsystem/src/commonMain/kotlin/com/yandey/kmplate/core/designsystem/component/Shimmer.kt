@@ -60,13 +60,21 @@ public enum class ShimmerLayout { ListRow, Card, Profile, Article }
 /** The way the highlight travels. */
 public enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, BottomToTop }
 
+/**
+ * Color overrides for [Shimmer]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property baseColor The base color.
+ * @property highlightColor The highlight color.
+ */
 @Immutable
 public data class ShimmerColors(
     val baseColor: Color = Color.Unspecified,
     val highlightColor: Color = Color.Unspecified,
 )
 
+/** Default values for [Shimmer]. */
 public object ShimmerDefaults {
+    /** [ShimmerColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(baseColor: Color = Color.Unspecified, highlightColor: Color = Color.Unspecified): ShimmerColors = ShimmerColors(baseColor, highlightColor)
 }
 

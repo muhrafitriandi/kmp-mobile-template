@@ -15,6 +15,14 @@ public expect fun currentLanguageTag(): String
 /** This device, for support and analytics on the backend. [appVersion] comes from the app module (versionName). */
 public expect fun currentDeviceInfo(appVersion: String): DeviceInfo
 
+/**
+ * The device, sent as JSON in `X-Device-Info`.
+ *
+ * @property platform "android" or "ios".
+ * @property osVersion The OS version.
+ * @property model The device model.
+ * @property appVersion The app's version name.
+ */
 @Serializable
 public data class DeviceInfo(
     @SerialName("platform") val platform: String,
@@ -29,23 +37,24 @@ public data class DeviceInfo(
  */
 @Single
 public class AcceptLanguageHeaderProvider : HeaderProvider {
-    override suspend fun provide(): Pair<String, String>? = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
+    override suspend fun provide(): Pair<String, String> = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
 }
 
+/** Sends [clientId] as `X-Client-Id`. */
 public class ClientIdHeaderProvider(private val clientId: String) : HeaderProvider {
-    override suspend fun provide(): Pair<String, String>? = HttpHeaderNames.CLIENT_ID to clientId
+    override suspend fun provide(): Pair<String, String> = HttpHeaderNames.CLIENT_ID to clientId
 }
 
 /** A new id per request, so client and server logs of one call can be matched. */
 @Single
 public class RequestIdHeaderProvider : HeaderProvider {
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun provide(): Pair<String, String>? = HttpHeaderNames.REQUEST_ID to Uuid.random().toString()
+    override suspend fun provide(): Pair<String, String> = HttpHeaderNames.REQUEST_ID to Uuid.random().toString()
 }
 
 /** Encoded once: the device doesn't change while the app runs. */
 public class DeviceInfoHeaderProvider(deviceInfo: DeviceInfo) : HeaderProvider {
     private val header = HttpHeaderNames.DEVICE_INFO to Json.encodeToString(DeviceInfo.serializer(), deviceInfo)
 
-    override suspend fun provide(): Pair<String, String>? = header
+    override suspend fun provide(): Pair<String, String> = header
 }

@@ -46,13 +46,25 @@ import org.jetbrains.compose.resources.stringResource
 /** Numbered markers, plain dots, or each step's icon. Done steps show a check in every style but Dots. */
 public enum class StepIndicatorStyle { Numbered, Dots, Icons }
 
-/** One step of a StepIndicator; [icon] shows with [StepIndicatorStyle.Icons]. */
+/**
+ * One step of a StepIndicator; [icon] shows with [StepIndicatorStyle.Icons].
+ *
+ * @property label The step's name, shown under its marker.
+ * @property icon The step's icon in the `Icons` style, or null for its number.
+ */
 @Immutable
 public data class StepItem(
     val label: String,
     val icon: Painter? = null,
 )
 
+/**
+ * Color overrides for [StepIndicator]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property activeColor The active color.
+ * @property completedColor The completed color.
+ * @property inactiveColor The inactive color.
+ */
 @Immutable
 public data class StepIndicatorColors(
     val activeColor: Color = Color.Unspecified,
@@ -60,7 +72,9 @@ public data class StepIndicatorColors(
     val inactiveColor: Color = Color.Unspecified,
 )
 
+/** Default values for [StepIndicator]. */
 public object StepIndicatorDefaults {
+    /** [StepIndicatorColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         activeColor: Color = Color.Unspecified,
         completedColor: Color = Color.Unspecified,

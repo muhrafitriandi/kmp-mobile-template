@@ -40,6 +40,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
+/** The shape of each swatch. */
 public enum class SwatchShape { Circle, Rounded, Square }
 
 /** Ring: an outline around the selected swatch. Check: a check mark on it. */

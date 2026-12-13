@@ -45,7 +45,13 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The countries PhoneField knows (spec `countries`): dial code, flag and national number mask (`#` = digit). */
+/**
+ * The countries PhoneField knows (spec `countries`): dial code, flag and national number mask (`#` = digit).
+ *
+ * @property dialCode The international prefix, e.g. "+62".
+ * @property flag The country's flag emoji.
+ * @property mask The national number's shape; each `#` is one digit.
+ */
 public enum class PhoneCountry(
     public val dialCode: String,
     public val flag: String,
@@ -59,6 +65,13 @@ public enum class PhoneCountry(
     IN("+91", "🇮🇳", "#####-#####"),
 }
 
+/**
+ * Color overrides for [PhoneField]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property chipColor The chip color.
+ * @property textColor The text color.
+ */
 @Immutable
 public data class PhoneFieldColors(
     val containerColor: Color = Color.Unspecified,
@@ -66,7 +79,9 @@ public data class PhoneFieldColors(
     val textColor: Color = Color.Unspecified,
 )
 
+/** Default values for [PhoneField]. */
 public object PhoneFieldDefaults {
+    /** [PhoneFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         chipColor: Color = Color.Unspecified,

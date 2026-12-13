@@ -36,17 +36,29 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
-/** One person in an AvatarGroup: their initials, and their photo when there is one. */
+/**
+ * One person in an AvatarGroup: their initials, and their photo when there is one.
+ *
+ * @property initials Shown when there is no [image]: one or two letters.
+ * @property image The person's photo, or null.
+ */
 @Immutable
 public data class AvatarData(
     val initials: String,
     val image: Painter? = null,
 )
 
+/**
+ * Color overrides for [AvatarGroup]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property overflowContainerColor The color of the "+n" avatar for the people not shown.
+ */
 @Immutable
 public data class AvatarGroupColors(val overflowContainerColor: Color = Color.Unspecified)
 
+/** Default values for [AvatarGroup]. */
 public object AvatarGroupDefaults {
+    /** [AvatarGroupColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(overflowContainerColor: Color = Color.Unspecified): AvatarGroupColors = AvatarGroupColors(overflowContainerColor)
 }
 

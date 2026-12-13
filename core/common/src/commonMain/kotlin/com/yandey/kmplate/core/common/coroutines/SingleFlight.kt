@@ -20,6 +20,7 @@ public class SingleFlight<K, V> {
     private val mutex = Mutex()
     private val inFlight = mutableMapOf<K, CompletableDeferred<V>>()
 
+    /** Runs [block] for [key], or waits for the call already running for it, and returns its value. */
     public suspend fun run(key: K, block: suspend () -> V): V {
         while (true) {
             var leader = false

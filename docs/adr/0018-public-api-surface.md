@@ -12,7 +12,7 @@ In `core`, a declaration is public unless someone remembered `internal`. Helpers
 1. **`core:*`: Kotlin explicit-API mode, strict.**
    - Every public declaration needs an explicit visibility and type, and a KDoc.
    - It is enabled by the library convention plugin for `core` modules. `core:testing` is excluded, because it is test-only.
-   - Dokka fails on undocumented public API in `core`.
+   - Undocumented public API in `core` fails `check` (Detekt) and is reported by Dokka. The first text said "Dokka fails"; see [Implementation](#implementation-phase-31-kmp-3101) for why Detekt is the gate.
 
    This is enabled in Phase 31, after Phases 26–30 have changed the core APIs.
 2. **Features: `internal` by default**, enforced by Konsist. Public is allowed only for:
@@ -21,6 +21,14 @@ In `core`, a declaration is public unless someone remembered `internal`. Helpers
 
    Data sources, DTOs, mappers, repository implementations, screens and UI models are `internal`.
 3. **Inline functions** in core that must reach internals (`safeApiCall`, `safeDbCall`) keep using `@PublishedApi internal`, which is already the pattern.
+
+## Implementation (Phase 31, KMP-3101)
+
+- `KotlinMultiplatform.kt` turns on `explicitApi()` for every module where `ModuleKind.isShippedCore` is true: each `core:*` but `core:testing`.
+- The KDoc requirement is enforced by Detekt, in `check`: `config/detekt/detekt-core.yml` (`UndocumentedPublicClass`, `UndocumentedPublicFunction`, `UndocumentedPublicProperty`; enum entries excepted) is added for those modules only.
+- Dokka reports undocumented public API in those modules (`reportUndocumented`) but doesn't fail on it. Its `failOnWarning` also fails when an external package list (kotlinlang.org, developer.android.com) can't be downloaded, which would make the docs task depend on those sites. Detekt catches the same gap first. `./gradlew :documentation:dokkaGenerate` reported no undocumented `core` declaration when this was set up.
+- Implementation details named in the context became `internal`: `createOkHttpEngine` and `createPlatformEngine`, and `@PublishedApi internal` for what the public inline `safeApiCall` / `safeRawApiCall` reach (`envelopeErrorOrNull`, `toNetworkError`, `platformNetworkError`, `ApiErrorCodes`).
+- The scaffold scripts write `public` declarations with KDoc where they generate code in a core module (routes, the shell route, the placeholder entity, a new core module's Koin class).
 
 ## Consequences
 

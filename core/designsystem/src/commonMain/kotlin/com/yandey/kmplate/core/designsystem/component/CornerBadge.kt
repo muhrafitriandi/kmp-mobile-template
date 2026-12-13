@@ -45,13 +45,21 @@ public enum class Corner { TopStart, TopEnd, BottomStart, BottomEnd }
 /** Triangle = a filled corner with the text along its diagonal, Ribbon = a band across the corner. */
 public enum class CornerBadgeStyle { Triangle, Ribbon }
 
+/**
+ * Color overrides for [CornerBadge]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 public data class CornerBadgeColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [CornerBadge]. */
 public object CornerBadgeDefaults {
+    /** [CornerBadgeColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): CornerBadgeColors = CornerBadgeColors(containerColor, contentColor)
 }
 

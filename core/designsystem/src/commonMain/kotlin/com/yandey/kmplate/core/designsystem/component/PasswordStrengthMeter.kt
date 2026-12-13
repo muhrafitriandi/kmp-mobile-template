@@ -42,6 +42,14 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+/**
+ * Color overrides for [PasswordStrengthMeter]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property weakColor The weak color.
+ * @property mediumColor The medium color.
+ * @property strongColor The strong color.
+ * @property trackColor The track color.
+ */
 @Immutable
 public data class PasswordStrengthMeterColors(
     val weakColor: Color = Color.Unspecified,
@@ -50,7 +58,9 @@ public data class PasswordStrengthMeterColors(
     val trackColor: Color = Color.Unspecified,
 )
 
+/** Default values for [PasswordStrengthMeter]. */
 public object PasswordStrengthMeterDefaults {
+    /** [PasswordStrengthMeterColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         weakColor: Color = Color.Unspecified,
         mediumColor: Color = Color.Unspecified,

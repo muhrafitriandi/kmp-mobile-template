@@ -54,11 +54,20 @@ import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
+/** The day a week starts on. */
 public enum class FirstDayOfWeek { Monday, Sunday }
 
 /** The shape of a day cell. Pill cells are taller than wide. */
 public enum class CellShape { Circle, Rounded, Pill }
 
+/**
+ * Color overrides for [CalendarStrip]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property selectedContainerColor The selected container color.
+ * @property selectedContentColor The selected content color.
+ * @property todayColor The today color.
+ * @property eventColor The event color.
+ */
 @Immutable
 public data class CalendarStripColors(
     val selectedContainerColor: Color = Color.Unspecified,
@@ -67,7 +76,9 @@ public data class CalendarStripColors(
     val eventColor: Color = Color.Unspecified,
 )
 
+/** Default values for [CalendarStrip]. */
 public object CalendarStripDefaults {
+    /** [CalendarStripColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         selectedContainerColor: Color = Color.Unspecified,
         selectedContentColor: Color = Color.Unspecified,

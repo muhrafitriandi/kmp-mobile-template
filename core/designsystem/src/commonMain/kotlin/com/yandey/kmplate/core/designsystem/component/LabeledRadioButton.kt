@@ -40,14 +40,23 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
+/**
+ * Color overrides for [LabeledRadioButton]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property selectedColor The selected color.
+ * @property unselectedColor The unselected color.
+ */
 @Immutable
 public data class LabeledRadioButtonColors(
     val selectedColor: Color = Color.Unspecified,
     val unselectedColor: Color = Color.Unspecified,
 )
 
+/** Default values for [LabeledRadioButton]. */
 public object LabeledRadioButtonDefaults {
-    public fun colors(selectedColor: Color = Color.Unspecified, unselectedColor: Color = Color.Unspecified): LabeledRadioButtonColors = LabeledRadioButtonColors(selectedColor, unselectedColor)
+    /** [LabeledRadioButtonColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    public fun colors(selectedColor: Color = Color.Unspecified, unselectedColor: Color = Color.Unspecified): LabeledRadioButtonColors =
+        LabeledRadioButtonColors(selectedColor, unselectedColor)
 }
 
 /** One option of a group with its [label]; the whole row is the touch target. */

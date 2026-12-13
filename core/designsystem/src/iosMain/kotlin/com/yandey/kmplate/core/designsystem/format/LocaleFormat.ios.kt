@@ -19,6 +19,7 @@ import platform.Foundation.localeIdentifier
 import platform.Foundation.timeZoneWithName
 
 // NSLocale.currentLocale takes its language from the app's localizations (Info.plist CFBundleLocalizations).
+/** The current locale as a BCP 47 tag, e.g. "en-US". */
 public actual fun currentLocaleTag(): String = NSLocale.currentLocale.localeIdentifier.replace('_', '-')
 
 internal actual fun platformMediumDate(date: LocalDate, localeTag: String): String {

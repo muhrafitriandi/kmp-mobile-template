@@ -7,6 +7,13 @@ import kotlinx.serialization.Serializable
 /**
  * The backend's response envelope, unwrapped once in `safeApiCall`; feature code never sees it. Every field has a default, so a
  * partial or empty body still parses. If a backend has no envelope, delete this package and use `safeRawApiCall` everywhere.
+ *
+ * @property success Whether the call succeeded. False with no [errors] still counts as a failure.
+ * @property payload The data, when [success] is true.
+ * @property timeStamp When the server answered, as the server formats it.
+ * @property correlationId The server's id for this call, for support; copied into DataError.Api.
+ * @property token New tokens, when the call issued any.
+ * @property errors What went wrong, when [success] is false.
  */
 @Serializable
 public data class BaseResponse<T>(
@@ -18,18 +25,38 @@ public data class BaseResponse<T>(
     @SerialName("errors") val errors: ErrorResponse? = null,
 )
 
+/**
+ * The envelope's error block.
+ *
+ * @property code The backend's error code.
+ * @property details One entry per problem; an entry with a [ErrorDetailResponse.type] names an input field.
+ */
 @Serializable
 public data class ErrorResponse(
     @SerialName("code") val code: String? = null,
     @SerialName("details") val details: List<ErrorDetailResponse> = emptyList(),
 )
 
+/**
+ * One problem in an error response.
+ *
+ * @property message Text the user can read, or null.
+ * @property type The input field it belongs to, or null for a general problem.
+ */
 @Serializable
 public data class ErrorDetailResponse(
     @SerialName("message") val message: String? = null,
     @SerialName("type") val type: String? = null,
 )
 
+/**
+ * Tokens the server issued with a response.
+ *
+ * @property accessToken The access token.
+ * @property accessTokenExp When the access token expires, as the server sends it.
+ * @property refreshToken The refresh token.
+ * @property refreshTokenExp When the refresh token expires, as the server sends it.
+ */
 @Serializable
 public data class TokenResponse(
     @SerialName("accessToken") val accessToken: String? = null,

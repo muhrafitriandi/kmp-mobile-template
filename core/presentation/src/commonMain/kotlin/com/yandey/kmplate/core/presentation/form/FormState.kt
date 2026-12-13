@@ -15,7 +15,11 @@ public sealed interface AsyncCheck {
     /** The check finished; a failure became the field's [FieldState.error]. */
     public data object Done : AsyncCheck
 
-    /** The check couldn't run (offline): shown as a hint, and the server decides on submit. */
+    /**
+     * The check couldn't run (offline): shown as a hint, and the server decides on submit.
+     *
+     * @property message Why the check couldn't run.
+     */
     public data class Unavailable(val message: UiText) : AsyncCheck
 }
 
@@ -25,7 +29,9 @@ public sealed interface AsyncCheck {
  */
 @Immutable
 public data class FieldState(
+    /** The raw input of a text field. */
     val text: String = "",
+    /** Whether a checkbox or switch is on. */
     val checked: Boolean = false,
     /** The current rule failure, or null. Hidden until [showError]. */
     val error: UiText? = null,
@@ -35,11 +41,13 @@ public data class FieldState(
     val touched: Boolean = false,
     /** The user changed the value at least once. */
     val dirty: Boolean = false,
+    /** Where the field's async check stands. */
     val async: AsyncCheck = AsyncCheck.Idle,
 ) {
     /** What the screen shows under the input. */
     val visibleError: UiText? get() = error.takeIf { showError }
 
+    /** An async check is running: the field shows progress and submit waits. */
     val isValidating: Boolean get() = async == AsyncCheck.Checking
 }
 
@@ -49,11 +57,14 @@ public data class FieldState(
  */
 @Immutable
 public data class FormState<K : Enum<K>>(
+    /** Every field, in declaration order. */
     val fields: Map<K, FieldState>,
+    /** The user tried to submit at least once. */
     val submitAttempted: Boolean = false,
     /** The submit call is running: set by the ViewModel's `launchSingle(busy = …)`. */
     val submitting: Boolean = false,
 ) : FormValues<K> {
+    /** The state of [key]'s field. */
     public operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
 
     override fun text(key: K): String = get(key).text

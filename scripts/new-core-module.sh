@@ -65,13 +65,14 @@ import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
 /**
- * The bindings of \`core:$name\`. Keep the public API small (an interface and its factory, KDoc on each); implementations
- * are \`internal\`. Platform implementations go in androidMain / iosMain with a binding there (kmp-di-koin).
+ * The bindings of \`core:$name\`. Keep the public API small: an interface and its factory, \`public\` and with KDoc on
+ * each (explicit-API mode and Detekt require both, ADR 0018); implementations are \`internal\`. Platform
+ * implementations go in androidMain / iosMain with a binding there (kmp-di-koin).
  */
 @Module
 @ComponentScan("$pkg")
 @Configuration
-class Core${Name}Module
+public class Core${Name}Module
 EOF
 
 # --- Registration: dependency rules, settings, the app, coverage -------------------------------------------------------

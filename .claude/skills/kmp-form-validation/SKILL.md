@@ -40,12 +40,12 @@ A rule is a `Validator`: it takes the input and returns the **parsed** value or 
 
 ```kotlin
 // core/common — validation/Validator.kt (live code, abridged: imports, the other combinators)
-fun interface Validator<in I, out O, out E : Error> {
-    fun validate(input: I): Result<O, E>
+public fun interface Validator<in I, out O, out E : Error> {
+    public fun validate(input: I): Result<O, E>
 }
 
 /** Pipes this rule's output into [next]: parse, then check the parsed value. The first failure wins. */
-infix fun <I, M, O, E : Error> Validator<I, M, E>.then(next: Validator<M, O, E>): Validator<I, O, E> = Validator { input -> validate(input).flatMap(next::validate) }
+public infix fun <I, M, O, E : Error> Validator<I, M, E>.then(next: Validator<M, O, E>): Validator<I, O, E> = Validator { input -> validate(input).flatMap(next::validate) }
 ```
 
 | Piece | What it gives |
@@ -124,12 +124,12 @@ The screen's `UiState` holds one `FormState<K>`:
 
 ```kotlin
 // core/presentation — form/FormState.kt (live code, abridged: KDoc)
-data class FormState<K : Enum<K>>(
+public data class FormState<K : Enum<K>>(
     val fields: Map<K, FieldState>,
     val submitAttempted: Boolean = false,
     val submitting: Boolean = false,
 ) : FormValues<K> {
-    operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
+    public operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
     val isValid: Boolean get() = fields.values.all { it.error == null }
     val canSubmit: Boolean get() = isValid && fields.values.none { it.isValidating } && !submitting
     val firstInvalidField: K? get() = fields.entries.firstOrNull { it.value.error != null }?.key

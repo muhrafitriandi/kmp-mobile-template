@@ -21,6 +21,13 @@ import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 
+/**
+ * Color overrides for [ConfirmDialog]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property titleColor The title color.
+ * @property textColor The text color.
+ */
 @Immutable
 public data class ConfirmDialogColors(
     val containerColor: Color = Color.Unspecified,
@@ -28,7 +35,9 @@ public data class ConfirmDialogColors(
     val textColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ConfirmDialog]. */
 public object ConfirmDialogDefaults {
+    /** [ConfirmDialogColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         containerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,

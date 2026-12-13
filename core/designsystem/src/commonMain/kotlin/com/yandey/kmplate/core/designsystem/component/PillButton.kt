@@ -63,7 +63,9 @@ public fun PillButton(
     border = border,
 )
 
+/** Default values for [PillButton]. */
 public object PillButtonDefaults {
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 

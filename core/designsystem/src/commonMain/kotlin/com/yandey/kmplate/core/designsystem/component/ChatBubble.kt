@@ -53,13 +53,21 @@ public enum class BubbleGroupPosition { Single, First, Middle, Last }
 /** Delivery status of a sent message; shown only for [MessageSender.Me]. */
 public enum class MessageStatus { None, Sending, Sent, Delivered, Read }
 
+/**
+ * Color overrides for [ChatBubble]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 public data class ChatBubbleColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ChatBubble]. */
 public object ChatBubbleDefaults {
+    /** [ChatBubbleColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ChatBubbleColors = ChatBubbleColors(containerColor, contentColor)
 }
 

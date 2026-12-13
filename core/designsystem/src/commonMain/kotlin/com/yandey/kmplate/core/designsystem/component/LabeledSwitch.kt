@@ -43,6 +43,13 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 /** Which side of the control the label sits on. Start spreads label and control apart, like a settings row. */
 public enum class LabelPosition { Start, End }
 
+/**
+ * Color overrides for [LabeledSwitch]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property checkedTrackColor The checked track color.
+ * @property checkedThumbColor The checked thumb color.
+ * @property uncheckedTrackColor The unchecked track color.
+ */
 @Immutable
 public data class LabeledSwitchColors(
     val checkedTrackColor: Color = Color.Unspecified,
@@ -50,7 +57,9 @@ public data class LabeledSwitchColors(
     val uncheckedTrackColor: Color = Color.Unspecified,
 )
 
+/** Default values for [LabeledSwitch]. */
 public object LabeledSwitchDefaults {
+    /** [LabeledSwitchColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(
         checkedTrackColor: Color = Color.Unspecified,
         checkedThumbColor: Color = Color.Unspecified,

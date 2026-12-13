@@ -4,7 +4,18 @@ private const val GROUP_SIZE = 3
 private const val INDIAN_GROUP_SIZE = 2
 private const val RADIX = 10L
 
-/** The effective format: a [Currency] preset with any overrides applied. Build it with [MoneyConfig.of]. */
+/**
+ * The effective format: a [Currency] preset with any overrides applied. Build it with [MoneyConfig.of].
+ *
+ * @property fractionDigits How many digits follow the decimal separator.
+ * @property symbol The symbol or code shown, or "" for none.
+ * @property symbolPosition Prefix or Suffix (never Default here).
+ * @property symbolSpacing Whether a space separates the symbol from the number.
+ * @property groupingSeparator The text between digit groups.
+ * @property decimalSeparator The text before the decimals.
+ * @property indianGrouping Whether digits group as lakh and crore (12,34,567).
+ * @property parentheses Whether a negative amount is wrapped in parentheses instead of a minus sign.
+ */
 public data class MoneyConfig(
     val fractionDigits: Int,
     val symbol: String,
@@ -15,6 +26,7 @@ public data class MoneyConfig(
     val indianGrouping: Boolean,
     val parentheses: Boolean,
 ) {
+    /** Builds a [MoneyConfig] from a [Currency] and overrides. */
     public companion object {
         /** Overrides left at Default / null keep the currency's convention. Same rules as the spec's playground. */
         @Suppress("LongParameterList")
@@ -45,7 +57,12 @@ public data class MoneyConfig(
     }
 }
 
-/** What [MoneyFormat.parseInput] made of the typed text: the amount in minor units and the text to show while editing. */
+/**
+ * What [MoneyFormat.parseInput] made of the typed text: the amount in minor units and the text to show while editing.
+ *
+ * @property amount The amount in minor units.
+ * @property display The formatted text for the field.
+ */
 public data class MoneyInput(
     val amount: Long,
     val display: String,

@@ -46,19 +46,29 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 import org.jetbrains.compose.resources.stringResource
 
+/** The stepper's container: outlined, tonal, or filled. */
 public enum class StepperStyle { Outlined, Tonal, Filled }
 
 /** Pill = fully round ends, Box = a rounded rectangle. */
 public enum class StepperShape { Pill, Box }
 
+/**
+ * Color overrides for [QuantityStepper]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 public data class QuantityStepperColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [QuantityStepper]. */
 public object QuantityStepperDefaults {
-    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): QuantityStepperColors = QuantityStepperColors(containerColor, contentColor)
+    /** [QuantityStepperColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): QuantityStepperColors =
+        QuantityStepperColors(containerColor, contentColor)
 }
 
 /** `spec.tokens.sizes` of QuantityStepper: height (and button side), icon, minimum value width and the value's text style. */

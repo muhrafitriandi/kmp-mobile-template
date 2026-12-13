@@ -65,7 +65,9 @@ public fun BoxButton(
     border = border,
 )
 
+/** Default values for [BoxButton]. */
 public object BoxButtonDefaults {
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 

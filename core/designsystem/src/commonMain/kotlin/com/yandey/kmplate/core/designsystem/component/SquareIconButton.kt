@@ -55,7 +55,9 @@ public fun SquareIconButton(
     border = border,
 )
 
+/** Default values for [SquareIconButton]. */
 public object SquareIconButtonDefaults {
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
