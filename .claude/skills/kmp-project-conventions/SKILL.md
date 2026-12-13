@@ -126,6 +126,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
 - Disable a failing lint, Detekt, Konsist or dependency rule without an ADR.
 - Park a Detekt finding in a baseline (they stay empty), or leave a `TODO` without its issue link: `TODO(https://github.com/<owner>/<repo>/issues/<n>)`.
 - Make a feature declaration public beyond its Koin module, `<feature>Entries` and deep-link parser, or put a collection of `Any` in a public API ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
+- Ship a public `core` declaration that nothing uses and no test exercises: test it, use it, make it `internal`, or remove it (`DeadCodeTest`, `kmp-module-structure`).
 
 ---
 
