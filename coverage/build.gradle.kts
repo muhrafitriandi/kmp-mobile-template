@@ -21,4 +21,7 @@ dependencies {
     kover(projects.feature.settings.domain)
     kover(projects.feature.settings.data)
     kover(projects.feature.settings.presentation)
+    kover(projects.feature.registration.domain)
+    kover(projects.feature.registration.data)
+    kover(projects.feature.registration.presentation)
 }

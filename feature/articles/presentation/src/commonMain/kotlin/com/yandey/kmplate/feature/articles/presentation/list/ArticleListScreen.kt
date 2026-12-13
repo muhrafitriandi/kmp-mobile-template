@@ -1,6 +1,7 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.ListRow
+import com.yandey.kmplate.core.designsystem.component.MenuItem
+import com.yandey.kmplate.core.designsystem.component.PopupMenu
 import com.yandey.kmplate.core.designsystem.component.PullToRefresh
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
@@ -39,6 +42,8 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
@@ -46,6 +51,28 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+/** The overflow menu (ADR 0013): Settings and the samples, each opened through a route. */
+@Composable
+private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit) {
+    Box {
+        CircleIconButton(
+            icon = AppIcons.MoreVert,
+            contentDescription = stringResource(Res.string.articles_list_more),
+            onClick = { onEvent(ArticleListUiEvent.MenuClicked) },
+        )
+        if (open) {
+            PopupMenu(
+                items = listOf(
+                    MenuItem(stringResource(Res.string.articles_list_settings), AppIcons.Settings) { onEvent(ArticleListUiEvent.SettingsClicked) },
+                    MenuItem(stringResource(Res.string.articles_list_form_sample), AppIcons.Edit) { onEvent(ArticleListUiEvent.FormSampleClicked) },
+                ),
+                onDismissRequest = { onEvent(ArticleListUiEvent.MenuDismissed) },
+                showLeadingIcons = true,
+            )
+        }
+    }
+}
 
 private val ThumbnailSize = 56.dp
 
@@ -55,13 +82,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
         topBar = {
             TopBar(
                 title = stringResource(Res.string.articles_list_title),
-                actions = {
-                    CircleIconButton(
-                        icon = AppIcons.Settings,
-                        contentDescription = stringResource(Res.string.articles_list_settings),
-                        onClick = { onEvent(ArticleListUiEvent.SettingsClicked) },
-                    )
-                },
+                actions = { ArticleListMenu(open = state.menuOpen, onEvent = onEvent) },
             )
         },
     ) { padding ->

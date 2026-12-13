@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -45,6 +47,8 @@ fun InputField(
     readOnly: Boolean = false,
     singleLine: Boolean = true,
     maxLength: Int? = null,
+    imeAction: ImeAction = ImeAction.Default,
+    onImeAction: (() -> Unit)? = null,
     colors: InputFieldColors = InputFieldDefaults.colors(),
     textStyle: TextStyle? = null,
     shape: Shape? = null,
@@ -78,6 +82,8 @@ fun InputField(
         } else {
             { SupportingRow(supportingText, counter) }
         },
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        keyboardActions = imeKeyboardActions(onImeAction),
     )
 }
 

@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.navigation
 
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -22,6 +23,7 @@ class RouteSerializersTest {
             SettingsRoute.Home,
             ArticlesRoute.List,
             ArticlesRoute.Detail(articleId = 41_033),
+            RegistrationRoute.CreateProfile,
         )
 
         routes.forEach { route -> json.decodeFromString(routeSerializer, json.encodeToString(routeSerializer, route)) shouldBe route }

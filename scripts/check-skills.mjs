@@ -52,8 +52,9 @@ const basePackage = /^project-namespace\s*=\s*"([^"]+)"/m.exec(catalog)?.[1] ?? 
 const applicationFile = walk(path.join(root, 'androidApp', 'src', 'main'), (n) => n.endsWith('Application.kt'))[0] ?? fail('no <AppName>Application.kt in androidApp');
 const appName = path.basename(applicationFile).replace(/Application\.kt$/, '');
 const banned = new RegExp([basePackage, basePackage.replaceAll('.', '/'), appName].map((s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|'), 'i');
-// Once a project deletes the reference feature, excerpts quoting it can't be verified any more and are skipped.
-const referenceFeatureGone = !fs.existsSync(path.join(root, 'feature', 'articles'));
+// Once a project deletes a reference feature, excerpts quoting it can't be verified any more and are skipped.
+const referenceFeatures = { articles: /article/i, registration: /registration|CreateProfile|ProfileRule/ };
+const goneReferences = Object.entries(referenceFeatures).filter(([name]) => !fs.existsSync(path.join(root, 'feature', name))).map(([, quotes]) => quotes);
 
 function fail(message) {
   console.error(message);
@@ -131,9 +132,10 @@ for (const file of mdFiles.filter((f) => path.basename(f) !== '_TEMPLATE.md' && 
     if (/^\s*```/.test(l)) {
       inBlock = !inBlock;
       live = inBlock && /live code/.test(lines[i + 1] ?? '');
-      if (live && referenceFeatureGone) {
+      if (live && goneReferences.length) {
         const end = lines.findIndex((x, j) => j > i && /^\s*```/.test(x));
-        if (/article/i.test(lines.slice(i, end).join('\n'))) {
+        const block = lines.slice(i, end).join('\n');
+        if (goneReferences.some((quotes) => quotes.test(block))) {
           live = false;
           skippedReferenceBlocks++;
         }
@@ -150,4 +152,4 @@ if (problems.length) {
   console.error(`${problems.join('\n')}\n\n${problems.length} problem(s) in .claude/skills`);
   process.exit(1);
 }
-console.log(skippedReferenceBlocks ? `skills OK (${skippedReferenceBlocks} live blocks quoting the deleted reference feature were not checked)` : 'skills OK');
+console.log(skippedReferenceBlocks ? `skills OK (${skippedReferenceBlocks} live blocks quoting a deleted reference feature were not checked)` : 'skills OK');

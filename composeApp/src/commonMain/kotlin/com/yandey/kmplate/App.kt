@@ -26,6 +26,7 @@ import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
+import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.mapper.toThemeMode
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import org.koin.compose.koinInject
@@ -75,5 +76,6 @@ private fun AppNavigation() {
         // One line per feature.
         articlesEntries(navigator = it)
         settingsEntries(navigator = it)
+        registrationEntries(navigator = it)
     }
 }
