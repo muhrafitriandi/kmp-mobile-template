@@ -209,10 +209,28 @@ Which libraries are allowed is decided in `kmp-project-conventions` [Approved st
 | Threads | `TestAppDispatchers(dispatcher)`: `main`, `io` and `default` all point at the one test dispatcher | `core:testing` |
 | Time | `TestClock(now = TestClock.DEFAULT_INSTANT)`: a `kotlin.time.Clock` that only moves when the test moves it (`advanceBy(duration)`, or set `now`, also **backwards**); the default is 2026-01-01T00:00:00Z | `core:testing` |
 | Domain fakes and builders | `Fake<Noun>Repository`, `a<Model>(…)` | `:feature:<name>:testing` |
+| Validators | `shouldAccept(input to output)`, `shouldReject(input to error)`, `shouldRejectAll(inputs)`, `assertValid`, `assertInvalid`; `AdversarialInputs` (`blank`, `emoji`, `rightToLeft`, `numbersThatOverflowOrLookLikeNumbers`, `leapDays`); `FakeAsyncValidator` (`result`, `calls`, `hold` to keep a check running) | `core:testing` (`validation/`) |
 
 **[Project]** `core:testing` is test-only: only test source sets may depend on it (`kmp-module-structure`). Its `api` also brings the integration helpers (`TestServer`/`testHttpClient`, in-memory Room); a unit test simply doesn't use them ([What is a unit test](#what-is-a-unit-test-sharp-definition)).
 
 Everything is multiplatform and lives in `commonTest`. Nothing JVM-only: no `org.junit.*`, no JUnit 4 rules, no JUnit 5 annotations (`@BeforeEach`, `@AfterEach`, `@Nested`, `@ParameterizedTest`, `@DisplayName`), no MockK/Mockito, no `java.*`. Instead of `@ParameterizedTest`, write one table-driven test that loops over the inputs and wraps each assertion in `withClue` ([Step 4](#step-4--distinct-angles-only)). Instead of `@Nested`, use one test class per behavior group.
+
+A validator is a table: one row per input, plus the `AdversarialInputs` groups that apply to the field (**kmp-form-validation**):
+
+```kotlin
+// feature/registration/domain — RegistrationRulesTest (live code, abridged: the other rows and rules)
+RegistrationRules.username.shouldAccept(
+    "  Ada_Lovelace " to "ada_lovelace",
+    "abcdefgh" to "abcdefgh", // exactly the minimum
+)
+RegistrationRules.username.shouldReject(
+    "abcdefg" to ValidationError.TooShort(8),
+    "ada lovelace" to ProfileRuleError.UsernameCharacters,
+)
+RegistrationRules.username.shouldRejectAll(AdversarialInputs.blank)
+```
+
+An async check is tested on virtual time: `advanceUntilIdle()` (or `advanceTimeBy`) runs the debounce, and the fake records what was checked (live: `CreateProfileViewModelTest.aTakenUsername_isCheckedAfterTheDebounce_andShownOnItsField`).
 
 **[Project] Test names** read as sentences in the form `thing_doesSomething_whenCondition` (`whileTheFirstLoadRuns_theScreenShowsLoading`, `aSecondRefresh_whileOneRuns_isIgnored`). Detekt's `FunctionNaming` is switched off for test source sets for exactly this (`config/detekt/detekt.yml`). Use it in `commonTest`, rather than backticked names with spaces.
 

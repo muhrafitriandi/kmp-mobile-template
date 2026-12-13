@@ -67,13 +67,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
         topBar = {
             TopBar(
                 title = stringResource(Res.string.articles_list_title),
-                actions = {
-                    CircleIconButton(
-                        icon = AppIcons.Settings,
-                        contentDescription = stringResource(Res.string.articles_list_settings),
-                        onClick = { onEvent(ArticleListUiEvent.SettingsClicked) },
-                    )
-                },
+                actions = { ArticleListMenu(open = state.menuOpen, onEvent = onEvent) },
             )
         },
     ) { padding ->
@@ -119,7 +113,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 | Type | Annotation | Why |
 | --- | --- | --- |
 | UI model `<Model>UiModel` (live `ArticleUiModel`) | `@Immutable` | All `val`s, never mutated; passed to many row composables, so `equals` skipping pays off |
-| `UiText`, `FormField<T>`, `LoadState<T>`, `UserMessage` (live, `core:presentation`) | `@Immutable` | Same: small value types used everywhere. `LoadState` makes the `UiState` that holds a list stable too: the reports showed `ArticleListUiState` *runtime* with a `List` field, stable with `LoadState<List<…>>` |
+| `UiText`, `FormState<K>` / `FieldState`, `LoadState<T>`, `UserMessage` (live, `core:presentation`) | `@Immutable` | Same: small value types used everywhere. `LoadState` makes the `UiState` that holds a list stable too: the reports showed `ArticleListUiState` *runtime* with a `List` field, stable with `LoadState<List<…>>` |
 | Design-system style/config classes (live: `ListRowColors`, `TopBarColors`, …) | `@Immutable` | **kmp-compose-components** |
 | `<Screen>UiState` (live `ArticleListUiState`) | none | A new instance arrives on every real change anyway; `StateFlow` dedupes equal ones. Children get narrow parameters, not the state |
 | A class with snapshot-backed mutable properties (`var x by mutableStateOf(…)`), e.g. a design-system state holder | `@Stable` | That is what `@Stable` promises: changes are observable by Compose |
@@ -354,18 +348,21 @@ Box(Modifier.slideBy(with(LocalDensity.current) { swipeOffset.value.toDp() }))
 
 ## Text input
 
-**[Project]** Text input state lives in the ViewModel. Every change dispatches an event; the Screen renders `state` back into the field. Use the design-system fields (`InputField`, `PasswordField`, `SearchField`, `PhoneField`, `CurrencyField`, `CodeInput`), never a raw Material `TextField`. Forms use `FormField` and one `FieldChanged(field, value)` event (**kmp-form-validation**):
+**[Project]** Text input state lives in the ViewModel. Every change dispatches an event; the Screen renders `state` back into the field. Use the design-system fields (`InputField`, `PasswordField`, `SearchField`, `PhoneField`, `CurrencyField`, `CodeInput`), never a raw Material `TextField`. Forms use one `FormState` and one `FieldChanged(field, value)` event (**kmp-form-validation**):
 
 ```kotlin
 // Illustrative, the pattern from kmp-form-validation
+val username = state.form[LoginField.USERNAME]
 InputField(
-    value = state.username.value,
+    value = username.text,
     onValueChange = { onEvent(LoginUiEvent.FieldChanged(LoginField.USERNAME, it)) },
     label = stringResource(Res.string.login_username_label),
-    supportingText = state.username.error?.takeIf { state.showErrors }?.asString(),
-    isError = state.showErrors && !state.username.isValid,
+    supportingText = username.visibleError?.asString(),
+    isError = username.visibleError != null,
 )
 ```
+
+- **[Project]** `FieldState.text` is always what the user typed: normalizers (`Normalize.trim()`) shape only the parsed value the form submits, so validation never rewrites the field under the cursor.
 
 - **[Project]** Update the field's value **immediately and unconditionally**: `onEvent` → `updateState { copy(…) }` right away, on the main thread. `collectAsStateWithLifecycle` delivers the new value through a main-thread dispatch, normally before the next frame, so the cursor and IME composition stay stable. Never update the value after a `delay`, inside a `launch`, or after a use-case call, and never reject or rewrite keystrokes asynchronously: that is what makes the cursor jump or characters disappear. Debounce side work (search requests) in the ViewModel while the value itself updates at once.
 - **[Project]** How the design-system fields cope (live `rememberTextFieldValue` in `InputFieldCore.kt`): each field keeps its own `TextFieldValue` (cursor and selection) and uses it while the `value` from state equals its text. When the state text differs (a reset, or a value the ViewModel rewrote), the field takes the new text and moves the cursor to the end. So a ViewModel that rewrites input (trimming, masking) moves the cursor; do that formatting in a design-system field (as `PhoneField`, `CurrencyField` do), not in `onEvent`.

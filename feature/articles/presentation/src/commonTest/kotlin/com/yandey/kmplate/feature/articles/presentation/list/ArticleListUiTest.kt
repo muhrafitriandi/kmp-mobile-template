@@ -1,5 +1,8 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,7 +18,10 @@ import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getPluralString
@@ -39,6 +45,23 @@ class ArticleListUiTest {
         onNodeWithText("Article 2").performClick()
 
         events.last() shouldBe ArticleListUiEvent.ArticleClicked(2)
+    }
+
+    @Test
+    fun theOverflowMenu_opens_andEachItemSendsItsEvent() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<ArticleListUiEvent>()
+        var state by mutableStateOf(ArticleListUiState(articles = LoadState.Content(listOf(article(1)))))
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(state, onEvent = { events += it }) } }
+
+        onNodeWithContentDescription(getString(Res.string.articles_list_more)).performClick()
+        events.last() shouldBe ArticleListUiEvent.MenuClicked
+
+        state = state.copy(menuOpen = true)
+        onNodeWithText(getString(Res.string.articles_list_settings)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.articles_list_form_sample)).performClick()
+
+        events.last() shouldBe ArticleListUiEvent.FormSampleClicked
     }
 
     @Test

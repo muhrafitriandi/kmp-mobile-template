@@ -32,7 +32,15 @@ class ArticleListViewModel(
         ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
         ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
-        ArticleListUiEvent.SettingsClicked -> sendEffect(ArticleListUiEffect.OpenSettings)
+        ArticleListUiEvent.MenuClicked -> updateState { copy(menuOpen = true) }
+        ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
+        ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
+        ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
+    }
+
+    private fun openFromMenu(effect: ArticleListUiEffect) {
+        updateState { copy(menuOpen = false) }
+        sendEffect(effect)
     }
 
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.

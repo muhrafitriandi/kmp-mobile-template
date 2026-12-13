@@ -180,7 +180,7 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 | "Show 'Updated 5 min ago'" | presentation (UI model mapper) |
 | Retrying a failed request | data (`core:network` / repository) |
 | Validating an email format | domain (`<Form>Validator`, **kmp-form-validation**) |
-| Showing "Username is required" under the field | presentation (`FormField` + `toUiText()`) |
+| Showing "Username is required" under the field | presentation (`FormState` + the default `ValidationError.toUiText()`) |
 | Disabling a button while loading | presentation (UiState) |
 | Turning HTTP 401 into `DataError.Network.UNAUTHORIZED` | data (`safeApiCall` in the remote data source) |
 | Turning backend code `SUBSCRIPTION_REQUIRED` into `CommentsError.SubscriptionRequired` (illustrative) | data (repository) |

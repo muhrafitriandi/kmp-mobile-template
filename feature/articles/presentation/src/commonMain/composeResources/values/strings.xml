@@ -10,6 +10,8 @@
     <string name="articles_detail_not_found_title">This article isn\'t available</string>
     <string name="articles_detail_not_found_body">It may have been removed by the last refresh.</string>
     <string name="articles_list_settings">Settings</string>
+    <string name="articles_list_form_sample">Form validation sample</string>
+    <string name="articles_list_more">More options</string>
     <plurals name="articles_list_end">
         <item quantity="one">That\'s all: %1$d article</item>
         <item quantity="other">That\'s all: %1$d articles</item>
