@@ -3,7 +3,7 @@
 A Kotlin Multiplatform (Android + iOS) app with a shared Compose Multiplatform UI, built to stay reusable, scalable and maintainable.
 
 <!-- template-only -->
-**This repository is the KMP Mobile Template itself.** Work through `docs/ROADMAP.md` **one cycle at a time**: the owner approves a cycle's phase list once, then its phases run in order, one at a time, without waiting between them. When a cycle is done, propose the next one and **wait for explicit approval** before starting any of its tasks. Tick roadmap checkboxes only for work that is done and verified. A new app starts from `docs/NEW_PROJECT.md` (`scripts/rename-template.sh`, which removes this block and the template-only files).
+**This repository is the KMP Mobile Template itself.** Work through `docs/ROADMAP.md` **one cycle at a time**: the owner approves a cycle's phase list once, then its phases run in order, one at a time, without waiting between them. When a cycle is done, propose the next one and **wait for explicit approval** before starting any of its tasks. Tick roadmap checkboxes only for work that is done and verified. A new app starts from `docs/NEW_PROJECT.md` (`scripts/rename-template.sh`, which removes this block and the template-only files). `scaffold.yml` (every PR) and the nightly `scaffolded ios app` job in `ios.yml` keep that path working: `scripts/ci-scaffold.sh` renames a copy, removes the samples and runs the generators, then `check` / the iOS tests and build run on it.
 <!-- /template-only -->
 
 ## Read first

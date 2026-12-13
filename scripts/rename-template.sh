@@ -46,9 +46,11 @@ new_path="${package//.//}"
 
 echo "Renaming $OLD_PACKAGE → $package, \"$OLD_APP_NAME\" → \"$app_name\", $OLD_IDENTIFIER → $identifier, $OLD_REPO_SLUG → $repo_slug"
 
-# 0. Strip what only the template repo needs: its roadmap and release history, the template-only blocks in the docs,
+# 0. Strip what only the template repo needs: its roadmap and release history, the scaffold CI (scripts/ci-scaffold.sh),
+#    the template-only blocks in the docs and workflows,
 #    and its version (a new app starts at 0.1.0). This script removes itself at the very end.
-git rm -q --ignore-unmatch docs/ROADMAP.md CHANGELOG.md
+git rm -q --ignore-unmatch docs/ROADMAP.md CHANGELOG.md scripts/ci-scaffold.sh .github/workflows/scaffold.yml
+perl -0pi -e 's{\n  # template-only .*?  # /template-only\n}{\n}gs' .github/workflows/ios.yml
 perl -0pi -e 's{<!-- template-only -->.*?<!-- /template-only -->\r?\n(?:\r?\n)?}{}gs' README.md CLAUDE.md docs/ARCHITECTURE.md
 perl -pi -e 's/("\.":\s*)"[^"]+"/${1}"0.1.0"/' .release-please-manifest.json
 perl -pi -e 's/^(project-version-name = )"[^"]+"/${1}"0.1.0"/' gradle/libs.versions.toml
