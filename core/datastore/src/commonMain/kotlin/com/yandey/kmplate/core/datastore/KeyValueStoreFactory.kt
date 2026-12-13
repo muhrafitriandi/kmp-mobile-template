@@ -16,7 +16,7 @@ import org.koin.core.annotation.Single
 
 /**
  * Builds every [KeyValueStore] in the app's files directory, so a feature's store is common code only: no platform
- * source sets, no path, no qualifier. Call [create] once per file, from a `@Single` binding: a second store on the same
+ * source sets, no path. Call [create] once per file, from a `@Single` binding named by the file name: a second store on the same
  * file throws on its first read.
  */
 @Single

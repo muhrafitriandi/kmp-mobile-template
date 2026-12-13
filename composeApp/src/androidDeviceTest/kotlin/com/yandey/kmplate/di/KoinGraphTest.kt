@@ -19,6 +19,8 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
@@ -55,6 +57,15 @@ class KoinGraphTest {
         koin.get<ArticleRepository>()
         koin.get<SettingsRepository>()
         koin.get<ProfileRepository>()
+    }
+
+    @Test
+    fun eachStore_isItsOwnFile_soReadingOneNeverMeetsAnotherType() = runTest {
+        // Koin ignores type arguments: two unnamed KeyValueStore<…> bindings replaced each other and the app crashed on launch.
+        val koin = GlobalContext.get()
+
+        koin.get<SettingsRepository>().observeSettings().first()
+        koin.get<ProfileRepository>().observeProfile().first()
     }
 
     @Test

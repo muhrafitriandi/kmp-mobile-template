@@ -106,7 +106,8 @@ class ArticlesDataModule
 | A provider function that joins a multibinding | return the **concrete** type with `binds = [Interface::class]`. Two functions returning the interface itself would collide |
 | Platform-specific binding | an annotated class or top-level function in `androidMain` / `iosMain`, inside the scanned package |
 | ViewModel | `@KoinViewModel` on the class; `koinViewModel<T>()` in the screen's `Entry` |
-| Two bindings of the same type | `@Named(KoinQualifiers.X)` on the definition and the parameter. Qualifier names are constants (`KoinQualifiers` in `core:common`, e.g. `APP_SCOPE`), never literals |
+| Two bindings of the same type | `@Named(KoinQualifiers.X)` on the definition and the parameter. Qualifier names are constants (`KoinQualifiers` in `core:common`, e.g. `APP_SCOPE`; a feature's own in the feature), never literals |
+| A binding of a generic type (`KeyValueStore<T>`) | **always** `@Named`, on the definition and the parameter: Koin keys a binding by its class without type arguments, so `KeyValueStore<A>` and `KeyValueStore<B>` are the same key and the second silently replaces the first. A store is named by its file constant (**kmp-data-layer**). Enforced by Konsist `KoinBindingsTest` |
 | Runtime-only type (Android `Context`) | `@Provided` on the parameter, registered with `androidContext(...)` when Koin starts |
 | Navigation arguments for a ViewModel | `@InjectedParam` on the parameter + `koinViewModel { parametersOf(id) }` |
 | Collecting implementations (request headers) | `@Single` on each implementing class (or `binds` on a provider function) + a `List<HeaderProvider>` parameter. Navigation entries are not collected through Koin: `:composeApp` calls each feature's `<feature>Entries(navigator)` (`kmp-navigation`) |
