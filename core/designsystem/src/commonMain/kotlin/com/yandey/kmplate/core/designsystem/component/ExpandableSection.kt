@@ -52,10 +52,10 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Which end of the header the expand chevron sits at. */
-public enum class ChevronPosition { Start, End }
+enum class ChevronPosition { Start, End }
 
 /** Plain = flat on the surface, Card = a raised container, Outlined = a bordered container. */
-public enum class SectionStyle { Plain, Card, Outlined }
+enum class SectionStyle { Plain, Card, Outlined }
 
 /**
  * Color overrides for [ExpandableSection]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -64,16 +64,15 @@ public enum class SectionStyle { Plain, Card, Outlined }
  * @property headerColor The header color.
  */
 @Immutable
-public data class ExpandableSectionColors(
+data class ExpandableSectionColors(
     val containerColor: Color = Color.Unspecified,
     val headerColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ExpandableSection]. */
-public object ExpandableSectionDefaults {
+object ExpandableSectionDefaults {
     /** [ExpandableSectionColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, headerColor: Color = Color.Unspecified): ExpandableSectionColors =
-        ExpandableSectionColors(containerColor, headerColor)
+    fun colors(containerColor: Color = Color.Unspecified, headerColor: Color = Color.Unspecified): ExpandableSectionColors = ExpandableSectionColors(containerColor, headerColor)
 }
 
 private const val CHEVRON_OPEN_DEGREES = 180f
@@ -85,7 +84,7 @@ private val DefaultContentPadding = PaddingValues(Spacing.L)
  * hear "Expanded" or "Collapsed".
  */
 @Composable
-public fun ExpandableSection(
+fun ExpandableSection(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,

@@ -404,7 +404,7 @@ Placement rules:
 **Review checklist: every Cycle 3 PR is checked against it, and the close-out lists any exceptions.**
 - **Placement:** follows the table, and nothing generic is left in a feature.
 - **Duplication:** no copied logic. A third copy means extracting it.
-- **API:** the smallest public surface (explicit API in `core`, `internal` in features), named and default parameters instead of flag combinations, sealed types for closed sets, no `Any`.
+- **API:** the smallest public surface (documented API in `core`, `internal` in features, no redundant `public`), named and default parameters instead of flag combinations, sealed types for closed sets, no `Any`.
 - **Readability:** short functions, names that say what, KDoc on public `core` API saying why.
 - **Tests:** at the right level (unit for logic, integration for I/O, UI for screens), with adversarial cases.
 - **Enforcement:** the new convention has its Konsist or Detekt rule, its skill section and an updated generator.

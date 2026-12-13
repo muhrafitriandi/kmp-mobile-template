@@ -48,16 +48,16 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
  * @property checkmarkColor The checkmark color.
  */
 @Immutable
-public data class LabeledCheckboxColors(
+data class LabeledCheckboxColors(
     val checkedColor: Color = Color.Unspecified,
     val uncheckedColor: Color = Color.Unspecified,
     val checkmarkColor: Color = Color.Unspecified,
 )
 
 /** Default values for [LabeledCheckbox]. */
-public object LabeledCheckboxDefaults {
+object LabeledCheckboxDefaults {
     /** [LabeledCheckboxColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         checkedColor: Color = Color.Unspecified,
         uncheckedColor: Color = Color.Unspecified,
         checkmarkColor: Color = Color.Unspecified,
@@ -66,7 +66,7 @@ public object LabeledCheckboxDefaults {
 
 /** A (tri-state) checkbox with its [label]; the whole row is the touch target. [onClick] decides the next [state]. */
 @Composable
-public fun LabeledCheckbox(
+fun LabeledCheckbox(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

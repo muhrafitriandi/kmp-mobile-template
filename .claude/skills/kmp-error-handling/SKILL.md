@@ -40,15 +40,15 @@ How to read its examples:
 ```kotlin
 // core/common — result/Result.kt (live code)
 /** Marker for every typed error. Shadows `kotlin.Error` on import, on purpose (ADR 0003). */
-public interface Error
+interface Error
 
 /** Outcome of an operation that can fail in an expected way. Shadows `kotlin.Result` on import, on purpose (ADR 0003). */
-public sealed interface Result<out D, out E : Error> {
-    public data class Success<out D>(val data: D) : Result<D, Nothing>
-    public data class Failure<out E : Error>(val error: E) : Result<Nothing, E>
+sealed interface Result<out D, out E : Error> {
+    data class Success<out D>(val data: D) : Result<D, Nothing>
+    data class Failure<out E : Error>(val error: E) : Result<Nothing, E>
 }
 
-public typealias EmptyResult<E> = Result<Unit, E>
+typealias EmptyResult<E> = Result<Unit, E>
 ```
 
 **[Project]** Our `Result` and `Error` shadow `kotlin.Result` and `kotlin.Error` once imported. That is intended: this project never uses `kotlin.Result` (`runCatching` swallows `CancellationException`) and never throws `kotlin.Error`. Konsist enforces both: `CodingRulesTest.noRunCatching_errorsAreTypedResults` and `CodingRulesTest.filesUsingOurResult_neverMixInKotlinResult`.
@@ -59,39 +59,39 @@ public typealias EmptyResult<E> = Result<Unit, E>
 
 ```kotlin
 // (live code)
-public inline fun <D, E : Error, R> Result<D, E>.map(transform: (D) -> R): Result<R, E> = when (this) {
+inline fun <D, E : Error, R> Result<D, E>.map(transform: (D) -> R): Result<R, E> = when (this) {
     is Result.Success -> Result.Success(transform(data))
     is Result.Failure -> this
 }
 
-public inline fun <D, E : Error, F : Error> Result<D, E>.mapError(transform: (E) -> F): Result<D, F> = when (this) {
+inline fun <D, E : Error, F : Error> Result<D, E>.mapError(transform: (E) -> F): Result<D, F> = when (this) {
     is Result.Success -> this
     is Result.Failure -> Result.Failure(transform(error))
 }
 
-public inline fun <D, E : Error, R> Result<D, E>.flatMap(transform: (D) -> Result<R, E>): Result<R, E> = when (this) {
+inline fun <D, E : Error, R> Result<D, E>.flatMap(transform: (D) -> Result<R, E>): Result<R, E> = when (this) {
     is Result.Success -> transform(data)
     is Result.Failure -> this
 }
 
-public inline fun <D, E : Error, R> Result<D, E>.fold(onSuccess: (D) -> R, onFailure: (E) -> R): R = when (this) {
+inline fun <D, E : Error, R> Result<D, E>.fold(onSuccess: (D) -> R, onFailure: (E) -> R): R = when (this) {
     is Result.Success -> onSuccess(data)
     is Result.Failure -> onFailure(error)
 }
 
-public inline fun <D, E : Error> Result<D, E>.onSuccess(action: (D) -> Unit): Result<D, E> = also { if (it is Result.Success) action(it.data) }
+inline fun <D, E : Error> Result<D, E>.onSuccess(action: (D) -> Unit): Result<D, E> = also { if (it is Result.Success) action(it.data) }
 
-public inline fun <D, E : Error> Result<D, E>.onFailure(action: (E) -> Unit): Result<D, E> = also { if (it is Result.Failure) action(it.error) }
+inline fun <D, E : Error> Result<D, E>.onFailure(action: (E) -> Unit): Result<D, E> = also { if (it is Result.Failure) action(it.error) }
 
-public fun <D, E : Error> Result<D, E>.getOrNull(): D? = (this as? Result.Success)?.data
+fun <D, E : Error> Result<D, E>.getOrNull(): D? = (this as? Result.Success)?.data
 
 /** The data, or [onFailure]'s value for the error. [onFailure] may also `return` from the caller: the early exit of a sequence of steps. */
-public inline fun <D, E : Error> Result<D, E>.getOrElse(onFailure: (E) -> D): D = when (this) {
+inline fun <D, E : Error> Result<D, E>.getOrElse(onFailure: (E) -> D): D = when (this) {
     is Result.Success -> data
     is Result.Failure -> onFailure(error)
 }
 
-public fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
+fun <D, E : Error> Result<D, E>.asEmptyResult(): EmptyResult<E> = map { }
 ```
 
 ```kotlin
@@ -105,7 +105,7 @@ Every helper returns a `Result` (except `fold`, `getOrNull` and `getOrElse`), so
 
 ```kotlin
 // core/common — paging/OfflineFirstPager.kt (live code, abridged)
-    public suspend fun loadNextPage(): EmptyResult<DataError> = mutex.withLock {
+    suspend fun loadNextPage(): EmptyResult<DataError> = mutex.withLock {
         val state = local.pageState().getOrElse { return@withLock Result.Failure(it) } ?: return@withLock loadFirstPage()
         val key = state.nextKey ?: return@withLock Result.Success(Unit)
         remote.fetch(key, pageSize).flatMap { page -> local.append(page.items, state.copy(nextKey = page.nextKeyAfter(key))) }
@@ -160,12 +160,12 @@ val profile: Result<Profile, ProfileError> = remote.updateProfile(request).map {
 ```kotlin
 // core/common — result/DataError.kt (live code)
 /** Technical failures. Feature errors wrap them (`<Feature>Error.Data`); see kmp-error-handling. */
-public sealed interface DataError : Error {
+sealed interface DataError : Error {
     /** Anything a remote call can produce: what the client observed, or what the server decided. */
-    public sealed interface Remote : DataError
+    sealed interface Remote : DataError
 
     /** What the client observed (HTTP status without a readable envelope, no connection, bad payload). */
-    public enum class Network : Remote {
+    enum class Network : Remote {
         BAD_REQUEST,
         UNAUTHORIZED,
         FORBIDDEN,
@@ -182,7 +182,7 @@ public sealed interface DataError : Error {
     }
 
     /** The backend answered with its error envelope (`success = false` or `errors` set). See the kmp-network skill, "Envelope" section. */
-    public data class Api(
+    data class Api(
         /** Machine-readable, e.g. `VALIDATION_ERROR`. */
         val code: String,
         /** Backend text. Shown only through a feature mapper, never by default. */
@@ -198,13 +198,13 @@ public sealed interface DataError : Error {
          * @property field The input it belongs to: the detail's `type`.
          * @property message The backend's text for it, written for users, or null.
          */
-        public data class FieldError(
+        data class FieldError(
             val field: String,
             val message: String? = null,
         )
     }
 
-    public enum class Local : DataError {
+    enum class Local : DataError {
         DISK_FULL,
         NOT_FOUND,
         UNKNOWN,
@@ -286,7 +286,7 @@ sealed interface CommentsError : Error {
 
 ```kotlin
 // core/database — SafeDbCall.kt (live code, abridged: KDoc)
-public suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
+suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
 } catch (e: CancellationException) {
     throw e
@@ -297,7 +297,7 @@ public suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Re
 
 ```kotlin
 // core/datastore — SafeDataStoreCall.kt (live code, abridged: KDoc)
-public suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
+suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
 } catch (e: CancellationException) {
     throw e
@@ -325,7 +325,7 @@ Every error that users can see has a `toMessage(): UiText` mapper (`UiText` is d
 
 ```kotlin
 // core/presentation — error/DataErrorMapper.kt (live code, abridged: KDoc, the Local mapper and some Network cases left out)
-public fun DataError.toMessage(): UiText = UiText.Resource(
+fun DataError.toMessage(): UiText = UiText.Resource(
     when (this) {
         is DataError.Api -> Res.string.error_unknown
         is DataError.Local -> messageRes()

@@ -17,7 +17,7 @@ import androidx.room3.PrimaryKey
  * @property position Its place in the server's order.
  */
 @Entity(tableName = "articles")
-public data class ArticleEntity(
+data class ArticleEntity(
     @PrimaryKey val id: Long,
     val title: String,
     val summary: String,

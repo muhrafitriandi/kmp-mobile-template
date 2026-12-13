@@ -19,7 +19,7 @@ import com.yandey.kmplate.core.designsystem.money.Currency
 
 /** [InputField] bound to [field]. */
 @Composable
-public fun FormInputField(
+fun FormInputField(
     field: FieldState,
     onValueChange: (String) -> Unit,
     onBlur: () -> Unit,
@@ -54,7 +54,7 @@ public fun FormInputField(
 
 /** [PasswordField] bound to [field]. Whether the text is [visible] is screen state (`rememberSaveable`), never the ViewModel's. */
 @Composable
-public fun FormPasswordField(
+fun FormPasswordField(
     field: FieldState,
     onValueChange: (String) -> Unit,
     onBlur: () -> Unit,
@@ -86,7 +86,7 @@ public fun FormPasswordField(
 
 /** [PhoneField] bound to [field]: the field's text is the digits the user typed, without the mask. */
 @Composable
-public fun FormPhoneField(
+fun FormPhoneField(
     field: FieldState,
     onValueChange: (String) -> Unit,
     onBlur: () -> Unit,
@@ -121,7 +121,7 @@ public fun FormPhoneField(
  * rule parses it like any other number (`Rules.int()` or a `Long` rule) and the submitted value is typed.
  */
 @Composable
-public fun FormCurrencyField(
+fun FormCurrencyField(
     field: FieldState,
     onValueChange: (String) -> Unit,
     onBlur: () -> Unit,
@@ -151,7 +151,7 @@ public fun FormCurrencyField(
 
 /** [CodeInput] bound to [field]. It has no supporting line of its own: show `field.visibleError` under it if the screen needs to. */
 @Composable
-public fun FormCodeInput(
+fun FormCodeInput(
     field: FieldState,
     onValueChange: (String) -> Unit,
     onBlur: () -> Unit,

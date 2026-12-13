@@ -39,7 +39,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Tonal = the tone's container, Outlined = surface with a border in the tone's accent, Filled = the tone's solid color. */
-public enum class BannerStyle { Tonal, Outlined, Filled }
+enum class BannerStyle { Tonal, Outlined, Filled }
 
 /**
  * Color overrides for [InlineBanner]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -48,15 +48,15 @@ public enum class BannerStyle { Tonal, Outlined, Filled }
  * @property contentColor The content color.
  */
 @Immutable
-public data class InlineBannerColors(
+data class InlineBannerColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
 /** Default values for [InlineBanner]. */
-public object InlineBannerDefaults {
+object InlineBannerDefaults {
     /** [InlineBannerColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): InlineBannerColors = InlineBannerColors(containerColor, contentColor)
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): InlineBannerColors = InlineBannerColors(containerColor, contentColor)
 }
 
 /** Container, content, accent (icon and text actions) and border color of a banner style in a tone. */
@@ -88,7 +88,7 @@ private fun BannerStyle.colors(
  * button that calls [onDismiss]. Screen readers announce it when it appears.
  */
 @Composable
-public fun InlineBanner(
+fun InlineBanner(
     message: String,
     modifier: Modifier = Modifier,
     title: String? = null,

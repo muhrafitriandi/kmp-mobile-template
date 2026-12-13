@@ -14,19 +14,19 @@ import kotlin.time.Clock
 @Module
 @ComponentScan("com.yandey.kmplate.core.common")
 @Configuration
-public class CoreCommonModule {
+class CoreCommonModule {
     /** Inject this, never `Clock.System`, so tests can control time (kmp-project-conventions golden rule 7). */
     @Single
-    public fun clock(): Clock = Clock.System
+    fun clock(): Clock = Clock.System
 
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
     @Named(KoinQualifiers.APP_SCOPE)
-    public fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
 }
 
 /** Qualifier names, so a definition and its injection point can't drift apart. */
-public object KoinQualifiers {
+object KoinQualifiers {
     /** The process-wide `CoroutineScope`. */
-    public const val APP_SCOPE: String = "app_scope"
+    const val APP_SCOPE: String = "app_scope"
 }

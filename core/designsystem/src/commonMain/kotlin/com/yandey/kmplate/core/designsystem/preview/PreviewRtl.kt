@@ -10,4 +10,4 @@ import androidx.compose.ui.tooling.preview.Preview
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.ANNOTATION_CLASS, AnnotationTarget.FUNCTION)
 @Preview(name = "RTL", locale = "ar")
-public annotation class PreviewRtl
+annotation class PreviewRtl

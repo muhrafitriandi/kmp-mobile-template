@@ -32,7 +32,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * and end: left/right when horizontal, top/bottom when vertical. A vertical one needs a bounded height from its parent.
  */
 @Composable
-public fun Separator(
+fun Separator(
     modifier: Modifier = Modifier,
     orientation: Orientation = Orientation.Horizontal,
     thickness: Dp = Dp.Unspecified,

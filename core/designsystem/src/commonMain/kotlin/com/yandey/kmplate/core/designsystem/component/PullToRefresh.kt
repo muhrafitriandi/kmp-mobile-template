@@ -31,16 +31,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults as M3PullT
  * @property indicatorColor The indicator color.
  */
 @Immutable
-public data class PullToRefreshColors(
+data class PullToRefreshColors(
     val containerColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
 )
 
 /** Default values for [PullToRefresh]. */
-public object PullToRefreshDefaults {
+object PullToRefreshDefaults {
     /** [PullToRefreshColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified): PullToRefreshColors =
-        PullToRefreshColors(containerColor, indicatorColor)
+    fun colors(containerColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified): PullToRefreshColors = PullToRefreshColors(containerColor, indicatorColor)
 }
 
 /**
@@ -49,7 +48,7 @@ public object PullToRefreshDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-public fun PullToRefresh(
+fun PullToRefresh(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,

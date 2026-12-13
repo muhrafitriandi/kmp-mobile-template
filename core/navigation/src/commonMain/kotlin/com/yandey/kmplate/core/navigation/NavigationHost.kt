@@ -41,7 +41,7 @@ import kotlinx.serialization.modules.plus
  * ViewModel scoping and the refusal of routes without an entry are the same for every app.
  */
 @Composable
-public fun NavigationHost(
+fun NavigationHost(
     startRoute: NavRoute,
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},

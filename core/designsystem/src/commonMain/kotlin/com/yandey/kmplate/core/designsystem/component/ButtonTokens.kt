@@ -12,16 +12,16 @@ import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 
 /** The M3 Expressive size scale shared by buttons and icon buttons. */
-public enum class ComponentSize { ExtraSmall, Small, Medium, Large, ExtraLarge }
+enum class ComponentSize { ExtraSmall, Small, Medium, Large, ExtraLarge }
 
 /** The M3 button emphasis, from most to least: Filled, Tonal, Outlined, Elevated, Text. */
-public enum class ButtonStyle { Filled, Tonal, Outlined, Elevated, Text }
+enum class ButtonStyle { Filled, Tonal, Outlined, Elevated, Text }
 
 /** The M3 icon button emphasis: Standard (no container), Filled, Tonal, Outlined. */
-public enum class IconButtonStyle { Standard, Filled, Tonal, Outlined }
+enum class IconButtonStyle { Standard, Filled, Tonal, Outlined }
 
 /** Icon buttons come in three widths per size (narrow, square, wide). */
-public enum class IconButtonWidth { Narrow, Default, Wide }
+enum class IconButtonWidth { Narrow, Default, Wide }
 
 /**
  * Container and content color overrides. [Color.Unspecified] keeps the style's color.
@@ -30,7 +30,7 @@ public enum class IconButtonWidth { Narrow, Default, Wide }
  * @property contentColor The content color.
  */
 @Immutable
-public data class ComponentColors(
+data class ComponentColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )

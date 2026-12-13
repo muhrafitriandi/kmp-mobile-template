@@ -32,7 +32,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Primary tabs sit under the top bar (icon above the label); Secondary tabs sit inside content (icon beside it). */
-public enum class TabBarType { Primary, Secondary }
+enum class TabBarType { Primary, Secondary }
 
 /**
  * One tab of a TabBar; [icon] shows with `showIcons`.
@@ -41,7 +41,7 @@ public enum class TabBarType { Primary, Secondary }
  * @property icon The tab's icon, shown when the bar shows icons, or null.
  */
 @Immutable
-public data class TabItem(
+data class TabItem(
     val label: String,
     val icon: Painter? = null,
 )
@@ -55,7 +55,7 @@ public data class TabItem(
  * @property unselectedContentColor The unselected content color.
  */
 @Immutable
-public data class TabBarColors(
+data class TabBarColors(
     val containerColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
     val selectedContentColor: Color = Color.Unspecified,
@@ -63,9 +63,9 @@ public data class TabBarColors(
 )
 
 /** Default values for [TabBar]. */
-public object TabBarDefaults {
+object TabBarDefaults {
     /** [TabBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         indicatorColor: Color = Color.Unspecified,
         selectedContentColor: Color = Color.Unspecified,
@@ -78,7 +78,7 @@ public object TabBarDefaults {
  * the current tab; [onTabSelected] gets the tapped index. [scrollable] lets more tabs than fit scroll sideways.
  */
 @Composable
-public fun TabBar(
+fun TabBar(
     tabs: List<TabItem>,
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit,

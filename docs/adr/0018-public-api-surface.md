@@ -1,6 +1,6 @@
-# 0018. Public API surface: explicit API in core, `internal` by default in features
+# 0018. Public API surface: documented API in core, `internal` by default in features
 
-- Status: Accepted (by the owner, 2026-12-09)
+- Status: Accepted (by the owner, 2026-12-09); amended by the owner on 2026-12-13: no explicit-API mode (see [Amendment](#amendment-2026-12-13-no-explicit-api-mode))
 - Date: 2026-12-09
 
 ## Context and problem statement
@@ -9,9 +9,9 @@ In `core`, a declaration is public unless someone remembered `internal`. Helpers
 
 ## Decision
 
-1. **`core:*`: Kotlin explicit-API mode, strict.**
-   - Every public declaration needs an explicit visibility and type, and a KDoc.
-   - It is enabled by the library convention plugin for `core` modules. `core:testing` is excluded, because it is test-only.
+1. **`core:*`: ~~Kotlin explicit-API mode, strict~~ every public declaration is intended and documented** (amended 2026-12-13).
+   - ~~Every public declaration needs an explicit visibility and type, and a KDoc.~~ Every public declaration needs a KDoc. Implementation details are `internal`; `public`, Kotlin's default, is never written.
+   - ~~It is enabled by the library convention plugin for `core` modules.~~ The KDoc rule applies to the shipped `core` modules. `core:testing` is excluded, because it is test-only.
    - Undocumented public API in `core` fails `check` (Detekt) and is reported by Dokka. The first text said "Dokka fails"; see [Implementation](#implementation-phase-31-kmp-3101) for why Detekt is the gate.
 
    This is enabled in Phase 31, after Phases 26–30 have changed the core APIs.
@@ -24,14 +24,23 @@ In `core`, a declaration is public unless someone remembered `internal`. Helpers
 
 ## Implementation (Phase 31, KMP-3101)
 
-- `KotlinMultiplatform.kt` turns on `explicitApi()` for every module where `ModuleKind.isShippedCore` is true: each `core:*` but `core:testing`.
+- ~~`KotlinMultiplatform.kt` turns on `explicitApi()` for every module where `ModuleKind.isShippedCore` is true: each `core:*` but `core:testing`.~~ Removed by the amendment.
 - The KDoc requirement is enforced by Detekt, in `check`: `config/detekt/detekt-core.yml` (`UndocumentedPublicClass`, `UndocumentedPublicFunction`, `UndocumentedPublicProperty`; enum entries excepted) is added for those modules only.
 - Dokka reports undocumented public API in those modules (`reportUndocumented`) but doesn't fail on it. Its `failOnWarning` also fails when an external package list (kotlinlang.org, developer.android.com) can't be downloaded, which would make the docs task depend on those sites. Detekt catches the same gap first. `./gradlew :documentation:dokkaGenerate` reported no undocumented `core` declaration when this was set up.
-- Implementation details named in the context became `internal`: `createOkHttpEngine` and `createPlatformEngine`, and `@PublishedApi internal` for what the public inline `safeApiCall` / `safeRawApiCall` reach (`envelopeErrorOrNull`, `toNetworkError`, `platformNetworkError`, `ApiErrorCodes`).
-- The scaffold scripts write `public` declarations with KDoc where they generate code in a core module (routes, the shell route, the placeholder entity, a new core module's Koin class).
+- Implementation details named in the context became `internal`: `createOkHttpEngine` and `createPlatformEngine`, and `@PublishedApi internal` for what the inline `safeApiCall` / `safeRawApiCall` reach (`envelopeErrorOrNull`, `toNetworkError`, `platformNetworkError`, `ApiErrorCodes`).
+- The scaffold scripts write a KDoc where they generate public code in a core module (routes, the shell route, the placeholder entity, a new core module's Koin class).
 
 ## Consequences
 
 - Good: each public declaration in `core` is a decision with documentation. The API a feature can use is the API that was meant to be used.
 - Good: Konsist keeps feature internals from leaking into other modules.
-- Bad: explicit API adds `public` keywords across core, a one-time mechanical change in Phase 31.
+- ~~Bad: explicit API adds `public` keywords across core, a one-time mechanical change in Phase 31.~~
+
+## Amendment (2026-12-13): no explicit-API mode
+
+The owner reviewed the result of KMP-3101: explicit-API mode put `public` on about 800 declarations, a keyword that only restates Kotlin's default and makes the code harder to read. Its benefit is a library's: `core` is never published as a binary; it is used only inside this build.
+
+- Explicit-API mode is off. A visibility modifier is written only when it does something: `internal`, `private` or `protected` to narrow, `@PublishedApi internal` for what a inline function reaches.
+- A `public` that changes nothing fails `check`: Konsist (`CodingRulesTest.visibilityModifiers_onlyNarrow_neverARedundantPublic`, every app source set) and Detekt's `RedundantVisibilityModifier` (class members, build-logic included).
+- What still makes each public `core` declaration a decision: the KDoc rule above, `DeadCodeTest` (a public `core` declaration must be used or tested, Phase 31) and review. What is no longer checked: an explicit return type on public API.
+- The `internal` and `@PublishedApi internal` changes of KMP-3101 stay: they narrow what features can reach.
