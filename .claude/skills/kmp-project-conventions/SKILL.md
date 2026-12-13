@@ -38,7 +38,7 @@ Other skills **do not restate the stack**. They link here.
 9. **Every change ships with tests** for the layer it touches ([Testing requirements](#5-testing-requirements)).
 10. **Shared code is Kotlin Multiplatform.** Any library used in `commonMain` must support Android and iOS. Platform-only APIs stay in `androidMain`/`iosMain`, behind a `commonMain` interface.
 11. **Every implementation is `<Interface>Impl`.** Classes are named for what they are, never for the library inside them ([ADR 0003](../../../docs/adr/0003-result-type-and-implementation-naming.md)).
-12. **Code goes where the placement table puts it** ([Where code goes](../kmp-module-structure/SKILL.md#where-code-goes)). It moves to `core` on the second use, with its own tests, and a sample feature never holds the only copy of a pattern.
+12. **Code goes where the placement table puts it** ([Where code goes](../kmp-module-structure/SKILL.md#where-code-goes)). It moves to `core` on the second use, with its own tests, and a sample feature never holds the only copy of a pattern. Sample code in shared files keeps its `// sample:` markers, so `remove-samples.sh` can take it out ([Sample features](../kmp-module-structure/SKILL.md#sample-features-and-the-empty-shell)).
 
 ---
 

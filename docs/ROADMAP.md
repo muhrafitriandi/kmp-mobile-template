@@ -420,7 +420,7 @@ Placement rules:
 | 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ✅ done |
 | 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ✅ 2026-12-13 (owner steps open) |
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ✅ 2026-12-13 (owner steps open) |
-| 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ⏳ approved |
+| 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ✅ 2026-12-13 (owner steps open) |
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ⏳ approved |
 | 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⏳ approved |
 | 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ⏳ approved |
@@ -881,25 +881,72 @@ Owner steps:
 
 ---
 
-## Phase 30: Scaffolding & sample removal ⏳
+## Phase 30: Scaffolding & sample removal ✅
 
 Goal: the generator writes features in the Cycle 3 shape, and a new project can drop every sample in one step and still pass `check`.
 
 Why here: the generator must emit the patterns from Phases 26–29, which the samples (`articles`, `settings`, `registration`) now show.
 
-- [ ] Carry out the Phase 25 sample-features ADR
-- [ ] **`scripts/remove-samples.sh`** (also offered by `rename-template.sh`):
-  - removes the sample features' modules, routes, entries, overflow-menu items, deep links, strings and tests
-  - switches the start route to an empty-shell placeholder in `:composeApp` that the first real feature replaces
-  - keeps E2E navigation, process-death and deep-link coverage through a small fake feature in `core:testing` fixtures
-- [ ] **Generators:** `new-feature.sh` emits the Phase 26–29 shape (typed resources, state model, `collectIntoState`, use-case contract, optional form scaffold, fakes and tests), plus `new-screen.sh` (a screen in an existing feature) and `new-core-module.sh` (convention plugin, DI module, dependency-rule entry)
-- [ ] CI runs, on a renamed copy: remove the samples, generate a feature, a screen with a form and a core module, then `check`. A generator or removal script that drifts from the conventions fails the build
-- [ ] The design-system catalog split from the Phase 25 ADR: the foundation kit stays in `core:designsystem`, and the optional components move to the spec's catalog with copy-in instructions
-- [ ] Skills: `kmp-module-structure`, `kmp-project-conventions` (feature checklist, "samples are references, not foundation"), `kmp-navigation`
+- [x] Carry out the Phase 25 sample-features ADR (ADR 0013: the theme seam, KMP-3001, #118; the shell's tests on a fake feature, KMP-3003, #120; removal, KMP-3004, #121)
+- [x] **`scripts/remove-samples.sh`** (also offered by `rename-template.sh`, KMP-3004, #121):
+  - removes the sample features' modules, routes, entries, overflow-menu items, deep links, strings and tests (driven by `// sample:` markers in the shared files; leftover markers fail the script)
+  - switches the start route to an empty-shell placeholder in `:composeApp` that the first real feature replaces (`ShellRoute.Home` / `ShellHome.kt`; `new-feature.sh` replaces it)
+  - keeps E2E navigation, process-death and deep-link coverage through a small fake feature in `core:testing` fixtures (`FakeRoute`, `fakeEntries`, `AppShellUiTest`, KMP-3003, #120)
+- [x] **Generators:** `new-feature.sh` emits the Phase 26–29 shape (typed resources, state model, `collectIntoState`, use-case contract, optional form scaffold, fakes and tests), plus `new-screen.sh` (a screen in an existing feature) and `new-core-module.sh` (convention plugin, DI module, dependency-rule entry) (KMP-3005, #122: `new-feature.sh`, `new-screen.sh`, `scripts/lib/scaffold.sh`; KMP-3006, #123: `new-core-module.sh`)
+- [x] CI runs, on a renamed copy: remove the samples, generate a feature, a screen with a form and a core module, then `check`. A generator or removal script that drifts from the conventions fails the build (KMP-3007, #124: `scripts/ci-scaffold.sh`, `scaffold.yml` on every PR, `scaffolded ios app` nightly)
+- [x] ~~The design-system catalog split from the Phase 25 ADR: the foundation kit stays in `core:designsystem`, and the optional components move to the spec's catalog with copy-in instructions~~ Built, then reversed in the same ticket at the owner's request: every shared component stays in `core:designsystem` (KMP-3002, #119; ADR 0019 supersedes 0014)
+- [x] Skills: `kmp-module-structure`, `kmp-project-conventions` (feature checklist, "samples are references, not foundation"), `kmp-navigation` (KMP-3008, #125; generator sections in #122 and #123)
 
 **Verify:**
 - The template as shipped runs all four samples (Phase 34 adds the last one) on both platforms.
 - A fresh rename, then `remove-samples.sh`, then `new-feature.sh orders --with-form`, passes `check` and the iOS build in CI with no sample code left.
+
+Done here:
+- **Theme seam** (#118): `App()` reads the theme from any `AppearanceSource` in `core:presentation`; with none it follows the system. The settings sample binds the one source, so deleting it no longer breaks the shell. It draws from the first frame (the trade-off ADR 0013 accepted).
+- **Catalog, built and reversed** (#119): KMP-3002 first moved the 14 business-specific components to a compiled `core:designsystem-catalog` (ADR 0014). Reviewing it, the owner found that two homes for a component would leave every team that adopts the template deciding which one a new component belongs in. The same PR then moved them back (a revert commit), with ADR 0019 superseding 0014, so #119 now adds only the ADR:
+  - one module for shared UI, and the existing rule (used by two features: `core:designsystem`; by one: that feature);
+  - the kit helpers #119 made public are `internal` again, and `spec.js` has no `"module"` field;
+  - unused components cost an app build and test time only; R8 and Kotlin/Native keep them out of the shipped app.
+- **Fake feature** (#120): `FakeRoute`, `fakeEntries`, `fakeDeepLinks` and `fakeRouteSerializers` in `core:testing`. `NavigationHostUiTest`, `BreadcrumbTest` and `ProcessDeathUiTest` run on it. `App()` delegates to `AppShell(...)`, which `AppShellUiTest` drives on the real Koin graph: the start route, opening a screen, back from a screen the `Navigator` opened, a cold-start deep link, and a user message.
+- **Removal** (#121): `remove-samples.sh [--keep-settings] [--allow-dirty]`, the marker grammar (`// sample:<name>`, `sample:start/end`, `sample:file`, `// shell:<name>`), the empty shell, and a placeholder Room table at version 1.
+  - `rename-template.sh --remove-samples|--keep-samples` (it asks in a terminal).
+  - Two rename bugs found by `check` on a renamed copy: `DeepLinkTest`'s scheme, and `build-logic` not formatted after the rename.
+- **Generators** (#122, #123):
+  - `new-feature.sh <name> [--model] [--remote] [--with-form]`: domain (model, error, repository, two use cases), an in-memory repository, fakes and builders, a `LoadState` list screen, and tests at every layer. On the empty shell it becomes the start route and removes the shell.
+  - `new-screen.sh <feature> <screen> [--with-form]`: a route and entry; with a form, the rules, the use case that validates again, the repository command (interface, implementation, fake), a `FormSchema` form and its screen, and tests. It checks the feature's pieces before writing anything.
+  - `new-core-module.sh <name> --for data|presentation`: the module and its Koin class, `CoreModules` and the `FOR_*` set, a `DependencyRulesTest` case, settings, `:composeApp`, Kover, and a Proposed ADR.
+  - **Deviation:** `new-screen.sh` landed in KMP-3005, not KMP-3006, because `new-feature.sh --with-form` builds on it.
+- **CI on a scaffolded copy** (#124):
+  - `scripts/ci-scaffold.sh` renames to `com.acme.shop` / "Acme Shop" with `--remove-samples`, generates `orders --with-form`, `new-screen.sh orders details` and `new-core-module.sh payments --for data`, formats, then fails if a code line still names a sample or the shell (539 hits on the template, 0 on the copy).
+  - `scaffold.yml` (every PR and `main`): that script, then `check :androidApp:assembleDebug`.
+  - `ios.yml`'s nightly `scaffolded ios app` replaces `renamed ios app`, which called `rename-template.sh`, a script a renamed app no longer has. It runs the generated `orders` modules' and `:composeApp`'s simulator tests and builds `Acme Shop Dev` in Xcode.
+  - The rename removes all three (the job is marked `# template-only`).
+- **The iOS first-test hang** (#120 onwards): on the simulator, the first UI test of a test binary sometimes never finishes (`UncompletedCoroutinesError`). This is the iOS `AppUiTest` flake recorded in Phase 27, and the new tests only moved it.
+  - `AppShellUiTest` now sorts first in `:composeApp`, so its first test is the one that hangs (49072828043, 49075310071; after the split, `theShell_showsTheStartRoute` in 49084115700).
+  - The same happened to the first test of the generated `orders` presentation module and of `core:designsystem-catalog` in `scaffolded ios app` / `ios` (49087406137).
+  - A 3-minute limit hung just the same (49087382772), so it is a hang, not a slow first frame, and the limit was reverted.
+  - Simulator tests have no CI retry (ADR 0008 covers host tests), so these runs were re-run, as the flaky-test policy allows. The open-and-back test was split into its steps, which each have their own test.
+- **Generators on macOS** (found by the first `scaffolded ios app` run, 49081378023): macOS awk refuses a `-v` value that holds a newline, so `new-feature.sh` stopped at its first strings block. The helpers now pass text through `ENVIRON`. The scripts' `\b` word boundaries (a GNU extension) are spelled out, including in the leftover check, which on macOS could have matched nothing and passed. Reproduced and verified here with `original-awk` (the BSD awk): `ci-scaffold.sh` then `check` pass.
+- **Verify**, item by item:
+  - The samples run on both platforms: `AppUiTest` (articles, the registration form, settings) and every sample's UI tests pass on the emulator and the iOS simulator with the whole chain merged in (#123: `Android device` 49093029717, `iOS` 49093029643). Trying them by hand is an owner step.
+  - Rename, `remove-samples.sh`, `new-feature.sh orders --with-form` (plus a screen and a core module): `check` passes in `Scaffold` on every PR, and `scaffolded ios app` passes the simulator tests and the Xcode build (see CI). The leftover check finds no sample code.
+- **CI:**
+  - `CI`: #118 49071907480, #119 49072022014, #120 49093020624, #121 49093024022, #122 49093028655, #123 49093029729, #124 49093032433, #125 49093035477.
+  - `Scaffold`: on a scaffolded copy (rename, removal, `orders --with-form`, a screen, `core:payments`, then `check :androidApp:assembleDebug`): #124 49093032429, #125 49093035499 (also 49078989587 and 49079100553 before the macOS fixes).
+  - `Android device` (emulator): #118 49071932007, #119 49072022030 (attempt 2), #120 49093020634 (attempt 3; attempts 1 and 2 failed only on the `twoRowsTappedInOneFrame` flake), #121 49093023954, #122 49093028619, #123 49093029717. Every failed attempt in this phase failed only on the known `twoRowsTappedInOneFrame` flake, apart from one AGP packaging error (`IncrementalSplitterRunnable`).
+  - `iOS` (simulator): #118 49071941647, #119 49072029900, #120 49093020791 (attempt 3; attempts 1 and 2 hung in `AppShellUiTest`'s first test, the hang below), #121 49093023934, #122 49093028755, #123 49093029643. The failed attempts hit only the first-test hang below.
+  - With the catalog merged back (the same code, verified on a separate branch before it moved into KMP-3002): `CI` 49110830318, `Scaffold` 49110830334, `Android device` 49110830291, `iOS` 49110840090.
+  - `scaffolded ios app` (dispatched on `KMP-3008-skills`): 49093052862: `ci-scaffold.sh`, the simulator tests of the generated `orders` modules and `:composeApp`, and the Xcode build of `Acme Shop Dev` passed, and the template's own `ios` job in the same run passed too. Earlier dispatches failed on the macOS awk bug (49081378023) and the first-test hang (49084315068, 49087406137).
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #118 → #119 → #120 → #121 → #122 → #123 → #124 → #125 → this close-out, in that order (each is based on the one before)
+- [ ] Try the template's samples by hand on an Android phone and the iOS simulator
+- [ ] Optional: make `scaffold` a required check in branch protection next to `ci`
+- [ ] Delete the merged Phase 30 branches
+- [ ] The iOS first-test hang now hits any simulator binary's first UI test (`:composeApp`, the design system, a generated feature), about one iOS run in three in this phase. Together with the Android `twoRowsTappedInOneFrame` flake, it is the case for the Phase 31 ticket proposed in Phase 27; consider moving it ahead
+- [ ] The earlier owner steps still stand: the nightly runs, the baseline profile on a real phone
 
 ---
 
