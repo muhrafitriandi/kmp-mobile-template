@@ -127,6 +127,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
 - Disable a failing lint, Detekt, Konsist or dependency rule without an ADR.
 - Park a Detekt finding in a baseline (they stay empty), or leave a `TODO` without its issue link: `TODO(https://github.com/<owner>/<repo>/issues/<n>)`.
 - Make a feature declaration public beyond its Koin module, `<feature>Entries` and deep-link parser, or put a collection of `Any` in a public API ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
+- Ship a public `core` declaration that nothing uses and no test exercises: test it, use it, make it `internal`, or remove it (`DeadCodeTest`, `kmp-module-structure`).
 
 ---
 
@@ -144,7 +145,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
 - Prefer fakes over mocks. Use Mokkery only for types you don't own.
 - Assert on public state and effects, not on private calls. The exception is proving something was *not* done, for example no network call while the cache is fresh.
 - CI runs the whole JVM gate (`./gradlew check`, which includes the Android host tests) on every PR (`ci` job). iOS simulator tests and the Xcode build run in the `iOS` workflow (macOS: nightly, by hand, and on PRs labelled `ios`; label every PR that changes shared code). Device tests (`connectedAndroidDeviceTest`) run in the `Android device` workflow (an emulator: nightly, by hand, and on PRs labelled `android-device`) or locally before a feature is done.
-- Coverage: one 70% line floor on the merged report of all shipped modules, per-module reports for monitoring only (`kmp-kover-setup`). Write tests for behavior from this table, not for the number.
+- Coverage: line floors per layer on the merged report of all shipped modules (validation 90%, domain 95%, data 75%, presentation and core 85%, UI glue measured but not gated) over a 70% whole-report backstop, per-module reports for monitoring only (`kmp-kover-setup`). Write tests for behavior from this table, not for the number.
 
 ---
 

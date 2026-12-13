@@ -19,7 +19,7 @@ interface AppDispatchers {
 
 /** The real dispatchers. Tests use `TestAppDispatchers` from `core:testing`. */
 @Single
-class AppDispatchersImpl : AppDispatchers {
+internal class AppDispatchersImpl : AppDispatchers {
     override val main: CoroutineDispatcher = Dispatchers.Main
     override val io: CoroutineDispatcher = Dispatchers.IO
     override val default: CoroutineDispatcher = Dispatchers.Default

@@ -142,6 +142,7 @@ class RulesTest {
         Rules.atMost(1.5).acceptsUnchanged(1.5, -1.0)
         Rules.atMost(1.5).rejects(1.51 to TooLarge(1.5))
         Rules.between(1, 3).acceptsUnchanged(1, 3)
+        Rules.between(2, 2).acceptsUnchanged(2) // one allowed value is a valid range
         Rules.between(1, 3).rejects(0 to TooSmall(1), 4 to TooLarge(3))
         shouldThrow<IllegalArgumentException> { Rules.between(3, 1) }
     }
@@ -172,6 +173,7 @@ class RulesTest {
         onFebruary28.acceptsUnchanged(LocalDate(2008, 2, 29))
         onFebruary27.rejects(LocalDate(2008, 2, 29) to TooYoung(18))
         shouldThrow<IllegalArgumentException> { Rules.minAge(-1, Clock.System) }
+        Rules.minAge(0, clockAt("2026-03-01T00:00:00Z"), TimeZone.UTC).acceptsUnchanged(LocalDate(2026, 3, 1)) // born today is age 0
     }
 
     @Test
