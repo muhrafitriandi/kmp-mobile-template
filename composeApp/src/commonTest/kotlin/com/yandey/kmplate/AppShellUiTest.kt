@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.presentation.message.MessageDuration
 import com.yandey.kmplate.core.presentation.message.UserMessage
@@ -35,6 +36,37 @@ class AppShellUiTest {
 
     @AfterTest
     fun tearDown() = stopKoin()
+
+    @Test
+    fun theShell_showsTheStartRoute() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { FakeApp() }
+
+        onNodeWithText("Fake home").assertIsDisplayed()
+    }
+
+    @Test
+    fun theShell_opensAScreen() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { FakeApp() }
+
+        onNodeWithText("Open detail 1").performClick()
+
+        onNodeWithText("Fake detail 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenOpenedByTheNavigator_closesWithBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        lateinit var navigator: Navigator
+        setContent { FakeApp { navigator = it } }
+
+        runOnIdle { navigator.goTo(FakeRoute.Detail(id = 2)) }
+        onNodeWithText("Fake detail 2").assertIsDisplayed()
+        onNodeWithText("Back").performClick()
+
+        onNodeWithText("Fake home").assertIsDisplayed()
+    }
 
     @Test
     fun theShell_opensAScreen_andBackReturns() = runComposeUiTest {
@@ -74,6 +106,8 @@ class AppShellUiTest {
 
 /** [AppShell] as `App()` uses it, with the fake feature in place of the real ones. */
 @Composable
-private fun FakeApp() = AppShell(startRoute = FakeRoute.Home, deepLinkParsers = listOf(fakeDeepLinks), routeSerializers = fakeRouteSerializers) {
-    fakeEntries(navigator = it)
-}
+private fun FakeApp(onNavigator: (Navigator) -> Unit = {}) =
+    AppShell(startRoute = FakeRoute.Home, deepLinkParsers = listOf(fakeDeepLinks), routeSerializers = fakeRouteSerializers) {
+        onNavigator(it)
+        fakeEntries(navigator = it)
+    }
