@@ -285,10 +285,14 @@ private const val DETAIL_SEPARATOR = "\n"
 @PublishedApi
 internal fun BaseResponse<*>.toApiError(fallbackCode: String): DataError.Api = DataError.Api(
     code = errors?.code ?: fallbackCode,
-    message = errors?.details?.mapNotNull { it.message }?.joinToString(DETAIL_SEPARATOR)?.ifBlank { null },
-    field = errors?.details?.firstNotNullOfOrNull { it.type },
+    message = errors?.details?.mapNotNull { it.message?.takeIf(String::isNotBlank) }?.joinToString(DETAIL_SEPARATOR)?.ifEmpty { null },
+    fieldErrors = errors?.details.orEmpty().mapNotNull { it.toFieldError() },
     correlationId = correlationId,
 )
+
+/** A detail names an input when its `type` is set; a blank message counts as none, so the form falls back to its own text. */
+private fun ErrorDetailResponse.toFieldError(): DataError.Api.FieldError? =
+    type?.takeIf { it.isNotBlank() }?.let { DataError.Api.FieldError(field = it, message = message?.takeIf(String::isNotBlank)) }
 ```
 
 - **[Project]** Every envelope field has a default, so a partial or empty body still parses.

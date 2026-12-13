@@ -37,4 +37,5 @@
     <string name="common_validation_must_match">The values don\'t match</string>
     <string name="common_validation_invalid">Check this field</string>
     <string name="common_validation_unavailable">Couldn\'t check this now. It will be checked when you submit.</string>
+    <string name="common_validation_checking">Checking…</string>
 </resources>

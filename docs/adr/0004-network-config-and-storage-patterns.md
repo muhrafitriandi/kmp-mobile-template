@@ -13,7 +13,7 @@ Adopted, in KMP form:
 
 | Pattern | Form here | Owner skill |
 | --- | --- | --- |
-| `BaseResponse<T>` envelope | `@Serializable` in `core:network`, unwrapped once in `safeApiCall`; backend errors become `DataError.Api(code, message, field, correlationId)` | `kmp-network`, `kmp-error-handling` |
+| `BaseResponse<T>` envelope | `@Serializable` in `core:network`, unwrapped once in `safeApiCall`; backend errors become `DataError.Api(code, message, fieldErrors, correlationId)` (a list since KMP-2908) | `kmp-network`, `kmp-error-handling` |
 | Typed header providers | Ktor client plugin `CommonHeaders` + `HeaderProvider` multibinding (`getAll`); language, client id, request id, device info | `kmp-network` |
 | Timeouts, retry, log redaction | Ktor `HttpTimeout`; `HttpRequestRetry` only for idempotent methods and system failures; log level per environment + `sanitizeHeader` | `kmp-network` |
 | Connectivity observer | `ConnectivityObserver` (Android `ConnectivityManager` / iOS `nw_path_monitor`) for UI and sync triggers only | `kmp-network` |

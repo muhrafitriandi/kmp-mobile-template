@@ -13,6 +13,7 @@ import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
+import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -53,6 +54,7 @@ class KoinGraphTest {
         koin.get<KeyValueStoreFactory>()
         koin.get<ArticleRepository>()
         koin.get<SettingsRepository>()
+        koin.get<ProfileRepository>()
     }
 
     @Test

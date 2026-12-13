@@ -1328,6 +1328,7 @@ window.DS_SPEC = {
       "states": ["Enabled","Hovered","Focused","Disabled","Error"],
       "groups": {"colors":{"kotlinName":"colors","call":"InputFieldDefaults.colors"}},
       "tokens": {"height":56},
+      "kotlinOnly": [{"name":"imeAction","kotlinType":"ImeAction","default":"ImeAction.Default","help":"The keyboard's action key: Next moves to the next field, Done closes the keyboard."},{"name":"onImeAction","kotlinType":"(() -> Unit)?","default":"null","help":"Replaces the action key's default behaviour, e.g. Done on a form's last field submits."}],
       "params": [
         {"name":"value","kind":"text","section":"Content","kotlinType":"String","sample":"Ada Lovelace","required":true,"nullable":false},
         {"name":"label","kind":"text","section":"Content","kotlinType":"String?","default":null,"sample":"Full name","required":false,"nullable":true},
@@ -1422,6 +1423,7 @@ window.DS_SPEC = {
       "states": ["Enabled","Focused","Disabled","Error"],
       "groups": {"colors":{"kotlinName":"colors","call":"InputFieldDefaults.colors"}},
       "tokens": {"height":56},
+      "kotlinOnly": [{"name":"imeAction","kotlinType":"ImeAction","default":"ImeAction.Default","help":"The keyboard's action key: Next moves to the next field, Done closes the keyboard."},{"name":"onImeAction","kotlinType":"(() -> Unit)?","default":"null","help":"Replaces the action key's default behaviour, e.g. Done on a form's last field submits."}],
       "params": [
         {"name":"value","kind":"text","section":"Content","kotlinType":"String","sample":"correct horse","required":true,"nullable":false},
         {"name":"label","kind":"text","section":"Content","kotlinType":"String?","default":null,"sample":"Password","required":false,"nullable":true},
@@ -3011,7 +3013,7 @@ window.DS_SPEC = {
       "m3": "Custom: InputField + a MoneyVisualTransformation (MoneyFormat); amount kept as Long minor units",
       "description": "Enters money in any currency. Formats as you type with the currency's symbol, decimals and separators, all overridable. Type in the preview to try it.",
       "callbacks": ["onAmountChange"],
-      "kotlinOnly": [{"name":"onCurrencyClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the currency chip (showCurrencyPicker) is tapped; open your currency picker here."}],
+      "kotlinOnly": [{"name":"imeAction","kotlinType":"ImeAction","default":"ImeAction.Default","help":"The keyboard's action key: Next moves to the next field, Done closes the keyboard."},{"name":"onImeAction","kotlinType":"(() -> Unit)?","default":"null","help":"Replaces the action key's default behaviour, e.g. Done on a form's last field submits."},{"name":"onCurrencyClick","kotlinType":"(() -> Unit)?","default":"null","help":"Called when the currency chip (showCurrencyPicker) is tapped; open your currency picker here."}],
       "states": ["Enabled","Focused","Disabled","Error"],
       "groups": {"colors":{"kotlinName":"colors","call":"CurrencyFieldDefaults.colors"}},
       "params": [
@@ -3224,6 +3226,7 @@ window.DS_SPEC = {
       "callbacks": ["onNumberChange","onCountryClick"],
       "states": ["Enabled","Focused","Disabled","Error"],
       "groups": {"colors":{"kotlinName":"colors","call":"PhoneFieldDefaults.colors"}},
+      "kotlinOnly": [{"name":"imeAction","kotlinType":"ImeAction","default":"ImeAction.Default","help":"The keyboard's action key: Next moves to the next field, Done closes the keyboard."},{"name":"onImeAction","kotlinType":"(() -> Unit)?","default":"null","help":"Replaces the action key's default behaviour, e.g. Done on a form's last field submits."}],
       "params": [
         {
           "name": "number",
@@ -5672,6 +5675,7 @@ window.DS_SPEC = {
       "callbacks": ["onValueChange"],
       "states": ["Enabled","Focused","Disabled","Error"],
       "groups": {"colors":{"kotlinName":"colors","call":"CodeInputDefaults.colors"}},
+      "kotlinOnly": [{"name":"imeAction","kotlinType":"ImeAction","default":"ImeAction.Default","help":"The keyboard's action key: Next moves to the next field, Done closes the keyboard."},{"name":"onImeAction","kotlinType":"(() -> Unit)?","default":"null","help":"Replaces the action key's default behaviour, e.g. Done on a form's last field submits."}],
       "params": [
         {"name":"value","kind":"text","section":"Content","kotlinType":"String","sample":"4821","required":true,"nullable":false},
         {"name":"length","kind":"int","section":"Layout","kotlinType":"Int","min":4,"max":8,"step":1,"default":6,"sample":6},

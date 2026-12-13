@@ -367,8 +367,8 @@ class AppUiTest {
     @BeforeTest
     fun startKoin() {
         initKoin()
-        // Loaded after the app's modules, so they replace ArticleRepositoryImpl and SettingsRepositoryImpl.
-        loadKoinModules(fakeRepositoriesModule(repository, FakeSettingsRepository()))
+        // Loaded after the app's modules, so they replace the feature repositories.
+        loadKoinModules(fakeRepositoriesModule(repository, FakeSettingsRepository(), FakeProfileRepository()))
     }
 
     @AfterTest
@@ -385,14 +385,19 @@ class AppUiTest {
     }
 }
 
-private fun fakeRepositoriesModule(articles: ArticleRepository, settings: SettingsRepository) = module {
+private fun fakeRepositoriesModule(
+    articles: ArticleRepository,
+    settings: SettingsRepository,
+    profiles: ProfileRepository,
+) = module {
     single<ArticleRepository> { articles }
     single<SettingsRepository> { settings }
+    single<ProfileRepository> { profiles }
 }
 ```
 
 - `initKoin()` is the same function the apps call, so the test exercises the real DI graph, navigation, Entries, ViewModels and theme.
-- **[Project]** A `commonTest` can't call `androidContext(…)` (Android-only), so on Android this graph has **no `Context`**. Every binding that needs one (the file-based `AppDatabase`, DataStore, `SecureStore`, `AppInfo` and the `DeviceInfo` header behind `HttpClient`, …) fails as soon as something resolves it. That is why `AppUiTest` replaces the **repositories** (articles, and settings, whose DataStore needs the `Context`): nothing below them is ever built, and nothing leaves the device. A new feature whose screens `App()` reaches on start adds its fake here.
+- **[Project]** A `commonTest` can't call `androidContext(…)` (Android-only), so on Android this graph has **no `Context`**. Every binding that needs one (the file-based `AppDatabase`, DataStore, `SecureStore`, `AppInfo` and the `DeviceInfo` header behind `HttpClient`, …) fails as soon as something resolves it. That is why `AppUiTest` replaces the **repositories** (articles, plus settings and registration, whose DataStore files need the `Context`): nothing below them is ever built, and nothing leaves the device. A new feature whose screens `App()` can reach adds its fake here.
 - A module loaded after `initKoin()` **overrides** the app's binding of the same type. `stopKoin()` in `@AfterTest` is mandatory: the next test starts Koin again.
 - E2E tests live in `:composeApp`, because only it sees every feature and `App()`. Its `commonTest` already depends on `core:testing` and the features' `:testing` modules.
 

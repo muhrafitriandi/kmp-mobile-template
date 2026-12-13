@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import org.koin.compose.viewmodel.koinViewModel
@@ -20,6 +21,8 @@ internal fun ArticleListEntry(navigator: Navigator) {
 
             // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
             ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
+
+            ArticleListUiEffect.OpenFormSample -> navigator.goTo(RegistrationRoute.CreateProfile)
         }
     }
 

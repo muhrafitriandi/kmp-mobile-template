@@ -13,6 +13,8 @@ data class ArticleListUiState(
     val endReached: Boolean = false,
     /** A page failed to load: the list stays, and its footer offers a retry. */
     val loadMoreError: UiText? = null,
+    /** The top bar's overflow menu (Settings, the samples) is open. */
+    val menuOpen: Boolean = false,
 ) {
     /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
     val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
@@ -49,11 +51,20 @@ sealed interface ArticleListUiEvent {
 
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
 
+    data object MenuClicked : ArticleListUiEvent
+
+    data object MenuDismissed : ArticleListUiEvent
+
     data object SettingsClicked : ArticleListUiEvent
+
+    data object FormSampleClicked : ArticleListUiEvent
 }
 
 sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
     data object OpenSettings : ArticleListUiEffect
+
+    /** The registration sample: the form validation reference (ADR 0012). */
+    data object OpenFormSample : ArticleListUiEffect
 }

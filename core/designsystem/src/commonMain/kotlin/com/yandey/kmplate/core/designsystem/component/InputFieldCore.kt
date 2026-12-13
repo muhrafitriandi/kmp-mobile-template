@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,7 @@ internal fun InputFieldCore(
     supportingText: (@Composable () -> Unit)? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val resolvedTextStyle = textStyle ?: MaterialTheme.typography.bodyLarge
     val labelSlot: (@Composable () -> Unit)? = label?.let { { Text(it) } }
@@ -95,6 +97,7 @@ internal fun InputFieldCore(
             isError = isError,
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             singleLine = singleLine,
             minLines = if (singleLine) 1 else MULTI_LINE_MIN_LINES,
             shape = shape ?: TextFieldDefaults.shape,
@@ -118,6 +121,7 @@ internal fun InputFieldCore(
             isError = isError,
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             singleLine = singleLine,
             minLines = if (singleLine) 1 else MULTI_LINE_MIN_LINES,
             shape = shape ?: OutlinedTextFieldDefaults.shape,
