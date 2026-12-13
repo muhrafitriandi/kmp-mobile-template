@@ -14,7 +14,7 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.withType
 
 /**
- * Opt-in, only `core:designsystem` and `core:designsystem-catalog` (ADR 0014): what their spec parity tests need. Parameter names are kept in the Android bytecode
+ * Opt-in, only `core:designsystem`: what its spec parity test needs. Parameter names are kept in the Android bytecode
  * (`-java-parameters`) so the test can compare every composable's parameters with `docs/design-system/scripts/spec.js`,
  * the test gets a JSON parser, and the spec file and the launch-screen colors are test inputs (editing them re-runs the tests).
  */

@@ -24,8 +24,11 @@ import com.yandey.kmplate.core.designsystem.component.avatarSize
 import com.yandey.kmplate.core.designsystem.component.buttonTokens
 import com.yandey.kmplate.core.designsystem.component.color
 import com.yandey.kmplate.core.designsystem.component.colors
+import com.yandey.kmplate.core.designsystem.component.fileKind
 import com.yandey.kmplate.core.designsystem.component.iconButtonTokens
 import com.yandey.kmplate.core.designsystem.component.sliderTrackHeight
+import com.yandey.kmplate.core.designsystem.component.stepperTokens
+import com.yandey.kmplate.core.designsystem.component.tint
 import com.yandey.kmplate.core.designsystem.component.titleStyle
 import com.yandey.kmplate.core.designsystem.component.tokens
 import com.yandey.kmplate.core.designsystem.theme.AppTypography
@@ -36,12 +39,6 @@ import com.yandey.kmplate.core.designsystem.theme.LightColors
 import com.yandey.kmplate.core.designsystem.theme.LightExtendedColors
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
-import com.yandey.kmplate.core.testing.designsystem.SpecFiles
-import com.yandey.kmplate.core.testing.designsystem.float
-import com.yandey.kmplate.core.testing.designsystem.obj
-import com.yandey.kmplate.core.testing.designsystem.role
-import com.yandey.kmplate.core.testing.designsystem.string
-import com.yandey.kmplate.core.testing.designsystem.stringOrNull
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -238,8 +235,9 @@ class CustomComponentTokensParityTest {
     }
 
     @Test
-    fun statusTagSizes_matchTheSpec() {
+    fun statusTagAndStepperSizes_matchTheSpec() {
         val tags = SpecFiles.component("StatusTag").obj("tokens").obj("sizes")
+        val steppers = SpecFiles.component("QuantityStepper").obj("tokens").obj("sizes")
         assertSoftly {
             TagSize.entries.forEach { size ->
                 val spec = tags.obj(size.name)
@@ -247,6 +245,25 @@ class CustomComponentTokensParityTest {
                     listOf(size.tokens.height, size.tokens.padding, size.tokens.iconSize).map(Dp::value) shouldBe listOf("height", "padding", "icon").map(spec::float)
                     size.tokens.textStyle(AppTypography) shouldBe AppTypography.role(spec.string("textStyle"))
                 }
+            }
+            ComponentSize.entries.forEach { size ->
+                val spec = steppers.obj(size.name)
+                val tokens = size.stepperTokens
+                withClue("QuantityStepper $size") {
+                    listOf(tokens.height, tokens.iconSize, tokens.valueWidth).map(Dp::value) shouldBe listOf("height", "icon", "width").map(spec::float)
+                    tokens.textStyle(AppTypography) shouldBe AppTypography.role(spec.string("text"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun fileTypeTints_matchTheSpec() {
+        val types = SpecFiles.component("FileAttachment").obj("tokens").obj("types")
+        assertSoftly {
+            types.keys.forEach { extension ->
+                val role = types.getValue(extension).jsonArray[1].jsonPrimitive.content
+                withClue("FileAttachment .$extension") { fileKind("file.$extension").tint(LightColors) shouldBe LightColors.role(role) }
             }
         }
     }
@@ -270,6 +287,18 @@ private fun ColorScheme.expected(style: JsonObject, checked: Boolean?): StyleCol
     }
     return StyleColors(pick(prefix, "container")?.let(::role) ?: Color.Transparent, role(pick(prefix, "content")!!))
 }
+
+/**
+ * Color getters on ColorScheme are mangled (`getPrimary-0d7_KjU`) because Color is an inline class. Roles M3 doesn't
+ * have (success, warning, info) come from [extended].
+ */
+private fun ColorScheme.role(name: String, extended: ExtendedColors? = null): Color {
+    val getter = "get" + name.replaceFirstChar(Char::uppercase)
+    fun Any.colorOrNull() = javaClass.methods.firstOrNull { it.name == getter || it.name.startsWith("$getter-") }?.let { Color((it.invoke(this) as Long).toULong()) }
+    return colorOrNull() ?: extended?.colorOrNull() ?: error("No color role $name")
+}
+
+private fun Typography.role(name: String): TextStyle = Typography::class.java.getMethod("get" + name.replaceFirstChar(Char::uppercase)).invoke(this) as TextStyle
 
 private fun Spacing.dp(name: String): Float = Spacing.javaClass.methods.first { it.name == "get$name" || it.name.startsWith("get$name-") }.invoke(this) as Float
 

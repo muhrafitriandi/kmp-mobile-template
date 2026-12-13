@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 The `articles` modules are the **reference feature**: a new project copies them into its first feature, then deletes them. Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
 
-**Root package:** `<base package>` stands for your project's root package; every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. A hyphen in a module name is a package separator too: `:core:designsystem-catalog` uses `<base package>.core.designsystem.catalog` (also its Android namespace and its `Res` package). `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
+**Root package:** `<base package>` stands for your project's root package; every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
 
 **Platforms:** Android and iOS. There is no desktop or web target; adding one needs an ADR.
 
@@ -52,8 +52,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), the one AppInfo binding
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
-:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, the kit components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
-:core:designsystem-catalog     the 14 optional business components of the spec (ReceiptSummary, ChatBubble, Timeline, …; ADR 0014): no feature uses it by default, an app adds it or deletes it
+:core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
 :core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, presentation test harnesses (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
@@ -92,7 +91,6 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
 | `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |
-| `core:designsystem-catalog` | `cmp.library` + `compose.ui.test` + `spec.parity` |
 | `core:testing` | `kmp.library` |
 | `:composeApp` | `cmp.application` + `koin` + `compose.ui.test` |
 | `:androidApp` | `android.application.compose` |
@@ -111,14 +109,13 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | --- | --- | --- |
 | `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, any other core, Ktor, Room, DataStore, Compose, Android/iOS APIs |
 | `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability` | any presentation module, the UI cores, other features' modules, Compose |
-| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:designsystem-catalog` (declared by hand when used), `core:observability` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
+| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
 | `feature:x:testing` | `feature:x:domain`, `core:common`, `core:testing` | anything else |
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
 | `data:x` | `domain:x`, other shared `data:*`, the same `core:*` set as `feature:x:data` | presentation, features, the UI cores |
 | `core:common` | nothing | everything |
 | `core:presentation` | `core:common`, `core:designsystem` (it binds screen state to components) | `core:navigation`, every other core, features, `domain:*`, `data:*` |
 | `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
-| `core:designsystem-catalog` | `core:designsystem` | every other core, features |
 | other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
 | `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
