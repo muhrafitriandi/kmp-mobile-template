@@ -841,7 +841,7 @@ Done here:
   - Phase 27's rule "bind each store by its type, no qualifier" (ADR 0015, `kmp-data-layer`) was wrong; it held only while there was one store.
   - Each store is now `@Named` by its file constant, on the binding and the repository's parameter.
   - Konsist `KoinBindingsTest` fails on an unnamed generic binding or injected store; it failed with one `@Named` removed.
-  - `KoinGraphTest` (device) now reads through both repositories.
+  - `KoinGraphTest` (device) now reads through both repositories. That exposed a second problem: each DataStore had a scope nobody cancelled, so a test that starts the graph again hit "multiple DataStores active for the same file". Each DataStore's scope is now a child of the app scope, and `KoinGraphTest` cancels that scope before `stopKoin()` (`JsonDataStoreIntegrationTest.cancellingTheParentScope_releasesTheFile_soANewStoreCanOpenIt`, which fails without the parent).
   - The tests missed it: `KoinGraphTest` only resolved the repositories, and `AppUiTest` happened to pass. Reading the wrong store fails only on first read, and the winner depends on the order Koin loads modules.
 - **Coverage** (this close-out): Kover reports 90 of 90 branches in `core:common` `validation/`.
   - A lone low surrogate is now tested.

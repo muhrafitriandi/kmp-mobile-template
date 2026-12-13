@@ -20,7 +20,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
@@ -36,8 +38,12 @@ class KoinGraphTest {
     @BeforeTest
     fun startKoin() = initKoin { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
 
+    /** Cancels the app scope first: it owns every DataStore, and the next test's graph opens the same files again. */
     @AfterTest
-    fun tearDown() = stopKoin()
+    fun tearDown() = runTest {
+        GlobalContext.get().get<CoroutineScope>(named(KoinQualifiers.APP_SCOPE)).coroutineContext.job.cancelAndJoin()
+        stopKoin()
+    }
 
     @Test
     fun everyFoundationBinding_resolves() {

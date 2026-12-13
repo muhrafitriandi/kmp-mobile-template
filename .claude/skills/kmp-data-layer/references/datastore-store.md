@@ -49,7 +49,7 @@ class KeyValueStoreFactory(
     fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
-        return DataStoreKeyValueStore(createDataStore(serializer, dispatchers) { path }, serializer.defaultValue, appScope)
+        return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)
     }
 }
 
@@ -66,11 +66,12 @@ internal class DataStoreKeyValueStore<T>(
 internal fun <T> createDataStore(
     serializer: JsonDataStoreSerializer<T>,
     dispatchers: AppDispatchers,
+    parent: Job? = null,
     producePath: () -> String,
 ): DataStore<T> = DataStoreFactory.create(
     storage = OkioStorage(fileSystem = systemFileSystem, serializer = serializer, producePath = { producePath().toPath() }),
     corruptionHandler = ReplaceFileCorruptionHandler { serializer.defaultValue },
-    scope = CoroutineScope(dispatchers.io + SupervisorJob()),
+    scope = CoroutineScope(dispatchers.io + SupervisorJob(parent)),
 )
 
 internal expect val systemFileSystem: FileSystem
