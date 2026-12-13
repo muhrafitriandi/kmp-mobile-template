@@ -12,7 +12,8 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 
 /**
- * Detekt on top of the default rule set, with the project config and an optional per-module baseline. Runs in `check`.
+ * Detekt on top of the default rule set, with the project config. Runs in `check`. A module may have a baseline file, but
+ * it stays empty: `detekt` fails when it lists a finding, which is fixed at the source or suppressed with a reason.
  * Shipped `core:*` modules also read [QualityConfig.DETEKT_CORE_CONFIG]: a KDoc on every public declaration (ADR 0018).
  */
 class DetektConventionPlugin : Plugin<Project> {
@@ -32,7 +33,13 @@ class DetektConventionPlugin : Plugin<Project> {
             if (baselineFile.asFile.exists()) baseline.set(baselineFile)
         }
 
+        val baseline = layout.projectDirectory.file(QualityConfig.DETEKT_BASELINE).asFile
         tasks.withType<Detekt>().configureEach {
+            doFirst {
+                check(!baseline.exists() || QualityConfig.DETEKT_BASELINE_ENTRY !in baseline.readText()) {
+                    "${baseline.path} lists findings. Fix them, or @Suppress one where it is wanted, with the reason next to it."
+                }
+            }
             reports {
                 html.required.set(true)
                 sarif.required.set(true)
