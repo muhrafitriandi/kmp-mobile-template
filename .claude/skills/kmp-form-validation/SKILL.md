@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 How to read its examples:
 - **`(live code)`** marks `core:common`'s `validation/` and `core:presentation`'s `form/`, which every project keeps, and the **registration sample** (`feature/registration`, opened from the articles list): the reference form, with its rules, async check, submit and confirmation. Copy its shape; a project may delete it once it has its own form.
-- The sample has no backend, so [Backend field errors](#backend-field-errors) uses **illustrative** `auth` / `SignIn*` names (`SignInError`, `AuthApiCodes`, `AuthApiFields`).
+- The sample has no backend: a local stand-in answers the way one would, so [Backend field errors](#backend-field-errors) is live code too. Swap the stand-in for a remote data source on `safeApiCall`, and nothing above it changes.
 
 ---
 
@@ -313,40 +313,39 @@ The Entry holds `rememberFormFocus<RegistrationField>()` and calls `focus.focus(
 
 ## Backend field errors
 
-A backend can reject input the client accepted (username taken, password policy). It answers with the error envelope, which becomes `DataError.Api(code, message, field)` (**kmp-error-handling**). Handle it in two steps.
+A backend can reject input the client accepted (a username taken by now, a password found in a breach). It answers with the error envelope, and `safeApiCall` turns it into `DataError.Api(code, message, fieldErrors, correlationId)`: one `FieldError(field, message)` per `details[]` entry that names an input (**kmp-error-handling**, **kmp-network**). The backend's text for a field is written for users, so **the screen shows it as it is**; the app never writes its own text for a server field error. Handle it in two steps (live: the registration sample, whose stand-in backend, `ProfileServiceLocalDataSource`, refuses a username taken by now, one with `admin` in it, and a disposable email domain).
 
-1. **[Project] The repository** promotes the codes the feature knows to a domain error that names the field as a string (the domain doesn't know the screen's enum). Codes are constants, never literals:
-
-   ```kotlin
-   // Illustrative — feature/auth/domain
-   sealed interface SignInError : Error {
-       data object InvalidCredentials : SignInError
-       data class InvalidInput(val field: String?, val message: String?) : SignInError
-       data class Data(val error: DataError) : SignInError
-   }
-
-   // Illustrative — feature/auth/data, repository/AuthRepositoryImpl.kt
-   private fun toSignInError(error: DataError): SignInError =
-       if (error is DataError.Api && error.code == AuthApiCodes.VALIDATION_ERROR) SignInError.InvalidInput(error.field, error.message)
-       else SignInError.Data(error)
-
-   internal object AuthApiCodes { const val VALIDATION_ERROR = "VALIDATION_ERROR" }
-   ```
-
-2. **[Project] The ViewModel** puts it on the field with `withServerFieldError(field, message, fieldOf)`, which returns null when the field isn't the form's; anything else is a message:
+1. **[Project] The repository** promotes the codes the feature knows to a domain error that carries the field errors, with the API's field names as strings (the domain doesn't know the screen's enum). Codes are constants, never literals:
 
    ```kotlin
-   // Illustrative — a SignIn ViewModel; field names are the backend's `details[].type`, as constants in the presentation module
-   private fun applyError(error: SignInError) {
-       val input = error as? SignInError.InvalidInput
-       val withError = input?.let { state.value.form.withServerFieldError(it.field, it.message, AuthApiFields::toLoginField) }
-       if (withError == null) messages.post(UserMessage(error.toMessage())) else updateState { copy(form = withError) }
-   }
+   // feature/registration/domain — model/RegistrationError.kt (live code, abridged: the other cases)
+       data class Rejected(val fieldErrors: List<DataError.Api.FieldError>) : RegistrationError
+
+   // feature/registration/data — repository/ProfileRepositoryImpl.kt (live code)
+       private fun toRegistrationError(error: DataError): RegistrationError =
+           if (error is DataError.Api && error.code == RegistrationApiCodes.VALIDATION_ERROR && error.fieldErrors.isNotEmpty()) {
+               RegistrationError.Rejected(error.fieldErrors)
+           } else {
+               RegistrationError.Data(error)
+           }
    ```
 
+2. **[Project] The ViewModel** puts them on the form with `withServerFieldErrors(errors, fieldOf)`. `fieldOf` maps the API's names to the screen's enum (`<Feature>ApiFields`, in the presentation module) and returns null for a name the form doesn't have. The result has the new form, `firstField` (the first marked field in form order: focus it) and `unmatchedMessage` (the errors that name no field here, as one message):
+
+   ```kotlin
+   // feature/registration/presentation — create/CreateProfileViewModel.kt (live code)
+       private fun showServerErrors(error: RegistrationError.Rejected) {
+           val result = state.value.form.withServerFieldErrors(error.fieldErrors, RegistrationApiFields::toField)
+           updateState { copy(form = result.state) }
+           result.firstField?.let { sendEffect(CreateProfileUiEffect.Focus(it)) }
+           result.unmatchedMessage?.let { messages.post(UserMessage(it)) }
+       }
+   ```
+
+- **[Project]** Several errors on one field are joined with a newline. A field error without text gets the generic `common_validation_invalid`; unmatched errors without text get `error_unknown`.
 - **[Project]** A server error shows at once and gives way to the rules as soon as the user changes that field.
-- **[Project]** A domain error that already names its input (live: `RegistrationError.InvalidInput(input, error)` from the use case's own check, and `UsernameTaken` found again when saving) goes on its field with `withFieldErrors(mapOf(field to schema.messageFor(error)))` plus a `Focus` effect, as `CreateProfileViewModel.showOnField` does.
-- **[Project]** `SignInError.toMessage()` is the feature's own mapper (its `Data` case delegates to `core:presentation`'s `DataError.toMessage()`), **kmp-presentation-mvi** [UI models and messages](../kmp-presentation-mvi/SKILL.md#ui-models-and-messages).
+- **[Project]** A domain error that already names its input (live: `RegistrationError.InvalidInput(input, error)` from the use case's own check) has no server text: it goes on its field with `withFieldErrors(mapOf(field to schema.messageFor(error)))` plus a `Focus` effect, as `CreateProfileViewModel.showOnField` does.
+- **[Project]** Any other failure is a message from the feature's mapper (its `Data` case delegates to `core:presentation`'s `DataError.toMessage()`), **kmp-presentation-mvi** [UI models and messages](../kmp-presentation-mvi/SKILL.md#ui-models-and-messages).
 - **[Project]** `UiText.Dynamic(message)` is allowed **only** here: a backend validation message is written for users. Raw exception text never is.
 
 ---
@@ -379,7 +378,7 @@ A backend can reject input the client accepted (username taken, password policy)
 | Schema | `<Form>Form` class with `schema` and `Field` handles (presentation) | `RegistrationForm` |
 | Field enum / events | `<Form>Field` / `FieldChanged`, `CheckedChanged`, `FieldBlurred` | `RegistrationField.USERNAME` |
 | Message | `common_validation_<rule>` (shared), `<feature>_validation_<field>_<rule>` (a form's own) | `registration_validation_username_taken` |
-| Backend constants | `<Feature>ApiCodes` (data), `<Feature>ApiFields` (presentation) | `AuthApiCodes.VALIDATION_ERROR` (illustrative) |
+| Backend constants | `<Feature>ApiCodes` (data), `<Feature>ApiFields` (presentation) | `RegistrationApiCodes.VALIDATION_ERROR`, `RegistrationApiFields.USERNAME` |
 
 ---
 
@@ -392,6 +391,6 @@ A backend can reject input the client accepted (username taken, password policy)
 - [ ] Submit: `attemptSubmit(schema)`, then `launchSingle(busy = …)` with the `Ready` values, or a `Focus` effect for `Blocked.firstInvalidField`.
 - [ ] Async checks: an `AsyncValidator` in the domain, `runAsyncChecks` once in `init` ([Async checks](#async-checks)).
 - [ ] Only the form's own errors get strings, as `<feature>_validation_<field>_<rule>` ([Messages](#messages)).
-- [ ] Backend `VALIDATION_ERROR`-style codes land on the right field through `withServerFieldError` ([Backend field errors](#backend-field-errors)).
+- [ ] Backend `VALIDATION_ERROR`-style codes land on the right fields, with the API's own text, through `withServerFieldErrors` ([Backend field errors](#backend-field-errors)).
 - [ ] Start from the registration sample (`feature/registration`): it has each piece above.
 - [ ] Tests: the rules table-style with `core:testing`'s helpers and `AdversarialInputs` (**kmp-unit-testing**), the reducers and ViewModel submit flow (**kmp-unit-testing**), error rendering (**kmp-ui-testing**).

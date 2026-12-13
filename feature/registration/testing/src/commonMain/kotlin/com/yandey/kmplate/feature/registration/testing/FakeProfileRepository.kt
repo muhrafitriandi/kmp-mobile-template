@@ -10,7 +10,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** An in-memory [ProfileRepository]: [takenUsernames] are unavailable, failures are set per call, every call is recorded. */
+/**
+ * An in-memory [ProfileRepository]: [takenUsernames] are unavailable, and saving one is refused the way the backend does
+ * ([usernameTaken]). Failures are set per call, every call is recorded.
+ */
 class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")) : ProfileRepository {
     val profile = MutableStateFlow<Profile?>(null)
     val availabilityChecks = mutableListOf<String>()
@@ -35,10 +38,18 @@ class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")
 
     override suspend fun save(profile: Profile): EmptyResult<RegistrationError> {
         saveGate?.await()
-        val failure = saveFailure ?: RegistrationError.UsernameTaken.takeIf { profile.username in takenUsernames }
+        val failure = saveFailure ?: usernameTaken().takeIf { profile.username in takenUsernames }
         if (failure != null) return Result.Failure(failure)
         saved += profile
         this.profile.value = profile
         return Result.Success(Unit)
+    }
+
+    companion object {
+        /** The backend's text for a username taken by the time of saving. */
+        const val USERNAME_TAKEN_MESSAGE: String = "Someone took this username a moment ago. Pick another one."
+
+        /** What saving a taken username returns: the backend's refusal, naming its `username` field. */
+        fun usernameTaken(): RegistrationError.Rejected = RegistrationError.Rejected(listOf(DataError.Api.FieldError("username", USERNAME_TAKEN_MESSAGE)))
     }
 }

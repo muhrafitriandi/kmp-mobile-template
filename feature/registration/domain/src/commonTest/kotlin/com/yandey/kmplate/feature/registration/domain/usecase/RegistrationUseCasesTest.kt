@@ -52,8 +52,8 @@ class RegistrationUseCasesTest {
     }
 
     @Test
-    fun aUsernameTakenByNow_andAFullDisk_reachTheCaller() = runTest {
-        createProfile(valid.copy(username = "astronaut")) shouldBe Result.Failure(RegistrationError.UsernameTaken)
+    fun aBackendRefusal_andAFullDisk_reachTheCaller() = runTest {
+        createProfile(valid.copy(username = "astronaut")) shouldBe Result.Failure(FakeProfileRepository.usernameTaken())
 
         repository.saveFailure = RegistrationError.Data(DataError.Local.DISK_FULL)
         createProfile(valid) shouldBe Result.Failure(RegistrationError.Data(DataError.Local.DISK_FULL))

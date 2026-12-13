@@ -254,12 +254,12 @@ fun aBodyThatIsNotThePage_becomesASerializationError() = runTest {
 - Use the API's **real** response shape, including fields the app ignores and `null`s, so the DTOs' `ignoreUnknownKeys` and nullability are tested too.
 - These tests need no `Context`, so they run on the host JVM; their class names end in `Test`, not `IntegrationTest` ([Where integration tests live and run](#where-integration-tests-live-and-run)).
 
-**Error shapes.** Every remote data source on an enveloped API gets the two error shapes the backend can send (`kmp-network` [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)). `safeApiCall` turns an error envelope into `DataError.Api(code, message, field, correlationId)`; a non-envelope error body falls back to the HTTP status:
+**Error shapes.** Every remote data source on an enveloped API gets the two error shapes the backend can send (`kmp-network` [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)). `safeApiCall` turns an error envelope into `DataError.Api(code, message, fieldErrors, correlationId)`; a non-envelope error body falls back to the HTTP status:
 
 ```kotlin
 // Illustrative data source; the same mapping is tested live in core/network SafeApiCallTest
 @Test
-fun anErrorEnvelope_becomesAnApiError_withCodeFieldAndCorrelationId() = runTest {
+fun anErrorEnvelope_becomesAnApiError_withCodeFieldErrorsAndCorrelationId() = runTest {
     val server = TestServer({
         respondJson(
             """{"success":false,"correlationId":"c-1","errors":{"code":"VALIDATION_ERROR","details":[{"message":"Taken","type":"username"}]}}""",
@@ -268,7 +268,8 @@ fun anErrorEnvelope_becomesAnApiError_withCodeFieldAndCorrelationId() = runTest 
     })
     val remote = AuthRemoteDataSourceImpl(testHttpClient(server, this))
 
-    remote.signIn(aSignInRequest()) shouldBe Result.Failure(DataError.Api(code = "VALIDATION_ERROR", message = "Taken", field = "username", correlationId = "c-1"))
+    val expected = DataError.Api(code = "VALIDATION_ERROR", message = "Taken", fieldErrors = listOf(DataError.Api.FieldError("username", "Taken")), correlationId = "c-1")
+    remote.signIn(aSignInRequest()) shouldBe Result.Failure(expected)
 }
 
 @Test
@@ -280,7 +281,7 @@ fun aNonEnvelopeErrorBody_fallsBackToTheHttpStatus() = runTest {
 }
 ```
 
-With several `details`, `message` joins their messages with a newline and `field` is the first detail's `type` (live: `SafeApiCallTest.errorEnvelopeOn4xx_keepsCodeMessagesFieldAndCorrelationId`).
+With several `details`, `message` joins their messages with a newline and `fieldErrors` keeps one entry per detail that names an input (live: `SafeApiCallTest.errorEnvelopeOn4xx_keepsCodeMessagesEveryFieldErrorAndCorrelationId` and `detailsWithoutAType_areNoFieldError_andBlankMessagesAreDropped`).
 
 An API without the envelope (like the Spaceflight News API behind `articles`) uses `safeRawApiCall`; then only the HTTP status matters (live: `aNotFound_withANonEnvelopeBody_keepsItsStatus`).
 

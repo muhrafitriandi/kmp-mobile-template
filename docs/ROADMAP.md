@@ -751,7 +751,7 @@ Tasks:
 - [x] **Normalizers** as validators that never fail (trim, remove a phone mask, unify decimal separators), chained before the rules with `then` (KMP-2901, #108: `Normalize.trim`, `collapseSpaces`, `lowercase`, `digits`, `number`)
 - [x] **Form (`core:presentation`, `form/`):** `FormSchema` DSL, `FieldState`, `FormState`, reducers, derived values, `ErrorDisplay`, and the default `ValidationError` → `UiText` mapping. `FormField` is replaced and its callers migrated (KMP-2902, #109; `FormField` had no live callers, only skill examples, which were rewritten)
 - [x] **Cross-field and async:** dependents re-validated on change, `AsyncValidator` with debounce, cancellation and a `Validating` state, and the submit guard (`launchSingle`) so a double tap submits once (cross-field: KMP-2902, #109; async and submit: KMP-2903, #110)
-- [x] **Submit flow:** validate all fields, show errors, focus and scroll to `firstInvalidField`, call the use case with `validatedValues()` (the use case validates again with the **same** `Validator` values from the feature's domain, so the rules are never duplicated), then map server field errors back (KMP-2903, #110: `attemptSubmit`, `withServerFieldError`; focus: KMP-2904, #111; shown end to end by the sample, #112)
+- [x] **Submit flow:** validate all fields, show errors, focus and scroll to `firstInvalidField`, call the use case with `validatedValues()` (the use case validates again with the **same** `Validator` values from the feature's domain, so the rules are never duplicated), then map server field errors back (KMP-2903, #110: `attemptSubmit`; focus: KMP-2904, #111; shown end to end by the sample, #112; every field error, with the API's own text: KMP-2908, #115)
 - [x] **Compose adapters** for `InputField`, `PasswordField`, `PhoneField`, `CurrencyField`, `CodeInput` and `LabeledCheckbox`: binding, focus order, IME next/done, `semantics { error(…) }` (KMP-2904, #111: `FormInputField`, `FormPasswordField`, `FormPhoneField`, `FormCurrencyField`, `FormCodeInput`, `FormCheckbox`, `rememberFormFocus`; the five inputs gained `imeAction` / `onImeAction`)
 - [x] **Testing kit (`core:testing`):**
   - `assertValid` / `assertInvalid`
@@ -769,6 +769,7 @@ Tasks:
 
   It has unit tests, a UI test and an E2E path, and runs on the host, an Android device and the iOS simulator (KMP-2905, #112; errors show after blur, see Done here)
 - [x] Skills: `kmp-form-validation` rewritten around this design, plus `kmp-presentation-mvi`, `kmp-compose-components` and `kmp-unit-testing` (KMP-2902, #109 and KMP-2906, #113; also `kmp-error-handling`, `kmp-project-conventions`)
+- [x] **Backend field errors, end to end** (added after the close-out at the owner's request): `DataError.Api` keeps every `details[]` entry that names an input as a `FieldError(field, message)`, the form puts each on its field with the backend's own text, and the sample's stand-in backend refuses what the client can't know (KMP-2908, #115)
 
 **Verify:**
 - The `registration` sample passes its tests on host, Android device and iOS simulator, and works by hand on both platforms.
@@ -796,7 +797,7 @@ Done here:
   - Tests: `FormReducersTest` (14), `ValidationMessagesTest` (3). Mutation check: re-validating without dependents failed 1 test.
 - **Async and submit** (#110):
   - `runAsyncChecks` runs per field: 400 ms debounce, `collectLatest` cancellation, results for a changed value dropped, `Unavailable` shown as a hint only.
-  - `attemptSubmit` returns `Ready(values)` or `Blocked(firstInvalidField)`. `withServerFieldError` maps a backend field error.
+  - `attemptSubmit` returns `Ready(values)` or `Blocked(firstInvalidField)`. `withServerFieldError` mapped one backend field error (replaced by `withServerFieldErrors` in #115).
   - Tests: `AsyncChecksTest` (6, virtual time), `SubmitAttemptTest` (4). Mutation checks: `collect` instead of `collectLatest`, and no debounce, each failed 2 tests.
 - **Compose adapters** (#111): the five inputs plus `FormCheckbox`. Each:
   - shows the visible error, else the async state, else the helper;
@@ -821,8 +822,21 @@ Done here:
     - `AppUiTest.theFormSampleAction_opensTheRegistrationForm_andBackReturns`, and the menu in `ArticleListViewModelTest` and `ArticleListUiTest`.
   - `docs/NEW_PROJECT.md` lists the sample and the steps to delete it. `check-skills` skips excerpts that quote a deleted reference feature.
 - **Skills** (#109, #113):
-  - `kmp-form-validation` quotes the sample as live code. Only backend field errors stay illustrative, because the sample has no backend.
+  - `kmp-form-validation` quotes the sample as live code. Backend field errors were illustrative until #115 gave the sample a stand-in backend.
   - `kmp-error-handling`, `kmp-unit-testing`, `kmp-compose-components`, `kmp-presentation-mvi`, `kmp-project-conventions` and the docs follow the new API.
+- **Backend field errors** (#115, after the close-out):
+  - `core:common`: `DataError.Api.field: String?` became `fieldErrors: List<FieldError(field, message)>`. Before, only the first detail's `type` was kept, and its text was lost in the joined `message`.
+  - `core:network`: `toApiError` maps every `details[]` entry with a non-blank `type`, in order; blank messages are dropped.
+  - `core:presentation`: `withServerFieldErrors(errors, fieldOf)` replaces `withServerFieldError`. It returns the form with each error on its field, shown as the API wrote it (`UiText.Dynamic`; two on one field joined by a newline), `firstField` to focus (form order), and `unmatchedMessage` for errors naming no field of the form. Each error gives way to the rules when its field changes.
+  - Sample:
+    - `ProfileServiceLocalDataSource` stands in for the create endpoint. Like a real backend, it checks what the client can't: a username taken by now, the reserved word `admin`, a disposable email domain.
+    - It answers as `safeApiCall` would hand over the envelope: `VALIDATION_ERROR`, one field error per input.
+    - The repository promotes that to `RegistrationError.Rejected(fieldErrors)` (`RegistrationApiCodes`), and `CreateProfileViewModel` maps the API's names with `RegistrationApiFields`.
+  - Tests:
+    - `SafeApiCallTest` (2 envelopes through `TestServer`: several fields; untyped and blank details).
+    - `SubmitAttemptTest` (3), `ProfileRepositoryImplTest` (5), `CreateProfileViewModelTest` (12: several fields, focus, the unmatched message, giving way on change).
+    - `CreateProfileUiTest` (4: the API's text on its field, focused).
+  - Skills: `kmp-form-validation` (Backend field errors is live code now), `kmp-error-handling`, `kmp-network`, `kmp-integration-testing`; ADR 0004 and 0012 name the new field.
 - **Coverage** (this close-out): Kover reports 90 of 90 branches in `core:common` `validation/`.
   - A lone low surrogate is now tested.
   - `int()` and `date()` lost a compiler-generated unreachable branch (`?.let(::ok) ?: …`).
@@ -844,17 +858,19 @@ Done here:
   - `Android device` (emulator): #111 49015382999 (attempt 2), #112 49017747453 (attempt 3).
     - Earlier attempts (#111 attempt 1, #112 attempts 1 and 2) failed only on the known `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` flake (Phase 28 owner step); every new test passed in each. The `main` nightlies 48850546977 and 49003577665 fail the same way, so the flake is getting more frequent: see owner steps.
   - `iOS` (simulator): #111 49015392581 (attempt 2; attempt 1 failed only on the known iOS `AppUiTest` flake, `UncompletedCoroutinesError` in `app_startsOnTheArticleList_andOpensAnArticle`), #112 49017747484 (every simulator test, including `CreateProfileUiTest` and the new `AppUiTest` path).
+  - #115 (backend field errors): `CI` 49056094928, `iOS` 49056097046, `Android device` 49056091775 (attempt 3; attempts 1 and 2 failed only on the known `twoRowsTappedInOneFrame` flake, and the new `CreateProfileUiTest` case passed in each).
   - #108–#110 had no device labels; their code runs in #111's and #112's device and iOS runs, and its iOS klibs were compiled locally for each PR.
 
 Review-checklist exceptions: none.
 
 Owner steps:
-- [ ] Merge #108 → #109 → #110 → #111 → #112 → #113 → this close-out, in that order (each is based on the one before)
+- [ ] Merge #108 → #109 → #110 → #111 → #112 → #113 → this close-out → #115, in that order (each is based on the one before)
 - [ ] Try the registration sample by hand on an Android phone and the iOS simulator. Open it from the articles overflow menu (⋮ → Form validation sample). Then:
   - type `astronaut` as the username to see the taken error;
   - type `17` as the age;
-  - submit with Done on the last field.
-- [ ] The Android `twoRowsTappedInOneFrame` flake now fails more often than it passes on a first attempt (3 of 4 emulator runs in this phase, and the last two nightlies). Consider moving its fix ahead of Phase 31
+  - submit with Done on the last field;
+  - then submit `site_admin` with `ada@mailinator.com`: the stand-in backend refuses both, and each field shows the server's own text.
+- [ ] The Android `twoRowsTappedInOneFrame` flake now fails more often than it passes on a first attempt (5 of 7 emulator attempts in this phase, and the last two nightlies). Consider moving its fix ahead of Phase 31
 - [ ] The earlier owner steps still stand: the iOS `AppUiTest` flake, the stale branches, the nightly runs, the baseline profile on a real phone
 
 ---
