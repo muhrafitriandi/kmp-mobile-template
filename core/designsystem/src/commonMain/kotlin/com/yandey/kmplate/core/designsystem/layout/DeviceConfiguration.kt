@@ -10,10 +10,10 @@ import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOW
 
 /** The [DeviceConfiguration] of the current window; recomposes when the window size class changes. */
 @Composable
-public fun currentDeviceConfiguration(): DeviceConfiguration = DeviceConfiguration.fromWindowSizeClass(currentWindowAdaptiveInfoV2().windowSizeClass)
+fun currentDeviceConfiguration(): DeviceConfiguration = DeviceConfiguration.fromWindowSizeClass(currentWindowAdaptiveInfoV2().windowSizeClass)
 
 /** The window category an adaptive layout branches on (compose-adaptive-layouts). */
-public enum class DeviceConfiguration {
+enum class DeviceConfiguration {
     MOBILE_PORTRAIT,
     MOBILE_LANDSCAPE,
     TABLET_PORTRAIT,
@@ -22,15 +22,15 @@ public enum class DeviceConfiguration {
     ;
 
     /** True for a phone, in either orientation. */
-    public val isMobile: Boolean get() = this == MOBILE_PORTRAIT || this == MOBILE_LANDSCAPE
+    val isMobile: Boolean get() = this == MOBILE_PORTRAIT || this == MOBILE_LANDSCAPE
 
     /** True when there is room for two panes side by side: a tablet in landscape, or a desktop window. */
-    public val isWideScreen: Boolean get() = this == TABLET_LANDSCAPE || this == DESKTOP
+    val isWideScreen: Boolean get() = this == TABLET_LANDSCAPE || this == DESKTOP
 
     /** Builds a [DeviceConfiguration] from a window size class. */
-    public companion object {
+    companion object {
         /** Checked in this order; the first match wins. A short window is always a phone on its side, whatever its width. */
-        public fun fromWindowSizeClass(windowSizeClass: WindowSizeClass): DeviceConfiguration = with(windowSizeClass) {
+        fun fromWindowSizeClass(windowSizeClass: WindowSizeClass): DeviceConfiguration = with(windowSizeClass) {
             when {
                 minHeightDp < HEIGHT_DP_MEDIUM_LOWER_BOUND -> MOBILE_LANDSCAPE
                 minWidthDp < WIDTH_DP_MEDIUM_LOWER_BOUND -> MOBILE_PORTRAIT

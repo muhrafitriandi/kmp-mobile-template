@@ -83,10 +83,10 @@ import kotlinx.serialization.Serializable
 
 /** The empty app's start screen (scripts/remove-samples.sh). Delete it when your first feature becomes the start route. */
 @Serializable // on the group too: subclassesOfSealed needs the sealed serializer
-public sealed interface ShellRoute : NavRoute {
+sealed interface ShellRoute : NavRoute {
     /** A placeholder screen. */
     @Serializable
-    public data object Home : ShellRoute
+    data object Home : ShellRoute
 }
 EOF
 
@@ -157,7 +157,7 @@ import androidx.room3.PrimaryKey
  * @property id The row id.
  */
 @Entity(tableName = "placeholder")
-public data class PlaceholderEntity(
+data class PlaceholderEntity(
     @PrimaryKey val id: Int = 0,
 )
 EOF

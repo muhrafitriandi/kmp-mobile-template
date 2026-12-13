@@ -36,7 +36,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Elevated = shadow on the surface, Filled = a tinted container, Outlined = a border and no shadow. */
-public enum class CardStyle { Elevated, Filled, Outlined }
+enum class CardStyle { Elevated, Filled, Outlined }
 
 /**
  * Color overrides for [ContentCard]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -45,15 +45,15 @@ public enum class CardStyle { Elevated, Filled, Outlined }
  * @property contentColor The content color.
  */
 @Immutable
-public data class ContentCardColors(
+data class ContentCardColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ContentCard]. */
-public object ContentCardDefaults {
+object ContentCardDefaults {
     /** [ContentCardColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ContentCardColors = ContentCardColors(containerColor, contentColor)
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ContentCardColors = ContentCardColors(containerColor, contentColor)
 }
 
 private val CardContentPadding = PaddingValues(Spacing.L)
@@ -64,7 +64,7 @@ private val MediaHeight = 160.dp
  * [actions] (laid out in a row at the end). With [onClick] the whole card is one touch target; [enabled] greys it out.
  */
 @Composable
-public fun ContentCard(
+fun ContentCard(
     modifier: Modifier = Modifier,
     style: CardStyle = CardStyle.Elevated,
     media: (@Composable () -> Unit)? = null,

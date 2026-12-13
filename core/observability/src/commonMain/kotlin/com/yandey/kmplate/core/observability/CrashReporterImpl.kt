@@ -5,7 +5,7 @@ import org.koin.core.annotation.Single
 
 /** Logging-only implementation until a crash reporting vendor is chosen (kmp-project-conventions skill, "Approved stack" section). */
 @Single
-public class CrashReporterImpl(logger: Logger) : CrashReporter {
+class CrashReporterImpl(logger: Logger) : CrashReporter {
     private val logger = logger.withTag(LogTags.CRASH)
 
     override fun recordException(throwable: Throwable): Unit = logger.e(throwable) { throwable.message.orEmpty() }

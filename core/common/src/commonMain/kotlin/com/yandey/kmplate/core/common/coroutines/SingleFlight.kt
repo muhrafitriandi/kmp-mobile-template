@@ -16,12 +16,12 @@ import kotlinx.coroutines.withContext
  * - A failure (thrown) reaches every waiting caller. Return a `Result` from `block` for expected failures.
  * - A cancelled caller only cancels itself. When the one running the call is cancelled, a waiting caller runs it again.
  */
-public class SingleFlight<K, V> {
+class SingleFlight<K, V> {
     private val mutex = Mutex()
     private val inFlight = mutableMapOf<K, CompletableDeferred<V>>()
 
     /** Runs [block] for [key], or waits for the call already running for it, and returns its value. */
-    public suspend fun run(key: K, block: suspend () -> V): V {
+    suspend fun run(key: K, block: suspend () -> V): V {
         while (true) {
             var leader = false
             val call = mutex.withLock {

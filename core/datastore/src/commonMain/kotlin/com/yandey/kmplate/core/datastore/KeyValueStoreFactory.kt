@@ -21,13 +21,13 @@ import org.koin.core.annotation.Single
  * file throws on its first read.
  */
 @Single
-public class KeyValueStoreFactory(
+class KeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
     @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
 ) {
     /** [fileName] follows `<feature>_<name>.json`. */
-    public fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
+    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
         return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)

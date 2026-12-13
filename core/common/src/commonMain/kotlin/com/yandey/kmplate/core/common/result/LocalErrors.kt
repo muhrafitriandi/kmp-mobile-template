@@ -6,7 +6,7 @@ package com.yandey.kmplate.core.common.result
  * says `SQLITE_FULL` / "database or disk is full", file I/O says "No space left on device" (ENOSPC). Anything else is
  * [DataError.Local.UNKNOWN].
  */
-public fun localErrorFor(message: String?): DataError.Local =
+fun localErrorFor(message: String?): DataError.Local =
     if (DISK_FULL_MESSAGES.any { message.orEmpty().contains(it, ignoreCase = true) }) DataError.Local.DISK_FULL else DataError.Local.UNKNOWN
 
 private val DISK_FULL_MESSAGES = listOf("SQLITE_FULL", "disk is full", "No space left")

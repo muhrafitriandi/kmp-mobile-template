@@ -41,7 +41,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Comfortable = the spec's row spacing; Compact = tighter rows for long receipts. */
-public enum class ReceiptDensity { Comfortable, Compact }
+enum class ReceiptDensity { Comfortable, Compact }
 
 /**
  * One item of a ReceiptSummary: [amount] in minor units of the receipt's currency.
@@ -50,7 +50,7 @@ public enum class ReceiptDensity { Comfortable, Compact }
  * @property amount The amount in minor units (cents).
  */
 @Immutable
-public data class ReceiptLine(
+data class ReceiptLine(
     val label: String,
     val amount: Long,
 )
@@ -62,15 +62,15 @@ public data class ReceiptLine(
  * @property totalColor The total color.
  */
 @Immutable
-public data class ReceiptSummaryColors(
+data class ReceiptSummaryColors(
     val discountColor: Color = Color.Unspecified,
     val totalColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ReceiptSummary]. */
-public object ReceiptSummaryDefaults {
+object ReceiptSummaryDefaults {
     /** [ReceiptSummaryColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(discountColor: Color = Color.Unspecified, totalColor: Color = Color.Unspecified): ReceiptSummaryColors = ReceiptSummaryColors(discountColor, totalColor)
+    fun colors(discountColor: Color = Color.Unspecified, totalColor: Color = Color.Unspecified): ReceiptSummaryColors = ReceiptSummaryColors(discountColor, totalColor)
 }
 
 /** The extra rows a receipt can show, in minor units; null = not shown. [discount] is the amount taken off (positive). */
@@ -95,7 +95,7 @@ private const val LEADER_ALPHA = 0.5f
  * switch is on and its amount is given), and the total. Amounts are Long minor units formatted by MoneyFormat in [currency].
  */
 @Composable
-public fun ReceiptSummary(
+fun ReceiptSummary(
     lines: List<ReceiptLine>,
     modifier: Modifier = Modifier,
     currency: Currency = Currency.USD,

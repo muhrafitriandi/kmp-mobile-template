@@ -6,11 +6,11 @@ Detail for **kmp-compose-components** [AppTheme, theme mode and dynamic color](.
 
 ```kotlin
 // core/designsystem — theme/AppTheme.kt (live code)
-public enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun AppTheme(
+fun AppTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
@@ -32,9 +32,9 @@ public fun AppTheme(
     }
 }
 
-public object AppTheme {
+object AppTheme {
     /** Success, warning and info roles: M3 has no slots for them. */
-    public val extendedColors: ExtendedColors
+    val extendedColors: ExtendedColors
         @Composable @ReadOnlyComposable
         get() = LocalExtendedColors.current
 }

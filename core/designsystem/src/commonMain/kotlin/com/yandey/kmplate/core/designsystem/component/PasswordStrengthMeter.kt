@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
  * @property trackColor The track color.
  */
 @Immutable
-public data class PasswordStrengthMeterColors(
+data class PasswordStrengthMeterColors(
     val weakColor: Color = Color.Unspecified,
     val mediumColor: Color = Color.Unspecified,
     val strongColor: Color = Color.Unspecified,
@@ -59,9 +59,9 @@ public data class PasswordStrengthMeterColors(
 )
 
 /** Default values for [PasswordStrengthMeter]. */
-public object PasswordStrengthMeterDefaults {
+object PasswordStrengthMeterDefaults {
     /** [PasswordStrengthMeterColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         weakColor: Color = Color.Unspecified,
         mediumColor: Color = Color.Unspecified,
         strongColor: Color = Color.Unspecified,
@@ -75,7 +75,7 @@ public object PasswordStrengthMeterDefaults {
  * A visual hint only: real password rules belong in the domain's validator.
  */
 @Composable
-public fun PasswordStrengthMeter(
+fun PasswordStrengthMeter(
     password: String,
     modifier: Modifier = Modifier,
     segments: Int = 4,

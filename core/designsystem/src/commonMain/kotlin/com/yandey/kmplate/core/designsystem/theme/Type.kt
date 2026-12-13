@@ -9,14 +9,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /** Roboto Flex: the platform default (Roboto on Android); bundle Roboto Flex for the same look on iOS. */
-public val RobotoFlex: FontFamily = FontFamily.Default
+val RobotoFlex: FontFamily = FontFamily.Default
 
 // Brand font: Roboto Flex (display, headline, title). Plain font: Roboto Flex (body, label).
 // Scale 1, line height ×1, tracking +0 sp.
 
 /** The app's type scale, with the Expressive emphasized variants. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-public val AppTypography: Typography = Typography(
+val AppTypography: Typography = Typography(
     displayLarge = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.W400, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
     displayMedium = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.W400, fontSize = 45.sp, lineHeight = 52.sp, letterSpacing = 0.sp),
     displaySmall = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.W400, fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = 0.sp),

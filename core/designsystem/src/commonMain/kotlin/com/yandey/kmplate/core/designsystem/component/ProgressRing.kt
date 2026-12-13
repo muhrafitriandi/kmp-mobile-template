@@ -37,15 +37,15 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * @property trackColor The track color.
  */
 @Immutable
-public data class ProgressRingColors(
+data class ProgressRingColors(
     val color: Color = Color.Unspecified,
     val trackColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ProgressRing]. */
-public object ProgressRingDefaults {
+object ProgressRingDefaults {
     /** [ProgressRingColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified): ProgressRingColors = ProgressRingColors(color, trackColor)
+    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified): ProgressRingColors = ProgressRingColors(color, trackColor)
 }
 
 /**
@@ -55,7 +55,7 @@ public object ProgressRingDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun ProgressRing(
+fun ProgressRing(
     modifier: Modifier = Modifier,
     determinate: Boolean = true,
     progress: Float = 0f,

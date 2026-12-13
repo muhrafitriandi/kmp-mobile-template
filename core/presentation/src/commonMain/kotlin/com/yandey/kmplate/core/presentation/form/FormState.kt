@@ -5,22 +5,22 @@ import com.yandey.kmplate.core.presentation.text.UiText
 
 /** Where a field's async check stands (ADR 0012). Only [Checking] blocks submit; [Unavailable] is never "invalid". */
 @Immutable
-public sealed interface AsyncCheck {
+sealed interface AsyncCheck {
     /** No async rule, or its sync rules fail, so there is nothing to check. */
-    public data object Idle : AsyncCheck
+    data object Idle : AsyncCheck
 
     /** Waiting out the debounce or running. The field shows a progress indicator and submit waits. */
-    public data object Checking : AsyncCheck
+    data object Checking : AsyncCheck
 
     /** The check finished; a failure became the field's [FieldState.error]. */
-    public data object Done : AsyncCheck
+    data object Done : AsyncCheck
 
     /**
      * The check couldn't run (offline): shown as a hint, and the server decides on submit.
      *
      * @property message Why the check couldn't run.
      */
-    public data class Unavailable(val message: UiText) : AsyncCheck
+    data class Unavailable(val message: UiText) : AsyncCheck
 }
 
 /**
@@ -28,7 +28,7 @@ public sealed interface AsyncCheck {
  * reads. Bind it to a design-system input with the adapters in `form/`.
  */
 @Immutable
-public data class FieldState(
+data class FieldState(
     /** The raw input of a text field. */
     val text: String = "",
     /** Whether a checkbox or switch is on. */
@@ -56,7 +56,7 @@ public data class FieldState(
  * `withFieldErrors`), which re-validate the changed field and the fields that depend on it. Validity is derived, never stored.
  */
 @Immutable
-public data class FormState<K : Enum<K>>(
+data class FormState<K : Enum<K>>(
     /** Every field, in declaration order. */
     val fields: Map<K, FieldState>,
     /** The user tried to submit at least once. */
@@ -65,7 +65,7 @@ public data class FormState<K : Enum<K>>(
     val submitting: Boolean = false,
 ) : FormValues<K> {
     /** The state of [key]'s field. */
-    public operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
+    operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
 
     override fun text(key: K): String = get(key).text
 

@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
  * navigation host, so a message outlives the screen that sent it. Screens have no snackbar host of their own.
  */
 @Composable
-public fun UserMessageHost(controller: UserMessageController, modifier: Modifier = Modifier) {
+fun UserMessageHost(controller: UserMessageController, modifier: Modifier = Modifier) {
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(controller) {
         controller.current.collectLatest { message ->
