@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.presentation.form
 
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Error
 import com.yandey.kmplate.core.common.validation.AsyncValidation
 import com.yandey.kmplate.core.common.validation.AsyncValidator
@@ -10,6 +11,7 @@ import com.yandey.kmplate.core.common.validation.length
 import com.yandey.kmplate.core.common.validation.then
 import com.yandey.kmplate.core.presentation.generated.resources.Res
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_invalid
+import com.yandey.kmplate.core.presentation.generated.resources.error_unknown
 import com.yandey.kmplate.core.presentation.text.UiText
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -54,15 +56,44 @@ class SubmitAttemptTest {
     }
 
     @Test
-    fun aServerFieldError_landsOnTheMappedField_orIsLeftToTheCaller() {
-        val state = schema.initialState()
-        val fieldOf = { name: String -> F.USERNAME.takeIf { name == "username" } }
+    fun serverFieldErrors_landOnTheirFields_withTheApisText_andTheRestIsLeftToTheCaller() {
+        val fieldOf = { name: String -> mapOf("age" to F.AGE, "username" to F.USERNAME)[name] }
+        val errors = listOf(
+            DataError.Api.FieldError("username", "Already taken"),
+            DataError.Api.FieldError("age", "Must be 18 or over"),
+            DataError.Api.FieldError("username", "Reserved word"),
+            DataError.Api.FieldError("nickname", "Too rude"),
+        )
 
-        state.withServerFieldError("username", "Already taken", fieldOf).shouldNotBeNull()[F.USERNAME].visibleError shouldBe
-            UiText.Dynamic("Already taken")
-        state.withServerFieldError("username", " ", fieldOf).shouldNotBeNull()[F.USERNAME].visibleError shouldBe
-            UiText.Resource(Res.string.common_validation_invalid)
-        state.withServerFieldError("email", "Bad", fieldOf).shouldBeNull()
-        state.withServerFieldError(null, "Bad", fieldOf).shouldBeNull()
+        val result = schema.initialState().withServerFieldErrors(errors, fieldOf)
+
+        result.state[F.USERNAME].visibleError shouldBe UiText.Dynamic("Already taken\nReserved word")
+        result.state[F.AGE].visibleError shouldBe UiText.Dynamic("Must be 18 or over")
+        result.firstField shouldBe F.AGE
+        result.unmatched shouldBe listOf(DataError.Api.FieldError("nickname", "Too rude"))
+        result.unmatchedMessage shouldBe UiText.Dynamic("Too rude")
+    }
+
+    @Test
+    fun aServerFieldError_withoutText_getsTheGenericMessage_andChangingTheFieldClearsIt() {
+        val fieldOf = { name: String -> F.USERNAME.takeIf { name == "username" } }
+        val state = schema.initialState().onChange(schema, F.USERNAME, "ada")
+
+        val result = state.withServerFieldErrors(listOf(DataError.Api.FieldError("username", " ")), fieldOf)
+
+        result.state[F.USERNAME].visibleError shouldBe UiText.Resource(Res.string.common_validation_invalid)
+        result.state.onChange(schema, F.USERNAME, "grace")[F.USERNAME].error.shouldBeNull()
+        state.withServerFieldErrors(listOf(DataError.Api.FieldError("nickname")), fieldOf).unmatchedMessage shouldBe
+            UiText.Resource(Res.string.error_unknown)
+    }
+
+    @Test
+    fun noServerFieldErrors_changeNothing() {
+        val state = schema.initialState()
+
+        val result = state.withServerFieldErrors(emptyList()) { F.USERNAME }
+
+        result shouldBe ServerFieldErrors(state, firstField = null, unmatched = emptyList())
+        result.unmatchedMessage.shouldBeNull()
     }
 }

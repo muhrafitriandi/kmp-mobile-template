@@ -13,7 +13,11 @@ import kotlin.test.Test
 class DataErrorMapperTest {
     @Test
     fun aBackendMessage_isNeverShownByDefault() {
-        val error = DataError.Api(code = "INVALID_CREDENTIALS", message = "SQL error at line 3", field = "password")
+        val error = DataError.Api(
+            code = "INVALID_CREDENTIALS",
+            message = "SQL error at line 3",
+            fieldErrors = listOf(DataError.Api.FieldError("password", "SQL error at line 3")),
+        )
 
         error.toMessage() shouldBe UiText.Resource(Res.string.error_unknown)
     }

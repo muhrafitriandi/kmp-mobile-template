@@ -67,13 +67,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
         topBar = {
             TopBar(
                 title = stringResource(Res.string.articles_list_title),
-                actions = {
-                    CircleIconButton(
-                        icon = AppIcons.Settings,
-                        contentDescription = stringResource(Res.string.articles_list_settings),
-                        onClick = { onEvent(ArticleListUiEvent.SettingsClicked) },
-                    )
-                },
+                actions = { ArticleListMenu(open = state.menuOpen, onEvent = onEvent) },
             )
         },
     ) { padding ->
