@@ -39,6 +39,8 @@ Every app built from the template compiles, tests and maintains them.
 
 The move is done in Phase 30.
 
+**Implementation note (Phase 30, KMP-3002).** The catalog uses only the kit's public API. The few kit pieces it shares were `internal` and are now public, each with KDoc: `StatusTone.colors` / `ToneColors`, `ComponentSize.avatarSize`, `Dp.fixedSp`, `DefaultBorderWidth`, and the step markers (`StepState`, `stepState`, `StepState.label`, `StepCircle`, `MarkerRingWidth`) that `StepIndicator` and `Timeline` share. Copying them into the catalog would let the two drift from the spec's tokens. The parity checks moved to `SpecParity` in `core:testing` so both modules run the same ones on their part of the spec.
+
 ## Consequences
 
 - Good: the kit is what every app needs. The catalog can't rot, because it is still compiled and tested.

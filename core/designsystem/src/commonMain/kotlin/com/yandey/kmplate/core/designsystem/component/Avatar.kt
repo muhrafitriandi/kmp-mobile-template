@@ -70,7 +70,7 @@ object AvatarDefaults {
 }
 
 /** `spec.tokens.sizes` of Avatar: the side of the avatar. */
-internal val ComponentSize.avatarSize: Dp
+val ComponentSize.avatarSize: Dp
     get() = when (this) {
         ComponentSize.ExtraSmall -> 24.dp
         ComponentSize.Small -> 32.dp
@@ -106,7 +106,7 @@ private fun AvatarShape.shape(side: Dp): Shape = when (this) {
 
 /** A text size tied to the avatar's fixed side, so initials don't grow past it with the font scale. */
 @Composable
-internal fun Dp.fixedSp(): TextUnit = with(LocalDensity.current) { toSp() }
+fun Dp.fixedSp(): TextUnit = with(LocalDensity.current) { toSp() }
 
 /**
  * A person or account: [initials], a photo ([image]) or a generic icon ([icon], else a person), picked by [content].

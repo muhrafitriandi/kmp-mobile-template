@@ -1,7 +1,8 @@
 /*
  * THE CONTRACT between this playground and core:designsystem (Kotlin). Pure JSON after the one assignment below.
  * Every component, parameter, enum entry and range here exists in the Compose API with the same name, and nothing else does.
- * DesignSystemSpecParityTest reads this file. Change it together with the Kotlin code. How: docs/design-system/README.md.
+ * Each component's "module" says where it lives: "kit" (core:designsystem) or "catalog" (core:designsystem-catalog, ADR 0014).
+ * The spec parity tests of both modules read this file. Change it together with the Kotlin code. How: docs/design-system/README.md.
  */
 window.DS_SPEC = {
   "version": 1,
@@ -460,6 +461,7 @@ window.DS_SPEC = {
     {
       "id": "pill-button",
       "name": "PillButton",
+      "module": "kit",
       "group": "Buttons",
       "m3": "Button / FilledTonalButton / OutlinedButton / ElevatedButton / TextButton (ToggleButton when checked is set)",
       "description": "A fully rounded button for the main actions on a screen. Five styles from high to low emphasis, five Expressive sizes.",
@@ -655,6 +657,7 @@ window.DS_SPEC = {
     {
       "id": "box-button",
       "name": "BoxButton",
+      "module": "kit",
       "group": "Buttons",
       "m3": "Button / FilledTonalButton / OutlinedButton / ElevatedButton / TextButton (ToggleButton when checked is set)",
       "description": "A rounded-rectangle button. Same styles and sizes as PillButton; its corner radius grows with its size.",
@@ -864,6 +867,7 @@ window.DS_SPEC = {
     {
       "id": "circle-icon-button",
       "name": "CircleIconButton",
+      "module": "kit",
       "group": "Buttons",
       "m3": "IconButton / FilledIconButton / FilledTonalIconButton / OutlinedIconButton (toggle variants when checked is set)",
       "description": "A round button with a single icon, for compact actions like favorite or share.",
@@ -978,6 +982,7 @@ window.DS_SPEC = {
     {
       "id": "square-icon-button",
       "name": "SquareIconButton",
+      "module": "kit",
       "group": "Buttons",
       "m3": "IconButton / FilledIconButton / FilledTonalIconButton / OutlinedIconButton (toggle variants when checked is set)",
       "description": "A rounded-square icon button; its corner radius grows with its size.",
@@ -1106,6 +1111,7 @@ window.DS_SPEC = {
     {
       "id": "segmented-control",
       "name": "SegmentedControl",
+      "module": "kit",
       "group": "Buttons",
       "m3": "SingleChoiceSegmentedButtonRow / MultiChoiceSegmentedButtonRow + SegmentedButton",
       "description": "A row of connected options. Single selection switches between views; multi selection toggles filters.",
@@ -1215,6 +1221,7 @@ window.DS_SPEC = {
     {
       "id": "floating-button",
       "name": "FloatingButton",
+      "module": "kit",
       "group": "Buttons",
       "m3": "FloatingActionButton / MediumFloatingActionButton / LargeFloatingActionButton / ExtendedFloatingActionButton",
       "description": "The screen's most important action, floating above the content. With text it becomes an extended button that can collapse to the icon.",
@@ -1321,6 +1328,7 @@ window.DS_SPEC = {
     {
       "id": "input-field",
       "name": "InputField",
+      "module": "kit",
       "group": "Text inputs",
       "m3": "TextField / OutlinedTextField",
       "description": "A single- or multi-line text input with a floating label, helper or error text and optional icons.",
@@ -1416,6 +1424,7 @@ window.DS_SPEC = {
     {
       "id": "password-field",
       "name": "PasswordField",
+      "module": "kit",
       "group": "Text inputs",
       "m3": "InputField with a visibility toggle (TextField / OutlinedTextField + PasswordVisualTransformation)",
       "description": "An input field for secrets: the value is masked until the person taps the eye icon.",
@@ -1491,6 +1500,7 @@ window.DS_SPEC = {
     {
       "id": "chip",
       "name": "Chip",
+      "module": "kit",
       "group": "Selection",
       "m3": "AssistChip / FilterChip / InputChip / SuggestionChip",
       "description": "A compact element for a choice, a filter, an entered value or a suggested action.",
@@ -1613,6 +1623,7 @@ window.DS_SPEC = {
     {
       "id": "labeled-checkbox",
       "name": "LabeledCheckbox",
+      "module": "kit",
       "group": "Selection",
       "m3": "TriStateCheckbox in a toggleable row",
       "description": "A checkbox with its label; the whole row is the touch target.",
@@ -1675,6 +1686,7 @@ window.DS_SPEC = {
     {
       "id": "labeled-radio-button",
       "name": "LabeledRadioButton",
+      "module": "kit",
       "group": "Selection",
       "m3": "RadioButton in a selectable row",
       "description": "One option of a group, with its label; the whole row is the touch target.",
@@ -1726,6 +1738,7 @@ window.DS_SPEC = {
     {
       "id": "labeled-switch",
       "name": "LabeledSwitch",
+      "module": "kit",
       "group": "Selection",
       "m3": "Switch in a toggleable row",
       "description": "An on/off setting with its label, like a settings row.",
@@ -1797,6 +1810,7 @@ window.DS_SPEC = {
     {
       "id": "value-slider",
       "name": "ValueSlider",
+      "module": "kit",
       "group": "Selection",
       "m3": "Slider",
       "description": "Picks one value from a range, like volume or brightness.",
@@ -1845,6 +1859,7 @@ window.DS_SPEC = {
     {
       "id": "range-value-slider",
       "name": "RangeValueSlider",
+      "module": "kit",
       "group": "Selection",
       "m3": "RangeSlider",
       "description": "Picks a start and end value from a range, like a price filter.",
@@ -1919,6 +1934,7 @@ window.DS_SPEC = {
     {
       "id": "content-card",
       "name": "ContentCard",
+      "module": "kit",
       "group": "Containment",
       "m3": "ElevatedCard / Card / OutlinedCard",
       "description": "A container for one subject: media, a title, supporting text and actions.",
@@ -2082,6 +2098,7 @@ window.DS_SPEC = {
     {
       "id": "list-row",
       "name": "ListRow",
+      "module": "kit",
       "group": "Containment",
       "m3": "ListItem",
       "description": "One row of a list: optional overline, a headline, supporting text and leading/trailing content. Lines follow the text.",
@@ -2191,6 +2208,7 @@ window.DS_SPEC = {
     {
       "id": "top-bar",
       "name": "TopBar",
+      "module": "kit",
       "group": "Navigation",
       "m3": "TopAppBar / CenterAlignedTopAppBar / MediumFlexibleTopAppBar / LargeFlexibleTopAppBar",
       "description": "The bar at the top of a screen: navigation, title and actions. Medium and large titles collapse on scroll.",
@@ -2250,6 +2268,7 @@ window.DS_SPEC = {
     {
       "id": "bottom-nav-bar",
       "name": "BottomNavBar",
+      "module": "kit",
       "group": "Navigation",
       "m3": "NavigationBar + NavigationBarItem",
       "description": "Switches between the app's top-level destinations, 3 to 5 of them.",
@@ -2339,6 +2358,7 @@ window.DS_SPEC = {
     {
       "id": "tab-bar",
       "name": "TabBar",
+      "module": "kit",
       "group": "Navigation",
       "m3": "PrimaryTabRow / SecondaryTabRow / PrimaryScrollableTabRow / SecondaryScrollableTabRow + Tab",
       "description": "Switches between related views at the same level. Primary tabs sit under the top bar; secondary tabs inside content.",
@@ -2410,6 +2430,7 @@ window.DS_SPEC = {
     {
       "id": "confirm-dialog",
       "name": "ConfirmDialog",
+      "module": "kit",
       "group": "Containment",
       "m3": "AlertDialog",
       "description": "Asks the person to confirm an action. Destructive confirms use the error color.",
@@ -2473,6 +2494,7 @@ window.DS_SPEC = {
     {
       "id": "bottom-sheet",
       "name": "BottomSheet",
+      "module": "kit",
       "group": "Containment",
       "m3": "ModalBottomSheet",
       "description": "Secondary content or actions anchored to the bottom of the screen, over a scrim.",
@@ -2536,6 +2558,7 @@ window.DS_SPEC = {
     {
       "id": "message-bar",
       "name": "MessageBar",
+      "module": "kit",
       "group": "Communication",
       "m3": "Snackbar",
       "description": "A short message about something that just happened, with an optional action. Shown at the bottom of the screen.",
@@ -2607,6 +2630,7 @@ window.DS_SPEC = {
     {
       "id": "progress-bar",
       "name": "ProgressBar",
+      "module": "kit",
       "group": "Communication",
       "m3": "LinearProgressIndicator / LinearWavyProgressIndicator",
       "description": "Shows the progress of a task along a line. Indeterminate when the amount isn't known.",
@@ -2664,6 +2688,7 @@ window.DS_SPEC = {
     {
       "id": "progress-ring",
       "name": "ProgressRing",
+      "module": "kit",
       "group": "Communication",
       "m3": "CircularProgressIndicator / CircularWavyProgressIndicator",
       "description": "Shows the progress of a task around a circle. Indeterminate when the amount isn't known.",
@@ -2721,6 +2746,7 @@ window.DS_SPEC = {
     {
       "id": "morph-loader",
       "name": "MorphLoader",
+      "module": "kit",
       "group": "Communication",
       "m3": "LoadingIndicator / ContainedLoadingIndicator",
       "description": "The Expressive loading indicator: a shape that morphs while content loads, for waits under a few seconds.",
@@ -2768,6 +2794,7 @@ window.DS_SPEC = {
     {
       "id": "loading-overlay",
       "name": "LoadingOverlay",
+      "module": "kit",
       "group": "Communication",
       "m3": "Box + scrim + MorphLoader (kmp-compose-components skill, Loading overlay section)",
       "description": "Blocking dims the screen and stops input while a command runs, so it can't be submitted twice. Inline shows only the indicator, for a region that is loading. Drawn inside the layout, never as a dialog window.",
@@ -2828,6 +2855,7 @@ window.DS_SPEC = {
     {
       "id": "popup-menu",
       "name": "PopupMenu",
+      "module": "kit",
       "group": "Selection",
       "m3": "DropdownMenu + DropdownMenuItem",
       "description": "A temporary list of actions or choices anchored to the element that opened it.",
@@ -2901,6 +2929,7 @@ window.DS_SPEC = {
     {
       "id": "count-badge",
       "name": "CountBadge",
+      "module": "kit",
       "group": "Communication",
       "m3": "Badge (inside BadgedBox)",
       "description": "A dot or a number on an icon, for unread or pending items. Counts above 999 show 999+.",
@@ -2944,6 +2973,7 @@ window.DS_SPEC = {
     {
       "id": "separator",
       "name": "Separator",
+      "module": "kit",
       "group": "Containment",
       "m3": "HorizontalDivider / VerticalDivider",
       "description": "A thin line that groups content in lists and layouts.",
@@ -3008,6 +3038,7 @@ window.DS_SPEC = {
     {
       "id": "currency-field",
       "name": "CurrencyField",
+      "module": "kit",
       "group": "Text inputs",
       "custom": true,
       "m3": "Custom: InputField + a MoneyVisualTransformation (MoneyFormat); amount kept as Long minor units",
@@ -3219,6 +3250,7 @@ window.DS_SPEC = {
     {
       "id": "phone-field",
       "name": "PhoneField",
+      "module": "kit",
       "group": "Text inputs",
       "custom": true,
       "m3": "Custom: InputField + country chip; national number formatted by the country's mask",
@@ -3315,6 +3347,7 @@ window.DS_SPEC = {
     {
       "id": "password-strength-meter",
       "name": "PasswordStrengthMeter",
+      "module": "kit",
       "group": "Text inputs",
       "custom": true,
       "m3": "Custom: Row of segment bars + checklist of rules",
@@ -3394,6 +3427,7 @@ window.DS_SPEC = {
     {
       "id": "calendar-strip",
       "name": "CalendarStrip",
+      "module": "catalog",
       "group": "Selection",
       "custom": true,
       "m3": "Custom: Row of selectable day cells (kotlinx-datetime LocalDate)",
@@ -3500,6 +3534,7 @@ window.DS_SPEC = {
     {
       "id": "color-swatch-picker",
       "name": "ColorSwatchPicker",
+      "module": "catalog",
       "group": "Selection",
       "custom": true,
       "m3": "Custom: Row / FlowRow of selectable color swatches",
@@ -3580,6 +3615,7 @@ window.DS_SPEC = {
     {
       "id": "expandable-section",
       "name": "ExpandableSection",
+      "module": "kit",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: clickable header Row + AnimatedVisibility content",
@@ -3681,6 +3717,7 @@ window.DS_SPEC = {
     {
       "id": "swipe-reveal-row",
       "name": "SwipeRevealRow",
+      "module": "catalog",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: SwipeToDismissBox-style anchored drag revealing action buttons",
@@ -3764,6 +3801,7 @@ window.DS_SPEC = {
     {
       "id": "timeline",
       "name": "Timeline",
+      "module": "catalog",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: Column of events with markers and connectors",
@@ -3849,6 +3887,7 @@ window.DS_SPEC = {
     {
       "id": "stat-card",
       "name": "StatCard",
+      "module": "catalog",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Card with a value, a trend chip and a sparkline (Canvas)",
@@ -3972,6 +4011,7 @@ window.DS_SPEC = {
     {
       "id": "usage-bar",
       "name": "UsageBar",
+      "module": "catalog",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Row of weighted segments + legend",
@@ -4054,6 +4094,7 @@ window.DS_SPEC = {
     {
       "id": "countdown",
       "name": "Countdown",
+      "module": "catalog",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Row of time units (Text / Surface / Canvas ring) driven by a remaining Duration",
@@ -4146,6 +4187,7 @@ window.DS_SPEC = {
     {
       "id": "coupon-ticket",
       "name": "CouponTicket",
+      "module": "catalog",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: Surface with a ticket Shape (notches) and a dashed perforation",
@@ -4257,6 +4299,7 @@ window.DS_SPEC = {
     {
       "id": "receipt-summary",
       "name": "ReceiptSummary",
+      "module": "catalog",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: Column of label/amount rows formatted by MoneyFormat",
@@ -4317,6 +4360,7 @@ window.DS_SPEC = {
     {
       "id": "file-attachment",
       "name": "FileAttachment",
+      "module": "catalog",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Surface with a file-type icon, name, size and upload progress",
@@ -4402,6 +4446,7 @@ window.DS_SPEC = {
     {
       "id": "chat-bubble",
       "name": "ChatBubble",
+      "module": "catalog",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Surface with a group-aware Shape and optional tail",
@@ -4492,6 +4537,7 @@ window.DS_SPEC = {
     {
       "id": "shimmer",
       "name": "Shimmer",
+      "module": "kit",
       "group": "Loading",
       "custom": true,
       "m3": "Custom: Box + Modifier.drawWithCache with an animated linear gradient brush",
@@ -4635,6 +4681,7 @@ window.DS_SPEC = {
     {
       "id": "shimmer-template",
       "name": "ShimmerTemplate",
+      "module": "kit",
       "group": "Loading",
       "custom": true,
       "m3": "Custom: a layout of Shimmer placeholders",
@@ -4720,6 +4767,7 @@ window.DS_SPEC = {
     {
       "id": "corner-badge",
       "name": "CornerBadge",
+      "module": "kit",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: Box overlay + Canvas path; text rotated along the corner's diagonal",
@@ -4821,6 +4869,7 @@ window.DS_SPEC = {
     {
       "id": "avatar",
       "name": "Avatar",
+      "module": "kit",
       "group": "Identity",
       "custom": true,
       "m3": "Custom: Surface with initials, an image or an icon; presence dot in a BadgedBox",
@@ -4910,6 +4959,7 @@ window.DS_SPEC = {
     {
       "id": "avatar-group",
       "name": "AvatarGroup",
+      "module": "catalog",
       "group": "Identity",
       "custom": true,
       "m3": "Custom: Row of Avatar with negative spacing and an overflow counter",
@@ -4978,6 +5028,7 @@ window.DS_SPEC = {
     {
       "id": "status-tag",
       "name": "StatusTag",
+      "module": "kit",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Surface with a label, optional dot or icon",
@@ -5095,6 +5146,7 @@ window.DS_SPEC = {
     {
       "id": "inline-banner",
       "name": "InlineBanner",
+      "module": "kit",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: Surface + Row with icon, text and BoxButton actions",
@@ -5240,6 +5292,7 @@ window.DS_SPEC = {
     {
       "id": "empty-state",
       "name": "EmptyState",
+      "module": "kit",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: Column with an icon illustration, text and PillButton actions",
@@ -5331,6 +5384,7 @@ window.DS_SPEC = {
     {
       "id": "pull-to-refresh",
       "name": "PullToRefresh",
+      "module": "kit",
       "group": "Communication",
       "custom": true,
       "m3": "Custom: M3 PullToRefreshBox with the theme's indicator",
@@ -5348,6 +5402,7 @@ window.DS_SPEC = {
     {
       "id": "section-header",
       "name": "SectionHeader",
+      "module": "kit",
       "group": "Containment",
       "custom": true,
       "m3": "Custom: Row with title text and a text action",
@@ -5402,6 +5457,7 @@ window.DS_SPEC = {
     {
       "id": "quantity-stepper",
       "name": "QuantityStepper",
+      "module": "catalog",
       "group": "Buttons",
       "custom": true,
       "m3": "Custom: Row of two icon buttons (FilledTonalIconButton / OutlinedIconButton) around the value",
@@ -5482,6 +5538,7 @@ window.DS_SPEC = {
     {
       "id": "rating-bar",
       "name": "RatingBar",
+      "module": "catalog",
       "group": "Selection",
       "custom": true,
       "m3": "Custom: Row of Icon in toggleable boxes (half steps by clipping)",
@@ -5563,6 +5620,7 @@ window.DS_SPEC = {
     {
       "id": "step-indicator",
       "name": "StepIndicator",
+      "module": "kit",
       "group": "Navigation",
       "custom": true,
       "m3": "Custom: Row / Column of step markers joined by connectors",
@@ -5668,6 +5726,7 @@ window.DS_SPEC = {
     {
       "id": "code-input",
       "name": "CodeInput",
+      "module": "kit",
       "group": "Text inputs",
       "custom": true,
       "m3": "Custom: BasicTextField drawn as one cell per character",
@@ -5753,6 +5812,7 @@ window.DS_SPEC = {
     {
       "id": "search-field",
       "name": "SearchField",
+      "module": "kit",
       "group": "Text inputs",
       "custom": true,
       "m3": "Custom: TextField in a pill (no expanded search view; that is the screen's job)",

@@ -109,6 +109,9 @@ object CoverageConfig {
         "com.yandey.kmplate.core.designsystem.component.*Kt",
         // Their non-composable lambdas (`ReceiptSummaryKt$ReceiptSummary$row$1`): without this Kover keeps the whole file.
         "com.yandey.kmplate.core.designsystem.component.*Kt$*",
+        // The same for the optional catalog (`core:designsystem-catalog`, ADR 0014).
+        "com.yandey.kmplate.core.designsystem.catalog.*Kt",
+        "com.yandey.kmplate.core.designsystem.catalog.*Kt$*",
     )
 
     /** Test-support modules (`core:testing`, `feature:*:testing`) aren't shipped code: they're measured only through the tests using them. */
@@ -144,7 +147,7 @@ object IosProject {
     const val CHECK_REPORT = "reports/ios-environment-configs.txt"
 }
 
-/** The design system spec that `core:designsystem` must match (`spec.parity`). */
+/** The design system spec that `core:designsystem` and `core:designsystem-catalog` must match (`spec.parity`). */
 object DesignSystemSpec {
     const val SPEC_FILE = "docs/design-system/scripts/spec.js"
 

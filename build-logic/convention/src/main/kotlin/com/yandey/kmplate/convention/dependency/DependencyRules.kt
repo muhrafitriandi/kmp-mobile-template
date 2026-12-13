@@ -58,6 +58,7 @@ object DependencyRules {
         CoreModules.COMMON -> emptySet()
         CoreModules.TESTING -> CoreModules.FOR_TESTING
         CoreModules.PRESENTATION -> CoreModules.FOR_PRESENTATION_CORE
+        CoreModules.DESIGNSYSTEM_CATALOG -> CoreModules.FOR_DESIGNSYSTEM_CATALOG
         else -> setOf(CoreModules.COMMON)
     }
 

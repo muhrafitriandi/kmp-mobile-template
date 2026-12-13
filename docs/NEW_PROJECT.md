@@ -74,6 +74,11 @@ To delete `registration`:
 
 Then `./gradlew ktlintFormat generateModuleGraph check` (this list was checked that way).
 
+The optional design-system catalog (`core:designsystem-catalog`, ADR 0014: `ReceiptSummary`, `ChatBubble`, `Timeline` and 11 more) is used by no feature. To use a component, add `implementation(projects.core.designsystemCatalog)` to that feature's `presentation` module. To delete it:
+
+- [ ] `core/designsystem-catalog/`, its `include` line in `settings.gradle.kts` and its `kover` line in `coverage/build.gradle.kts`
+- [ ] Its 14 entries in `docs/design-system/scripts/spec.js` (`"module": "catalog"`) and their renderers in `scripts/components.js`, or leave the playground as is and remove only the module: the kit's parity test checks only `"module": "kit"`
+
 Mentions of the samples in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 
 ```bash

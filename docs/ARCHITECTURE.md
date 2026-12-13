@@ -52,6 +52,7 @@ graph TD
     core_database[":core:database"]
     core_datastore[":core:datastore"]
     core_designsystem[":core:designsystem"]
+    core_designsystem_catalog[":core:designsystem-catalog"]
     core_navigation[":core:navigation"]
     core_network[":core:network"]
     core_observability[":core:observability"]
@@ -92,6 +93,7 @@ graph TD
     composeApp --> feature_settings_presentation
     core_database --> core_common
     core_datastore --> core_common
+    core_designsystem_catalog --> core_designsystem
     core_network --> core_common
     core_observability --> core_common
     core_presentation --> core_common

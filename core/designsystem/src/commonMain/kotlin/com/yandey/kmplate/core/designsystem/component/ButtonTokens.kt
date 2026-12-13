@@ -40,7 +40,9 @@ internal data class ButtonSizeTokens(
 )
 
 internal val ButtonMinWidth = 48.dp
-internal val DefaultBorderWidth = 1.dp
+
+/** The hairline border of outlined components (buttons, fields, cards). */
+val DefaultBorderWidth = 1.dp
 internal val ElevatedStyleElevation = 1.dp
 
 internal val ComponentSize.buttonTokens: ButtonSizeTokens

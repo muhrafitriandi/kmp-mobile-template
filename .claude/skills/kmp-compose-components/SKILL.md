@@ -16,7 +16,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Compose]** | General Compose and Material 3 practice: true in any Compose codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this project, often enforced by the build (`DesignSystemSpecParityTest` / `TokensParityTest` in `core:designsystem`, the version catalog, ktlint/Detekt), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (`DesignSystemSpecParityTest` / `TokensParityTest` in `core:designsystem` and `core:designsystem-catalog`, the version catalog, ktlint/Detekt), otherwise checked in review |
 
 How to read its examples:
 - **`(live code)`** marks code in `core:designsystem`, `core:presentation` and `:composeApp`, which every project keeps.
@@ -126,7 +126,7 @@ fun NoteFilterInput(
 
 ## Design System Spec — the API contract
 
-**[Project]** `docs/design-system/` is the approved spec of `:core:designsystem`: every component, parameter, enum entry, range and default in `docs/design-system/scripts/spec.js` exists in the Kotlin API with the same name, and nothing else does. `DesignSystemSpecParityTest` fails on any difference; `TokensParityTest` does the same for tokens, colors and typography. **Change the spec and the Kotlin component in the same commit**, then run `./gradlew check`. The mechanics (`kotlinOnly`, `previewOnly`, `kotlinName`, `IMPLEMENTED`, the full API shape, generated colors and typography, money, the change steps) are in [references/design-system-spec.md](references/design-system-spec.md).
+**[Project]** `docs/design-system/` is the approved spec of `:core:designsystem` and the optional `:core:designsystem-catalog` (ADR 0014; each component's `"module"` says which): every component, parameter, enum entry, range and default in `docs/design-system/scripts/spec.js` exists in the Kotlin API with the same name, and nothing else does. `DesignSystemSpecParityTest` fails on any difference; `TokensParityTest` does the same for tokens, colors and typography. **Change the spec and the Kotlin component in the same commit**, then run `./gradlew check`. The mechanics (kit and catalog, `kotlinOnly`, `previewOnly`, `kotlinName`, the full API shape, generated colors and typography, money, the change steps) are in [references/design-system-spec.md](references/design-system-spec.md).
 
 - **[Project] Naming:** components are named after what they look like or do: `PillButton` (fully rounded), `BoxButton` (rounded rectangle), `CircleIconButton`, `InputField`, `BottomNavBar`, `MessageBar`, `LoadingOverlay`. Never a project prefix (`App…`), and never a Material 3 name (`Button`, `Card`, `Checkbox`), so a component and its M3 base can be used in the same file. `AppTheme` and `AppIcons` are the theme and the icon object, not components.
 - **[Project] One file per component:** `core/designsystem/.../component/<Name>.kt` (the parity test finds `<Name>Kt`). Shared building blocks (`ButtonCore.kt`, `IconButtonCore.kt`, `InputFieldCore.kt`, `ButtonTokens.kt`) are `internal`. Adaptive layouts are the one exception: `layout/` package, not in the spec (**compose-adaptive-layouts**).
@@ -360,7 +360,7 @@ When in doubt, start `private` and widen only when reuse actually happens.
 **[Compose]** Write modifier extensions as plain functions that chain existing modifiers. When a modifier needs its own state or animation, implement it with `Modifier.Node` (a `ModifierNodeElement` + `Modifier.Node`). Never make a modifier extension `@Composable`, and never use `composed {}`: both tie it to composition, and `composed` allocates on every recomposition. **[Project]** This project has no `composed` anywhere.
 
 ```kotlin
-// core/designsystem — component/ChatBubble.kt (live code): a plain extension over an existing modifier
+// core/designsystem-catalog — catalog/ChatBubble.kt (live code): a plain extension over an existing modifier
 private fun Modifier.replyBar(color: Color): Modifier = drawBehind {
     val width = ReplyBarWidth.toPx()
     val x = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
@@ -603,7 +603,7 @@ Row {
 
 - [ ] Checked `core:designsystem` and the spec (`docs/design-system/index.html`) for a component to reuse or extend ([Design System Reuse](#design-system-reuse)).
 - [ ] Design-system component: built on the right Material 3 variant; raw `Box`/`Column`/`Row` only as a fallback ([Design System Components — Material 3 First](#design-system-components--material-3-first)).
-- [ ] Design-system component: named by look or function (no `App` prefix, no M3 name), own `component/<Name>.kt`, spec (`spec.js`) and Kotlin changed in the same commit, `./gradlew check` passes (`DesignSystemSpecParityTest`, `TokensParityTest`).
+- [ ] Design-system component: named by look or function (no `App` prefix, no M3 name), own `<Name>.kt` in its module (`component/` in the kit, `catalog/` in the catalog), spec (`spec.js`) and Kotlin changed in the same commit, `./gradlew check` passes (`DesignSystemSpecParityTest`, `TokensParityTest`).
 - [ ] Takes only the values it needs (not the screen state); actions are named lambdas (`onXClick`, `onXChange`); `modifier: Modifier = Modifier` applied once to the root.
 - [ ] No local state unless purely Compose-internal.
 - [ ] Clickable icons are icon buttons (`CircleIconButton` / `SquareIconButton`, or `IconButton` in the design system) with a `contentDescription` that reflects the current state.

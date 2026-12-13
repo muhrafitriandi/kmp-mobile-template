@@ -42,7 +42,7 @@ class DependencyRulesTest {
     @Test
     fun `feature presentation never sees data or the data cores`() {
         val allowed = listOf(":feature:auth:domain", ":domain:user") +
-            listOf(":core:common", ":core:navigation", ":core:presentation", ":core:designsystem", ":core:observability")
+            listOf(":core:common", ":core:navigation", ":core:presentation", ":core:designsystem", ":core:designsystem-catalog", ":core:observability")
         assertAllowed(":feature:auth:presentation", *allowed.toTypedArray())
         listOf(":feature:auth:data", ":data:user", ":core:network", ":core:database", ":core:datastore", ":feature:articles:presentation")
             .forEach { assertForbidden(":feature:auth:presentation", it) }
@@ -77,6 +77,9 @@ class DependencyRulesTest {
         assertAllowed(":core:designsystem", ":core:common")
         assertForbidden(":core:designsystem", ":core:presentation")
         assertForbidden(":core:designsystem", ":core:navigation")
+        assertForbidden(":core:designsystem", ":core:designsystem-catalog")
+        assertAllowed(":core:designsystem-catalog", ":core:designsystem")
+        listOf(":core:common", ":core:presentation", ":core:navigation").forEach { assertForbidden(":core:designsystem-catalog", it) }
         assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database", ":core:presentation")
         assertForbidden(":core:testing", ":core:security")
         listOf(":feature:auth:domain", ":domain:user", ":composeApp").forEach { assertForbidden(":core:common", it) }

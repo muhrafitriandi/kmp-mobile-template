@@ -1,0 +1,52 @@
+<resources>
+    <string name="cd_remove">Remove</string>
+    <string name="cd_color_option">Color %1$d</string>
+    <string name="cd_rate_value">Rate %1$d of %2$d</string>
+    <string name="cd_rating_value">%1$s of %2$d</string>
+    <string name="cd_increase_by">Increase by %1$d</string>
+    <string name="cd_decrease_by">Decrease by %1$d</string>
+    <string name="cd_retry_upload">Retry upload</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_people_count">%1$d people</string>
+    <string name="common_more_count">+%1$d</string>
+    <string name="common_message_sending">Sending</string>
+    <string name="common_message_sent">Sent</string>
+    <string name="common_message_delivered">Delivered</string>
+    <string name="common_message_read">Read</string>
+    <string name="common_countdown_days">days</string>
+    <string name="common_countdown_hours">hours</string>
+    <string name="common_countdown_minutes">min</string>
+    <string name="common_countdown_seconds">sec</string>
+    <string name="common_upload_failed">Upload failed · tap to retry</string>
+    <string name="common_file_details">%1$s · %2$s</string>
+    <string name="common_receipt_subtotal">Subtotal</string>
+    <string name="common_receipt_discount">Discount</string>
+    <string name="common_receipt_service_fee">Service fee</string>
+    <string name="common_receipt_tax">Tax</string>
+    <string name="common_receipt_total">Total</string>
+    <string name="common_month_year">%1$s %2$d</string>
+    <string-array name="common_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <!-- ISO order: Monday first. -->
+    <string-array name="common_weekdays_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+</resources>
