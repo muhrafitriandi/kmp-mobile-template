@@ -28,6 +28,8 @@ class LoadStateTest {
 
         success.toLoadState({ it.isEmpty() }, DataError::toMessage) shouldBe LoadState.Content(listOf(1))
         emptySuccess.toLoadState({ it.isEmpty() }, DataError::toMessage) shouldBe LoadState.Empty
+        // Without isEmpty, only null is empty: an empty list is content the screen chose to show as such.
+        emptySuccess.toLoadState(toMessage = DataError::toMessage) shouldBe LoadState.Content(emptyList())
         failure.toLoadState(toMessage = DataError::toMessage) shouldBe LoadState.Error(DataError.Network.NO_INTERNET.toMessage())
     }
 
