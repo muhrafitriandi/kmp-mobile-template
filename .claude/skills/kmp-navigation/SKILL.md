@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 How to read its examples:
 - **`(live code)`** marks code in `core/navigation` and `:composeApp`, which every project keeps.
-- **`articles`** examples (`ArticlesRoute`, `articlesEntries`, `ArticleListEntry`, `ArticleDetailEntry`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy, together with `route/ArticlesRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`. The pattern holds for every feature; the names are the reference feature's.
+- **`articles`** examples (`ArticlesRoute`, `articlesEntries`, `ArticleListEntry`, `ArticleDetailEntry`) come from the reference feature. `new-feature.sh` generates a feature in its shape and `remove-samples.sh` deletes it; the examples stay valid as the shape to copy, together with `route/ArticlesRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`. The pattern holds for every feature; the names are the reference feature's.
 - Every other name (`settingsEntries`, `SettingsRoute`, sign-in and checkout flows, …) is **illustrative**.
 
 Versions in use when this skill was last checked: `org.jetbrains.androidx.navigation3:navigation3-ui` 1.2.0 and `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` 2.11.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
@@ -145,36 +145,37 @@ The ViewModel decides *that* the user moves on (it sends an effect); only the En
 ```kotlin
 // composeApp — App.kt (live code)
 @Composable
-fun App() {
-    val appLogger = koinInject<Logger>()
-    val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
-    val crashReporter = koinInject<CrashReporter>()
-    val deepLinks = koinInject<DeepLinkInbox>()
-    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
-    val settings = appearance.settings ?: return
-    AppTheme(themeMode = settings.themePreference.toThemeMode(), dynamicColor = settings.dynamicColor) {
-        NavigationHost(
-            startRoute = ArticlesRoute.List,
-            // A route without an entry: a feature's entries not wired below, or a bad deep link.
-            onRefusedRoute = { route ->
-                logger.w { "No entry for $route: navigation ignored" }
-                crashReporter.log("Navigation refused: ${route.breadcrumb()}")
-            },
-            // Breadcrumbs: the screens before a crash, by type only (never route arguments).
-            onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
-            deepLinks = deepLinks.links,
-            // One parser per feature, like the entries below.
-            deepLinkParsers = listOf(articlesDeepLinks),
-        ) {
-            // One line per feature.
-            articlesEntries(navigator = it)
-            settingsEntries(navigator = it)
-        }
-    }
+fun App() = AppShell(
+    startRoute = ArticlesRoute.List,
+    // One parser per feature, like the entries below.
+    deepLinkParsers = listOf(articlesDeepLinks),
+) {
+    // One line per feature.
+    articlesEntries(navigator = it)
+    settingsEntries(navigator = it)
+    registrationEntries(navigator = it)
 }
+
+// AppShell (live code, abridged): the frame every app shares, around the navigation host
+    NavigationHost(
+        startRoute = startRoute,
+        // A route without an entry: a feature's entries not wired in App(), or a bad deep link.
+        onRefusedRoute = { route ->
+            logger.w { "No entry for $route: navigation ignored" }
+            crashReporter.log("Navigation refused: ${route.breadcrumb()}")
+        },
+        // Breadcrumbs: the screens before a crash, by type only (never route arguments).
+        onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
+        deepLinks = deepLinks.links,
+        deepLinkParsers = deepLinkParsers,
+        routeSerializers = routeSerializers,
+        entries = entries,
+    )
 ```
 
-Nothing else about navigation lives in `:composeApp`. A route argument is the id the domain uses (`Long` for articles), never a whole model: the detail screen reads the cache by id.
+`App()` says what is app-specific: the start route, the entries and the deep-link parsers. `AppShell` (internal) is the same for every app: theme, message host, and the navigation host with logging, breadcrumbs and deep links. Nothing else about navigation lives in `:composeApp`. A route argument is the id the domain uses (`Long` for articles), never a whole model: the detail screen reads the cache by id.
+
+**[Project] The empty shell.** The lines marked `// sample:articles` and `// shell:articles …` in `App()` are what `remove-samples.sh` reads ([Sample features](../kmp-module-structure/SKILL.md#sample-features-and-the-empty-shell)). Without the samples, `App()` starts on `ShellRoute.Home` (`core:navigation`, `route/ShellRoute.kt`), an `EmptyState` screen in `:composeApp` (`ShellHome.kt`), with no deep-link parsers. The first `new-feature.sh` makes its `Home` route the start route and deletes the shell route, screen and strings. Next to the samples, a generated feature is wired after the last `…Entries` line and the start route stays as it is.
 
 **[Project]** The refusal is logged here, not in `core:navigation`: the module dependency rules let `core:navigation` depend only on `core:common` and the other UI core modules, not on `core:observability`. The host reports, the app decides.
 
@@ -186,6 +187,13 @@ Nothing else about navigation lives in `:composeApp`. A route argument is the id
 - **Restored route whose screen was removed** in an app update: a restored back stack that still holds it renders an empty entry instead of crashing.
 - **Back at the root.** `goBack()` with one entry left does nothing and returns `false`. `NavDisplay`'s `onBack` then lets the platform handle it (Android finishes the activity, iOS has no root back). Never pop the last route, because an empty back stack renders nothing.
 - **Double taps.** `goTo` ignores a route equal to the current top; that is not a refusal and is not reported. It also ignores any push until the previous one has been drawn (the host calls `onPushShown()` on the next frame) and within 300 ms of it, so two different rows tapped at once open one screen, even on a device where a frame takes longer than 300 ms. A test that taps twice in one frame (`mainClock.autoAdvance = false`) is deterministic for that reason; it never depends on real time. `replaceAll` adds the new route before trimming, so the stack is never empty.
+
+### Testing the shell: the fake feature
+
+**[Project]** The shell's own tests never use a sample feature, so they survive `remove-samples.sh`. `core:testing` has a two-screen fake feature (`testing/navigation/FakeRoute.kt`): `FakeRoute` (`Home`, `Detail(id)`), `fakeRouteSerializers`, the `fakeDeepLinks` parser for `test://fake/detail/<id>` (`fakeDetailLink(id)`) and `fakeEntries(navigator)`. `NavigationHost(routeSerializers = fakeRouteSerializers)` lets the back stack save and restore routes from outside `core:navigation`; an app never needs it, because its routes are registered in `RouteSerializers.kt`.
+
+- `core:navigation`: `NavigationHostUiTest` (breadcrumbs, deep links) and `ProcessDeathUiTest` (the back stack and the detail screen restored from the route alone, Android) run on `FakeRoute`.
+- `:composeApp`: `AppShellUiTest` runs `AppShell` on the real Koin graph with the fake feature: open a screen and go back, a deep link that cold-starts the app, a user message over the screens.
 
 ### Sharing a ViewModel between screens
 
@@ -259,6 +267,7 @@ Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuil
 
 ## Checklist: adding a screen
 
+- [ ] **Generated:** `new-feature.sh` writes a feature's route group, its serializer and test lines, its entries and the `App()` line; `new-screen.sh <feature> <screen>` adds a route, its entry and the screen. By hand, the steps below.
 - [ ] Add the route to its feature's sealed group in `core:navigation/route/` (`data object` without arguments, `data class` with IDs/primitives only).
 - [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `RouteSerializersTest`. With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
 - [ ] Add an `entry<…> { … }` in the feature's `<feature>Entries`. A new feature also gets one `<feature>Entries(navigator = it)` line in `App()`; otherwise every `goTo` to it is refused and logged as "No entry for …".

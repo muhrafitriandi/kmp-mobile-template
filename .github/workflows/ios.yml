@@ -1,6 +1,6 @@
 # iOS gate on macOS: the Kotlin/Native simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme.
 # macOS runners cost about 10x Linux minutes, so it runs nightly, by hand, and on PRs labelled `ios` (Phase 13 proposal,
-# owner decision). The nightly run also builds the iOS app of a renamed template (scripts/rename-template.sh).
+# owner decision). In the template repository a nightly job also scaffolds a new project and tests it (scripts/ci-scaffold.sh).
 name: iOS
 
 on:
@@ -88,15 +88,18 @@ jobs:
             **/build/test-results/
           retention-days: 7
 
-  # The template's promise: a renamed app still builds. Nightly and by hand only (it costs a second full iOS build).
-  renamed-ios-app:
-    name: renamed ios app
+  # template-only (rename-template.sh removes this job: a renamed app has no template to scaffold)
+  # The template's promise: a new project still builds. scripts/ci-scaffold.sh renames the template, removes the samples and
+  # generates a feature with a form, a screen and a core module; then the generated modules' simulator tests (their UI
+  # tests run nowhere else) and the Xcode build. Nightly and by hand only: it costs a second macOS run.
+  scaffolded-ios-app:
+    name: scaffolded ios app
     if: github.event_name != 'pull_request'
     runs-on: macos-15
     timeout-minutes: 90
     # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
     concurrency:
-      group: ios-renamed-app-${{ github.ref }}
+      group: ios-scaffolded-app-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
@@ -115,12 +118,39 @@ jobs:
       # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
       - name: Download Gradle
         run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
-      - name: Rename the template
+      - name: Rename, remove the samples, generate
+        run: scripts/ci-scaffold.sh
+      - name: Boot an iPhone simulator
         run: |
-          scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" --repo-url https://github.com/acme/shop
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      # The generated modules and the app shell on the simulator: the generated UI tests and the shell's E2E tests.
+      - name: iOS simulator tests (generated code)
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :feature:orders:domain:iosSimulatorArm64Test :feature:orders:data:iosSimulatorArm64Test \
+            :feature:orders:presentation:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test \
+            -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
       - name: Xcode build (Acme Shop Dev)
         shell: bash
         run: |
           set -o pipefail
           xcodebuild build -project iosApp/iosApp.xcodeproj -scheme "Acme Shop Dev" \
             -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
+      - if: failure()
+        run: |
+          msg=$( (grep -A12 "What went wrong" gradle.log 2>/dev/null; grep -E "error:" xcodebuild.log 2>/dev/null) | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          if [ -n "$msg" ]; then echo "::error title=iOS failure::$msg"; fi
+          node scripts/test-failures.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scaffolded-ios-reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7
+  # /template-only

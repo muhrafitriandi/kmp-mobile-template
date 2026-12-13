@@ -1,8 +1,10 @@
 package com.yandey.kmplate.core.datastore
 
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -28,6 +30,18 @@ class JsonDataStoreIntegrationTest {
         // Read the file itself: a second DataStore on the same file is not allowed while the first one is alive.
         val stored = FileSystem.SYSTEM.read(file) { readUtf8() }
         TestSettingsSerializer.readFrom(Buffer().writeUtf8(stored)).themeMode shouldBe "DARK"
+    }
+
+    @Test
+    fun cancellingTheParentScope_releasesTheFile_soANewStoreCanOpenIt() = runTest {
+        // What a test that starts the Koin graph again relies on: KoinGraphTest cancels the app scope before stopKoin().
+        val dispatchers = TestAppDispatchers(StandardTestDispatcher(testScheduler))
+        val parent = Job()
+        createDataStore(TestSettingsSerializer, dispatchers, parent) { file.toString() }.updateData { it.copy(themeMode = "DARK") }
+
+        parent.cancelAndJoin()
+
+        createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first().themeMode shouldBe "DARK"
     }
 
     @Test

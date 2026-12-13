@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns this template into a new app: package, application id, app name, project name and repository URL.
-# Usage: scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" --repo-url https://github.com/acme/shop
-# Run it once, on a clean git tree, from any directory. Guide: docs/NEW_PROJECT.md.
+# Usage: scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" --repo-url https://github.com/acme/shop [--remove-samples|--keep-samples]
+# Run it once, on a clean git tree, from any directory. It asks whether to remove the sample features unless a flag says. Guide: docs/NEW_PROJECT.md.
 set -euo pipefail
 
 OLD_PACKAGE="com.yandey.kmplate"
@@ -13,12 +13,14 @@ OLD_REPO_SLUG="muhrafitriandi/kmp-mobile-template"
 usage() { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 fail() { echo "error: $*" >&2; exit 1; }
 
-package="" app_name="" repo_url=""
+package="" app_name="" repo_url="" samples="ask"
 while [ $# -gt 0 ]; do
   case "$1" in
     --package) package="${2:-}"; shift 2 ;;
     --app-name) app_name="${2:-}"; shift 2 ;;
     --repo-url) repo_url="${2:-}"; shift 2 ;;
+    --remove-samples) samples="remove"; shift ;;
+    --keep-samples) samples="keep"; shift ;;
     *) usage ;;
   esac
 done
@@ -44,9 +46,11 @@ new_path="${package//.//}"
 
 echo "Renaming $OLD_PACKAGE → $package, \"$OLD_APP_NAME\" → \"$app_name\", $OLD_IDENTIFIER → $identifier, $OLD_REPO_SLUG → $repo_slug"
 
-# 0. Strip what only the template repo needs: its roadmap and release history, the template-only blocks in the docs,
+# 0. Strip what only the template repo needs: its roadmap and release history, the scaffold CI (scripts/ci-scaffold.sh),
+#    the template-only blocks in the docs and workflows,
 #    and its version (a new app starts at 0.1.0). This script removes itself at the very end.
-git rm -q --ignore-unmatch docs/ROADMAP.md CHANGELOG.md
+git rm -q --ignore-unmatch docs/ROADMAP.md CHANGELOG.md scripts/ci-scaffold.sh .github/workflows/scaffold.yml
+perl -0pi -e 's{\n  # template-only .*?  # /template-only\n}{\n}gs' .github/workflows/ios.yml
 perl -0pi -e 's{<!-- template-only -->.*?<!-- /template-only -->\r?\n(?:\r?\n)?}{}gs' README.md CLAUDE.md docs/ARCHITECTURE.md
 perl -pi -e 's/("\.":\s*)"[^"]+"/${1}"0.1.0"/' .release-please-manifest.json
 perl -pi -e 's/^(project-version-name = )"[^"]+"/${1}"0.1.0"/' gradle/libs.versions.toml
@@ -89,11 +93,29 @@ done
 left="$(git grep -I -i -l kmplate -- . ':!CHANGELOG.md' ':!scripts/rename-template.sh' || true)"
 [ -z "$left" ] || fail "still mentions the template name, check by hand: $left"
 
+# 4. The sample features (articles, settings, registration): remove them now, in the same diff, or keep them as examples.
+if [ "$samples" = "ask" ]; then
+  if [ -t 0 ]; then
+    read -r -p "Remove the sample features (articles, settings, registration) now? You can run scripts/remove-samples.sh later. [y/N] " answer
+    case "$answer" in [yY]*) samples="remove" ;; *) samples="keep" ;; esac
+  else
+    samples="keep"
+  fi
+fi
+if [ "$samples" = "remove" ]; then
+  git add -A
+  bash scripts/remove-samples.sh --allow-dirty
+fi
+
 echo
 echo "Done. Review with 'git status' and 'git diff --stat', then:"
-echo "  ./gradlew ktlintFormat                  # the new package changes the import order"
+echo "  ./gradlew ktlintFormat generateModuleGraph && ./gradlew -p build-logic ktlintFormat   # the new package changes the import order"
 echo "  ./gradlew :androidApp:assembleDebug check"
-echo "Next steps (replace the articles feature, CI setup): docs/NEW_PROJECT.md"
+if [ "$samples" = "keep" ]; then
+  echo "Next steps (your first feature, the samples, CI setup): docs/NEW_PROJECT.md. Remove the samples later with scripts/remove-samples.sh."
+else
+  echo "Next steps (your first feature, CI setup): docs/NEW_PROJECT.md"
+fi
 
 # A one-shot tool: remove it last (bash already holds the open file).
 git rm -qf scripts/rename-template.sh

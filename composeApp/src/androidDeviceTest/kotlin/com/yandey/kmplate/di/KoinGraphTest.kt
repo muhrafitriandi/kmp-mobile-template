@@ -11,6 +11,7 @@ import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
@@ -19,7 +20,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
@@ -35,8 +38,12 @@ class KoinGraphTest {
     @BeforeTest
     fun startKoin() = initKoin { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
 
+    /** Cancels the app scope first: it owns every DataStore, and the next test's graph opens the same files again. */
     @AfterTest
-    fun tearDown() = stopKoin()
+    fun tearDown() = runTest {
+        GlobalContext.get().get<CoroutineScope>(named(KoinQualifiers.APP_SCOPE)).coroutineContext.job.cancelAndJoin()
+        stopKoin()
+    }
 
     @Test
     fun everyFoundationBinding_resolves() {
@@ -54,11 +61,12 @@ class KoinGraphTest {
         koin.get<HttpClient>()
         koin.get<AppDirectories>()
         koin.get<KeyValueStoreFactory>()
-        koin.get<ArticleRepository>()
-        koin.get<SettingsRepository>()
-        koin.get<ProfileRepository>()
+        koin.get<ArticleRepository>() // sample:articles
+        koin.get<SettingsRepository>() // sample:settings
+        koin.get<ProfileRepository>() // sample:registration
     }
 
+    // sample:start settings registration
     @Test
     fun eachStore_isItsOwnFile_soReadingOneNeverMeetsAnotherType() = runTest {
         // Koin ignores type arguments: two unnamed KeyValueStore<…> bindings replaced each other and the app crashed on launch.
@@ -67,6 +75,14 @@ class KoinGraphTest {
         koin.get<SettingsRepository>().observeSettings().first()
         koin.get<ProfileRepository>().observeProfile().first()
     }
+    // sample:end
+
+    // sample:start settings
+    @Test
+    fun theSettingsSample_isTheOneAppearanceSource() {
+        GlobalContext.get().getAll<AppearanceSource>().size shouldBe 1
+    }
+    // sample:end
 
     @Test
     fun everyHeaderProvider_isCollected() {

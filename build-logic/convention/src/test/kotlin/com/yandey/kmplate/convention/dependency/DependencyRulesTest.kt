@@ -77,7 +77,7 @@ class DependencyRulesTest {
         assertAllowed(":core:designsystem", ":core:common")
         assertForbidden(":core:designsystem", ":core:presentation")
         assertForbidden(":core:designsystem", ":core:navigation")
-        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database", ":core:presentation")
+        assertAllowed(":core:testing", ":core:common", ":core:network", ":core:database", ":core:presentation", ":core:navigation")
         assertForbidden(":core:testing", ":core:security")
         listOf(":feature:auth:domain", ":domain:user", ":composeApp").forEach { assertForbidden(":core:common", it) }
     }

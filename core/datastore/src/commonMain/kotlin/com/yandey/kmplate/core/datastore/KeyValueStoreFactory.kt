@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.asEmptyResult
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -29,7 +30,7 @@ class KeyValueStoreFactory(
     fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
-        return DataStoreKeyValueStore(createDataStore(serializer, dispatchers) { path }, serializer.defaultValue, appScope)
+        return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)
     }
 }
 

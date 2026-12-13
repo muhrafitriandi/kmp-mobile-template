@@ -6,23 +6,26 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import okio.FileSystem
 import okio.Path.Companion.toPath
 
 /**
- * One DataStore per file, created exactly once (a second instance on the same file throws). Features don't call this: they
- * get a [KeyValueStore] from [KeyValueStoreFactory]. A corrupt file resets to the serializer's default instead of failing
- * every read.
+ * One DataStore per file, created exactly once (a second instance on the same file throws while the first one's scope is
+ * active). Features don't call this: they get a [KeyValueStore] from [KeyValueStoreFactory]. A corrupt file resets to the
+ * serializer's default instead of failing every read. Its scope is a child of [parent] (the app scope), so cancelling that
+ * releases the file: a test that starts the Koin graph again can open it again.
  */
 internal fun <T> createDataStore(
     serializer: JsonDataStoreSerializer<T>,
     dispatchers: AppDispatchers,
+    parent: Job? = null,
     producePath: () -> String,
 ): DataStore<T> = DataStoreFactory.create(
     storage = OkioStorage(fileSystem = systemFileSystem, serializer = serializer, producePath = { producePath().toPath() }),
     corruptionHandler = ReplaceFileCorruptionHandler { serializer.defaultValue },
-    scope = CoroutineScope(dispatchers.io + SupervisorJob()),
+    scope = CoroutineScope(dispatchers.io + SupervisorJob(parent)),
 )
 
 /** Okio's `FileSystem.SYSTEM` exists on every platform but not in common code. */
