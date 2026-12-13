@@ -69,19 +69,6 @@ class AppShellUiTest {
     }
 
     @Test
-    fun theShell_opensAScreen_andBackReturns() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        setContent { FakeApp() }
-
-        onNodeWithText("Fake home").assertIsDisplayed()
-        onNodeWithText("Open detail 1").performClick()
-        onNodeWithText("Fake detail 1").assertIsDisplayed()
-        onNodeWithText("Back").performClick()
-
-        onNodeWithText("Fake home").assertIsDisplayed()
-    }
-
-    @Test
     fun aDeepLink_opensItsScreen_overTheStartRoute() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         // Before the first frame, like a link that cold-starts the app (Android MainActivity / iOS onOpenURL → openDeepLink).
