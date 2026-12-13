@@ -26,6 +26,9 @@ exceptions:
     excludes: *testSourceSets
 
 style:
+  # `public` is Kotlin's default: write a visibility modifier only when it narrows (`internal`, `private`, `protected`).
+  RedundantVisibilityModifier:
+    active: true
   MaxLineLength:
     maxLineLength: 180
   # Files end without an empty line (.editorconfig insert_final_newline = false).

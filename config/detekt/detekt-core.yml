@@ -1,5 +1,5 @@
 # Added on top of detekt.yml in the shipped core:* modules (ADR 0018): every public declaration has a KDoc.
-# Explicit-API mode makes each public declaration a decision; this makes it a documented one. Tests are exempt.
+# A public declaration in core is API every feature may use, so it says what it is for. Tests are exempt.
 
 comments:
   UndocumentedPublicClass:

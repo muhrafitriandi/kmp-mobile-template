@@ -11,7 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /** Light or dark: follow the system, or force one. */
-public enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 internal val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
@@ -21,7 +21,7 @@ internal val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColor
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun AppTheme(
+fun AppTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
@@ -44,9 +44,9 @@ public fun AppTheme(
 }
 
 /** Theme values that `MaterialTheme` has no slot for. */
-public object AppTheme {
+object AppTheme {
     /** Success, warning and info roles: M3 has no slots for them. */
-    public val extendedColors: ExtendedColors
+    val extendedColors: ExtendedColors
         @Composable @ReadOnlyComposable
         get() = LocalExtendedColors.current
 }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.CancellationException
  * crashes. `SQLiteException` is `android.database.SQLException` on Android, so the framework's `SQLiteFullException` is
  * caught too.
  */
-public suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
+suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     Result.Success(block())
 } catch (e: CancellationException) {
     throw e

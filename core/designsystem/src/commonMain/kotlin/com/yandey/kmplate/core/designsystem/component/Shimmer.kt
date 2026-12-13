@@ -52,13 +52,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Rectangle and Rounded are blocks, Circle an avatar, TextLines a paragraph of [Shimmer]'s `lineCount` lines. */
-public enum class ShimmerShape { Rectangle, Rounded, Circle, TextLines }
+enum class ShimmerShape { Rectangle, Rounded, Circle, TextLines }
 
 /** ShimmerTemplate's skeleton of a list of rows, a card, a profile header or an article. */
-public enum class ShimmerLayout { ListRow, Card, Profile, Article }
+enum class ShimmerLayout { ListRow, Card, Profile, Article }
 
 /** The way the highlight travels. */
-public enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, BottomToTop }
+enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, BottomToTop }
 
 /**
  * Color overrides for [Shimmer]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -67,15 +67,15 @@ public enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, Bott
  * @property highlightColor The highlight color.
  */
 @Immutable
-public data class ShimmerColors(
+data class ShimmerColors(
     val baseColor: Color = Color.Unspecified,
     val highlightColor: Color = Color.Unspecified,
 )
 
 /** Default values for [Shimmer]. */
-public object ShimmerDefaults {
+object ShimmerDefaults {
     /** [ShimmerColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(baseColor: Color = Color.Unspecified, highlightColor: Color = Color.Unspecified): ShimmerColors = ShimmerColors(baseColor, highlightColor)
+    fun colors(baseColor: Color = Color.Unspecified, highlightColor: Color = Color.Unspecified): ShimmerColors = ShimmerColors(baseColor, highlightColor)
 }
 
 /** Everything that drives the moving highlight; Shimmer and ShimmerTemplate share it so a whole skeleton sweeps as one. */
@@ -177,7 +177,7 @@ private val DefaultCornerShape = RoundedCornerShape(12.dp)
  * Set [animated] to false to respect reduced motion.
  */
 @Composable
-public fun Shimmer(
+fun Shimmer(
     modifier: Modifier = Modifier,
     shape: ShimmerShape = ShimmerShape.Rounded,
     height: Dp = Dp.Unspecified,

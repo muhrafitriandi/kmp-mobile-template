@@ -13,14 +13,14 @@ import androidx.room3.PrimaryKey
  * @property refreshedAtMillis When page 1 was last loaded, in epoch millis.
  */
 @Entity(tableName = "article_page_state")
-public data class ArticlePageStateEntity(
+data class ArticlePageStateEntity(
     @PrimaryKey val id: Int = SINGLE_ROW_ID,
     @ColumnInfo(name = "next_offset") val nextOffset: Int?,
     @ColumnInfo(name = "refreshed_at_millis") val refreshedAtMillis: Long,
 ) {
     /** The row id. */
-    public companion object {
+    companion object {
         /** The id of the one row. */
-        public const val SINGLE_ROW_ID: Int = 0
+        const val SINGLE_ROW_ID: Int = 0
     }
 }

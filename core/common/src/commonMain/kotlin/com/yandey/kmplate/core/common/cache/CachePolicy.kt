@@ -9,7 +9,7 @@ import kotlin.time.Instant
  * for [ttl]. Never refreshed (null) is stale, and so is a [refreshedAt] in the future: the device clock went backwards, and
  * trusting it could keep old data forever.
  */
-public fun isFresh(
+fun isFresh(
     refreshedAt: Instant?,
     ttl: Duration,
     clock: Clock,

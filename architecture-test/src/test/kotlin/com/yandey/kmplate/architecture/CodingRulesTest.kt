@@ -4,6 +4,8 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.code
 import com.yandey.kmplate.architecture.AppSources.repoPath
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import kotlin.test.Test
 
 /** Golden rules and "never do this" items of `kmp-project-conventions` that the compiler can't see. */
@@ -33,6 +35,16 @@ class CodingRulesTest {
     @Test
     fun noGlobalScope() {
         AppSources.production.assertFalse { "GlobalScope" in it.code() }
+    }
+
+    @Test
+    fun visibilityModifiers_onlyNarrow_neverARedundantPublic() {
+        // ADR 0018 (amended): `public` is Kotlin's default, so writing it adds nothing. Detekt's RedundantVisibilityModifier
+        // sees class members only; this covers top-level declarations too.
+        val redundant = AppSources.all.flatMap { file ->
+            file.code().lines().mapIndexedNotNull { index, line -> "${file.repoPath}:${index + 1}: ${line.trim()}".takeIf { REDUNDANT_PUBLIC.containsMatchIn(line) } }
+        }
+        withClue(redundant.joinToString("\n")) { redundant.shouldBeEmpty() }
     }
 
     @Test
@@ -91,6 +103,14 @@ class CodingRulesTest {
     }
 
     private companion object {
+        /** A declaration keyword (or an annotation) right after `public`: KDoc prose saying "public API" doesn't count. */
+        private val DECLARATION_KEYWORDS = listOf(
+            "val", "var", "fun", "class", "interface", "object", "data", "sealed", "enum", "abstract", "open", "inline", "value",
+            "annotation", "const", "suspend", "operator", "infix", "typealias", "lateinit", "override", "expect", "actual",
+            "constructor", "tailrec", "external", "companion", "final", "@",
+        )
+        val REDUNDANT_PUBLIC = Regex("""(^|[\s(,])public\s+(${DECLARATION_KEYWORDS.joinToString("|")})\b""")
+
         /** `*UiTest` files (kmp-ui-testing): each `runComposeUiTest {` starts with `enablePlatformAccessibilityChecks()`. */
         const val UI_TEST_SUFFIX = "UiTest"
         val UI_TEST_START = Regex("""runComposeUiTest(\([^)]*\))? \{""")

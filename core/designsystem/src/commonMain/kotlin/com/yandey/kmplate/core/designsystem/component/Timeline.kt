@@ -41,13 +41,13 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Dot = a small dot, Icon = each event's icon (a check once done), Number = the event's position. */
-public enum class TimelineMarker { Dot, Icon, Number }
+enum class TimelineMarker { Dot, Icon, Number }
 
 /** The line between two markers: solid, or dashed (often for events still to come). */
-public enum class ConnectorStyle { Solid, Dashed }
+enum class ConnectorStyle { Solid, Dashed }
 
 /** Start = the time in a column before the marker, Below = under the title. */
-public enum class TimePosition { Start, Below }
+enum class TimePosition { Start, Below }
 
 /**
  * One event of a Timeline; [icon] shows with [TimelineMarker.Icon].
@@ -58,7 +58,7 @@ public enum class TimePosition { Start, Below }
  * @property icon The marker icon when the timeline uses icon markers, or null.
  */
 @Immutable
-public data class TimelineEvent(
+data class TimelineEvent(
     val title: String,
     val time: String? = null,
     val description: String? = null,
@@ -73,16 +73,16 @@ public data class TimelineEvent(
  * @property upcomingColor The upcoming color.
  */
 @Immutable
-public data class TimelineColors(
+data class TimelineColors(
     val completedColor: Color = Color.Unspecified,
     val currentColor: Color = Color.Unspecified,
     val upcomingColor: Color = Color.Unspecified,
 )
 
 /** Default values for [Timeline]. */
-public object TimelineDefaults {
+object TimelineDefaults {
     /** [TimelineColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         completedColor: Color = Color.Unspecified,
         currentColor: Color = Color.Unspecified,
         upcomingColor: Color = Color.Unspecified,
@@ -105,7 +105,7 @@ private const val NUMBER_FRACTION = 0.45f
  * happening now (earlier ones are done). Each event announces its state to screen readers.
  */
 @Composable
-public fun Timeline(
+fun Timeline(
     events: List<TimelineEvent>,
     currentIndex: Int,
     modifier: Modifier = Modifier,

@@ -37,16 +37,16 @@ import org.jetbrains.compose.resources.stringResource
  * @property actionColor The action color.
  */
 @Immutable
-public data class MessageBarColors(
+data class MessageBarColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
     val actionColor: Color = Color.Unspecified,
 )
 
 /** Default values for [MessageBar]. */
-public object MessageBarDefaults {
+object MessageBarDefaults {
     /** [MessageBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,
         actionColor: Color = Color.Unspecified,
@@ -59,7 +59,7 @@ public object MessageBarDefaults {
  * actionLabel = data.visuals.actionLabel, onActionClick = data::performAction, onDismiss = data::dismiss, …) }`.
  */
 @Composable
-public fun MessageBar(
+fun MessageBar(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,

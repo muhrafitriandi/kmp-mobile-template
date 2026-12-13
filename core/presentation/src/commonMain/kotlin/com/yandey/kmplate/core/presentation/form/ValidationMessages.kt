@@ -26,7 +26,7 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import org.jetbrains.compose.resources.StringResource
 
 /** The one default message of each generic rule's error, in every language (ADR 0012). A form overrides it in its `FormSchema`. */
-public fun ValidationError.toUiText(): UiText = plainMessage()?.let { UiText.Resource(it) } ?: limitMessage()
+fun ValidationError.toUiText(): UiText = plainMessage()?.let { UiText.Resource(it) } ?: limitMessage()
 
 /** Exhaustive on purpose: a new `ValidationError` doesn't compile until it is listed here, as plain text or as one with a limit. */
 private fun ValidationError.plainMessage(): StringResource? = when (this) {
@@ -74,7 +74,7 @@ private fun ValidationError.limitMessage(): UiText = when (this) {
 }
 
 /** Shown under a field whose async check couldn't run. */
-public val AsyncUnavailableMessage: UiText = UiText.Resource(Res.string.common_validation_unavailable)
+val AsyncUnavailableMessage: UiText = UiText.Resource(Res.string.common_validation_unavailable)
 
 /** The default for any error: a [ValidationError]'s message, the first failure of an [AllFailed] (through [resolve]), or a generic one. */
 internal fun Error.defaultMessage(resolve: (Error) -> UiText): UiText = when (this) {

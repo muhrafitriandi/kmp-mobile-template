@@ -22,16 +22,16 @@ import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
     // shell:articles version = 1,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
-public abstract class AppDatabase : RoomDatabase() {
+abstract class AppDatabase : RoomDatabase() {
     // sample:start articles
     /** The articles feature's DAO. */
-    public abstract fun articleDao(): ArticleDao
+    abstract fun articleDao(): ArticleDao
     // sample:end
 }
 
 /** Room's generated constructor for [AppDatabase]; Room writes the `actual`s. */
 @Suppress("KotlinNoActualForExpect")
-public expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     /** Creates the database instance; Room generates the body. */
     override fun initialize(): AppDatabase
 }
