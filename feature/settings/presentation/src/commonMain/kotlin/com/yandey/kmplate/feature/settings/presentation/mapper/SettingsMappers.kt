@@ -7,7 +7,7 @@ import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 
 /** The stored preference as the design system's theme mode; `App()` passes it to `AppTheme`. */
-fun ThemePreference.toThemeMode(): ThemeMode = when (this) {
+internal fun ThemePreference.toThemeMode(): ThemeMode = when (this) {
     ThemePreference.SYSTEM -> ThemeMode.SYSTEM
     ThemePreference.LIGHT -> ThemeMode.LIGHT
     ThemePreference.DARK -> ThemeMode.DARK

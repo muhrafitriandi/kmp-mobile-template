@@ -6,7 +6,7 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 
 /** The feed is the main content (ADR 0011); refresh and load more are flags over it, never a state of their own. */
-data class ArticleListUiState(
+internal data class ArticleListUiState(
     val articles: LoadState<List<ArticleUiModel>> = LoadState.Loading,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -42,7 +42,7 @@ internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = 
     },
 )
 
-sealed interface ArticleListUiEvent {
+internal sealed interface ArticleListUiEvent {
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
@@ -60,7 +60,7 @@ sealed interface ArticleListUiEvent {
     data object FormSampleClicked : ArticleListUiEvent
 }
 
-sealed interface ArticleListUiEffect {
+internal sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
     data object OpenSettings : ArticleListUiEffect

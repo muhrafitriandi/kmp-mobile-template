@@ -46,6 +46,8 @@ fun <S, K : Enum<K>> FormSchema<K>.runAsyncChecks(
                     val checkedText = snapshot[key].text
                     val result = check(snapshot) ?: return@collectLatest
                     update { current ->
+                        // collectLatest already cancels a check whose input changed; this guard also covers a state that another
+                        // thread changed between the check's return and this update (a mutation pass can't tell the two apart).
                         val stillCurrent = current[key].isValidating && current[key].text == checkedText
                         if (stillCurrent) current.withAsyncResult(this@runAsyncChecks, key, result) else current
                     }

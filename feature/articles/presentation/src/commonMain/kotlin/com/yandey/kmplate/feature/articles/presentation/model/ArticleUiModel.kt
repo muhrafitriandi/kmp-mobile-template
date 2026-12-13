@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 /** An article as the screens show it: everything already formatted. */
 @Immutable
-data class ArticleUiModel(
+internal data class ArticleUiModel(
     val id: Long,
     val title: String,
     val summary: String,

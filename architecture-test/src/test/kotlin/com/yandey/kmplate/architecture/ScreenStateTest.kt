@@ -1,5 +1,6 @@
 package com.yandey.kmplate.architecture
 
+import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.verify.assertFalse
 import com.yandey.kmplate.architecture.AppSources.code
 import com.yandey.kmplate.architecture.AppSources.repoPath
@@ -8,7 +9,7 @@ import kotlin.test.Test
 /**
  * ADR 0011 and the Phase 28 helpers (kmp-presentation-mvi, "Loading" and "User messages"): screens draw loading, empty and
  * error through `StatefulContent`, messages go to the app's `UserMessageController`, and ViewModels use `MviViewModel`'s
- * helpers instead of writing them again.
+ * helpers instead of writing them again. ADR 0012: a form's fields and errors are a `FormState`.
  */
 class ScreenStateTest {
     private val viewModels by lazy { AppSources.production.filter { it.name.endsWith(VIEW_MODEL) && it.name != MVI_VIEW_MODEL } }
@@ -35,7 +36,34 @@ class ScreenStateTest {
         viewModels.assertFalse { FINALLY.containsMatchIn(it.code()) }
     }
 
+    @Test
+    fun uiStates_holdTheirContentInALoadState_neverAHandRolledLoadingOrErrorFlag() {
+        // ADR 0011: the main content's loading, empty and error states are one LoadState. Flags for secondary work
+        // (isRefreshing, isLoadingMore, submitting) sit next to it.
+        AppSources.productionClasses
+            .filter { it.name.endsWith(UI_STATE) }
+            .assertFalse { state -> state.stateFields().any { it.name in HAND_ROLLED_LOAD_STATE } }
+    }
+
+    @Test
+    fun uiStates_keepFieldErrorsInAFormState_neverNextToTheirInput() {
+        // ADR 0012: a field's input and its error are one FieldState in a FormState, not `email: String` + `emailError`.
+        AppSources.productionClasses
+            .filter { it.name.endsWith(UI_STATE) }
+            .assertFalse { state ->
+                val fields = state.stateFields()
+                val inputs = fields.filter { it.type.text == STRING }.map { it.name }
+                fields.any { field -> field.name.endsWith(ERROR) && field.name.removeSuffix(ERROR) in inputs }
+            }
+    }
+
+    private fun KoClassDeclaration.stateFields() = primaryConstructor?.parameters.orEmpty()
+
     private companion object {
+        const val UI_STATE = "UiState"
+        const val STRING = "String"
+        const val ERROR = "Error"
+        val HAND_ROLLED_LOAD_STATE = setOf("isLoading", "loading", "error", "errorMessage", "isError", "isEmpty")
         const val VIEW_MODEL = "ViewModel"
         const val MVI_VIEW_MODEL = "MviViewModel"
         const val CONTRACT = "Contract"

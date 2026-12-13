@@ -103,13 +103,13 @@ import $base.core.presentation.state.LoadState
  * [content] is what the screen loads (ADR 0011): replace \`Unit\` with its UI model and fill it with \`collectIntoState\` in
  * the ViewModel. A screen with nothing to load (a form, settings) drops the [LoadState] field.
  */
-data class ${prefix}UiState(val content: LoadState<Unit> = LoadState.Empty)
+internal data class ${prefix}UiState(val content: LoadState<Unit> = LoadState.Empty)
 
-sealed interface ${prefix}UiEvent {
+internal sealed interface ${prefix}UiEvent {
     data object Back : ${prefix}UiEvent
 }
 
-sealed interface ${prefix}UiEffect {
+internal sealed interface ${prefix}UiEffect {
     data object NavigateBack : ${prefix}UiEffect
 }
 EOF
@@ -120,7 +120,7 @@ import $base.core.presentation.mvi.MviViewModel
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class ${prefix}ViewModel : MviViewModel<${prefix}UiState, ${prefix}UiEvent, ${prefix}UiEffect>(${prefix}UiState()) {
+internal class ${prefix}ViewModel : MviViewModel<${prefix}UiState, ${prefix}UiEvent, ${prefix}UiEffect>(${prefix}UiState()) {
     override fun onEvent(event: ${prefix}UiEvent) = when (event) {
         ${prefix}UiEvent.Back -> sendEffect(${prefix}UiEffect.NavigateBack)
     }
@@ -408,14 +408,14 @@ import $base.core.presentation.form.FormSchema
 import $pkg.domain.validation.${Rules}
 import org.koin.core.annotation.Factory
 
-enum class ${Field} { TITLE }
+internal enum class ${Field} { TITLE }
 
 /**
  * The form, declared once from the domain's [${Rules}] (kmp-form-validation): its fields and the rule of each. Errors show
  * once a field is left ([ErrorDisplay.AfterBlur]) and on every field at the first submit.
  */
 @Factory
-class ${prefix}Form {
+internal class ${prefix}Form {
     val schema = FormSchema<${Field}>(ErrorDisplay.AfterBlur)
     val title = schema.text(${Field}.TITLE, ${Rules}.title)
 }
@@ -426,9 +426,9 @@ package $screen
 import $base.core.presentation.form.FormState
 
 /** A form has no loading phase: no \`LoadState\` (ADR 0011). [FormState.submitting] is the busy flag. */
-data class ${prefix}UiState(val form: FormState<${Field}>)
+internal data class ${prefix}UiState(val form: FormState<${Field}>)
 
-sealed interface ${prefix}UiEvent {
+internal sealed interface ${prefix}UiEvent {
     data class FieldChanged(
         val field: ${Field},
         val text: String,
@@ -441,7 +441,7 @@ sealed interface ${prefix}UiEvent {
     data object Back : ${prefix}UiEvent
 }
 
-sealed interface ${prefix}UiEffect {
+internal sealed interface ${prefix}UiEffect {
     /** Moves focus to the first field the user has to fix. */
     data class Focus(val field: ${Field}) : ${prefix}UiEffect
 
@@ -473,7 +473,7 @@ import org.koin.core.annotation.KoinViewModel
  * to [${UseCase}]. Saved: a message, and the screen closes.
  */
 @KoinViewModel
-class ${prefix}ViewModel(
+internal class ${prefix}ViewModel(
     private val inputs: ${prefix}Form,
     private val ${command}: ${UseCase},
     private val messages: UserMessageController,
