@@ -935,6 +935,7 @@ Done here:
   - `Scaffold`: on a scaffolded copy (rename, removal, `orders --with-form`, a screen, `core:payments`, then `check :androidApp:assembleDebug`): #124 49093032429, #125 49093035499 (also 49078989587 and 49079100553 before the macOS fixes).
   - `Android device` (emulator): #118 49071932007, #119 49072022030 (attempt 2), #120 49093020634 (attempt 3; attempts 1 and 2 failed only on the `twoRowsTappedInOneFrame` flake), #121 49093023954, #122 49093028619, #123 49093029717. Every failed attempt in this phase failed only on the known `twoRowsTappedInOneFrame` flake, apart from one AGP packaging error (`IncrementalSplitterRunnable`).
   - `iOS` (simulator): #118 49071941647, #119 49072029900, #120 49093020791 (attempt 3; attempts 1 and 2 hung in `AppShellUiTest`'s first test, the hang below), #121 49093023934, #122 49093028755, #123 49093029643. The failed attempts hit only the first-test hang below.
+  - #127 (the catalog merged back): `CI` 49110830318, `Scaffold` 49110830334, `Android device` 49110830291, `iOS` 49110840090.
   - `scaffolded ios app` (dispatched on `KMP-3008-skills`): 49093052862: `ci-scaffold.sh`, the simulator tests of the generated `orders` modules and `:composeApp`, and the Xcode build of `Acme Shop Dev` passed, and the template's own `ios` job in the same run passed too. Earlier dispatches failed on the macOS awk bug (49081378023) and the first-test hang (49084315068, 49087406137).
 
 Review-checklist exceptions: none.
