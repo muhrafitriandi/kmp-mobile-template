@@ -67,7 +67,7 @@ class SafeApiCallTest {
     }
 
     @Test
-    fun errorEnvelopeOn4xx_keepsCodeMessagesFieldAndCorrelationId() = runTest {
+    fun errorEnvelopeOn4xx_keepsCodeMessagesEveryFieldErrorAndCorrelationId() = runTest {
         val body = """
             {"success":false,"correlationId":"corr-1","errors":{"code":"VALIDATION_ERROR",
             "details":[{"message":"Too short","type":"username"},{"message":"Required","type":"password"}]}}
@@ -76,7 +76,30 @@ class SafeApiCallTest {
 
         val result = safeApiCall<Unit> { testHttpClient(server, this).post("login") }
 
-        val expected = DataError.Api(code = "VALIDATION_ERROR", message = "Too short\nRequired", field = "username", correlationId = "corr-1")
+        val expected = DataError.Api(
+            code = "VALIDATION_ERROR",
+            message = "Too short\nRequired",
+            fieldErrors = listOf(DataError.Api.FieldError("username", "Too short"), DataError.Api.FieldError("password", "Required")),
+            correlationId = "corr-1",
+        )
+        result shouldBe Result.Failure(expected)
+    }
+
+    @Test
+    fun detailsWithoutAType_areNoFieldError_andBlankMessagesAreDropped() = runTest {
+        val body = """
+            {"success":false,"errors":{"code":"VALIDATION_ERROR","details":[
+            {"message":"Try again later"},{"message":"Bad","type":" "},{"message":"  ","type":"email"},{"type":"username","extra":1}]}}
+        """.trimIndent()
+        val server = TestServer({ respondJson(body, HttpStatusCode.BadRequest) })
+
+        val result = safeApiCall<Unit> { testHttpClient(server, this).post("profile") }
+
+        val expected = DataError.Api(
+            code = "VALIDATION_ERROR",
+            message = "Try again later\nBad",
+            fieldErrors = listOf(DataError.Api.FieldError("email"), DataError.Api.FieldError("username")),
+        )
         result shouldBe Result.Failure(expected)
     }
 
