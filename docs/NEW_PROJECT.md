@@ -61,10 +61,18 @@ How it knows what to remove: shared files mark sample code with `// sample:<name
 
 Then build your first feature:
 
-1. Generate it: `bash scripts/new-feature.sh <name>`, or `bash scripts/new-feature.sh <name> --remote v1/<path>/` when it calls a backend (its first typed request, ADR 0016), then `./gradlew check` (the untouched output passes). This creates the four modules, the route group and an empty `Home` screen, and wires them into `App()`, `settings.gradle.kts` and `:coverage`.
-2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer, from the template repository if you removed them.
-3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
-4. Make your screen the start route in `App.kt`.
+1. Generate it: `bash scripts/new-feature.sh <name> [--with-form] [--remote v1/<path>/] [--model <Model>]`, then `./gradlew check` (the untouched output passes). It writes the four modules in the reference shape and wires them into `App()`, `settings.gradle.kts`, `core:navigation` and `:coverage`:
+   - `domain`: the model (`orders` → `Order`, or `--model`), `<Name>Error`, the repository interface (observe + refresh) and its two use cases, with tests;
+   - `data`: an in-memory repository, so the feature runs from the first build (`--remote` adds the serialization plugin, `core:network` and the first typed request, ADR 0016);
+   - `testing`: `Fake<Model>Repository` and an `a<Model>()` builder;
+   - `presentation`: a list screen on `LoadState` (`StatefulContent`, pull to refresh, `collectIntoState`, failures as user messages), its strings in every app language, a ViewModel test and a UI test;
+   - `--with-form`: also a `create` screen with a validated form that saves through the repository (`new-screen.sh <name> create --with-form`).
+
+   On the empty shell the first feature becomes the start route and replaces `ShellHome.kt` and `ShellRoute`. Next to the samples, make it the start route in `App.kt` yourself if you want it first.
+2. Add screens: `bash scripts/new-screen.sh <name> <screen>` (a screen with a back button and a `LoadState` slot) or `--with-form` (rules in the domain, a use case that validates again, the repository command in the interface, implementation and fake, and the form screen).
+3. Fill it in with the feature checklist in `kmp-project-conventions`: shape the model after the API, then replace the in-memory repository with data sources. Use `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer, from the template repository if you removed them.
+4. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`). After `remove-samples.sh`, your first entity replaces `PlaceholderEntity` at version 1 as long as no release has shipped; export the schema and commit `core/database/schemas`.
+5. A concern several features share, with real surface area (a payments or location SDK wrapper), gets its own core module: `bash scripts/new-core-module.sh <name> --for data|presentation`, which also writes a Proposed ADR to fill in (`kmp-module-structure`).
 
 Mentions of the samples in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 

@@ -1,62 +1,65 @@
 #!/usr/bin/env bash
-# Generates a new feature from the shape of the reference feature: feature/<name>/{domain,data,presentation,testing}.
-# Usage: scripts/new-feature.sh <name> [--remote <path>]   (<name>: one lowercase word, e.g. orders; prefix Orders)
-#   --remote v1/orders/  also writes the feature's first typed request, data/remote/resource/<Name>.kt (ADR 0016).
-# Run it from any directory, on a clean git tree, then build the screens (docs/NEW_PROJECT.md, kmp-module-structure).
+# Generates a feature in the reference shape: feature/<name>/{domain,data,presentation,testing}, wired into the app.
+# Usage: scripts/new-feature.sh <name> [--model <Model>] [--remote <path>] [--with-form]
+#   <name>          one lowercase word, the feature and its class prefix: orders -> OrdersRoute, OrdersError
+#   --model Order   the domain model (default: <name> without its plural "s", e.g. orders -> Order)
+#   --remote v1/orders/  also writes the feature's first typed request, data/remote/resource/<Name>.kt (ADR 0016)
+#   --with-form     also adds a "create" screen with a validated form (scripts/new-screen.sh <name> create --with-form)
+# Run it from any directory, on a clean git tree. On an app without features (after remove-samples.sh) the feature becomes
+# the start route in place of the empty shell screen. Then build it out (docs/NEW_PROJECT.md, kmp-project-conventions).
 set -euo pipefail
 
-usage() { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
-fail() { echo "error: $*" >&2; exit 1; }
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/scaffold.sh
+. "$root/scripts/lib/scaffold.sh"
 
-[ $# -eq 1 ] || [ $# -eq 3 ] || usage
+[ $# -ge 1 ] || usage
 name="$1"
-[[ "$name" =~ ^[a-z][a-z0-9]*$ ]] || fail "<name> must be one lowercase word (letters and digits), e.g. settings"
-remote_path=""
-if [ $# -eq 3 ]; then
-  [ "$2" = "--remote" ] || usage
-  remote_path="$3"
+shift
+[[ "$name" =~ ^[a-z][a-z0-9]*$ ]] || fail "<name> must be one lowercase word (letters and digits), e.g. orders"
+model="" remote_path="" with_form=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --model) [ $# -ge 2 ] || usage; model="$2"; shift 2 ;;
+    --remote) [ $# -ge 2 ] || usage; remote_path="$2"; shift 2 ;;
+    --with-form) with_form=1; shift ;;
+    *) usage ;;
+  esac
+done
+if [ -n "$remote_path" ]; then
   # Relative to the environment's base URL: a leading / or a host would bypass its base path (kmp-network).
   [[ "$remote_path" =~ ^[A-Za-z0-9][A-Za-z0-9._~/-]*$ ]] || fail "--remote takes a relative path such as v1/orders/ (no leading /, host, query or {parameter})"
 fi
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 [ ! -e "feature/$name" ] || fail "feature/$name already exists"
+read_base_package
 
-# The app's base package, read from the code, so the script still works after scripts/rename-template.sh.
-nav_route="$(find core/navigation/src/commonMain -name NavRoute.kt | head -n 1)"
-[ -n "$nav_route" ] || fail "core/navigation has no NavRoute.kt"
-base="$(sed -n 's/^package \(.*\)\.core\.navigation$/\1/p' "$nav_route")"
-[ -n "$base" ] || fail "could not read the base package from $nav_route"
-
-Name="$(printf '%s' "${name:0:1}" | tr '[:lower:]' '[:upper:]')${name:1}" # bash 3.2 (macOS) has no ${name^}
+Name="$(pascal "$name")"
+if [ -z "$model" ]; then
+  case "$Name" in
+    *ies) model="${Name%ies}y" ;;
+    *ss) model="${Name}Item" ;;
+    *s) model="${Name%s}" ;;
+    *) model="${Name}Item" ;;
+  esac
+fi
+[[ "$model" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "--model must be a class name such as Order"
+[ "$model" != "$Name" ] || fail "the model can't be named like the feature ($Name): pass another --model"
+modelVar="$(printf '%s' "${model:0:1}" | tr '[:upper:]' '[:lower:]')${model:1}" # Order -> order
+an="a"
+case "$model" in [AEIOU]*) an="an" ;; esac # anOrder(), aTrip()
 pkg="$base.feature.$name"
-nav="$base.core.navigation"
 dir() { printf 'feature/%s/%s/src/%s/kotlin/%s' "$name" "$1" "$2" "$(printf '%s' "$pkg.$1" | tr . /)"; }
-route_file="$(dirname "$nav_route")/route/${Name}Route.kt"
+route_file="$route_dir/${Name}Route.kt"
 [ ! -e "$route_file" ] || fail "$route_file already exists"
+app="$(find composeApp/src/commonMain -name App.kt | head -n 1)"
+[ -n "$app" ] || fail "composeApp has no App.kt"
+shell=0
+if grep -qE "^[[:space:]]*startRoute = ShellRoute\.Home," "$app"; then shell=1; fi # not the template's // shell: marker
 
-# Writes stdin to a file without a final newline (the repository's style; ktlint keeps it that way).
-write() { mkdir -p "$(dirname "$1")"; printf '%s' "$(cat)" > "$1"; }
-# Inserts a line after the first line matching a fixed string, or fails loudly: a silent miss would leave the feature unwired.
-insert_after() {
-  local file="$1" anchor="$2" line="$3" tmp
-  grep -qF -- "$anchor" "$file" || fail "$file has no line \"$anchor\" to add \"$line\" after"
-  tmp="$(mktemp)"
-  awk -v a="$anchor" -v l="$line" '{ print } !done && index($0, a) { print l; done = 1 }' "$file" > "$tmp"
-  # Keep the file's own ending: awk always ends with a newline.
-  if [ -n "$(tail -c 1 "$file")" ]; then printf '%s' "$(cat "$tmp")" > "$file"; else cat "$tmp" > "$file"; fi
-  rm -f "$tmp"
-}
-# Inserts after the last line that contains a fixed string (keeps lists such as includes in order).
-insert_after_last() {
-  local file="$1" anchor="$2" line="$3" last
-  last="$(grep -nF -- "$anchor" "$file" | tail -n 1 | cut -d: -f2-)"
-  [ -n "$last" ] || fail "$file has no line containing \"$anchor\""
-  insert_after "$file" "$last" "$line"
-}
-
-echo "Generating feature '$name' ($pkg)"
+echo "Generating feature '$name' ($pkg, model $model)"
 
 # --- Route group (core:navigation) -------------------------------------------------------------------------------------
 write "$route_file" <<EOF
@@ -73,13 +76,14 @@ sealed interface ${Name}Route : NavRoute {
 }
 EOF
 serializers="$(dirname "$nav_route")/RouteSerializers.kt"
-insert_after "$serializers" "import kotlinx.serialization.ExperimentalSerializationApi" "import $nav.route.${Name}Route"
+add_import "$serializers" "$nav.route.${Name}Route"
 insert_after_last "$serializers" "subclassesOfSealed<" "        subclassesOfSealed<${Name}Route>()"
 serializers_test="$(find core/navigation/src/commonTest -name RouteSerializersTest.kt | head -n 1)"
-insert_after "$serializers_test" "import kotlinx.serialization.PolymorphicSerializer" "import $nav.route.${Name}Route"
+add_import "$serializers_test" "$nav.route.${Name}Route"
 insert_after "$serializers_test" "val routes: List<NavRoute> = listOf(" "            ${Name}Route.Home,"
 
 # --- domain ------------------------------------------------------------------------------------------------------------
+D="$(dir domain commonMain)"
 write "feature/$name/domain/build.gradle.kts" <<EOF
 plugins {
     alias(libs.plugins.convention.kmp.library)
@@ -98,7 +102,7 @@ kotlin {
     }
 }
 EOF
-write "$(dir domain commonMain)/di/${Name}DomainModule.kt" <<EOF
+write "$D/di/${Name}DomainModule.kt" <<EOF
 package $pkg.domain.di
 
 import org.koin.core.annotation.ComponentScan
@@ -110,6 +114,103 @@ import org.koin.core.annotation.Module
 @Configuration
 class ${Name}DomainModule
 EOF
+write "$D/model/${model}.kt" <<EOF
+package $pkg.domain.model
+
+/** One $modelVar as the app understands it: no DTO or database types here (kmp-clean-architecture). */
+data class ${model}(
+    val id: Long,
+    val title: String,
+)
+EOF
+write "$D/model/${Name}Error.kt" <<EOF
+package $pkg.domain.model
+
+import $base.core.common.result.DataError
+import $base.core.common.result.Error
+import $base.core.common.validation.ValidationError
+
+/** What can go wrong in the $name feature (kmp-error-handling). Add its business errors here as the API defines them. */
+sealed interface ${Name}Error : Error {
+    /** A use case's own check rejected an input: the screen let through something the rules don't accept. */
+    data class InvalidInput(val error: ValidationError) : ${Name}Error
+
+    data class Data(val error: DataError) : ${Name}Error
+}
+EOF
+write "$D/repository/${model}Repository.kt" <<EOF
+package $pkg.domain.repository
+
+import $base.core.common.result.EmptyResult
+import $pkg.domain.model.${model}
+import $pkg.domain.model.${Name}Error
+import kotlinx.coroutines.flow.Flow
+
+/** Offline-first (kmp-data-layer): observing reads the local copy and never fails; commands talk to the server. */
+interface ${model}Repository {
+    fun observe${Name}(): Flow<List<${model}>>
+
+    /** Loads the $name again and replaces the local copy. */
+    suspend fun refresh(): EmptyResult<${Name}Error>
+}
+EOF
+write "$D/usecase/Observe${Name}UseCase.kt" <<EOF
+package $pkg.domain.usecase
+
+import $pkg.domain.model.${model}
+import $pkg.domain.repository.${model}Repository
+import kotlinx.coroutines.flow.Flow
+import org.koin.core.annotation.Factory
+
+@Factory
+class Observe${Name}UseCase(private val repository: ${model}Repository) {
+    operator fun invoke(): Flow<List<${model}>> = repository.observe${Name}()
+}
+EOF
+write "$D/usecase/Refresh${Name}UseCase.kt" <<EOF
+package $pkg.domain.usecase
+
+import $base.core.common.result.EmptyResult
+import $pkg.domain.model.${Name}Error
+import $pkg.domain.repository.${model}Repository
+import org.koin.core.annotation.Factory
+
+@Factory
+class Refresh${Name}UseCase(private val repository: ${model}Repository) {
+    suspend operator fun invoke(): EmptyResult<${Name}Error> = repository.refresh()
+}
+EOF
+write "$(dir domain commonTest)/usecase/${model}UseCasesTest.kt" <<EOF
+package $pkg.domain.usecase
+
+import $base.core.common.result.DataError
+import $base.core.common.result.Result
+import $pkg.domain.model.${Name}Error
+import $pkg.testing.Fake${model}Repository
+import $pkg.testing.${an}${model}
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+class ${model}UseCasesTest {
+    private val repository = Fake${model}Repository(listOf(${an}${model}(id = 1)))
+
+    @Test
+    fun observe_readsTheRepository() = runTest {
+        Observe${Name}UseCase(repository)().first() shouldBe listOf(${an}${model}(id = 1))
+    }
+
+    @Test
+    fun refresh_returnsTheRepositorysResult() = runTest {
+        val failure = Result.Failure(${Name}Error.Data(DataError.Network.NO_INTERNET))
+        repository.nextResult = failure
+
+        Refresh${Name}UseCase(repository)() shouldBe failure
+        repository.calls shouldBe listOf(Fake${model}Repository.REFRESH)
+    }
+}
+EOF
 
 # --- data --------------------------------------------------------------------------------------------------------------
 if [ -n "$remote_path" ]; then
@@ -118,12 +219,12 @@ if [ -n "$remote_path" ]; then
     alias(libs.plugins.convention.koin)"
   data_dependencies="            implementation(projects.feature.$name.domain)
             implementation(projects.core.network)
-            // Add what else the repositories read: projects.core.database, projects.core.datastore."
+            // Add what else the repository reads: projects.core.database, projects.core.datastore."
 else
   data_plugins="    alias(libs.plugins.convention.kmp.library)
     alias(libs.plugins.convention.koin)"
   data_dependencies="            implementation(projects.feature.$name.domain)
-            // Add what the repositories read: projects.core.network, projects.core.database, projects.core.datastore."
+            // Add what the repository reads: projects.core.network, projects.core.database, projects.core.datastore."
 fi
 write "feature/$name/data/build.gradle.kts" <<EOF
 plugins {
@@ -154,7 +255,50 @@ import org.koin.core.annotation.Module
 @Configuration
 class ${Name}DataModule
 EOF
+write "$(dir data commonMain)/repository/${model}RepositoryImpl.kt" <<EOF
+package $pkg.data.repository
 
+import $base.core.common.result.EmptyResult
+import $base.core.common.result.Result
+import $pkg.domain.model.${model}
+import $pkg.domain.model.${Name}Error
+import $pkg.domain.repository.${model}Repository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.koin.core.annotation.Single
+
+/**
+ * Keeps the $name in memory, so the feature runs end to end from the first build. Replace the list with Room as the
+ * single source of truth and [refresh] with a remote data source (safeApiCall), as kmp-data-layer describes.
+ */
+@Single
+internal class ${model}RepositoryImpl : ${model}Repository {
+    private val ${name} = MutableStateFlow<List<${model}>>(emptyList())
+
+    override fun observe${Name}(): Flow<List<${model}>> = ${name}
+
+    override suspend fun refresh(): EmptyResult<${Name}Error> = Result.Success(Unit)
+}
+EOF
+write "$(dir data commonTest)/repository/${model}RepositoryImplTest.kt" <<EOF
+package $pkg.data.repository
+
+import $base.core.common.result.Result
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+class ${model}RepositoryImplTest {
+    @Test
+    fun startsEmpty_andRefreshSucceeds() = runTest {
+        val repository = ${model}RepositoryImpl()
+
+        repository.observe${Name}().first() shouldBe emptyList()
+        repository.refresh() shouldBe Result.Success(Unit)
+    }
+}
+EOF
 if [ -n "$remote_path" ]; then
   write "$(dir data commonMain)/remote/resource/${Name}.kt" <<EOF
 package $pkg.data.remote.resource
@@ -200,7 +344,55 @@ kotlin {
     }
 }
 EOF
-# No sources yet: Fake<Name>Repository and a<Model>() builders go here once the domain has them.
+TT="$(dir testing commonMain)"
+write "$TT/${model}Builders.kt" <<EOF
+package $pkg.testing
+
+import $pkg.domain.model.${model}
+
+/** A $modelVar for tests: name only what the test is about. */
+fun ${an}${model}(
+    id: Long = 1,
+    title: String = "${model} \$id",
+): ${model} = ${model}(id = id, title = title)
+EOF
+write "$TT/Fake${model}Repository.kt" <<EOF
+package $pkg.testing
+
+import $base.core.common.result.EmptyResult
+import $base.core.common.result.Result
+import $pkg.domain.model.${model}
+import $pkg.domain.model.${Name}Error
+import $pkg.domain.repository.${model}Repository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * In-memory [${model}Repository]. Set [${name}] to drive observers and [nextResult] to fail commands. [gate] (when set)
+ * holds every command until completed, so a test can look at the in-between state. Records every command in [calls].
+ */
+class Fake${model}Repository(initial: List<${model}> = emptyList()) : ${model}Repository {
+    val ${name} = MutableStateFlow(initial)
+    var nextResult: EmptyResult<${Name}Error> = Result.Success(Unit)
+    var gate: CompletableDeferred<Unit>? = null
+    val calls = mutableListOf<String>()
+
+    override fun observe${Name}(): Flow<List<${model}>> = ${name}
+
+    override suspend fun refresh() = command(REFRESH)
+
+    private suspend fun command(name: String): EmptyResult<${Name}Error> {
+        calls += name
+        gate?.await()
+        return nextResult
+    }
+
+    companion object {
+        const val REFRESH = "refresh"
+    }
+}
+EOF
 
 # --- presentation ------------------------------------------------------------------------------------------------------
 P="$(dir presentation commonMain)"
@@ -225,33 +417,17 @@ kotlin {
     }
 }
 EOF
-write "feature/$name/presentation/src/commonMain/composeResources/values/strings.xml" <<EOF
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
+add_strings "feature/$name/presentation/src/commonMain/composeResources" new-feature.sh <<EOF
     <string name="${name}_home_title">$Name</string>
-    <string name="${name}_home_back">Back</string>
     <string name="${name}_home_empty_title">Nothing here yet</string>
-    <string name="${name}_home_empty_body">This screen was generated by new-feature.sh.</string>
-</resources>
+    <string name="${name}_home_empty_body">New entries show up here.</string>
+    <string name="${name}_home_error_body">Pull down or tap Retry.</string>
 EOF
-# Every other app language gets a copy to translate (LocalizationTest: same keys in every locale). The list is read from
-# AppLanguages.supported, so an app that adds a language gets it here too. Android still reports some languages by
-# their old code (Indonesian as "in"), and Compose resources need an exact copy under that code as well.
-languages_file="$(find core/common/src/commonMain -name AppLanguages.kt | head -n 1)"
-[ -n "$languages_file" ] || fail "core/common has no AppLanguages.kt"
-languages="$(sed -n 's/.*val supported: List<String> = listOf(\(.*\)).*/\1/p' "$languages_file" | tr -d '" ' | tr , ' ')"
-[ -n "$languages" ] || fail "could not read AppLanguages.supported from $languages_file"
-strings="feature/$name/presentation/src/commonMain/composeResources"
-translated="$(printf '%s\n' $languages | tail -n +2)" # the first language is the default, in values/
-for language in $translated; do
-  sed 's|^<resources>$|<!-- Copied from values/ by new-feature.sh: translate before release. -->\
-<resources>|' "$strings/values/strings.xml" | write "$strings/values-$language/strings.xml"
-  case "$language" in id) legacy=in ;; he) legacy=iw ;; yi) legacy=ji ;; *) legacy="" ;; esac
-  if [ -n "$legacy" ]; then
-    mkdir -p "$strings/values-$legacy"
-    cp "$strings/values-$language/strings.xml" "$strings/values-$legacy/strings.xml"
-  fi
-done
+if [ "$with_form" = 1 ]; then
+  add_strings "feature/$name/presentation/src/commonMain/composeResources" new-feature.sh <<EOF
+    <string name="${name}_home_add">Add</string>
+EOF
+fi
 write "$P/di/${Name}PresentationModule.kt" <<EOF
 package $pkg.presentation.di
 
@@ -264,6 +440,15 @@ import org.koin.core.annotation.Module
 @Configuration
 class ${Name}PresentationModule
 EOF
+if [ "$with_form" = 1 ]; then
+  home_entry="${Name}HomeEntry(navigator)"
+  entries_suppress=""
+else
+  home_entry="${Name}HomeEntry()"
+  # new-screen.sh removes this line once a screen navigates.
+  entries_suppress='@Suppress("UnusedParameter") // the first screen does not navigate yet: new-screen.sh adds screens that do
+'
+fi
 write "$P/navigation/${Name}Entries.kt" <<EOF
 package $pkg.presentation.navigation
 
@@ -274,45 +459,152 @@ import $nav.route.${Name}Route
 import $screen.${Name}HomeEntry
 
 /** The feature's screens; \`App()\` calls this once inside its \`NavigationHost\`. */
-fun EntryProviderScope<NavRoute>.${name}Entries(navigator: Navigator) {
-    entry<${Name}Route.Home> { ${Name}HomeEntry(navigator) }
+${entries_suppress}fun EntryProviderScope<NavRoute>.${name}Entries(navigator: Navigator) {
+    entry<${Name}Route.Home> { ${home_entry} }
 }
 EOF
+write "$P/model/${model}UiModel.kt" <<EOF
+package $pkg.presentation.model
+
+/** What a row shows, already formatted: the screen does no mapping (kmp-presentation-mvi). */
+data class ${model}UiModel(
+    val id: Long,
+    val title: String,
+)
+EOF
+write "$P/mapper/${model}UiMapper.kt" <<EOF
+package $pkg.presentation.mapper
+
+import $pkg.domain.model.${model}
+import $pkg.presentation.model.${model}UiModel
+
+internal fun ${model}.toUiModel(): ${model}UiModel = ${model}UiModel(id = id, title = title)
+EOF
+write "$P/mapper/${Name}ErrorMapper.kt" <<EOF
+package $pkg.presentation.mapper
+
+import $base.core.presentation.error.toMessage
+import $base.core.presentation.form.toUiText
+import $base.core.presentation.text.UiText
+import $pkg.domain.model.${Name}Error
+
+internal fun ${Name}Error.toMessage(): UiText = when (this) {
+    is ${Name}Error.InvalidInput -> error.toUiText()
+    is ${Name}Error.Data -> error.toMessage()
+}
+EOF
+
+if [ "$with_form" = 1 ]; then
+  add_event="
+
+    data object Add : ${Name}HomeUiEvent"
+  effects="sealed interface ${Name}HomeUiEffect {
+    data object OpenCreate : ${Name}HomeUiEffect
+}"
+  add_branch="
+        ${Name}HomeUiEvent.Add -> sendEffect(${Name}HomeUiEffect.OpenCreate)"
+else
+  add_event=""
+  effects="/** None yet: one per navigation or one-off action, sent with sendEffect (kmp-presentation-mvi). */
+sealed interface ${Name}HomeUiEffect"
+  add_branch=""
+fi
 write "$P/home/${Name}HomeContract.kt" <<EOF
 package $screen
 
+import $base.core.presentation.state.LoadState
+import $pkg.presentation.model.${model}UiModel
+
+/** The list is the main content (ADR 0011); a refresh is a flag over it, never a state of its own. */
 data class ${Name}HomeUiState(
-    val isLoading: Boolean = false,
+    val ${name}: LoadState<List<${model}UiModel>> = LoadState.Loading,
+    val isRefreshing: Boolean = false,
+)
+
+/** The local list arrived: rows replace whatever was shown; no rows wait for a running refresh, or keep its error. */
+internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState = copy(
+    ${name} = when {
+        rows.isNotEmpty() -> LoadState.Content(rows)
+        isRefreshing -> LoadState.Loading
+        ${name} is LoadState.Error -> ${name}
+        else -> LoadState.Empty
+    },
+)
+
+/** A refresh starts (shimmer unless rows are shown) or ends (nothing arrived and nothing failed: empty). */
+internal fun ${Name}HomeUiState.refreshing(busy: Boolean): ${Name}HomeUiState = copy(
+    isRefreshing = busy,
+    ${name} = when {
+        busy && ${name} !is LoadState.Content -> LoadState.Loading
+        !busy && ${name} == LoadState.Loading -> LoadState.Empty
+        else -> ${name}
+    },
 )
 
 sealed interface ${Name}HomeUiEvent {
-    data object Back : ${Name}HomeUiEvent
+    data object Refresh : ${Name}HomeUiEvent${add_event}
 }
 
-sealed interface ${Name}HomeUiEffect {
-    data object NavigateBack : ${Name}HomeUiEffect
-}
+$effects
 EOF
 write "$P/home/${Name}HomeViewModel.kt" <<EOF
 package $screen
 
+import $base.core.common.result.onFailure
+import $base.core.presentation.message.UserMessage
+import $base.core.presentation.message.UserMessageController
 import $base.core.presentation.mvi.MviViewModel
+import $base.core.presentation.state.LoadState
+import $pkg.domain.usecase.Observe${Name}UseCase
+import $pkg.domain.usecase.Refresh${Name}UseCase
+import $pkg.presentation.mapper.toMessage
+import $pkg.presentation.mapper.toUiModel
 import org.koin.core.annotation.KoinViewModel
 
+/**
+ * Shows the local list right away and refreshes it on open and on pull. A failure with nothing listed fills the screen;
+ * with rows listed it is a message and the rows stay.
+ */
 @KoinViewModel
-class ${Name}HomeViewModel : MviViewModel<${Name}HomeUiState, ${Name}HomeUiEvent, ${Name}HomeUiEffect>(${Name}HomeUiState()) {
-    override fun onEvent(event: ${Name}HomeUiEvent) = when (event) {
-        ${Name}HomeUiEvent.Back -> sendEffect(${Name}HomeUiEffect.NavigateBack)
+class ${Name}HomeViewModel(
+    observe${Name}: Observe${Name}UseCase,
+    private val refresh${Name}: Refresh${Name}UseCase,
+    private val messages: UserMessageController,
+) : MviViewModel<${Name}HomeUiState, ${Name}HomeUiEvent, ${Name}HomeUiEffect>(${Name}HomeUiState()) {
+    init {
+        collectIntoState(observe${Name}()) { rows -> with${Name}(rows.map { it.toUiModel() }) }
+        refresh()
     }
+
+    override fun onEvent(event: ${Name}HomeUiEvent) = when (event) {
+        ${Name}HomeUiEvent.Refresh -> refresh()${add_branch}
+    }
+
+    // A second Refresh while one runs is ignored (launchSingle); the flag only shows progress.
+    private fun refresh() {
+        launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
+            refresh${Name}().onFailure { error ->
+                if (state.value.${name} is LoadState.Content) {
+                    messages.post(UserMessage(error.toMessage()))
+                } else {
+                    updateState { copy(${name} = LoadState.Error(error.toMessage())) }
+                }
+            }
+        }
+    }
+
+    private enum class Work { REFRESH }
 }
 EOF
-write "$P/home/${Name}HomeEntry.kt" <<EOF
+if [ "$with_form" = 1 ]; then
+  write "$P/home/${Name}HomeEntry.kt" <<EOF
 package $screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import $nav.Navigator
+import $nav.route.${Name}Route
 import $base.core.presentation.mvi.ObserveEffects
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -323,118 +615,239 @@ internal fun ${Name}HomeEntry(navigator: Navigator) {
 
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            ${Name}HomeUiEffect.NavigateBack -> navigator.goBack()
+            ${Name}HomeUiEffect.OpenCreate -> navigator.goTo(${Name}Route.Create)
         }
     }
 
     ${Name}HomeScreen(state = state, onEvent = viewModel::onEvent)
 }
 EOF
+else
+  write "$P/home/${Name}HomeEntry.kt" <<EOF
+package $screen
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Takes the \`Navigator\` (and handles \`viewModel.effects\` with ObserveEffects) once the screen navigates. */
+@Composable
+internal fun ${Name}HomeEntry() {
+    val viewModel = koinViewModel<${Name}HomeViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ${Name}HomeScreen(state = state, onEvent = viewModel::onEvent)
+}
+EOF
+fi
+if [ "$with_form" = 1 ]; then
+  fab="
+        floatingActionButton = {
+            FloatingButton(
+                icon = AppIcons.Add,
+                contentDescription = stringResource(Res.string.${name}_home_add),
+                onClick = { onEvent(${Name}HomeUiEvent.Add) },
+            )
+        },"
+  fab_imports="import $base.core.designsystem.component.FloatingButton
+import $base.core.designsystem.icon.AppIcons
+import $res.${name}_home_add
+"
+else
+  fab=""
+  fab_imports=""
+fi
 write "$P/home/${Name}HomeScreen.kt" <<EOF
 package $screen
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import $base.core.designsystem.component.EmptyState
+import $base.core.designsystem.component.ListRow
+import $base.core.designsystem.component.PullToRefresh
 import $base.core.designsystem.component.TopBar
-import $base.core.designsystem.icon.AppIcons
 import $base.core.designsystem.preview.AppPreviewWrapper
-import $base.core.designsystem.theme.Spacing
+import $base.core.designsystem.preview.PreviewRtl
+import $base.core.presentation.state.LoadState
+import $base.core.presentation.state.StatefulContent
+import $pkg.presentation.model.${model}UiModel
 import $res.Res
-import $res.${name}_home_back
-import $res.${name}_home_empty_body
+${fab_imports}import $res.${name}_home_empty_body
 import $res.${name}_home_empty_title
+import $res.${name}_home_error_body
 import $res.${name}_home_title
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeUiEvent) -> Unit) {
     Scaffold(
-        topBar = {
-            TopBar(
-                title = stringResource(Res.string.${name}_home_title),
-                navigationIcon = AppIcons.ArrowBack,
-                onNavigationClick = { onEvent(${Name}HomeUiEvent.Back) },
-                navigationContentDescription = stringResource(Res.string.${name}_home_back),
-            )
-        },
+        topBar = { TopBar(title = stringResource(Res.string.${name}_home_title)) },${fab}
     ) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
-        when {
-            state.isLoading -> Unit
-
-            else -> EmptyState(
-                title = stringResource(Res.string.${name}_home_empty_title),
-                body = stringResource(Res.string.${name}_home_empty_body),
-                icon = AppIcons.Info,
-                modifier = modifier.padding(Spacing.L),
-            )
+        PullToRefresh(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onEvent(${Name}HomeUiEvent.Refresh) },
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
+            StatefulContent(
+                state = state.${name},
+                emptyTitle = stringResource(Res.string.${name}_home_empty_title),
+                emptyBody = stringResource(Res.string.${name}_home_empty_body),
+                errorBody = stringResource(Res.string.${name}_home_error_body),
+                onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
+                modifier = Modifier.fillMaxSize(),
+            ) { rows ->
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(rows, key = { it.id }) { row -> ListRow(headline = row.title, showDivider = true) }
+                }
+            }
         }
     }
 }
+
+private val previewRows = listOf(${model}UiModel(1, "First"), ${model}UiModel(2, "Second"))
 
 @PreviewFontScale
 @PreviewLightDark
+@PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${Name}HomeScreenPreview() {
-    ${Name}HomeScreen(${Name}HomeUiState(), onEvent = {})
+private fun ${Name}HomeContentPreview() {
+    ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Content(previewRows)), onEvent = {})
+}
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+private fun ${Name}HomeEmptyPreview() {
+    ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Empty), onEvent = {})
 }
 EOF
+if [ "$with_form" = 1 ]; then
+  add_test="
+
+    @Test
+    fun add_opensTheCreateScreen() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.test {
+            vm.onEvent(${Name}HomeUiEvent.Add)
+            effects.awaitItem() shouldBe ${Name}HomeUiEffect.OpenCreate
+        }
+    }"
+  add_test_imports="import $base.core.testing.viewmodel.test
+"
+else
+  add_test=""
+  add_test_imports=""
+fi
 write "$T/home/${Name}HomeViewModelTest.kt" <<EOF
 package $screen
 
-import app.cash.turbine.test
+import $base.core.common.result.DataError
+import $base.core.common.result.Result
+import $base.core.presentation.error.toMessage
+import $base.core.presentation.message.UserMessage
+import $base.core.presentation.message.UserMessageController
+import $base.core.presentation.state.LoadState
+import $base.core.presentation.state.contentOrNull
+import $base.core.testing.viewmodel.runViewModelTest
+${add_test_imports}import $pkg.domain.model.${Name}Error
+import $pkg.domain.usecase.Observe${Name}UseCase
+import $pkg.domain.usecase.Refresh${Name}UseCase
+import $pkg.testing.Fake${model}Repository
+import $pkg.testing.${an}${model}
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
+import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ${Name}HomeViewModelTest {
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val repository = Fake${model}Repository()
+    private val messages = UserMessageController()
+    private val noInternet = ${Name}Error.Data(DataError.Network.NO_INTERNET)
 
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    private fun viewModel() = ${Name}HomeViewModel(Observe${Name}UseCase(repository), Refresh${Name}UseCase(repository), messages)
 
     @Test
-    fun back_navigatesBack() = runTest {
-        val viewModel = ${Name}HomeViewModel()
+    fun opening_showsTheLocalRows_andRefreshes() = runViewModelTest {
+        repository.${name}.value = listOf(${an}${model}(id = 1, title = "First"))
 
-        viewModel.effects.test {
-            viewModel.onEvent(${Name}HomeUiEvent.Back)
-            awaitItem() shouldBe ${Name}HomeUiEffect.NavigateBack
-        }
+        val vm = viewModel()
+
+        vm.state.value.${name}.contentOrNull()?.map { it.title } shouldBe listOf("First")
+        repository.calls shouldBe listOf(Fake${model}Repository.REFRESH)
     }
+
+    @Test
+    fun nothingListed_isEmpty_onceTheRefreshEnds() = runViewModelTest {
+        viewModel().state.value.${name} shouldBe LoadState.Empty
+    }
+
+    @Test
+    fun aFailedRefresh_withNothingListed_fillsTheScreen() = runViewModelTest {
+        repository.nextResult = Result.Failure(noInternet)
+
+        viewModel().state.value.${name} shouldBe LoadState.Error(DataError.Network.NO_INTERNET.toMessage())
+    }
+
+    @Test
+    fun aFailedRefresh_overRows_isAMessage_andTheRowsStay() = runViewModelTest {
+        repository.${name}.value = listOf(${an}${model}(id = 1))
+        val vm = viewModel()
+        repository.nextResult = Result.Failure(noInternet)
+
+        vm.onEvent(${Name}HomeUiEvent.Refresh)
+
+        vm.state.value.${name}.contentOrNull()?.size shouldBe 1
+        messages.current.first() shouldBe UserMessage(DataError.Network.NO_INTERNET.toMessage())
+    }${add_test}
 }
 EOF
+if [ "$with_form" = 1 ]; then
+  ui_add_test="
+
+    @Test
+    fun add_sendsAdd() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<${Name}HomeUiEvent>()
+        setContent { AppTheme(dynamicColor = false) { ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Empty), onEvent = { events += it }) } }
+
+        onNodeWithContentDescription(getString(Res.string.${name}_home_add)).performClick()
+
+        events shouldBe listOf(${Name}HomeUiEvent.Add)
+    }"
+  ui_add_imports="import androidx.compose.ui.test.onNodeWithContentDescription
+"
+  ui_add_res="import $res.${name}_home_add
+"
+else
+  ui_add_test=""
+  ui_add_imports=""
+  ui_add_res=""
+fi
 write "$T/home/${Name}HomeUiTest.kt" <<EOF
 package $screen
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
+${ui_add_imports}import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import $base.core.designsystem.theme.AppTheme
+import $base.core.presentation.state.LoadState
+import $base.core.presentation.text.UiText
 import $base.core.testing.ui.enablePlatformAccessibilityChecks
+import $pkg.presentation.model.${model}UiModel
 import $res.Res
-import $res.${name}_home_back
-import $res.${name}_home_empty_title
+${ui_add_res}import $res.${name}_home_empty_title
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -443,45 +856,88 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class ${Name}HomeUiTest {
     @Test
-    fun theEmptyState_isShown_andBackIsSent() = runComposeUiTest {
+    fun theRows_areListed() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        val events = mutableListOf<${Name}HomeUiEvent>()
-        setContent { AppTheme(dynamicColor = false) { ${Name}HomeScreen(${Name}HomeUiState(), onEvent = { events += it }) } }
+        val rows = listOf(${model}UiModel(1, "First"), ${model}UiModel(2, "Second"))
+        setContent { AppTheme(dynamicColor = false) { ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Content(rows)), onEvent = {}) } }
+
+        onNodeWithText("First").assertIsDisplayed()
+        onNodeWithText("Second").assertIsDisplayed()
+    }
+
+    @Test
+    fun nothingListed_saysSo() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { AppTheme(dynamicColor = false) { ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Empty), onEvent = {}) } }
 
         onNodeWithText(getString(Res.string.${name}_home_empty_title)).assertIsDisplayed()
-        onNodeWithContentDescription(getString(Res.string.${name}_home_back)).performClick()
-
-        events shouldBe listOf(${Name}HomeUiEvent.Back)
     }
+
+    @Test
+    fun anError_offersRetry_whichRefreshes() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<${Name}HomeUiEvent>()
+        val error = LoadState.Error(UiText.Dynamic("No connection"))
+        setContent { AppTheme(dynamicColor = false) { ${Name}HomeScreen(${Name}HomeUiState(${name} = error), onEvent = { events += it }) } }
+
+        onNodeWithText("No connection").assertIsDisplayed()
+        onNodeWithText("Retry").performClick() // StatefulContent's button; the test devices run in English
+
+        events shouldBe listOf(${Name}HomeUiEvent.Refresh)
+    }${ui_add_test}
 }
 EOF
 
 # --- Wiring: settings, :composeApp, coverage ---------------------------------------------------------------------------
 for layer in domain data testing presentation; do
-  insert_after_last settings.gradle.kts 'include(":feature:' "include(\":feature:$name:$layer\")"
+  insert_after_last_or settings.gradle.kts 'include(":feature:' 'include(":' "include(\":feature:$name:$layer\")"
 done
-# After the last feature's presentation line (commonMain), not its testing line (commonTest).
-insert_after_last composeApp/build.gradle.kts ".presentation)" "            implementation(projects.feature.$name.domain)"
+# After the last feature line in commonMain (each feature's lines end with its presentation), or the design system.
+if grep -q "implementation(projects.feature.[a-z0-9]*.presentation)" composeApp/build.gradle.kts; then
+  insert_after_last composeApp/build.gradle.kts ".presentation)" "            implementation(projects.feature.$name.domain)"
+else
+  insert_after composeApp/build.gradle.kts "implementation(projects.core.designsystem)" "            implementation(projects.feature.$name.domain)"
+fi
 insert_after composeApp/build.gradle.kts "projects.feature.$name.domain)" "            implementation(projects.feature.$name.data)"
 insert_after composeApp/build.gradle.kts "projects.feature.$name.data)" "            implementation(projects.feature.$name.presentation)"
-app="$(find composeApp/src/commonMain -name App.kt | head -n 1)"
-insert_after "$app" "import $nav.NavigationHost" "import $pkg.presentation.navigation.${name}Entries"
-insert_after_last "$app" "Entries(navigator = it)" "            ${name}Entries(navigator = it)"
+add_import "$app" "$pkg.presentation.navigation.${name}Entries"
+if [ "$shell" = 1 ]; then
+  # The first feature replaces the empty shell (remove-samples.sh): it becomes the start route, and the shell screen goes.
+  NAME="$Name" FEATURE="$name" perl -0pi -e 's/startRoute = ShellRoute\.Home,/startRoute = $ENV{NAME}Route.Home,/; s/^(\s*)shellEntries\(\)$/$1$ENV{FEATURE}Entries(navigator = it)/m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$app"
+  add_import "$app" "$nav.route.${Name}Route"
+  perl -0pi -e 's/^\s*subclassesOfSealed<ShellRoute>\(\)\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers"
+  perl -0pi -e 's/^\s*ShellRoute\.Home,\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers_test"
+  rm -f "$route_dir/ShellRoute.kt" "$(dirname "$app")/ShellHome.kt"
+  # The shell's strings are the only ones :composeApp has: they go, and its resources dependency with them.
+  for strings in composeApp/src/commonMain/composeResources/values*/strings.xml; do
+    [ -e "$strings" ] || continue
+    grep '<string name="' "$strings" | grep -qv 'name="shell_' || rm -f "$strings"
+  done
+  find composeApp/src/commonMain/composeResources -type d -empty -delete 2>/dev/null || true
+  [ -d composeApp/src/commonMain/composeResources ] || perl -ni -e "print unless /the shell screen's strings/" composeApp/build.gradle.kts
+  if git grep -q -w ShellRoute -- '*.kt'; then fail "ShellRoute is still used: $(git grep -l -w ShellRoute -- '*.kt' | tr '\n' ' ')"; fi
+else
+  insert_after_last "$app" "Entries(navigator = it)" "    ${name}Entries(navigator = it)"
+fi
 for layer in domain data presentation; do
-  insert_after_last coverage/build.gradle.kts "kover(projects.feature." "    kover(projects.feature.$name.$layer)"
+  insert_after_last_or coverage/build.gradle.kts "kover(projects.feature." "kover(projects." "    kover(projects.feature.$name.$layer)"
 done
 
-# Sorts the imports added above and regenerates the module graph in docs/ARCHITECTURE.md. GRADLE overrides the command.
-# No build cache: a cached format task restores its report without formatting the files again.
-"${GRADLE:-./gradlew}" --quiet --no-build-cache ktlintFormat generateModuleGraph
+if [ "$with_form" = 1 ]; then
+  SCAFFOLD_NO_FORMAT=1 bash "$root/scripts/new-screen.sh" "$name" create --with-form
+fi
 
+format_sources
+
+started=""
+[ "$shell" = 1 ] && started="
+It is the start route now, in place of the empty shell screen."
 cat <<EOF
 
-Generated feature/$name and wired it into settings.gradle.kts, :composeApp (App.kt), core:navigation and :coverage.${remote_path:+
+Generated feature/$name ($model) and wired it into settings.gradle.kts, :composeApp (App.kt), core:navigation and :coverage.$started${remote_path:+
 Its first request is data/remote/resource/${Name}.kt (GET $remote_path): call client.get(${Name}()) in a remote data source.}
 Next:
   - Run ./gradlew check
-  - Navigate to ${Name}Route.Home from another feature (navigator.goTo), or make it the start route in App.kt
-  - Build the domain (models, <Name>Error, repository interface, use cases), the data layer and the screens
-    from the shape of the reference feature (kmp-project-conventions, feature checklist)
+  - Shape ${model} after the API, then replace the in-memory ${model}RepositoryImpl with data sources (kmp-data-layer)
+  - Add screens with scripts/new-screen.sh $name <screen> [--with-form] (kmp-project-conventions, feature checklist)
 EOF
