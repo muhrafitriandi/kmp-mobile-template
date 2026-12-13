@@ -60,7 +60,7 @@ Then delete `articles` (each item below references it at compile time):
 To delete `settings` too (the app then uses the system theme):
 
 - [ ] `feature/settings/`, its `include` lines, its `composeApp` dependencies (including `projects.feature.settings.testing` in `commonTest`) and its `kover` lines
-- [ ] `composeApp`: the `appearance/` package (`AppearanceViewModel` and its test) and its package in `AppModule`'s `@ComponentScan`; in `App.kt`, use `AppTheme { … }` with no arguments and remove `settingsEntries`; the fake settings repository in `AppUiTest.kt`
+- [ ] `composeApp`: `settingsEntries` in `App.kt`; the fake settings repository in `AppUiTest.kt`; `SettingsRepository` and `theSettingsSample_isTheOneAppearanceSource` in `di/KoinGraphTest.kt`. The shell keeps `AppearanceViewModel`: with no `AppearanceSource` bound, it follows the system theme
 - [ ] `core/navigation`: `route/SettingsRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
 - [ ] If you keep `articles`: its Settings menu item (`SettingsClicked` / `OpenSettings` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the item in `ArticleListMenu` (`ArticleListScreen`) and its `articles_list_settings` string, `theSettingsAction_opensSettings` in `ArticleListViewModelTest`, `theSettingsAction_opensAnotherFeature_andBackReturns` in `AppUiTest`)
 

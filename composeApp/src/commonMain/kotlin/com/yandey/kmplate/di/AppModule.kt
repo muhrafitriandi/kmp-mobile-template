@@ -8,7 +8,7 @@ import org.koin.core.annotation.Single
 
 /**
  * Bindings only the app can decide (`SignedOutTokenProvider` until an auth feature exists, `AppDirectories` per platform),
- * the app-wide `AppearanceViewModel`, and the one `UserMessageController` that `App` shows.
+ * the app-wide `AppearanceViewModel` (the theme, through `AppearanceSource`), and the one `UserMessageController` that `App` shows.
  */
 @Module
 @ComponentScan("com.yandey.kmplate.di", "com.yandey.kmplate.appearance")

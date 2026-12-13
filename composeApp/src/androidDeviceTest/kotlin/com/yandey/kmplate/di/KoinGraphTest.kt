@@ -11,6 +11,7 @@ import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
@@ -66,6 +67,11 @@ class KoinGraphTest {
 
         koin.get<SettingsRepository>().observeSettings().first()
         koin.get<ProfileRepository>().observeProfile().first()
+    }
+
+    @Test
+    fun theSettingsSample_isTheOneAppearanceSource() {
+        GlobalContext.get().getAll<AppearanceSource>().size shouldBe 1
     }
 
     @Test

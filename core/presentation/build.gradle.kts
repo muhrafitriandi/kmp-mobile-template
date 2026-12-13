@@ -11,8 +11,8 @@ kotlin {
             api(libs.jetbrains.lifecycle.viewmodel.compose)
             api(libs.jetbrains.lifecycle.runtime.compose)
             api(libs.compose.components.resources)
-            // StatefulContent and PagedLazyColumn draw only design-system components (ADR 0011).
-            implementation(projects.core.designsystem)
+            // StatefulContent and PagedLazyColumn draw only design-system components (ADR 0011); Appearance names its ThemeMode.
+            api(projects.core.designsystem)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

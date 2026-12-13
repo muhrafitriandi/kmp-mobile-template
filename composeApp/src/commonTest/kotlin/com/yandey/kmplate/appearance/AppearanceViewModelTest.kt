@@ -1,14 +1,13 @@
 package com.yandey.kmplate.appearance
 
-import com.yandey.kmplate.feature.settings.domain.model.AppSettings
-import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
-import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
-import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
-import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
+import com.yandey.kmplate.core.designsystem.theme.ThemeMode
+import com.yandey.kmplate.core.presentation.appearance.Appearance
+import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -18,6 +17,10 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppearanceViewModelTest {
+    private class FakeAppearanceSource(initial: Appearance) : AppearanceSource {
+        override val appearance = MutableStateFlow(initial)
+    }
+
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -25,22 +28,25 @@ class AppearanceViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun nothingIsKnown_untilTheStoreIsRead() {
-        val neverRead = object : SettingsRepository by FakeSettingsRepository() {
-            override fun observeSettings() = emptyFlow<AppSettings>()
-        }
-
-        AppearanceViewModel(ObserveAppSettingsUseCase(neverRead)).state.value.settings shouldBe null
+    fun withoutASource_theAppFollowsTheSystem() {
+        AppearanceViewModel(emptyList()).state.value.appearance shouldBe Appearance(themeMode = ThemeMode.SYSTEM, dynamicColor = true)
     }
 
     @Test
-    fun theStoredSettings_andEveryChange_areFollowed() {
-        val repository = FakeSettingsRepository(AppSettings(themePreference = ThemePreference.DARK))
-        val viewModel = AppearanceViewModel(ObserveAppSettingsUseCase(repository))
-        viewModel.state.value.settings shouldBe AppSettings(themePreference = ThemePreference.DARK)
+    fun theSourcesValue_isThereFromTheStart_andEveryChangeIsFollowed() {
+        val source = FakeAppearanceSource(Appearance(themeMode = ThemeMode.DARK))
+        val viewModel = AppearanceViewModel(listOf(source))
+        viewModel.state.value.appearance shouldBe Appearance(themeMode = ThemeMode.DARK)
 
-        repository.settings.value = AppSettings(themePreference = ThemePreference.LIGHT, dynamicColor = false)
+        source.appearance.value = Appearance(themeMode = ThemeMode.LIGHT, dynamicColor = false)
 
-        viewModel.state.value.settings shouldBe AppSettings(themePreference = ThemePreference.LIGHT, dynamicColor = false)
+        viewModel.state.value.appearance shouldBe Appearance(themeMode = ThemeMode.LIGHT, dynamicColor = false)
+    }
+
+    @Test
+    fun twoSources_areAWiringMistake() {
+        val sources = listOf(FakeAppearanceSource(Appearance()), FakeAppearanceSource(Appearance()))
+
+        shouldThrow<IllegalArgumentException> { AppearanceViewModel(sources) }
     }
 }

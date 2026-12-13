@@ -27,22 +27,19 @@ import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
-import com.yandey.kmplate.feature.settings.presentation.mapper.toThemeMode
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Root of the shared UI: decides the theme (the user's choice from the settings feature), the start route and which
- * screens exist. Nothing is drawn until the stored theme is read, a frame or two behind the splash screen, so the
- * default theme never flashes first.
+ * Root of the shared UI: decides the theme (through `AppearanceSource`, so no feature is needed), the start route and which
+ * screens exist. It draws from the first frame.
  */
 @Composable
 fun App() {
     val userMessages = koinInject<UserMessageController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
-    val settings = appearance.settings ?: return
-    AppTheme(themeMode = settings.themePreference.toThemeMode(), dynamicColor = settings.dynamicColor) {
+    AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
             AppNavigation()
