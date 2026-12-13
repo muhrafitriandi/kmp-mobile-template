@@ -28,8 +28,6 @@ kotlin {
             implementation(libs.androidx.test.runner)
             // Google's Accessibility Test Framework for Compose UI tests (ADR 0007).
             implementation(libs.androidx.compose.ui.test.accessibility)
-            // SpecFiles / SpecParity: the design-system modules' host tests read docs/design-system/scripts/spec.js.
-            api(libs.kotlinx.serialization.json)
         }
     }
 }
