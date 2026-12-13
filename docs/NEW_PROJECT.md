@@ -74,11 +74,6 @@ Then build your first feature:
 4. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`). After `remove-samples.sh`, your first entity replaces `PlaceholderEntity` at version 1 as long as no release has shipped; export the schema and commit `core/database/schemas`.
 5. A concern several features share, with real surface area (a payments or location SDK wrapper), gets its own core module: `bash scripts/new-core-module.sh <name> --for data|presentation`, which also writes a Proposed ADR to fill in (`kmp-module-structure`).
 
-The optional design-system catalog (`core:designsystem-catalog`, ADR 0014: `ReceiptSummary`, `ChatBubble`, `Timeline` and 11 more) is used by no feature. To use a component, add `implementation(projects.core.designsystemCatalog)` to that feature's `presentation` module. To delete it:
-
-- [ ] `core/designsystem-catalog/`, its `include` line in `settings.gradle.kts` and its `kover` line in `coverage/build.gradle.kts`
-- [ ] Its 14 entries in `docs/design-system/scripts/spec.js` (`"module": "catalog"`) and their renderers in `scripts/components.js`, or leave the playground as is and remove only the module: the kit's parity test checks only `"module": "kit"`
-
 Mentions of the samples in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 
 ```bash

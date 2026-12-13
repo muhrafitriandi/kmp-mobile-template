@@ -11,7 +11,7 @@ import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 enum class StatusTone { Neutral, Info, Success, Warning, Error, Brand }
 
 /** `spec.tokens.tones`: the solid pair (color/on), the container pair and the accent used for icons and text actions. */
-data class ToneColors(
+internal data class ToneColors(
     val color: Color,
     val on: Color,
     val container: Color,
@@ -19,8 +19,7 @@ data class ToneColors(
     val accent: Color,
 )
 
-/** The [ToneColors] of this tone in the current [scheme] and [extended] colors. */
-fun StatusTone.colors(scheme: ColorScheme, extended: ExtendedColors): ToneColors = with(scheme) {
+internal fun StatusTone.colors(scheme: ColorScheme, extended: ExtendedColors): ToneColors = with(scheme) {
     when (this@colors) {
         StatusTone.Neutral -> ToneColors(inverseSurface, inverseOnSurface, surfaceContainerHighest, onSurfaceVariant, onSurfaceVariant)
         StatusTone.Info -> with(extended) { ToneColors(info, onInfo, infoContainer, onInfoContainer, info) }

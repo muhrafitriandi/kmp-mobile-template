@@ -99,4 +99,43 @@ class SelectionUiTest {
 
         tapped shouldBe "Delete"
     }
+
+    @Test
+    fun calendarStrip_tapReportsThatDay() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var picked: LocalDate? = null
+        setContent {
+            AppTheme(dynamicColor = false) { CalendarStrip(selectedDate = LocalDate(2026, 6, 18), onDateSelected = { picked = it }, showWeekdayLabels = false) }
+        }
+
+        onNodeWithText("20").performClick()
+
+        picked shouldBe LocalDate(2026, 6, 20)
+    }
+
+    @Test
+    fun colorSwatchPicker_tapReportsTheIndex() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var picked = -1
+        setContent {
+            AppTheme(dynamicColor = false) {
+                ColorSwatchPicker(colors = listOf(Color.Red, Color.Blue), selectedIndex = 0, onColorSelected = { picked = it })
+            }
+        }
+
+        onNodeWithContentDescription("Color 2").performClick()
+
+        picked shouldBe 1
+    }
+
+    @Test
+    fun ratingBar_tapPicksAWholeStar() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var rating = 0f
+        setContent { AppTheme(dynamicColor = false) { RatingBar(value = rating, onValueChange = { rating = it }, allowHalf = false) } }
+
+        onNodeWithContentDescription("Rate 4 of 5").performClick()
+
+        rating shouldBe 4f
+    }
 }
