@@ -41,16 +41,16 @@ import androidx.compose.material3.Slider as M3Slider
  * @property thumbColor The thumb color.
  */
 @Immutable
-public data class ValueSliderColors(
+data class ValueSliderColors(
     val activeTrackColor: Color = Color.Unspecified,
     val inactiveTrackColor: Color = Color.Unspecified,
     val thumbColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ValueSlider]. */
-public object ValueSliderDefaults {
+object ValueSliderDefaults {
     /** [ValueSliderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         activeTrackColor: Color = Color.Unspecified,
         inactiveTrackColor: Color = Color.Unspecified,
         thumbColor: Color = Color.Unspecified,
@@ -62,7 +62,7 @@ public object ValueSliderDefaults {
  * many stops between the ends; [trackSize] picks the track thickness; [showValueLabel] shows the value above the handle.
  */
 @Composable
-public fun ValueSlider(
+fun ValueSlider(
     value: Int,
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,

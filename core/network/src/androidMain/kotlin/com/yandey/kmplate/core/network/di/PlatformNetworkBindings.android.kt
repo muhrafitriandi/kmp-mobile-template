@@ -11,4 +11,4 @@ import org.koin.core.annotation.Single
  * (ADR 0006). Shared modules never bind one.
  */
 @Single
-public fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = createOkHttpEngine(config, interceptors)
+fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = createOkHttpEngine(config, interceptors)

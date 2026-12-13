@@ -355,30 +355,30 @@ Messages that travel through state or effects (errors, field errors, snackbars) 
 // core/presentation — text/UiText.kt (live code)
 /** A message that travels through state or effects. Resolved in the UI, never in the ViewModel, so a language change applies. */
 @Immutable
-public sealed interface UiText {
+sealed interface UiText {
     /**
      * A string resource with its format arguments (`%1$s`, `%2$d`), in order.
      *
      * @property res The string resource.
      * @property args Its format arguments, in order.
      */
-    public data class Resource(
+    data class Resource(
         val res: StringResource,
         val args: List<Any> = emptyList(),
     ) : UiText {
-        public constructor(res: StringResource, vararg args: Any) : this(res, args.toList())
+        constructor(res: StringResource, vararg args: Any) : this(res, args.toList())
     }
 
     /**
      * A `<plurals>` resource: [quantity] picks the form for the language, [args] fill its placeholders. The count is not an
      * argument by itself: pass it in [args] too when the text shows it ("%1$d articles").
      */
-    public data class Plural(
+    data class Plural(
         val res: PluralStringResource,
         val quantity: Int,
         val args: List<Any> = emptyList(),
     ) : UiText {
-        public constructor(res: PluralStringResource, quantity: Int, vararg args: Any) : this(res, quantity, args.toList())
+        constructor(res: PluralStringResource, quantity: Int, vararg args: Any) : this(res, quantity, args.toList())
     }
 
     /**
@@ -386,18 +386,18 @@ public sealed interface UiText {
      *
      * @property value The text, shown as is.
      */
-    public data class Dynamic(val value: String) : UiText
+    data class Dynamic(val value: String) : UiText
 }
 
 @Composable
-public fun UiText.asString(): String = when (this) {
+fun UiText.asString(): String = when (this) {
     is UiText.Resource -> stringResource(res, *args.toTypedArray())
     is UiText.Plural -> pluralStringResource(res, quantity, *args.toTypedArray())
     is UiText.Dynamic -> value
 }
 
 /** For use outside composition, e.g. right before `showSnackbar`. */
-public suspend fun UiText.asStringAsync(): String = when (this) {
+suspend fun UiText.asStringAsync(): String = when (this) {
     is UiText.Resource -> getString(res, *args.toTypedArray())
     is UiText.Plural -> getPluralString(res, quantity, *args.toTypedArray())
     is UiText.Dynamic -> value

@@ -41,17 +41,17 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** The shape of each swatch. */
-public enum class SwatchShape { Circle, Rounded, Square }
+enum class SwatchShape { Circle, Rounded, Square }
 
 /** Ring: an outline around the selected swatch. Check: a check mark on it. */
-public enum class SwatchSelection { Ring, Check }
+enum class SwatchSelection { Ring, Check }
 
 /**
  * Picks one color from [colors]: a theme accent, a label color, a highlight. [columns] = null wraps the swatches in
  * rows; a number lays them out as a grid of that many columns. [onColorSelected] gets the tapped index.
  */
 @Composable
-public fun ColorSwatchPicker(
+fun ColorSwatchPicker(
     colors: List<Color>,
     selectedIndex: Int,
     onColorSelected: (Int) -> Unit,

@@ -256,7 +256,7 @@ class InMemoryCache<K, V> {
 // core/common — paging/OfflineFirstPager.kt (live code, abridged)
     private val refreshFlight = SingleFlight<Unit, EmptyResult<DataError>>()
 
-    public suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
+    suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
 ```
 
 - **[Project]** Nothing is cached: once the call ends, the next caller starts a new one. For a time-based cache, store the result (Room, a TTL) instead.

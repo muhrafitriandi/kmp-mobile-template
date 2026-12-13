@@ -7,9 +7,9 @@ package com.yandey.kmplate.core.common.storage
  *
  * @property files The absolute path of the app's files directory.
  */
-public data class AppDirectories(val files: String) {
+data class AppDirectories(val files: String) {
     /** The absolute path of file [name] in [files]. [name] is a plain file name, never a path. */
-    public fun file(name: String): String {
+    fun file(name: String): String {
         require(name.isNotBlank() && '/' !in name) { "A file name, not a path: [$name]" }
         return "$files/$name"
     }

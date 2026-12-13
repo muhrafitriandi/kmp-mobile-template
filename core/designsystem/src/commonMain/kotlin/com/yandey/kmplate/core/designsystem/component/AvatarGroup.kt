@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
  * @property image The person's photo, or null.
  */
 @Immutable
-public data class AvatarData(
+data class AvatarData(
     val initials: String,
     val image: Painter? = null,
 )
@@ -54,12 +54,12 @@ public data class AvatarData(
  * @property overflowContainerColor The color of the "+n" avatar for the people not shown.
  */
 @Immutable
-public data class AvatarGroupColors(val overflowContainerColor: Color = Color.Unspecified)
+data class AvatarGroupColors(val overflowContainerColor: Color = Color.Unspecified)
 
 /** Default values for [AvatarGroup]. */
-public object AvatarGroupDefaults {
+object AvatarGroupDefaults {
     /** [AvatarGroupColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(overflowContainerColor: Color = Color.Unspecified): AvatarGroupColors = AvatarGroupColors(overflowContainerColor)
+    fun colors(overflowContainerColor: Color = Color.Unspecified): AvatarGroupColors = AvatarGroupColors(overflowContainerColor)
 }
 
 private val DefaultOverlap = 8.dp
@@ -72,7 +72,7 @@ private const val OVERFLOW_TEXT_FRACTION = 0.34f
  * Screen readers hear one "N people" label.
  */
 @Composable
-public fun AvatarGroup(
+fun AvatarGroup(
     avatars: List<AvatarData>,
     modifier: Modifier = Modifier,
     maxVisible: Int = 4,

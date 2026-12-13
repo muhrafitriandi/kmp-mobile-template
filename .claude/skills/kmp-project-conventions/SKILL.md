@@ -123,6 +123,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
 - Launch coroutines in `GlobalScope`. Use `viewModelScope` or an injected app scope.
 - Import `java.*` or `android.*` in `commonMain` (or `R.string` / Android-only `androidx.*` artifacts). They don't compile for iOS. Use the multiplatform replacement (`kmp-clean-architecture` [Layer responsibilities](../kmp-clean-architecture/SKILL.md#layer-responsibilities)), or an interface in `commonMain` with `actual`s in `androidMain`/`iosMain`.
 - Add a library that isn't in [Approved stack](#7-approved-stack), or that doesn't support both Android and iOS, without an ADR.
+- Write `public`: it is Kotlin's default. A visibility modifier is there only to narrow (`internal`, `private`, `protected`) ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
 - Disable a failing lint, Detekt, Konsist or dependency rule without an ADR.
 - Park a Detekt finding in a baseline (they stay empty), or leave a `TODO` without its issue link: `TODO(https://github.com/<owner>/<repo>/issues/<n>)`.
 - Make a feature declaration public beyond its Koin module, `<feature>Entries` and deep-link parser, or put a collection of `Any` in a public API ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)).

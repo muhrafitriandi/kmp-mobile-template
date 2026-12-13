@@ -36,15 +36,15 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * @property actionColor The action color.
  */
 @Immutable
-public data class SectionHeaderColors(
+data class SectionHeaderColors(
     val titleColor: Color = Color.Unspecified,
     val actionColor: Color = Color.Unspecified,
 )
 
 /** Default values for [SectionHeader]. */
-public object SectionHeaderDefaults {
+object SectionHeaderDefaults {
     /** [SectionHeaderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(titleColor: Color = Color.Unspecified, actionColor: Color = Color.Unspecified): SectionHeaderColors = SectionHeaderColors(titleColor, actionColor)
+    fun colors(titleColor: Color = Color.Unspecified, actionColor: Color = Color.Unspecified): SectionHeaderColors = SectionHeaderColors(titleColor, actionColor)
 }
 
 private val SectionHeaderPadding = PaddingValues(horizontal = Spacing.L)
@@ -55,7 +55,7 @@ private val SectionHeaderMinHeight = 48.dp
  * ("See all") that calls [onActionClick]; [showDivider] draws a [Separator] under it.
  */
 @Composable
-public fun SectionHeader(
+fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     overline: String? = null,

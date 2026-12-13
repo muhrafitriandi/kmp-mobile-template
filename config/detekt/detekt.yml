@@ -37,6 +37,9 @@ exceptions:
     excludes: *testSourceSets
 
 style:
+  # `public` is Kotlin's default: write a visibility modifier only when it narrows (`internal`, `private`, `protected`).
+  RedundantVisibilityModifier:
+    active: true
   # A TODO names the issue that tracks it, like a quarantined test: TODO(https://github.com/<owner>/<repo>/issues/<n>): …
   ForbiddenComment:
     comments:

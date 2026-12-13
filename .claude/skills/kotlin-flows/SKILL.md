@@ -112,7 +112,7 @@ val messages: SharedFlow<ChatMessage> = mutableMessages.asSharedFlow()
 // core:presentation — mvi/MviViewModel.kt (live code, abridged: state and onEvent left out)
     // A Channel, not a SharedFlow: an effect sent while nobody collects (configuration change) waits and is delivered at most once.
     private val effectChannel = Channel<F>(Channel.BUFFERED)
-    public val effects: Flow<F> = effectChannel.receiveAsFlow()
+    val effects: Flow<F> = effectChannel.receiveAsFlow()
 
     /**
      * Suspends instead of dropping when the buffer is full. Not "never lost": pending sends die with [viewModelScope], and an

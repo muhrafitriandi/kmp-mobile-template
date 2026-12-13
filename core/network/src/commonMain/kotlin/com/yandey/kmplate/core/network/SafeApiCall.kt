@@ -15,7 +15,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 
 /** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network skill, "safeApiCall" section). */
-public suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
+suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
     safeRawApiCall<BaseResponse<T>> { request() }.flatMap { envelope ->
         val payload = envelope.payload ?: (Unit as? T)
         val succeeded = envelope.success && envelope.errors == null
@@ -31,7 +31,7 @@ public suspend inline fun <reified T> safeApiCall(crossinline request: suspend (
 
 /** Endpoints without the envelope (third-party APIs, or a backend without one). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
-public suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
+suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
     Result.Success(request().body<T>())
 } catch (e: CancellationException) {
     throw e
@@ -85,10 +85,10 @@ internal expect fun Exception.platformNetworkError(): DataError.Network
 @PublishedApi
 internal object ApiErrorCodes {
     /** A 2xx response whose envelope says `success: false` and carries no error code. */
-    public const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
+    const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
 
     /** Prefix for an error response with no code of its own: `HTTP_` + the status, e.g. `HTTP_500`. */
-    public const val HTTP_PREFIX: String = "HTTP_"
+    const val HTTP_PREFIX: String = "HTTP_"
 }
 
 internal object HttpStatus {

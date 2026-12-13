@@ -37,16 +37,16 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
  * @property supportingColor The supporting color.
  */
 @Immutable
-public data class ListRowColors(
+data class ListRowColors(
     val containerColor: Color = Color.Unspecified,
     val headlineColor: Color = Color.Unspecified,
     val supportingColor: Color = Color.Unspecified,
 )
 
 /** Default values for [ListRow]. */
-public object ListRowDefaults {
+object ListRowDefaults {
     /** [ListRowColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         headlineColor: Color = Color.Unspecified,
         supportingColor: Color = Color.Unspecified,
@@ -63,7 +63,7 @@ private val PlainListItemInset = 16.dp
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun ListRow(
+fun ListRow(
     headline: String,
     modifier: Modifier = Modifier,
     overline: String? = null,

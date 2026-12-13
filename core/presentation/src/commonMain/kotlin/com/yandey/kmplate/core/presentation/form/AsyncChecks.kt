@@ -13,7 +13,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /** How long a field waits for the user to stop typing before its async check runs. */
-public val ASYNC_CHECK_DEBOUNCE: Duration = 400.milliseconds
+val ASYNC_CHECK_DEBOUNCE: Duration = 400.milliseconds
 
 /**
  * Runs this schema's async checks for the form inside a ViewModel's [state] (ADR 0012). Call it once, in `init`:
@@ -28,7 +28,7 @@ public val ASYNC_CHECK_DEBOUNCE: Duration = 400.milliseconds
  * cancelled when the value changes again, so only the latest value's result lands. An [AsyncValidation.Unavailable] result is
  * shown as a hint and never makes the field invalid. A result for a value the user has since changed is dropped.
  */
-public fun <S, K : Enum<K>> FormSchema<K>.runAsyncChecks(
+fun <S, K : Enum<K>> FormSchema<K>.runAsyncChecks(
     scope: CoroutineScope,
     state: StateFlow<S>,
     form: (S) -> FormState<K>,
