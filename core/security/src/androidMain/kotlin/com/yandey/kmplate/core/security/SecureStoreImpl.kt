@@ -19,7 +19,7 @@ import java.security.GeneralSecurityException
  * file. `EncryptedSharedPreferences` is deprecated, so it isn't used.
  */
 @Single
-public class SecureStoreImpl(
+class SecureStoreImpl(
     @Provided context: Context,
     private val dispatchers: AppDispatchers,
 ) : SecureStore {

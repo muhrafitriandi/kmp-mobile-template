@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.StringResource
  * Shared message for every technical error. Feature mappers delegate `<Feature>Error.Data` here (kmp-error-handling).
  * A backend message ([DataError.Api.message]) is never shown by default: only a feature mapper may opt in with `UiText.Dynamic`.
  */
-public fun DataError.toMessage(): UiText = UiText.Resource(
+fun DataError.toMessage(): UiText = UiText.Resource(
     when (this) {
         is DataError.Api -> Res.string.error_unknown
         is DataError.Local -> messageRes()

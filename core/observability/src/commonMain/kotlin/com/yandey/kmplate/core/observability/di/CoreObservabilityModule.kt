@@ -13,10 +13,10 @@ import org.koin.core.annotation.Single
 @Module
 @ComponentScan("com.yandey.kmplate.core.observability")
 @Configuration
-public class CoreObservabilityModule {
+class CoreObservabilityModule {
     /** Debug in dev, Info in qa, Warn in prod (`<ENV>_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING`): release builds don't log debug lines. */
     @Single
-    public fun logger(): Logger = createAppLogger(minSeverity = parseSeverity(BuildKonfig.MIN_LOG_SEVERITY))
+    fun logger(): Logger = createAppLogger(minSeverity = parseSeverity(BuildKonfig.MIN_LOG_SEVERITY))
 }
 
 internal fun parseSeverity(value: String): Severity = Severity.entries.firstOrNull { it.name == value }

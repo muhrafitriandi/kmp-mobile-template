@@ -103,10 +103,10 @@ Every adaptive layout branches on one enum that classifies the current window:
 ```kotlin
 // core/designsystem — layout/DeviceConfiguration.kt (live code)
 @Composable
-public fun currentDeviceConfiguration(): DeviceConfiguration = DeviceConfiguration.fromWindowSizeClass(currentWindowAdaptiveInfoV2().windowSizeClass)
+fun currentDeviceConfiguration(): DeviceConfiguration = DeviceConfiguration.fromWindowSizeClass(currentWindowAdaptiveInfoV2().windowSizeClass)
 
 /** The window category an adaptive layout branches on (compose-adaptive-layouts). */
-public enum class DeviceConfiguration {
+enum class DeviceConfiguration {
     MOBILE_PORTRAIT,
     MOBILE_LANDSCAPE,
     TABLET_PORTRAIT,
@@ -114,13 +114,13 @@ public enum class DeviceConfiguration {
     DESKTOP,
     ;
 
-    public val isMobile: Boolean get() = this == MOBILE_PORTRAIT || this == MOBILE_LANDSCAPE
+    val isMobile: Boolean get() = this == MOBILE_PORTRAIT || this == MOBILE_LANDSCAPE
 
-    public val isWideScreen: Boolean get() = this == TABLET_LANDSCAPE || this == DESKTOP
+    val isWideScreen: Boolean get() = this == TABLET_LANDSCAPE || this == DESKTOP
 
     companion object {
         /** Checked in this order; the first match wins. A short window is always a phone on its side, whatever its width. */
-        public fun fromWindowSizeClass(windowSizeClass: WindowSizeClass): DeviceConfiguration = with(windowSizeClass) {
+        fun fromWindowSizeClass(windowSizeClass: WindowSizeClass): DeviceConfiguration = with(windowSizeClass) {
             when {
                 minHeightDp < HEIGHT_DP_MEDIUM_LOWER_BOUND -> MOBILE_LANDSCAPE
                 minWidthDp < WIDTH_DP_MEDIUM_LOWER_BOUND -> MOBILE_PORTRAIT

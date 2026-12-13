@@ -141,7 +141,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `PlacementTest.*` | `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, and has no platform source sets; `core:designsystem` imports no lifecycle, Flow, Navigation 3, `core:presentation` or `core:navigation` types |
 | `ModuleBoundariesTest.*` | entities and DAOs sit in `core.database.<feature>`, and only that feature's `data` module imports the package; `core:navigation` imports no feature, and `route/` holds one `<Feature>Route` file per feature (ADR 0015); `androidx.work.*` and `platform.BackgroundTasks.*` only in `core:background`'s `androidMain` / `iosMain` (ADR 0017) |
 | `PublicApiTest.*` | a feature's `data` and `presentation` modules are `internal` but for the Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any` ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)) |
-| `CodingRulesTest.*` | no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
+| `CodingRulesTest.*` | no redundant `public` (it is the default; ADR 0018), no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
 
 ---
 

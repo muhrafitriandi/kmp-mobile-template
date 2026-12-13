@@ -39,13 +39,13 @@ import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Filled = the tone's solid color, Tonal = its container, Outlined = a border in the tone's accent and no fill. */
-public enum class TagStyle { Filled, Tonal, Outlined }
+enum class TagStyle { Filled, Tonal, Outlined }
 
 /** The tag's height and text size. */
-public enum class TagSize { Small, Medium }
+enum class TagSize { Small, Medium }
 
 /** What sits before the label: nothing, a dot in the accent color, or an icon (the tone's own when none is given). */
-public enum class TagLeading { None, Dot, Icon }
+enum class TagLeading { None, Dot, Icon }
 
 /**
  * Color overrides for [StatusTag]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -54,15 +54,15 @@ public enum class TagLeading { None, Dot, Icon }
  * @property contentColor The content color.
  */
 @Immutable
-public data class StatusTagColors(
+data class StatusTagColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
 /** Default values for [StatusTag]. */
-public object StatusTagDefaults {
+object StatusTagDefaults {
     /** [StatusTagColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): StatusTagColors = StatusTagColors(containerColor, contentColor)
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): StatusTagColors = StatusTagColors(containerColor, contentColor)
 }
 
 /** `spec.tokens.sizes` of StatusTag. */
@@ -109,7 +109,7 @@ private val TagDotSize = 6.dp
  * [leading] adds a dot or an icon ([icon], or the tone's own) before the text.
  */
 @Composable
-public fun StatusTag(
+fun StatusTag(
     text: String,
     modifier: Modifier = Modifier,
     tone: StatusTone = StatusTone.Neutral,

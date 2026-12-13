@@ -9,8 +9,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import kotlin.test.Test
 
 /**
- * ADR 0018: the API a module shows is the API that was meant to be used. Core modules are checked by the compiler
- * (explicit-API mode) and Detekt (KDoc); these rules cover what those can't.
+ * ADR 0018: the API a module shows is the API that was meant to be used. Detekt requires a KDoc on public core API;
+ * these rules cover the features and the shape of public types.
  */
 class PublicApiTest {
     @Test

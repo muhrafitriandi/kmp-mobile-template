@@ -44,10 +44,10 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /** Where an attached file's upload is: in progress, finished, or failed. */
-public enum class UploadState { Uploading, Done, Failed }
+enum class UploadState { Uploading, Done, Failed }
 
 /** Chip = one compact line (name only), Card = name, size or status, and a progress bar while uploading. */
-public enum class AttachmentStyle { Chip, Card }
+enum class AttachmentStyle { Chip, Card }
 
 /**
  * Color overrides for [FileAttachment]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -56,15 +56,15 @@ public enum class AttachmentStyle { Chip, Card }
  * @property iconColor The icon color.
  */
 @Immutable
-public data class FileAttachmentColors(
+data class FileAttachmentColors(
     val containerColor: Color = Color.Unspecified,
     val iconColor: Color = Color.Unspecified,
 )
 
 /** Default values for [FileAttachment]. */
-public object FileAttachmentDefaults {
+object FileAttachmentDefaults {
     /** [FileAttachmentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, iconColor: Color = Color.Unspecified): FileAttachmentColors = FileAttachmentColors(containerColor, iconColor)
+    fun colors(containerColor: Color = Color.Unspecified, iconColor: Color = Color.Unspecified): FileAttachmentColors = FileAttachmentColors(containerColor, iconColor)
 }
 
 /** `spec.tokens.types` of FileAttachment: the icon and tint picked by the file's extension. */
@@ -131,7 +131,7 @@ private val ChipProgressStroke = 3.dp
  * While uploading, [progress] (0..1) shows; a failed upload offers [onRetry]; [showRemove] offers [onRemove].
  */
 @Composable
-public fun FileAttachment(
+fun FileAttachment(
     fileName: String,
     sizeBytes: Long,
     modifier: Modifier = Modifier,

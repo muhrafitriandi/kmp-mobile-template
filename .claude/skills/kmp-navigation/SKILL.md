@@ -45,17 +45,17 @@ Versions in use when this skill was last checked: `org.jetbrains.androidx.naviga
 
 ```kotlin
 // core/navigation — NavRoute.kt (live code, abridged: KDoc left out)
-public interface NavRoute : NavKey
+interface NavRoute : NavKey
 
 // route/ArticlesRoute.kt (live code)
 /** The articles feature's destinations. Routes carry ids, never domain models (kmp-navigation). */
 @Serializable // on the group too: subclassesOfSealed needs the sealed serializer
-public sealed interface ArticlesRoute : NavRoute {
+sealed interface ArticlesRoute : NavRoute {
     @Serializable
-    public data object List : ArticlesRoute
+    data object List : ArticlesRoute
 
     @Serializable
-    public data class Detail(val articleId: Long) : ArticlesRoute
+    data class Detail(val articleId: Long) : ArticlesRoute
 }
 
 // RouteSerializers.kt (live code, abridged: KDoc left out)
@@ -68,20 +68,20 @@ internal val routeSerializersModule = SerializersModule {
 
 // Navigator.kt (live code)
 /** What screens use to move around. Only the back-stack owner in [NavigationHost] implements it (kmp-navigation). */
-public interface Navigator {
+interface Navigator {
     /** Ignored when [route] has no entry, is already on top, or comes right after another push (a second tap in the same gesture). */
-    public fun goTo(route: NavRoute)
+    fun goTo(route: NavRoute)
 
     /** `false` at the root: nothing is popped and the platform handles back. */
-    public fun goBack(): Boolean
+    fun goBack(): Boolean
 
     /** Clears the back stack and shows [route], e.g. after sign-in. Ignored when [route] has no entry. */
-    public fun replaceAll(route: NavRoute)
+    fun replaceAll(route: NavRoute)
 }
 
 // NavigationHost.kt (live code, abridged: the body)
 @Composable
-public fun NavigationHost(
+fun NavigationHost(
     startRoute: NavRoute,
     modifier: Modifier = Modifier,
     onRefusedRoute: (NavRoute) -> Unit = {},

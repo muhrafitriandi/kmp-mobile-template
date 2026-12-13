@@ -42,7 +42,7 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 import org.jetbrains.compose.resources.stringResource
 
 /** Assist: a smart action. Filter: toggles a filter. Input: an entered value (tag, contact). Suggestion: a suggested reply or query. */
-public enum class ChipType { Assist, Filter, Input, Suggestion }
+enum class ChipType { Assist, Filter, Input, Suggestion }
 
 /**
  * Overrides for Chip. Named apart from M3's `ChipColors` so both can be used in one file.
@@ -52,16 +52,16 @@ public enum class ChipType { Assist, Filter, Input, Suggestion }
  * @property labelColor The label color.
  */
 @Immutable
-public data class ChipStateColors(
+data class ChipStateColors(
     val containerColor: Color = Color.Unspecified,
     val selectedContainerColor: Color = Color.Unspecified,
     val labelColor: Color = Color.Unspecified,
 )
 
 /** Default values for [Chip]. */
-public object ChipDefaults {
+object ChipDefaults {
     /** [ChipStateColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         selectedContainerColor: Color = Color.Unspecified,
         labelColor: Color = Color.Unspecified,
@@ -74,7 +74,7 @@ public object ChipDefaults {
  * close icon to an Input chip; [onClick] decides what a tap does (remove, edit, …).
  */
 @Composable
-public fun Chip(
+fun Chip(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

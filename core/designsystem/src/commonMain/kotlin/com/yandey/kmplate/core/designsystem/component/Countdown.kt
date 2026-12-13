@@ -45,13 +45,13 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /** The units shown; units left out fold into the largest one shown, so no time is lost. */
-public enum class CountdownUnits { DaysHoursMinutesSeconds, HoursMinutesSeconds, MinutesSeconds }
+enum class CountdownUnits { DaysHoursMinutesSeconds, HoursMinutesSeconds, MinutesSeconds }
 
 /** Boxes = each unit on a tile, Inline = plain digits, Ring = each unit in a progress ring. */
-public enum class CountdownStyle { Boxes, Inline, Ring }
+enum class CountdownStyle { Boxes, Inline, Ring }
 
 /** What goes between the units: a colon, a space, or nothing. */
-public enum class CountdownSeparator { Colon, Space, None }
+enum class CountdownSeparator { Colon, Space, None }
 
 /**
  * Color overrides for [Countdown]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -61,16 +61,16 @@ public enum class CountdownSeparator { Colon, Space, None }
  * @property urgentColor The urgent color.
  */
 @Immutable
-public data class CountdownColors(
+data class CountdownColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
     val urgentColor: Color = Color.Unspecified,
 )
 
 /** Default values for [Countdown]. */
-public object CountdownDefaults {
+object CountdownDefaults {
     /** [CountdownColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,
         urgentColor: Color = Color.Unspecified,
@@ -130,7 +130,7 @@ private const val RING_START = -90f
  * (e.g. once a second). Below [urgentBelow] it turns to the urgent color. Screen readers hear the whole time at once.
  */
 @Composable
-public fun Countdown(
+fun Countdown(
     remaining: Duration,
     modifier: Modifier = Modifier,
     units: CountdownUnits = CountdownUnits.DaysHoursMinutesSeconds,

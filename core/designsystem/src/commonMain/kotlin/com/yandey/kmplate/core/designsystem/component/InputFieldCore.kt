@@ -25,10 +25,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 
 /** Filled: a tinted container with an underline. Outlined: a transparent container in a border. */
-public enum class InputFieldStyle { Filled, Outlined }
+enum class InputFieldStyle { Filled, Outlined }
 
 /** Where text sits in a field. */
-public enum class TextAlignment { Start, End }
+enum class TextAlignment { Start, End }
 
 /**
  * Overrides for InputField and PasswordField. [Color.Unspecified] keeps the theme role.
@@ -38,16 +38,16 @@ public enum class TextAlignment { Start, End }
  * @property textColor The text color.
  */
 @Immutable
-public data class InputFieldColors(
+data class InputFieldColors(
     val containerColor: Color = Color.Unspecified,
     val focusedIndicatorColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
 /** Default values for [InputField]. */
-public object InputFieldDefaults {
+object InputFieldDefaults {
     /** [InputFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         focusedIndicatorColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,

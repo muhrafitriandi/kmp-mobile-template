@@ -11,10 +11,10 @@ import org.koin.core.annotation.Single
 @Module
 @ComponentScan("com.yandey.kmplate.core.database")
 @Configuration
-public class CoreDatabaseModule {
+class CoreDatabaseModule {
     // sample:start articles
     /** The articles feature's DAO. */
     @Single
-    public fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+    fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
     // sample:end
 }

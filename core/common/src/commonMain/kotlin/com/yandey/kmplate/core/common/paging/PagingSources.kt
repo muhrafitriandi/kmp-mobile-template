@@ -15,7 +15,7 @@ import kotlin.time.Instant
  * @property items The items, mapped for storage.
  * @property nextKey The key of the next page, or null on the last page.
  */
-public data class Page<Key : Any, Item>(
+data class Page<Key : Any, Item>(
     val items: List<Item>,
     val nextKey: Key?,
 )
@@ -26,15 +26,15 @@ public data class Page<Key : Any, Item>(
  * @property nextKey Where the next page starts, or null at the end.
  * @property refreshedAt When page one was last loaded.
  */
-public data class PageState<Key : Any>(
+data class PageState<Key : Any>(
     val nextKey: Key?,
     val refreshedAt: Instant,
 )
 
 /** The server side of an [OfflineFirstPager]: usually a feature's remote data source, mapped to stored items. */
-public fun interface RemotePageSource<Key : Any, Item> {
+fun interface RemotePageSource<Key : Any, Item> {
     /** The page that starts at [key], with at most [pageSize] items. */
-    public suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
+    suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
 }
 
 /**
@@ -42,16 +42,16 @@ public fun interface RemotePageSource<Key : Any, Item> {
  * so the store is the single source of truth. [replaceAll] and [append] write the items and the [PageState] in one
  * transaction: a crash between the two would leave a key that points past (or before) the stored list.
  */
-public interface LocalPageStore<Key : Any, Item> {
+interface LocalPageStore<Key : Any, Item> {
     /** The stored [PageState]; null before the first successful refresh. */
-    public fun observePageState(): Flow<PageState<Key>?>
+    fun observePageState(): Flow<PageState<Key>?>
 
     /** Null before the first successful refresh. */
-    public suspend fun pageState(): Result<PageState<Key>?, DataError.Local>
+    suspend fun pageState(): Result<PageState<Key>?, DataError.Local>
 
     /** Page one of a refresh: the stored items become exactly [items], with [state]. */
-    public suspend fun replaceAll(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
+    suspend fun replaceAll(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
 
     /** A further page: [items] go after the stored ones, with [state]. */
-    public suspend fun append(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
+    suspend fun append(items: List<Item>, state: PageState<Key>): EmptyResult<DataError.Local>
 }

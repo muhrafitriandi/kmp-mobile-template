@@ -25,7 +25,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * while checked. Unspecified / null overrides keep the [style] and [size] tokens of the design system spec.
  */
 @Composable
-public fun PillButton(
+fun PillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,9 +64,9 @@ public fun PillButton(
 )
 
 /** Default values for [PillButton]. */
-public object PillButtonDefaults {
+object PillButtonDefaults {
     /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

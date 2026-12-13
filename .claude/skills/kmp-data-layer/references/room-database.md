@@ -15,47 +15,47 @@ Detail for **kmp-data-layer** [The database and its builders](../SKILL.md#the-da
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
-public abstract class AppDatabase : RoomDatabase() {
-    public abstract fun articleDao(): ArticleDao
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun articleDao(): ArticleDao
 }
 
 @Suppress("KotlinNoActualForExpect")
-public expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     override fun initialize(): AppDatabase
 }
 ```
 
 ```kotlin
 // core/database — commonMain/DatabaseBuilder.kt (live code, abridged: KDoc left out)
-public fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: AppDispatchers): T = setDriver(BundledSQLiteDriver())
+fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: AppDispatchers): T = setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(dispatchers.io)
     .build()
 
-public object DatabaseFiles {
-    public const val APP_DATABASE: String = "app.db"
+object DatabaseFiles {
+    const val APP_DATABASE: String = "app.db"
 }
 
 // androidMain — DatabaseBuilder.android.kt (live code, abridged)
-public inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> {
+inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> {
     // …
 }
 
 // iosMain — DatabaseBuilder.ios.kt (live code)
-public inline fun <reified T : RoomDatabase> databaseBuilder(path: String): RoomDatabase.Builder<T> = Room.databaseBuilder<T>(name = path)
+inline fun <reified T : RoomDatabase> databaseBuilder(path: String): RoomDatabase.Builder<T> = Room.databaseBuilder<T>(name = path)
 
 // androidMain — di/PlatformDatabaseBindings.android.kt (live code)
 @Single
-public fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
 
 // iosMain — di/PlatformDatabaseBindings.ios.kt (live code): the file in the app's Documents directory (AppDirectories)
 @Single
-public fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
+fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
     databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
 
 // commonMain — di/CoreDatabaseModule.kt (live code, abridged)
-public class CoreDatabaseModule {
+class CoreDatabaseModule {
     @Single
-    public fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+    fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
 }
 ```
 

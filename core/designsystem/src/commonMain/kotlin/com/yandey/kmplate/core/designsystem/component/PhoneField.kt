@@ -52,10 +52,10 @@ import org.jetbrains.compose.resources.stringResource
  * @property flag The country's flag emoji.
  * @property mask The national number's shape; each `#` is one digit.
  */
-public enum class PhoneCountry(
-    public val dialCode: String,
-    public val flag: String,
-    public val mask: String,
+enum class PhoneCountry(
+    val dialCode: String,
+    val flag: String,
+    val mask: String,
 ) {
     ID("+62", "🇮🇩", "###-####-####"),
     US("+1", "🇺🇸", "(###) ###-####"),
@@ -73,16 +73,16 @@ public enum class PhoneCountry(
  * @property textColor The text color.
  */
 @Immutable
-public data class PhoneFieldColors(
+data class PhoneFieldColors(
     val containerColor: Color = Color.Unspecified,
     val chipColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
 /** Default values for [PhoneField]. */
-public object PhoneFieldDefaults {
+object PhoneFieldDefaults {
     /** [PhoneFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         containerColor: Color = Color.Unspecified,
         chipColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
@@ -95,7 +95,7 @@ public object PhoneFieldDefaults {
  * mask shows an error in place of [supportingText].
  */
 @Composable
-public fun PhoneField(
+fun PhoneField(
     number: String,
     onNumberChange: (String) -> Unit,
     onCountryClick: () -> Unit,

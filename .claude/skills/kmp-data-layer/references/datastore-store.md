@@ -11,7 +11,7 @@ internal val DataStoreJson = Json {
     encodeDefaults = true
 }
 
-public abstract class JsonDataStoreSerializer<T>(
+abstract class JsonDataStoreSerializer<T>(
     override val defaultValue: T,
     private val serializer: KSerializer<T>,
 ) : OkioSerializer<T> {
@@ -33,20 +33,20 @@ public abstract class JsonDataStoreSerializer<T>(
     }
 }
 
-public interface KeyValueStore<T> {
-    public val data: StateFlow<T>
+interface KeyValueStore<T> {
+    val data: StateFlow<T>
 
-    public suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local>
+    suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local>
 }
 
 @Single
-public class KeyValueStoreFactory(
+class KeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
     @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
 ) {
     /** [fileName] follows `<feature>_<name>.json`. */
-    public fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
+    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
         return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)
@@ -76,11 +76,11 @@ internal fun <T> createDataStore(
 
 internal expect val systemFileSystem: FileSystem
 
-public object DataStoreFiles {
-    public const val EXTENSION: String = ".json"
+object DataStoreFiles {
+    const val EXTENSION: String = ".json"
 }
 
-public suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
+suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {
     // …
 }
 ```

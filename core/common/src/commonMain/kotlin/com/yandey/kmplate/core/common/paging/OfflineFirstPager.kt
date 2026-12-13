@@ -28,7 +28,7 @@ import kotlin.time.Duration
  *
  * Hold it in a `@Single` repository: the lock only works while every caller shares one pager.
  */
-public class OfflineFirstPager<Key : Any, Item>(
+class OfflineFirstPager<Key : Any, Item>(
     private val remote: RemotePageSource<Key, Item>,
     private val local: LocalPageStore<Key, Item>,
     private val firstKey: Key,
@@ -44,18 +44,18 @@ public class OfflineFirstPager<Key : Any, Item>(
     private val refreshFlight = SingleFlight<Unit, EmptyResult<DataError>>()
 
     /** True once the last page is stored; false before the first refresh. */
-    public fun observeEndReached(): Flow<Boolean> = local.observePageState().map { it != null && it.nextKey == null }.distinctUntilChanged()
+    fun observeEndReached(): Flow<Boolean> = local.observePageState().map { it != null && it.nextKey == null }.distinctUntilChanged()
 
     /** Loads page one and replaces everything stored. */
-    public suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
+    suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
 
     /** Loads page one only when it is older than the cache TTL or was never loaded. */
-    public suspend fun refreshIfStale(): EmptyResult<DataError> = mutex.withLock {
+    suspend fun refreshIfStale(): EmptyResult<DataError> = mutex.withLock {
         if (isFresh(local.pageState().getOrNull()?.refreshedAt, cacheTtl, clock)) Result.Success(Unit) else loadFirstPage()
     }
 
     /** Appends the page at the stored key. Loads page one when nothing is stored yet; makes no call at the end. */
-    public suspend fun loadNextPage(): EmptyResult<DataError> = mutex.withLock {
+    suspend fun loadNextPage(): EmptyResult<DataError> = mutex.withLock {
         val state = local.pageState().getOrElse { return@withLock Result.Failure(it) } ?: return@withLock loadFirstPage()
         val key = state.nextKey ?: return@withLock Result.Success(Unit)
         remote.fetch(key, pageSize).flatMap { page -> local.append(page.items, state.copy(nextKey = page.nextKeyAfter(key))) }

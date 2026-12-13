@@ -33,7 +33,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Vertical = centered, for a whole screen; Compact = illustration beside the text, for a section or a card. */
-public enum class EmptyStateLayout { Vertical, Compact }
+enum class EmptyStateLayout { Vertical, Compact }
 
 /**
  * Color overrides for [EmptyState]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
@@ -43,16 +43,16 @@ public enum class EmptyStateLayout { Vertical, Compact }
  * @property titleColor The title color.
  */
 @Immutable
-public data class EmptyStateColors(
+data class EmptyStateColors(
     val illustrationColor: Color = Color.Unspecified,
     val illustrationContainerColor: Color = Color.Unspecified,
     val titleColor: Color = Color.Unspecified,
 )
 
 /** Default values for [EmptyState]. */
-public object EmptyStateDefaults {
+object EmptyStateDefaults {
     /** [EmptyStateColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
-    public fun colors(
+    fun colors(
         illustrationColor: Color = Color.Unspecified,
         illustrationContainerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,
@@ -68,7 +68,7 @@ private const val ICON_FRACTION = 0.45f
  * action that fills it ([primaryActionLabel]; [secondaryActionLabel] is a quieter alternative).
  */
 @Composable
-public fun EmptyState(
+fun EmptyState(
     title: String,
     modifier: Modifier = Modifier,
     icon: Painter? = null,

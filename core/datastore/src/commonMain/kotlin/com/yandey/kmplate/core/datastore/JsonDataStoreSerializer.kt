@@ -18,7 +18,7 @@ internal val DataStoreJson = Json {
  * Typed DataStore with a kotlinx.serialization JSON file (kmp-data-layer skill, "DataStore" section). A file that can't be read throws
  * [CorruptionException], which [createDataStore]'s handler turns into a reset to [defaultValue].
  */
-public abstract class JsonDataStoreSerializer<T>(
+abstract class JsonDataStoreSerializer<T>(
     /** The value of a missing or unreadable file. */
     override val defaultValue: T,
     private val serializer: KSerializer<T>,
