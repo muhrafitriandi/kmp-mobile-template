@@ -1,6 +1,6 @@
 # 0014. Design-system scope: a foundation kit, and a compiled optional catalog
 
-- Status: Accepted (by the owner, 2026-12-09)
+- Status: Superseded by [0019](0019-one-design-system-module.md) (2026-12-13)
 - Date: 2026-12-09
 
 ## Context and problem statement
@@ -38,8 +38,6 @@ Every app built from the template compiles, tests and maintains them.
 4. A component moves from the catalog to the kit when two features use it, by the same rule that moves code into `core`.
 
 The move is done in Phase 30.
-
-**Implementation note (Phase 30, KMP-3002).** The catalog uses only the kit's public API. The few kit pieces it shares were `internal` and are now public, each with KDoc: `StatusTone.colors` / `ToneColors`, `ComponentSize.avatarSize`, `Dp.fixedSp`, `DefaultBorderWidth`, and the step markers (`StepState`, `stepState`, `StepState.label`, `StepCircle`, `MarkerRingWidth`) that `StepIndicator` and `Timeline` share. Copying them into the catalog would let the two drift from the spec's tokens. The parity checks moved to `SpecParity` in `core:testing` so both modules run the same ones on their part of the spec.
 
 ## Consequences
 

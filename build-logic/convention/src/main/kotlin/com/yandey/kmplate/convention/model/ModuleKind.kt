@@ -79,9 +79,6 @@ object CoreModules {
     const val PRESENTATION = "presentation"
     const val DESIGNSYSTEM = "designsystem"
 
-    /** The optional components on top of the kit (ADR 0014): deleting it is deleting one module. */
-    const val DESIGNSYSTEM_CATALOG = "designsystem-catalog"
-
     /**
      * Screen-state glue binds state to visual components, never the other way round:
      * `core:designsystem` stays free of screen-state and navigation types (ADR 0015, Phase 25).
@@ -92,10 +89,7 @@ object CoreModules {
     val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY)
 
     /** What a feature `presentation` module may use. */
-    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, DESIGNSYSTEM_CATALOG, OBSERVABILITY)
-
-    /** The catalog builds on the kit only. */
-    val FOR_DESIGNSYSTEM_CATALOG = setOf(DESIGNSYSTEM)
+    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY)
 
     /**
      * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27),
