@@ -116,6 +116,7 @@ class RegistrationForm(usernameAvailability: UsernameAvailability) {
 }
 ```
 
+- **[Project]** `<Form>Field` and `<Form>Form` live together in `<Form>Form.kt`, next to the screen's Contract, never inside it: the Contract holds only UiState, events and effects, and a form shared by two screens (create and edit) needs its own file anyway.
 - **[Project]** The form is a `@Factory` class when a field has an async check (the validator is injected), else an `object`. The ViewModel takes it as a constructor parameter, so a test builds it with fakes.
 - **[Project]** `newProfile(values)` turns the parsed values into the use case's input in one place.
 
