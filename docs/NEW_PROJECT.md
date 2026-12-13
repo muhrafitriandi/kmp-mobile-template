@@ -73,11 +73,6 @@ Then build your first feature:
 3. Fill it in with the feature checklist in `kmp-project-conventions`: shape the model after the API, then replace the in-memory repository with data sources. Use `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer, from the template repository if you removed them.
 4. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`). After `remove-samples.sh`, your first entity replaces `PlaceholderEntity` at version 1 as long as no release has shipped; export the schema and commit `core/database/schemas`.
 
-The optional design-system catalog (`core:designsystem-catalog`, ADR 0014: `ReceiptSummary`, `ChatBubble`, `Timeline` and 11 more) is used by no feature. To use a component, add `implementation(projects.core.designsystemCatalog)` to that feature's `presentation` module. To delete it:
-
-- [ ] `core/designsystem-catalog/`, its `include` line in `settings.gradle.kts` and its `kover` line in `coverage/build.gradle.kts`
-- [ ] Its 14 entries in `docs/design-system/scripts/spec.js` (`"module": "catalog"`) and their renderers in `scripts/components.js`, or leave the playground as is and remove only the module: the kit's parity test checks only `"module": "kit"`
-
 Mentions of the samples in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 
 ```bash

@@ -1,6 +1,6 @@
 # Design system spec
 
-The spec for `core:designsystem` and `core:designsystem-catalog`, as an interactive playground: Material 3 Expressive tokens, configurable typography, and 59 components (29 from the M3 catalog, 30 custom ones marked **Custom**). Each component's `"module"` says where it lives: the 45 `kit` components in `core:designsystem`, the 14 optional `catalog` ones (`ReceiptSummary`, `CouponTicket`, `ChatBubble`, `CalendarStrip`, `StatCard`, `UsageBar`, `Timeline`, `Countdown`, `RatingBar`, `QuantityStepper`, `ColorSwatchPicker`, `FileAttachment`, `SwipeRevealRow`, `AvatarGroup`) in `core:designsystem-catalog` ([ADR 0014](../adr/0014-design-system-scope.md)). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
+The spec for `core:designsystem`, as an interactive playground: Material 3 Expressive tokens, configurable typography, and 59 components (29 from the M3 catalog, 30 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
 
 **Open it:** double-click `index.html` (any modern browser, no build step). Fonts, icons and the seed-color generator come from Google Fonts and jsDelivr; offline, the page still works with the M3 baseline colors and fallback fonts.
 
@@ -8,12 +8,12 @@ The spec for `core:designsystem` and `core:designsystem-catalog`, as an interact
 
 What the playground offers is exactly what the Compose API offers, with the same names:
 
-- Every component, parameter, enum entry, range and default in `scripts/spec.js` exists in its module (`core:designsystem` or `core:designsystem-catalog`, by its `"module"`) with the same name, and nothing else does.
+- Every component, parameter, enum entry, range and default in `scripts/spec.js` exists in `core:designsystem` with the same name, and nothing else does.
 - A parameter a playground control can't express (a value range, a set of dates, an optional callback) is listed in the component's `kotlinOnly` array: it has no control and isn't in the snippet, but it is in the API table and the parity test.
 - The opposite, a control that only poses the preview (like how far SwipeRevealRow is swiped, which in the app comes from the drag), is marked `"previewOnly": true`: it has a control, but it isn't in the snippet, the API table or the Kotlin API.
 - If `size` offers `ExtraSmall · Small · Medium · Large · ExtraLarge` here, `ComponentSize` has exactly those five entries, in that order.
 - The Kotlin snippet under each preview is a real call: copy it into a screen and you get what the preview shows. It lists only the arguments that differ from the defaults.
-- `DesignSystemSpecParityTest` in each of the two modules reads `spec.js` and fails when a Kotlin enum or component signature of that module differs from it, or when one of its spec components has no Kotlin counterpart. The kit's test also fails when a component has no `"module"`. The checks themselves are `SpecParity` in `core:testing`.
+- `DesignSystemSpecParityTest` in `core:designsystem` reads `spec.js` and fails when a Kotlin enum or component signature differs from it, or when a spec component has no Kotlin counterpart.
 
 ## Naming
 
