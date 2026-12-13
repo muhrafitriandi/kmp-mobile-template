@@ -858,6 +858,7 @@ Done here:
   - `Android device` (emulator): #111 49015382999 (attempt 2), #112 49017747453 (attempt 3).
     - Earlier attempts (#111 attempt 1, #112 attempts 1 and 2) failed only on the known `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` flake (Phase 28 owner step); every new test passed in each. The `main` nightlies 48850546977 and 49003577665 fail the same way, so the flake is getting more frequent: see owner steps.
   - `iOS` (simulator): #111 49015392581 (attempt 2; attempt 1 failed only on the known iOS `AppUiTest` flake, `UncompletedCoroutinesError` in `app_startsOnTheArticleList_andOpensAnArticle`), #112 49017747484 (every simulator test, including `CreateProfileUiTest` and the new `AppUiTest` path).
+  - #115 (backend field errors): `CI` 49056094928, `iOS` 49056097046, `Android device` 49056091775 (attempt 3; attempts 1 and 2 failed only on the known `twoRowsTappedInOneFrame` flake, and the new `CreateProfileUiTest` case passed in each).
   - #108–#110 had no device labels; their code runs in #111's and #112's device and iOS runs, and its iOS klibs were compiled locally for each PR.
 
 Review-checklist exceptions: none.
@@ -869,7 +870,7 @@ Owner steps:
   - type `17` as the age;
   - submit with Done on the last field;
   - then submit `site_admin` with `ada@mailinator.com`: the stand-in backend refuses both, and each field shows the server's own text.
-- [ ] The Android `twoRowsTappedInOneFrame` flake now fails more often than it passes on a first attempt (3 of 4 emulator runs in this phase, and the last two nightlies). Consider moving its fix ahead of Phase 31
+- [ ] The Android `twoRowsTappedInOneFrame` flake now fails more often than it passes on a first attempt (5 of 7 emulator attempts in this phase, and the last two nightlies). Consider moving its fix ahead of Phase 31
 - [ ] The earlier owner steps still stand: the iOS `AppUiTest` flake, the stale branches, the nightly runs, the baseline profile on a real phone
 
 ---
