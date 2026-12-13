@@ -27,7 +27,7 @@ Phase 29 builds this, and a `registration` sample shows it in the app (ADR 0013)
 | When errors show | `ErrorDisplay` per form: `AfterSubmit` (default), `AfterBlur`, `Live`. Untouched fields never show errors before submit | Policy |
 | Async checks | The `AsyncValidator` interface is in `core:common`. Its implementation is in the feature's domain, wrapping a use case. The orchestration is in `core:presentation`: it runs only after the sync rules pass, waits a short delay (debounce), cancels the previous check, and shows a `Validating` state. A network failure is its own state, never "invalid" | Decorator |
 | UI binding | Design-system inputs stay free of form types. Small adapters in `core:presentation` bind a `FieldState` to `InputField`, `PasswordField` and the others: text, focus → touched, IME next/done, accessibility error announcement | Adapter |
-| Server errors | `DataError.Api.field` maps onto the matching `FieldState.error` | Mapper |
+| Server errors | `DataError.Api.fieldErrors` map onto the matching `FieldState.error`s with the backend's own text (`withServerFieldErrors`, KMP-2908) | Mapper |
 | The use case | Validates again with the **same** `Validator` values from the feature's domain, so a rule is written once | |
 
 **Not adopted:**

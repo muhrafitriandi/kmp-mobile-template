@@ -187,11 +187,17 @@ sealed interface DataError : Error {
         val code: String,
         /** Backend text. Shown only through a feature mapper, never by default. */
         val message: String? = null,
-        /** `details[].type` when the backend points at an input field. */
-        val field: String? = null,
+        /** Every `details[]` entry that names an input, in the backend's order: what a form puts on its fields. */
+        val fieldErrors: List<FieldError> = emptyList(),
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
-    ) : Remote
+    ) : Remote {
+        /** One rejected input: [field] is the detail's `type`, [message] the backend's text for it (written for users). */
+        data class FieldError(
+            val field: String,
+            val message: String? = null,
+        )
+    }
 
     enum class Local : DataError {
         DISK_FULL,
@@ -202,7 +208,7 @@ sealed interface DataError : Error {
 ```
 
 - `Network` is what the **client** observed. `Api` is what the **server** decided. Keep them apart: a 4xx with a readable envelope becomes `Api`, a 4xx without one becomes `Network.<status>`.
-- `Api.code` falls back to `"UNSUCCESSFUL"` (`success = false` without `errors`) or `"HTTP_<status>"` (an envelope on an error status without a code) (`ApiErrorCodes` in `core:network`). With several `details`, `message` joins their messages with a newline and `field` is the first detail's `type`.
+- `Api.code` falls back to `"UNSUCCESSFUL"` (`success = false` without `errors`) or `"HTTP_<status>"` (an envelope on an error status without a code) (`ApiErrorCodes` in `core:network`). `message` joins the details' non-blank messages with a newline. `fieldErrors` has one `FieldError(type, message)` per detail with a non-blank `type`, in order; a detail without one names no input and is only in `message`.
 - `Local.NOT_FOUND` means stored data was lost (live: `SecureStore` after a Keystore key was invalidated), not "no row": a missing row is `Success(null)`.
 - `safeApiCall` returns `Result<T, DataError.Remote>`; `safeDbCall` and `safeDataStoreCall` return `Result<T, DataError.Local>`. Both widen to `DataError` for free (`out E`).
 - **[Project]** Mappers `when` exhaustively over `Network`, `Api` and `Local`, with no `else` branch: a new case then fails compilation until someone decides how to handle it.
@@ -235,7 +241,7 @@ sealed interface CommentsError : Error {
       if (error is DataError.Api && error.code == ApiCodes.SUBSCRIPTION_REQUIRED) CommentsError.SubscriptionRequired else CommentsError.Data(error)
   ```
   The code is a constant, not a repeated literal.
-- Validators use their own enum per field: `enum class UsernameError : Error { REQUIRED, TOO_SHORT }` (`kmp-form-validation`), built from the generic rules in `core:common` (`requireNotBlank`, `requireMinLength`, `requireMatches`, `requireChecked`, chained with `flatMap`: the first failing rule wins).
+- Validators are `Validator<I, O, E>` values (`kmp-form-validation`, ADR 0012), composed from the generic rules in `core:common` (`Rules.required()`, `length`, `email()`, `int()`, `between`, …) with `then`: the first failing rule wins. The generic failures are `ValidationError`; a feature adds its own sealed error only for rules of its own (live: `ProfileRuleError.UsernameCharacters`).
 - **[Project]** Return **one** error per `Result`, never a list.
 
 ---
@@ -248,7 +254,7 @@ sealed interface CommentsError : Error {
 | Room / SQLite exception (`SQLiteException`) | `safeDbCall` inside `<Noun>LocalDataSourceImpl` | `DataError.Local.*` |
 | DataStore I/O (`okio.IOException`) | `safeDataStoreCall` inside `KeyValueStore.update` | `DataError.Local.*` |
 | Keystore / Keychain failure | `SecureStoreImpl` (per platform, `core:security`) | `DataError.Local.*` |
-| Invalid input / business rule | use case or validator (domain) | `Result.Failure(<Feature>Error.X)` / `<Field>Error.X` |
+| Invalid input / business rule | use case or validator (domain) | `Result.Failure(<Feature>Error.X)` / a `ValidationError` |
 | Programming bug (NPE, `IllegalStateException` such as a closed database, a bug in a DataStore update lambda) | **nobody**: let it crash ([The boundary contract](#the-boundary-contract)) | n/a |
 
 - **[Project] Data sources are the error boundary.** Their implementations wrap every call and return `Result<…, DataError.Remote>` or `Result<…, DataError.Local>`. Repositories, use cases and ViewModels only combine `Result`s and never write `try`/`catch` (`kmp-presentation-mvi`: a ViewModel never catches).
@@ -310,7 +316,7 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 Every error that users can see has a `toMessage(): UiText` mapper (`UiText` is defined in `kmp-presentation-mvi`):
 - `DataError.toMessage()` lives in `core:presentation` (`error/DataErrorMapper.kt`) with the shared `error_*` strings. `DataError.Api` maps to the generic `error_unknown` by default: **a raw backend message is never shown unless a feature mapper opts in** with `UiText.Dynamic` (only for codes whose text the API promises is written for users).
 - `<Feature>Error.toMessage()` lives in the feature's `presentation/mapper/` and delegates `Data` to the shared mapper.
-- Validation errors use `toUiText()` (field errors on a form, `kmp-form-validation`); field-level backend errors (`DataError.Api.field`) are mapped onto the matching form field there.
+- Validation errors use `toUiText()` (field errors on a form, `kmp-form-validation`); field-level backend errors (`DataError.Api.fieldErrors`) go onto the matching form fields there, with the backend's own text (`withServerFieldErrors`).
 
 ```kotlin
 // core/presentation — error/DataErrorMapper.kt (live code, abridged: KDoc, the Local mapper and some Network cases left out)
@@ -357,7 +363,7 @@ The ViewModel decides between a full-screen error and a snackbar (`kmp-presentat
 | Repository command | `Result<T, <Feature>Error>` / `EmptyResult<<Feature>Error>` |
 | Repository observation | `Flow<T>`, never a `Flow<Result<…>>` |
 | Use case with rules | `Result<T, <Feature>Error>` |
-| Validator | `EmptyResult<<Field>Error>` |
+| Validator | `Result<O, E>`: the parsed value or the first failure (`Validator<I, O, E>`) |
 | ViewModel | no `Result` in state: `onFailure` / `fold` into `UiState` (a `UiText`) or an effect |
 
 ---
@@ -377,7 +383,7 @@ Older versions of this skill and many KMP guides use different names and places.
 | `DataError.toUiText()` | `DataError.toMessage()`; `toUiText()` only for form field errors |
 | "Presentation catches and maps to `Result.Error`" | Presentation never catches; the data sources are the boundary |
 | `runCatching { … }`, `kotlin.Result` | `Result` from `core:common` and a `safe…Call` boundary (Konsist fails on `runCatching`) |
-| `PasswordValidationError` with `TOO_SHORT, NO_UPPERCASE, NO_DIGIT` | Per-field enums built from `core:common` rules (`kmp-form-validation`) |
+| `PasswordValidationError` with `TOO_SHORT, NO_UPPERCASE, NO_DIGIT` | `core:common` rules chained with `then`, plus `Rules.rule(error) { … }` for a feature's own rule (`kmp-form-validation`) |
 
 ---
 
@@ -387,7 +393,7 @@ Older versions of this skill and many KMP guides use different names and places.
 | --- | --- | --- |
 | Feature error | sealed `<Feature>Error : Error` in the domain's `model/` | `ArticlesError` |
 | Wrapped technical failure | `Data(val error: DataError)` | `ArticlesError.Data` |
-| Field validation error | `enum class <Field>Error : Error` | `UsernameError` (illustrative) |
+| Field validation error | `ValidationError`, or a feature's `sealed interface <Name>RuleError : Error` | `ProfileRuleError` |
 | Error boundary | `safe<Source>Call` | `safeApiCall`, `safeRawApiCall`, `safeDbCall`, `safeDataStoreCall` |
 | Error → message | `toMessage(): UiText` | `DataError.toMessage()`, `ArticlesError.toMessage()` |
 | Field error → text | `toUiText(): UiText` | **kmp-form-validation** |

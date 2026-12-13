@@ -56,11 +56,12 @@ Each screen gets its own package containing:
 | File | Responsibility |
 | --- | --- |
 | `<Screen>Contract.kt` | `data class <Screen>UiState`, `sealed interface <Screen>UiEvent`, `sealed interface <Screen>UiEffect` |
-| `<Screen>ViewModel.kt` | `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** |
+| `<Screen>ViewModel.kt` | `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** (plus app services such as `UserMessageController`, and its `<Form>Form`) |
 | `<Screen>Entry.kt` | `internal`; the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
-| `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable |
+| `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable. Its previews are at the bottom of the same file |
+| `<Form>Form.kt` (screens with a form only) | the `<Form>Field` enum and the `<Form>Form` (its `FormSchema` and `Field` handles), **kmp-form-validation**; live: `create/RegistrationForm.kt` |
 
-A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toUiModel()`, `toMessage()`), `navigation/` (`<feature>Entries`, **kmp-navigation**) and `di/` (its Koin module, **kmp-di-koin**). Live: `feature/articles/presentation/{list,detail,model,mapper,navigation,di}`.
+A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toUiModel()`, `toMessage()`), `navigation/` (`<feature>Entries`, **kmp-navigation**) and `di/` (its Koin module, **kmp-di-koin**). Live: `feature/articles/presentation/{list,detail,model,mapper,navigation,di}`; a screen with a form: `feature/registration/presentation/create/`.
 
 ---
 
@@ -136,6 +137,7 @@ sealed interface ArticleListUiEffect {
 | (none: a snackbar goes to `UserMessageController`, [User messages](#user-messages)) | A full-screen error when nothing is cached (`LoadState.Error`) |
 | A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt, open a URL: live `ArticleDetailUiEffect.OpenUrl`) | Anything the screen can derive from state (`hasMore`, `canSubmit`, a disabled button) |
 | Navigating on a plain click (see below) | A message that must still be visible after rotation or returning to the screen |
+| Moving focus to the field to fix after a blocked submit (live: `CreateProfileUiEffect.Focus(field)`, **kmp-form-validation**) | A field's error: it is in `FormState`, shown by the field |
 
 **[Project] Every navigation goes through the ViewModel**, even a plain click that needs no result (`ArticleClicked` → `OpenArticle`, `Back` → `NavigateBack`). Other MVI setups let the `Screen` call a navigation lambda directly. Here the `Screen` never receives navigation callbacks: only the `Entry` holds the `Navigator`, the `Screen` stays `(state, onEvent)` and previewable, and the decision (open the article, or ignore the click while a delete is pending) stays in one place a unit test can read (`kmp-unit-testing` [Testing effects](../kmp-unit-testing/SKILL.md#testing-effects)). An effect is never used to *store* something: if the UI needs it after the effect is consumed, it is state.
 
@@ -183,7 +185,10 @@ class ArticleListViewModel(
         ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
         ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
-        ArticleListUiEvent.SettingsClicked -> sendEffect(ArticleListUiEffect.OpenSettings)
+        ArticleListUiEvent.MenuClicked -> updateState { copy(menuOpen = true) }
+        ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
+        ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
+        ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
     }
 
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.

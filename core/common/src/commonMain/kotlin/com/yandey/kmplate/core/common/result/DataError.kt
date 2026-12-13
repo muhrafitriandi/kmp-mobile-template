@@ -28,11 +28,17 @@ sealed interface DataError : Error {
         val code: String,
         /** Backend text. Shown only through a feature mapper, never by default. */
         val message: String? = null,
-        /** `details[].type` when the backend points at an input field. */
-        val field: String? = null,
+        /** Every `details[]` entry that names an input, in the backend's order: what a form puts on its fields. */
+        val fieldErrors: List<FieldError> = emptyList(),
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
-    ) : Remote
+    ) : Remote {
+        /** One rejected input: [field] is the detail's `type`, [message] the backend's text for it (written for users). */
+        data class FieldError(
+            val field: String,
+            val message: String? = null,
+        )
+    }
 
     enum class Local : DataError {
         DISK_FULL,

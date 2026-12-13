@@ -33,15 +33,16 @@ On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
 
 ## 3. Replace the reference features
 
-The template ships two reference features:
+The template ships three reference features, reached from the articles list's overflow menu:
 
 - **`articles`**: offline-first network + Room, paging, detail, deep links.
 - **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
+- **`registration`**: the form validation sample (ADR 0012): domain rules checked again by the use case, a `FormSchema` with an async username check, submit with focus, and a confirmation. It stores the profile in DataStore and has no backend.
 
-Most apps keep `settings` and replace `articles`. Build your first feature **before** deleting either one: Room needs at least one entity and the app needs a start route.
+Most apps keep `settings`, replace `articles`, and delete `registration` once their first form exists. Build your first feature **before** deleting either one: Room needs at least one entity and the app needs a start route.
 
 1. Generate it: `bash scripts/new-feature.sh <name>`, or `bash scripts/new-feature.sh <name> --remote v1/<path>/` when it calls a backend (its first typed request, ADR 0016), then `./gradlew check` (the untouched output passes). This creates the four modules, the route group and an empty `Home` screen, and wires them into `App()`, `settings.gradle.kts` and `:coverage`.
-2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room) or `settings` (DataStore) as the example for each layer.
+2. Fill it in with the feature checklist in `kmp-project-conventions`, using `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer.
 3. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`).
 4. Make your screen the start route in `App.kt`.
 
@@ -61,11 +62,19 @@ To delete `settings` too (the app then uses the system theme):
 - [ ] `feature/settings/`, its `include` lines, its `composeApp` dependencies (including `projects.feature.settings.testing` in `commonTest`) and its `kover` lines
 - [ ] `composeApp`: the `appearance/` package (`AppearanceViewModel` and its test) and its package in `AppModule`'s `@ComponentScan`; in `App.kt`, use `AppTheme { … }` with no arguments and remove `settingsEntries`; the fake settings repository in `AppUiTest.kt`
 - [ ] `core/navigation`: `route/SettingsRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
-- [ ] If you keep `articles`: its settings action (`SettingsClicked` / `OpenSettings` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the `TopBar` action in `ArticleListScreen` and its `articles_list_settings` string, `theSettingsAction_opensSettings` in `ArticleListViewModelTest`, `theSettingsAction_opensAnotherFeature_andBackReturns` in `AppUiTest`)
+- [ ] If you keep `articles`: its Settings menu item (`SettingsClicked` / `OpenSettings` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the item in `ArticleListMenu` (`ArticleListScreen`) and its `articles_list_settings` string, `theSettingsAction_opensSettings` in `ArticleListViewModelTest`, `theSettingsAction_opensAnotherFeature_andBackReturns` in `AppUiTest`)
+
+To delete `registration`:
+
+- [ ] `feature/registration/`, its four `include` lines, its `composeApp` dependencies (including `projects.feature.registration.testing` in `commonTest`) and its `kover` lines
+- [ ] `composeApp`: `registrationEntries` in `App.kt`; in `AppUiTest.kt` the `FakeProfileRepository` / `ProfileRepository` lines and `theFormSampleAction_opensTheRegistrationForm_andBackReturns`; `ProfileRepository` in `di/KoinGraphTest.kt`
+- [ ] `core/navigation`: `route/RegistrationRoute.kt` and its lines in `RouteSerializers.kt` and `RouteSerializersTest.kt`
+- [ ] If you keep `articles`: its form sample menu item (`FormSampleClicked` / `OpenFormSample` in `ArticleListContract`, `ArticleListViewModel`, `ArticleListEntry`, the item in `ArticleListMenu` and its `articles_list_form_sample` string, the menu tests in `ArticleListViewModelTest` and `ArticleListUiTest`)
+- [ ] The `ProfileRepository` lines in the `kmp-ui-testing` skill's `AppUiTest` excerpt (`check-skills` skips the other excerpts that quote the sample)
 
 Then `./gradlew ktlintFormat generateModuleGraph check` (this list was checked that way).
 
-Mentions of articles in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
+Mentions of the samples in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 
 ```bash
 ./gradlew generateModuleGraph   # the graph in docs/ARCHITECTURE.md follows the new modules

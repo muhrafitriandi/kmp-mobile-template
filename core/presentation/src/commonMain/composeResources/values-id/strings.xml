@@ -35,4 +35,5 @@
     <string name="common_validation_must_match">Isinya tidak sama</string>
     <string name="common_validation_invalid">Periksa isian ini</string>
     <string name="common_validation_unavailable">Belum bisa diperiksa sekarang. Akan diperiksa saat dikirim.</string>
+    <string name="common_validation_checking">Memeriksa…</string>
 </resources>

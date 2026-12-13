@@ -22,6 +22,9 @@ kotlin {
             implementation(projects.feature.settings.domain)
             implementation(projects.feature.settings.data)
             implementation(projects.feature.settings.presentation)
+            implementation(projects.feature.registration.domain)
+            implementation(projects.feature.registration.data)
+            implementation(projects.feature.registration.presentation)
 
             implementation(projects.core.designsystem)
             implementation(libs.bundles.compose.ui)
@@ -32,6 +35,7 @@ kotlin {
             implementation(projects.core.testing)
             implementation(projects.feature.articles.testing)
             implementation(projects.feature.settings.testing)
+            implementation(projects.feature.registration.testing)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.koin.android)

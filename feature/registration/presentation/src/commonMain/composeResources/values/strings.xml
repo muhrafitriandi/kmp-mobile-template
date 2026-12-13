@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="registration_create_title">Create profile</string>
+    <string name="registration_create_back">Back</string>
+    <string name="registration_create_username">Username</string>
+    <string name="registration_create_username_helper">%1$d to %2$d characters: a–z, 0–9, _ and .</string>
+    <string name="registration_create_email">Email</string>
+    <string name="registration_create_age">Age</string>
+    <string name="registration_create_password">Password</string>
+    <string name="registration_create_password_helper">At least %1$d characters, with a digit</string>
+    <string name="registration_create_confirm_password">Confirm password</string>
+    <string name="registration_create_submit">Create profile</string>
+    <string name="registration_create_saving">Creating your profile…</string>
+    <string name="registration_created_title">Profile created</string>
+    <string name="registration_created_body">%1$s · %2$s</string>
+    <string name="registration_created_another">Create another</string>
+    <string name="registration_created_done">Done</string>
+    <string name="registration_validation_username_characters">Use only a–z, 0–9, _ and .</string>
+    <string name="registration_validation_username_taken">This username is taken</string>
+    <string name="registration_validation_password_digit">Add at least one digit</string>
+    <string name="registration_validation_password_mismatch">Passwords don\'t match</string>
+</resources>
