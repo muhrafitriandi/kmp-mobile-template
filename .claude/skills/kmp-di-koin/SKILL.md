@@ -148,7 +148,7 @@ class RefreshArticlesUseCase(private val repository: ArticleRepository) {
 
 // feature/articles/presentation (live code, abridged)
 @KoinViewModel
-class ArticleDetailViewModel(
+internal class ArticleDetailViewModel(
     @InjectedParam articleId: Long,
     observeArticle: ObserveArticleUseCase,
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {

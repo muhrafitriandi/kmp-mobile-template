@@ -4,13 +4,13 @@ import com.yandey.kmplate.core.presentation.form.FormState
 import com.yandey.kmplate.feature.registration.presentation.model.ProfileUiModel
 
 /** [savedProfile] is set once the profile is created: the screen then shows the confirmation instead of the form. */
-data class CreateProfileUiState(
+internal data class CreateProfileUiState(
     val form: FormState<RegistrationField>,
     val passwordVisible: Boolean = false,
     val savedProfile: ProfileUiModel? = null,
 )
 
-sealed interface CreateProfileUiEvent {
+internal sealed interface CreateProfileUiEvent {
     data class FieldChanged(
         val field: RegistrationField,
         val text: String,
@@ -27,7 +27,7 @@ sealed interface CreateProfileUiEvent {
     data object Back : CreateProfileUiEvent
 }
 
-sealed interface CreateProfileUiEffect {
+internal sealed interface CreateProfileUiEffect {
     /** Moves focus to the first field the user has to fix. */
     data class Focus(val field: RegistrationField) : CreateProfileUiEffect
 

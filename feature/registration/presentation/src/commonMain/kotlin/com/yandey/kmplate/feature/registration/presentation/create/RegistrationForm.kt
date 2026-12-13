@@ -11,7 +11,7 @@ import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailab
 import com.yandey.kmplate.feature.registration.presentation.mapper.registrationMessage
 import org.koin.core.annotation.Factory
 
-enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
+internal enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
 
 /**
  * The registration form, declared once from the domain's [RegistrationRules] (kmp-form-validation): which fields it has, the
@@ -19,7 +19,7 @@ enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD 
  * left ([ErrorDisplay.AfterBlur]) and on every field at the first submit.
  */
 @Factory
-class RegistrationForm(usernameAvailability: UsernameAvailability) {
+internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val schema = FormSchema<RegistrationField>(ErrorDisplay.AfterBlur, messages = ::registrationMessage)
     val username = schema.text(RegistrationField.USERNAME, RegistrationRules.username, async = usernameAvailability)
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)

@@ -19,7 +19,7 @@ import org.koin.core.annotation.Single
  * the store is read, a fresh install's defaults, which follow the system.
  */
 @Single
-class SettingsAppearanceSource(
+internal class SettingsAppearanceSource(
     observeSettings: ObserveAppSettingsUseCase,
     @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
 ) : AppearanceSource {

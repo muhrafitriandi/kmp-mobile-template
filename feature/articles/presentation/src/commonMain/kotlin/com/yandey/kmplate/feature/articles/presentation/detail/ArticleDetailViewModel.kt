@@ -11,7 +11,7 @@ import org.koin.core.annotation.KoinViewModel
 
 /** Reads the cached article only: the detail works offline, and follows a refresh that changes or removes it. */
 @KoinViewModel
-class ArticleDetailViewModel(
+internal class ArticleDetailViewModel(
     @InjectedParam articleId: Long,
     observeArticle: ObserveArticleUseCase,
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {

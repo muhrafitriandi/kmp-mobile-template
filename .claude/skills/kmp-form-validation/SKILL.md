@@ -98,10 +98,10 @@ A form is declared once as a `FormSchema<K>`, where `K` is the screen's field en
 
 ```kotlin
 // feature/registration/presentation — create/RegistrationForm.kt (live code, abridged: KDoc)
-enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
+internal enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
 
 @Factory
-class RegistrationForm(usernameAvailability: UsernameAvailability) {
+internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val schema = FormSchema<RegistrationField>(ErrorDisplay.AfterBlur, messages = ::registrationMessage)
     val username = schema.text(RegistrationField.USERNAME, RegistrationRules.username, async = usernameAvailability)
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)
@@ -120,7 +120,7 @@ class RegistrationForm(usernameAvailability: UsernameAvailability) {
 - **[Project]** The form is a `@Factory` class when a field has an async check (the validator is injected), else an `object`. The ViewModel takes it as a constructor parameter, so a test builds it with fakes.
 - **[Project]** `newProfile(values)` turns the parsed values into the use case's input in one place.
 
-The screen's `UiState` holds one `FormState<K>`:
+The screen's `UiState` holds one `FormState<K>`. It never pairs an input with its own error (`email: String` next to `emailError`): the field's text, error and flags are one `FieldState` (Konsist: `ScreenStateTest.uiStates_keepFieldErrorsInAFormState_neverNextToTheirInput`).
 
 ```kotlin
 // core/presentation — form/FormState.kt (live code, abridged: KDoc)
@@ -165,7 +165,7 @@ public data class FormState<K : Enum<K>>(
 ```kotlin
 // feature/registration/presentation — create/CreateProfileViewModel.kt (live code, abridged: KDoc, the other events)
 @KoinViewModel
-class CreateProfileViewModel(
+internal class CreateProfileViewModel(
     private val registration: RegistrationForm,
     private val createProfile: CreateProfileUseCase,
     private val messages: UserMessageController,

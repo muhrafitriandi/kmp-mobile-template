@@ -15,7 +15,7 @@ import org.koin.core.annotation.KoinViewModel
 
 /** The screen shows the stored settings, never its own copy: a change is saved first and then observed back. */
 @KoinViewModel
-class SettingsHomeViewModel(
+internal class SettingsHomeViewModel(
     observeSettings: ObserveAppSettingsUseCase,
     private val setThemePreference: SetThemePreferenceUseCase,
     private val setDynamicColor: SetDynamicColorUseCase,

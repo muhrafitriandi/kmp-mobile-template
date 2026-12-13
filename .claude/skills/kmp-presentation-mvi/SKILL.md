@@ -55,11 +55,13 @@ Each screen gets its own package containing:
 
 | File | Responsibility |
 | --- | --- |
-| `<Screen>Contract.kt` | `data class <Screen>UiState`, `sealed interface <Screen>UiEvent`, `sealed interface <Screen>UiEffect` |
-| `<Screen>ViewModel.kt` | `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** (plus app services such as `UserMessageController`, and its `<Form>Form`) |
+| `<Screen>Contract.kt` | `internal`: `data class <Screen>UiState`, `sealed interface <Screen>UiEvent`, `sealed interface <Screen>UiEffect` |
+| `<Screen>ViewModel.kt` | `internal`, `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** (plus app services such as `UserMessageController`, and its `<Form>Form`) |
 | `<Screen>Entry.kt` | `internal`; the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
 | `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable. Its previews are at the bottom of the same file |
 | `<Form>Form.kt` (screens with a form only) | the `<Form>Field` enum and the `<Form>Form` (its `FormSchema` and `Field` handles), **kmp-form-validation**; live: `create/RegistrationForm.kt` |
+
+Everything in a feature's `presentation` module is `internal` but its Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks` (Konsist: `PublicApiTest.features_areInternalByDefault`, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
 
 A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toUiModel()`, `toMessage()`), `navigation/` (`<feature>Entries`, **kmp-navigation**) and `di/` (its Koin module, **kmp-di-koin**). Live: `feature/articles/presentation/{list,detail,model,mapper,navigation,di}`; a screen with a form: `feature/registration/presentation/create/`.
 
@@ -70,7 +72,7 @@ A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toU
 ```kotlin
 // feature/articles — list/ArticleListContract.kt (live code)
 /** The feed is the main content (ADR 0011); refresh and load more are flags over it, never a state of their own. */
-data class ArticleListUiState(
+internal data class ArticleListUiState(
     val articles: LoadState<List<ArticleUiModel>> = LoadState.Loading,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -104,7 +106,7 @@ internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = 
     },
 )
 
-sealed interface ArticleListUiEvent {
+internal sealed interface ArticleListUiEvent {
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
@@ -116,7 +118,7 @@ sealed interface ArticleListUiEvent {
     data object SettingsClicked : ArticleListUiEvent
 }
 
-sealed interface ArticleListUiEffect {
+internal sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
     data object OpenSettings : ArticleListUiEffect
@@ -170,7 +172,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 ```kotlin
 // feature/articles — list/ArticleListViewModel.kt (live code)
 @KoinViewModel
-class ArticleListViewModel(
+internal class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
     private val refreshArticles: RefreshArticlesUseCase,
     private val loadMoreArticles: LoadMoreArticlesUseCase,
@@ -279,6 +281,7 @@ private fun ArticleListLoadingPreview() {
 
 - The Screen body uses design-system components only; it never sees a ViewModel or the `Navigator`.
 - `ArticleListScreen.kt` has one `@Preview` per meaningful state: content, loading, empty, error, end of the feed and a failed page.
+- **[Project]** A `UiState` never declares `isLoading`, `loading`, `error`, `errorMessage`, `isError` or `isEmpty`: the main content's states are one `LoadState`, and secondary work has its own flag (`isRefreshing`, `isLoadingMore`) next to it (Konsist: `ScreenStateTest.uiStates_holdTheirContentInALoadState_neverAHandRolledLoadingOrErrorFlag`).
 
 - **[Project]** `ObserveEffects` (`core:presentation`, live code) collects effects while the screen is at least `STARTED` (`repeatOnLifecycle`), on `Dispatchers.Main.immediate`, with the latest handler (`rememberUpdatedState`). Effects sent while the screen is stopped or rotating wait in the ViewModel's channel and arrive when it is started again. `Main.immediate` narrows, but does not close, the window in which a lifecycle stop can cancel the handler right after the effect was received (`kotlin-flows` [ObserveEffects](../kotlin-flows/SKILL.md#effects-observeeffects-a-project-api)). `ObserveEffects.kt` is one of the two files allowed to name `Dispatchers` (the Konsist rule's exception).
 - **[Project]** `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`), not `collectAsState`, in the Entry: collection pauses while the screen isn't visible.
@@ -297,7 +300,7 @@ private fun ArticleListLoadingPreview() {
 // feature/articles — model/ArticleUiModel.kt (live code)
 /** An article as the screens show it: everything already formatted. */
 @Immutable
-data class ArticleUiModel(
+internal data class ArticleUiModel(
     val id: Long,
     val title: String,
     val summary: String,

@@ -27,7 +27,7 @@ import org.koin.core.annotation.KoinViewModel
  * beside them, and a submit either focuses the first field to fix or hands the parsed values to [CreateProfileUseCase].
  */
 @KoinViewModel
-class CreateProfileViewModel(
+internal class CreateProfileViewModel(
     private val registration: RegistrationForm,
     private val createProfile: CreateProfileUseCase,
     private val messages: UserMessageController,
