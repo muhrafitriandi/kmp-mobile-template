@@ -69,8 +69,8 @@ done
 # The code that now names the shell's route and table needs their imports (a comment can't sit in an import list, so
 # they aren't markers); ktlintFormat sorts them.
 add_import() { grep -q "^import $2\$" "$1" || perl -0pi -e "s/^(package [^\n]+\n)/\$1\nimport $2\n/" "$1"; }
-for file in $(git grep -l -E 'ShellRoute\b' -- '*.kt'); do add_import "$file" "$PACKAGE.core.navigation.route.ShellRoute"; done
-for file in $(git grep -l -E 'PlaceholderEntity\b' -- '*.kt'); do add_import "$file" "$PACKAGE.core.database.placeholder.PlaceholderEntity"; done
+for file in $(git grep -l -E 'ShellRoute([^A-Za-z0-9_]|$)' -- '*.kt'); do add_import "$file" "$PACKAGE.core.navigation.route.ShellRoute"; done
+for file in $(git grep -l -E 'PlaceholderEntity([^A-Za-z0-9_]|$)' -- '*.kt'); do add_import "$file" "$PACKAGE.core.database.placeholder.PlaceholderEntity"; done
 
 # 3. The empty shell: a start screen in :composeApp, its route, and the one table Room needs until a feature adds its own.
 write() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
