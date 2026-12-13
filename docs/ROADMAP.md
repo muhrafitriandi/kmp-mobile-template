@@ -837,6 +837,12 @@ Done here:
     - `SubmitAttemptTest` (3), `ProfileRepositoryImplTest` (5), `CreateProfileViewModelTest` (12: several fields, focus, the unmatched message, giving way on change).
     - `CreateProfileUiTest` (4: the API's text on its field, focused).
   - Skills: `kmp-form-validation` (Backend field errors is live code now), `kmp-error-handling`, `kmp-network`, `kmp-integration-testing`; ADR 0004 and 0012 name the new field.
+- **Launch crash fixed** (KMP-2909, after merging #115 into `main`): the app closed on launch. The registration sample added a second `KeyValueStore<…>` binding. Koin keys a binding by its class without type arguments, so it silently replaced the settings store, and reading the theme at start-up threw a `ClassCastException`.
+  - Phase 27's rule "bind each store by its type, no qualifier" (ADR 0015, `kmp-data-layer`) was wrong; it held only while there was one store.
+  - Each store is now `@Named` by its file constant, on the binding and the repository's parameter.
+  - Konsist `KoinBindingsTest` fails on an unnamed generic binding or injected store; it failed with one `@Named` removed.
+  - `KoinGraphTest` (device) now reads through both repositories.
+  - The tests missed it: `KoinGraphTest` only resolved the repositories, and `AppUiTest` happened to pass. Reading the wrong store fails only on first read, and the winner depends on the order Koin loads modules.
 - **Coverage** (this close-out): Kover reports 90 of 90 branches in `core:common` `validation/`.
   - A lone low surrogate is now tested.
   - `int()` and `date()` lost a compiler-generated unreachable branch (`?.let(::ok) ?: …`).

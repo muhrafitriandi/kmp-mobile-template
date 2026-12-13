@@ -322,15 +322,16 @@ A new store is a data class with defaults, its serializer object, a file-name co
 @ComponentScan("<base package>.feature.settings.data")
 @Configuration
 class SettingsDataModule {
-    /** One store per file, created once; bound by its type, so no qualifier. */
+    /** One store per file, created once. Named by its file: Koin keys a binding by class, without `<…>`. */
     @Single
+    @Named(SettingsFiles.APP_SETTINGS)
     internal fun appSettingsStore(factory: KeyValueStoreFactory): KeyValueStore<AppSettingsPreferences> = factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
 }
 ```
 
 ```kotlin
 // feature/settings/data — repository/SettingsRepositoryImpl.kt (live code, abridged)
-internal class SettingsRepositoryImpl(private val store: KeyValueStore<AppSettingsPreferences>) : SettingsRepository {
+internal class SettingsRepositoryImpl(@Named(SettingsFiles.APP_SETTINGS) private val store: KeyValueStore<AppSettingsPreferences>) : SettingsRepository {
     override fun observeSettings(): Flow<AppSettings> = store.data.map { it.toDomain() }.distinctUntilChanged()
 
     private suspend fun update(transform: (AppSettings) -> AppSettings): EmptyResult<SettingsError> =
@@ -340,7 +341,7 @@ internal class SettingsRepositoryImpl(private val store: KeyValueStore<AppSettin
 
 - **[Project]** The repository injects `KeyValueStore<<Noun>Preferences>` and maps to the domain itself; the store is the data source (it is the error boundary). No `<Noun>Store` / `<Noun>StoreImpl` wrapper, unless the feature needs more than read-all / update-all over one file.
 - **[Project] One file per concern**, named `"<feature>_<name>.json"` from a constant (live: `SettingsFiles.APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION`), created **exactly once** from a `@Single` binding: a second store on the same file throws on its first read. The factory rejects a name without the extension or with a `/`.
-- **[Project]** Bind each store by its type, `KeyValueStore<<Noun>Preferences>`: Koin keeps the type argument of a declared binding, so no qualifier is needed (ADR 0015 removed `KoinQualifiers.APP_SETTINGS_STORE`). The binding is common code: no `androidMain` / `iosMain`, no path.
+- **[Project]** Name each store by its file constant, `@Named(<Feature>Files.<NAME>)`, on the binding **and** on the repository's parameter. Koin keys a binding by its class without type arguments, so two unnamed `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). The file name is unique per store already, so it needs no other constant. Konsist `KoinBindingsTest` fails on an unnamed generic binding or an unnamed injected store. The binding is common code: no `androidMain` / `iosMain`, no path.
 - **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (Android `filesDir`, not the cache directory; iOS Documents, the one Documents lookup). The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
 - **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (passed on through `createDataStore` to `DataStoreFactory.create`), with an integration test.
@@ -575,7 +576,7 @@ class ArticlesDataModule
 | --- | --- | --- |
 | Remote data source | `<Noun>RemoteDataSource` / `<Noun>RemoteDataSourceImpl` | `ArticleRemoteDataSourceImpl` |
 | Local data source | `<Noun>LocalDataSource` / `<Noun>LocalDataSourceImpl` | `ArticleLocalDataSourceImpl` |
-| DataStore store | binding `KeyValueStore<<Noun>Preferences>` from `<noun>Store(factory)`, stored class `<Noun>Preferences`, serializer `<Noun>Serializer` | `appSettingsStore`, `AppSettingsPreferences` |
+| DataStore store | binding `@Named(<Feature>Files.<NAME>) KeyValueStore<<Noun>Preferences>` from `<noun>Store(factory)`, stored class `<Noun>Preferences`, serializer `<Noun>Serializer` | `appSettingsStore`, `AppSettingsPreferences` |
 | Repository | `<Noun>Repository` (domain) / `<Noun>RepositoryImpl` (data) | `ArticleRepositoryImpl` |
 | Request / response / nested | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest` (illustrative), `ArticlePageResponse` |
 | Entity / DAO | `<Noun>Entity` / `<Noun>Dao`; page state `<Noun>PageStateEntity` | `ArticleEntity`, `ArticlePageStateEntity` |

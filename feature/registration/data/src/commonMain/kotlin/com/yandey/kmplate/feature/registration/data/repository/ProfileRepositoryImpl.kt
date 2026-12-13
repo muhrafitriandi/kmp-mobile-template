@@ -7,6 +7,7 @@ import com.yandey.kmplate.core.common.result.flatMap
 import com.yandey.kmplate.core.common.result.map
 import com.yandey.kmplate.core.common.result.mapError
 import com.yandey.kmplate.core.datastore.KeyValueStore
+import com.yandey.kmplate.feature.registration.data.local.ProfileFiles
 import com.yandey.kmplate.feature.registration.data.local.ProfilePreferences
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.TakenUsernamesLocalDataSource
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Factory
+import org.koin.core.annotation.Named
 
 /**
  * The profile in its `KeyValueStore`; usernames are taken when they are on the local list or the saved profile's. Saving asks
@@ -27,7 +29,7 @@ import org.koin.core.annotation.Factory
  */
 @Factory
 internal class ProfileRepositoryImpl(
-    private val store: KeyValueStore<ProfilePreferences>,
+    @Named(ProfileFiles.PROFILE) private val store: KeyValueStore<ProfilePreferences>,
     private val takenUsernames: TakenUsernamesLocalDataSource,
     private val service: ProfileServiceLocalDataSource,
 ) : ProfileRepository {
