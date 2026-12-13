@@ -196,7 +196,7 @@ Settings needed no data helper (it has no network); that is expected, not a reas
 ├── build-logic/convention/     convention plugins
 ├── gradle/libs.versions.toml   version catalog
 ├── docs/                       ARCHITECTURE (this file), adr/, design-system/ (component spec and playground)
-├── scripts/                    new-feature.sh / new-screen.sh (generators, lib/scaffold.sh), rename-template.sh, remove-samples.sh, check-skills.mjs (skill checker)
+├── scripts/                    new-feature.sh / new-screen.sh / new-core-module.sh (generators, lib/scaffold.sh), rename-template.sh, remove-samples.sh, check-skills.mjs (skill checker)
 ├── env.properties              local build config, git-ignored (module-scoped keys, see kmp-build-logic)
 └── .claude/skills/             agent skills (see .claude/skills/README.md)
 ```

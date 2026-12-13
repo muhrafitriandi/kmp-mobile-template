@@ -1,7 +1,7 @@
 ---
 name: kmp-module-structure
 description: |
-  Gradle module layout and dependency rules for this KMP (Android + iOS) project - the :androidApp / :composeApp split, the core:* modules and what each owns, feature:<name>:{domain,data,presentation,testing}, shared domain:/data: modules, test-only modules, which convention plugins each module applies, the allowed-dependency matrix enforced by checkModuleDependencies, the Konsist rules in :architecture-test, package naming, and why there is no feature database module. Use it when adding a module or a feature's modules, deciding where code lives, adding a project(...) dependency, splitting or merging modules, or reviewing a dependency-rule violation. Trigger on "add a module", "create a feature", "new core module", "where does X live", "project structure", "module dependency", "composeApp", "androidApp", "dependency rule", "checkModuleDependencies", "core:domain", "core:data", or "can module A depend on B".
+  Gradle module layout and dependency rules for this KMP (Android + iOS) project - the :androidApp / :composeApp split, the core:* modules and what each owns, feature:<name>:{domain,data,presentation,testing}, shared and test-only modules, the allowed-dependency matrix (checkModuleDependencies), the Konsist rules in :architecture-test, package naming, the generators (new-feature.sh, new-screen.sh, new-core-module.sh), and the removable samples with their // sample: markers and the empty shell. Use it when adding a module or a feature's modules, generating a feature or screen, removing the samples, deciding where code lives, adding a project(...) dependency, or reviewing a dependency-rule violation. Trigger on "add a module", "create a feature", "new core module", "new-feature.sh", "remove-samples", "where does X live", "project structure", "module dependency", "composeApp", "core:domain", "core:data", "dependency rule", "checkModuleDependencies", or "can module A depend on B".
 ---
 
 # KMP Module Structure
@@ -18,7 +18,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[KMP]** | What changes because of Kotlin Multiplatform, AGP 9 and Gradle 9 |
 | **[Project]** | A mandatory rule of this project, enforced by the build (`checkModuleDependencies`, Konsist in `:architecture-test`) |
 
-The `articles` modules are the **reference feature**: a new project copies them into its first feature, then deletes them. Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
+The `articles` modules are the **reference feature**: `scripts/new-feature.sh` generates a new feature in their shape, and `scripts/remove-samples.sh` deletes them with the other samples ([Sample features](#sample-features-and-the-empty-shell), ADR 0013). Every rule holds for every feature; only the name changes. Names like `settings`, `profile` or `:domain:payments` are **illustrative**.
 
 **Root package:** `<base package>` stands for your project's root package; every skill writes it this way. **[Project]** A module's package mirrors its path: `:feature:articles:data` uses `<base package>.feature.articles.data`, `:core:network` uses `<base package>.core.network`. `:composeApp` and `:androidApp` use the root package itself. Konsist checks it (`PackageTest.everyFile_isInThePackageOfItsModule`).
 
@@ -157,13 +157,30 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | Navigation contracts and mechanics | `core:navigation` | the other UI cores, features |
 | Test helpers (fakes of core types, dispatchers, clock, MockEngine, Room builders, ViewModel and form harnesses) | `core:testing` (test source sets only) | features |
 | Anything one feature needs | that feature's modules, `internal` by default | other features |
-| Sample features (`articles`, `settings`, and later `registration`, `backgroundtasks`) | `feature:<sample>`, under the same rules as any feature | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
+| Sample features (`articles`, `registration`, `settings`, and later `backgroundtasks`) | `feature:<sample>`, under the same rules as any feature; their lines in shared files carry `// sample:` markers | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
 
 Placement rules:
 - **Promote on the second use.** Code moves to `core` only when a second feature needs it, or when every app is certain to need it (forms, paging, screen states).
 - **Promote with tests.** When a sample needs something reusable (a rule, a state helper, a component), it goes into `core` first, with its own tests, and the sample only uses it. A sample never holds the only copy of a pattern.
 - **Platform differences go behind an interface** with a DI binding per platform. `expect`/`actual` is only for small leaf functions and platform builders.
 - **Dependencies point one way among the UI cores:** `core:presentation` → `core:designsystem`, never back. `core:navigation` uses neither.
+
+### Sample features and the empty shell
+
+**[Project]** The samples are references in the app, removable in one step (ADR 0013): `scripts/remove-samples.sh [--keep-settings]`, also offered by `rename-template.sh`. It deletes their modules, routes, Room tables and schemas, and their Koin, test and baseline-profile code. The app then starts on an empty shell: `ShellRoute.Home`, an `EmptyState` screen in `:composeApp`, and `AppDatabase` with one placeholder table at version 1. The first `new-feature.sh` replaces the shell.
+
+Shared files (`App.kt`, `RouteSerializers.kt`, `AppDatabase`, Koin and app tests, baseline profiles) mark sample code so the script can find it:
+
+| Marker | Removed with the sample |
+| --- | --- |
+| `<code> // sample:<name>` | that line |
+| `// sample:start <names>` … `// sample:end` | the block, when any of the names is removed |
+| `// sample:file <name>` | the whole file |
+| `// shell:<name> <code>` | becomes `<code>`: the line that takes the sample's place |
+
+- [ ] Sample code added to a shared file carries a marker; a new shared file that only a sample needs carries `// sample:file`.
+- [ ] Code that every app keeps never imports a sample. The shell's tests run on the fake feature in `core:testing` (`kmp-navigation`, "Testing the shell").
+- [ ] **Enforced:** `scaffold.yml` runs `scripts/ci-scaffold.sh` on every PR (rename, remove the samples, generate a feature with a form, a screen and a core module), then `check`. The script fails on sample code left in a code line.
 
 ### Splitting `core:common`
 
@@ -226,7 +243,7 @@ The path shape doesn't exist in the dependency matrix, so `checkModuleDependenci
 ### When to create a new `core:*` module
 **[Arch]** Create one only for a self-contained concern with real surface area: several classes, its own configuration, and a clear API (a location or payments SDK wrapper, for example). A single class or helper goes into an existing core module (usually `core:common`).
 
-**[Project]** A new `:core:<name>` path is recognized automatically, but no feature may use it until you add its name to `CoreModules` in `ModuleKind.kt` and to the right set (`FOR_DATA` for a data-side capability, `FOR_PRESENTATION` for a UI-side one). Update the matrix here, `DependencyRulesTest`, and write an ADR. Then add it to `settings.gradle.kts`, to `coverage/build.gradle.kts` (`kover(projects.core.<name>)`), and wire its Koin module through `:composeApp` (`kmp-di-koin`). Run `./gradlew generateModuleGraph`.
+**[Project]** Generate it: `scripts/new-core-module.sh <name> --for data|presentation`. It writes the module (the library and Koin plugins, `api(projects.core.common)`, the `Core<Name>Module` class) and registers it: its name in `CoreModules` (`ModuleKind.kt`) and in `FOR_DATA` or `FOR_PRESENTATION`, a case in `DependencyRulesTest`, `settings.gradle.kts`, `:composeApp` (so Koin finds its module), `kover(projects.core.<name>)` in `coverage/build.gradle.kts`, and the module graph. It also writes a Proposed ADR (`docs/adr/NNNN-core-<name>.md`): fill it in and get it accepted before a feature uses the module, and update the matrix here. By hand, the same steps apply: a new `:core:<name>` path is recognized automatically, but no feature may use it until its name is in `CoreModules` and the right set.
 
 ---
 
