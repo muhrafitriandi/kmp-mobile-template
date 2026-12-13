@@ -418,8 +418,8 @@ Placement rules:
 | 25 | [Architecture review & foundation decisions](#phase-25-architecture-review--foundation-decisions) | 24 | ✅ 2026-12-09 (owner steps open) |
 | 26 | [Type-safe networking with Ktor Resources](#phase-26-type-safe-networking-with-ktor-resources) | 25 | ✅ 2026-12-10 (owner steps open) |
 | 27 | [Domain & data foundation](#phase-27-domain--data-foundation) | 25, 26 | ✅ done |
-| 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | 🔄 in progress |
-| 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ⏳ approved |
+| 28 | [Presentation & screen-state foundation](#phase-28-presentation--screen-state-foundation) | 25, 27 | ✅ 2026-12-13 (owner steps open) |
+| 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ✅ 2026-12-13 (owner steps open) |
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ⏳ approved |
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ⏳ approved |
 | 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⏳ approved |
@@ -711,7 +711,7 @@ Owner steps:
 
 ---
 
-## Phase 29: Validation architecture 🔄
+## Phase 29: Validation architecture ✅
 
 Goal: any form (a registration, a profile, an address, a payment amount) is declared, not hand-coded. Fields, their rules, the rules between fields, async checks, when errors show and when submit is enabled come out the same in every feature, with typed errors, shared default messages and full tests.
 
@@ -740,33 +740,35 @@ What it deliberately doesn't do:
 - no generic "form engine" that renders UI from the schema: screens keep their own layout
 
 Tasks:
-- [ ] **Rules (`core:common`, `validation/`):** `Validator`, the combinators, `ValidationError`, and the generic rule library. The four current functions are replaced, keeping their code-point length semantics:
+- [x] **Rules (`core:common`, `validation/`):** `Validator`, the combinators, `ValidationError`, and the generic rule library. The four current functions are replaced, keeping their code-point length semantics:
   - presence: `required`
   - text: `length(min, max)`, `matches`, `email` (pragmatic: no RFC parser), `digitsOnly`
   - numbers: parsing `int()` and `decimal()`, then `atLeast`, `atMost`, `between`
   - dates: `before`, `after`, `minAge(years, clock)`
   - choices: `checked`, `oneOf`
   - escape hatch: `rule(error) { predicate }`
-- [ ] **Normalizers** as validators that never fail (trim, remove a phone mask, unify decimal separators), chained before the rules with `then`
-- [ ] **Form (`core:presentation`, `form/`):** `FormSchema` DSL, `FieldState`, `FormState`, reducers, derived values, `ErrorDisplay`, and the default `ValidationError` → `UiText` mapping. `FormField` is replaced and its callers migrated
-- [ ] **Cross-field and async:** dependents re-validated on change, `AsyncValidator` with debounce, cancellation and a `Validating` state, and the submit guard (`launchSingle`) so a double tap submits once
-- [ ] **Submit flow:** validate all fields, show errors, focus and scroll to `firstInvalidField`, call the use case with `validatedValues()` (the use case validates again with the **same** `Validator` values from the feature's domain, so the rules are never duplicated), then map server field errors back
-- [ ] **Compose adapters** for `InputField`, `PasswordField`, `PhoneField`, `CurrencyField`, `CodeInput` and `LabeledCheckbox`: binding, focus order, IME next/done, `semantics { error(…) }`
-- [ ] **Testing kit (`core:testing`):**
+  - (KMP-2901, #108; dates also got a parser, `date()`, and choices `sameAs`)
+- [x] **Normalizers** as validators that never fail (trim, remove a phone mask, unify decimal separators), chained before the rules with `then` (KMP-2901, #108: `Normalize.trim`, `collapseSpaces`, `lowercase`, `digits`, `number`)
+- [x] **Form (`core:presentation`, `form/`):** `FormSchema` DSL, `FieldState`, `FormState`, reducers, derived values, `ErrorDisplay`, and the default `ValidationError` → `UiText` mapping. `FormField` is replaced and its callers migrated (KMP-2902, #109; `FormField` had no live callers, only skill examples, which were rewritten)
+- [x] **Cross-field and async:** dependents re-validated on change, `AsyncValidator` with debounce, cancellation and a `Validating` state, and the submit guard (`launchSingle`) so a double tap submits once (cross-field: KMP-2902, #109; async and submit: KMP-2903, #110)
+- [x] **Submit flow:** validate all fields, show errors, focus and scroll to `firstInvalidField`, call the use case with `validatedValues()` (the use case validates again with the **same** `Validator` values from the feature's domain, so the rules are never duplicated), then map server field errors back (KMP-2903, #110: `attemptSubmit`, `withServerFieldError`; focus: KMP-2904, #111; shown end to end by the sample, #112)
+- [x] **Compose adapters** for `InputField`, `PasswordField`, `PhoneField`, `CurrencyField`, `CodeInput` and `LabeledCheckbox`: binding, focus order, IME next/done, `semantics { error(…) }` (KMP-2904, #111: `FormInputField`, `FormPasswordField`, `FormPhoneField`, `FormCurrencyField`, `FormCodeInput`, `FormCheckbox`, `rememberFormFocus`; the five inputs gained `imeAction` / `onImeAction`)
+- [x] **Testing kit (`core:testing`):**
   - `assertValid` / `assertInvalid`
   - a table-driven style for rules
   - adversarial inputs from `kmp-unit-testing`: emoji, RTL, whitespace-only, overflowing numbers, leap days
   - reducer tests without coroutines, and Turbine helpers for async checks
   - full branch coverage of the rule library
-- [ ] **Sample feature `feature:registration`** (`domain`, `data`, `presentation`, `testing`), one "Create profile" screen reached from the articles overflow menu. It shows:
+  - (KMP-2901, #108: `ValidatorAssertions`, `AdversarialInputs`; KMP-2903, #110: `FakeAsyncValidator`; coverage: this close-out, Kover 90 of 90 branches in `validation/`)
+- [x] **Sample feature `feature:registration`** (`domain`, `data`, `presentation`, `testing`), one "Create profile" screen reached from the articles overflow menu. It shows:
   - an age above 17, typed as text and submitted as `Int`
   - a username of at least 8 characters, with an async availability check against a local data source (no backend), so the pending state is visible
   - an email, required fields, and password confirmation (cross-field)
   - submit enabled only when everything is valid, and errors that appear on first submit and then live
   - the use case validating again with the same validators, and a saved profile shown as a confirmation. The profile is saved with Phase 27's `KeyValueStore<T>`, and the "taken usernames" list is a local data source. The sample has no backend and no code of its own outside its four modules
 
-  It has unit tests, a UI test and an E2E path, and runs on the host, an Android device and the iOS simulator
-- [ ] Skills: `kmp-form-validation` rewritten around this design, plus `kmp-presentation-mvi`, `kmp-compose-components` and `kmp-unit-testing`
+  It has unit tests, a UI test and an E2E path, and runs on the host, an Android device and the iOS simulator (KMP-2905, #112; errors show after blur, see Done here)
+- [x] Skills: `kmp-form-validation` rewritten around this design, plus `kmp-presentation-mvi`, `kmp-compose-components` and `kmp-unit-testing` (KMP-2902, #109 and KMP-2906, #113; also `kmp-error-handling`, `kmp-project-conventions`)
 
 **Verify:**
 - The `registration` sample passes its tests on host, Android device and iOS simulator, and works by hand on both platforms.
@@ -776,6 +778,84 @@ Tasks:
 - The async check shows its pending state and never runs while a sync rule fails.
 - The submitted values are the parsed ones.
 - A new generic rule needs one rule, one error and one message, in one place each.
+
+Done here:
+- **Rules** (#108): `Validator<in I, out O, out E>` with `then`, `and`, `all`, `optional`, `map`, `mapError`.
+  - `Rules`, one file per kind: presence, text, numbers, dates, choices.
+  - `Normalize`, `ValidationError` (17 cases, each with its limit), and `AsyncValidator` / `AsyncValidation`.
+  - The old `require*` functions are gone.
+  - Lengths count code points of the trimmed text. `required()` also rejects invisible-only text. `int()` never wraps around.
+  - Tests:
+    - `RulesTest` (16), `ValidatorTest` (6), `NormalizeTest` (3), `ValidatorAssertionsTest` (4).
+    - Mutation checks: dropping the invisible-character handling failed 2 tests.
+- **Form state** (#109):
+  - `FormSchema<K>` with `text`, `checkbox` and `crossField`. It freezes on first use.
+  - `FormState` / `FieldState` (touched, dirty, async), and the pure reducers `onChange`, `onCheckedChange`, `onBlur`, `onSubmitAttempt` and `withFieldErrors`.
+  - Derived `isValid`, `canSubmit`, `firstInvalidField` and `validatedValues()`. `ErrorDisplay` is applied in one place.
+  - Default messages for every `ValidationError` (`common_validation_*`, plurals for limits) in en, id and in.
+  - Tests: `FormReducersTest` (14), `ValidationMessagesTest` (3). Mutation check: re-validating without dependents failed 1 test.
+- **Async and submit** (#110):
+  - `runAsyncChecks` runs per field: 400 ms debounce, `collectLatest` cancellation, results for a changed value dropped, `Unavailable` shown as a hint only.
+  - `attemptSubmit` returns `Ready(values)` or `Blocked(firstInvalidField)`. `withServerFieldError` maps a backend field error.
+  - Tests: `AsyncChecksTest` (6, virtual time), `SubmitAttemptTest` (4). Mutation checks: `collect` instead of `collectLatest`, and no debounce, each failed 2 tests.
+- **Compose adapters** (#111): the five inputs plus `FormCheckbox`. Each:
+  - shows the visible error, else the async state, else the helper;
+  - reports blur from focus;
+  - announces the error with `semantics { error(…) }`;
+  - sets the IME action (Next by default).
+
+  `rememberFormFocus` holds one `FocusRequester` per field. `spec.js` lists the two new input parameters as `kotlinOnly`. Tests: `FormFieldsUiTest` (4, device and iOS), plus 4 previews.
+- **Sample** (#112): `feature:registration`.
+  - Domain:
+    - `RegistrationRules` (username 8–20 characters a–z 0–9 `_` `.`, normalized; email; age text → `Int` 18–120; password with a digit).
+    - `UsernameAvailability` over `CheckUsernameAvailabilityUseCase`.
+    - `CreateProfileUseCase`, which validates again with the same rules.
+  - Data: a `KeyValueStore<ProfilePreferences>` (no password stored), and a local "taken usernames" list with a 600 ms delay.
+  - Presentation:
+    - `RegistrationForm`: `AfterBlur`, with the confirmation as a cross field.
+    - `CreateProfileViewModel`: submit, focus, field errors from the use case, `LoadingOverlay`, and an `EmptyState` confirmation.
+  - Reached from the articles top bar's new overflow menu (ADR 0013). Whether the menu is open is in `ArticleListUiState`.
+  - Tests:
+    - `RegistrationRulesTest` (5, tables plus adversarial inputs), `UsernameAvailabilityTest` (2), `RegistrationUseCasesTest` (6).
+    - `ProfileRepositoryImplTest` (4), `CreateProfileViewModelTest` (11), `CreateProfileUiTest` (3, device and iOS).
+    - `AppUiTest.theFormSampleAction_opensTheRegistrationForm_andBackReturns`, and the menu in `ArticleListViewModelTest` and `ArticleListUiTest`.
+  - `docs/NEW_PROJECT.md` lists the sample and the steps to delete it. `check-skills` skips excerpts that quote a deleted reference feature.
+- **Skills** (#109, #113):
+  - `kmp-form-validation` quotes the sample as live code. Only backend field errors stay illustrative, because the sample has no backend.
+  - `kmp-error-handling`, `kmp-unit-testing`, `kmp-compose-components`, `kmp-presentation-mvi`, `kmp-project-conventions` and the docs follow the new API.
+- **Coverage** (this close-out): Kover reports 90 of 90 branches in `core:common` `validation/`.
+  - A lone low surrogate is now tested.
+  - `int()` and `date()` lost a compiler-generated unreachable branch (`?.let(::ok) ?: …`).
+- **Verify**, item by item:
+  - Submit stays disabled until every rule passes, including while the username check is pending (`canSubmit`).
+  - Errors show after blur (or on submit), then live (`anError_showsOnlyOnceTheFieldIsLeft`).
+  - The confirmation follows the password (`theConfirmation_followsThePassword`).
+  - The async check is pending and debounced, and never runs while a sync rule fails (`AsyncChecksTest`, `aTakenUsername_isCheckedAfterTheDebounce_andShownOnItsField`).
+  - The parsed values are submitted: lowercased username and email, `Int` age (`aValidSubmit_savesTheParsedValues_andShowsTheProfile`).
+  - A new generic rule is one `Rules` function, one `ValidationError` case and one message in `ValidationMessages.kt`.
+  - "Works by hand on both platforms" is an owner step.
+- **Deviations from the design table, each recorded in its PR:**
+  - The DSL entries are `text(…)`, `checkbox(…)` and `crossField(…)`, not one `field(…)`: the field kind decides the reducer.
+  - `MustMatch` carries no `otherField`. A form gives it a clearer text in its `messages` (the sample: "Passwords don't match").
+  - The validating state is `AsyncCheck.Checking`, and cancellation is `collectLatest` per field, not `launchLatest`.
+  - The sample uses `ErrorDisplay.AfterBlur`, not "errors on first submit". The roadmap asked both for a submit button that is disabled until valid and for errors that appear on first submit; with a disabled button, users would never learn why. Errors show after blur, every error shows on a submit attempt (the IME Done key on the last field), and then they stay live (#109).
+- **CI:**
+  - `CI` green on every PR: #108 49012632149, #109 49013761760, #110 49014627623, #111 49015383027, #112 49017747451, #113 49017841582.
+  - `Android device` (emulator): #111 49015382999 (attempt 2), #112 49017747453 (attempt 3).
+    - Earlier attempts (#111 attempt 1, #112 attempts 1 and 2) failed only on the known `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` flake (Phase 28 owner step); every new test passed in each. The `main` nightlies 48850546977 and 49003577665 fail the same way, so the flake is getting more frequent: see owner steps.
+  - `iOS` (simulator): #111 49015392581 (attempt 2; attempt 1 failed only on the known iOS `AppUiTest` flake, `UncompletedCoroutinesError` in `app_startsOnTheArticleList_andOpensAnArticle`), #112 49017747484 (every simulator test, including `CreateProfileUiTest` and the new `AppUiTest` path).
+  - #108–#110 had no device labels; their code runs in #111's and #112's device and iOS runs, and its iOS klibs were compiled locally for each PR.
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #108 → #109 → #110 → #111 → #112 → #113 → this close-out, in that order (each is based on the one before)
+- [ ] Try the registration sample by hand on an Android phone and the iOS simulator. Open it from the articles overflow menu (⋮ → Form validation sample). Then:
+  - type `astronaut` as the username to see the taken error;
+  - type `17` as the age;
+  - submit with Done on the last field.
+- [ ] The Android `twoRowsTappedInOneFrame` flake now fails more often than it passes on a first attempt (3 of 4 emulator runs in this phase, and the last two nightlies). Consider moving its fix ahead of Phase 31
+- [ ] The earlier owner steps still stand: the iOS `AppUiTest` flake, the stale branches, the nightly runs, the baseline profile on a real phone
 
 ---
 

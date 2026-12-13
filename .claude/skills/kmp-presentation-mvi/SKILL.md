@@ -136,6 +136,7 @@ sealed interface ArticleListUiEffect {
 | (none: a snackbar goes to `UserMessageController`, [User messages](#user-messages)) | A full-screen error when nothing is cached (`LoadState.Error`) |
 | A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt, open a URL: live `ArticleDetailUiEffect.OpenUrl`) | Anything the screen can derive from state (`hasMore`, `canSubmit`, a disabled button) |
 | Navigating on a plain click (see below) | A message that must still be visible after rotation or returning to the screen |
+| Moving focus to the field to fix after a blocked submit (live: `CreateProfileUiEffect.Focus(field)`, **kmp-form-validation**) | A field's error: it is in `FormState`, shown by the field |
 
 **[Project] Every navigation goes through the ViewModel**, even a plain click that needs no result (`ArticleClicked` → `OpenArticle`, `Back` → `NavigateBack`). Other MVI setups let the `Screen` call a navigation lambda directly. Here the `Screen` never receives navigation callbacks: only the `Entry` holds the `Navigator`, the `Screen` stays `(state, onEvent)` and previewable, and the decision (open the article, or ignore the click while a delete is pending) stays in one place a unit test can read (`kmp-unit-testing` [Testing effects](../kmp-unit-testing/SKILL.md#testing-effects)). An effect is never used to *store* something: if the UI needs it after the effect is consumed, it is state.
 

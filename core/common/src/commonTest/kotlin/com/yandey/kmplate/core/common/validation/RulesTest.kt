@@ -69,6 +69,8 @@ class RulesTest {
             "abcdef" to TooLong(5),
             "😀😀😀😀😀😀" to TooLong(5),
         )
+        // Broken UTF-16 (a lone low surrogate, here first) is counted, never dropped or paired with its neighbour.
+        rule.acceptsUnchanged("\uDC00ab", "a\uDC00b")
     }
 
     @Test
