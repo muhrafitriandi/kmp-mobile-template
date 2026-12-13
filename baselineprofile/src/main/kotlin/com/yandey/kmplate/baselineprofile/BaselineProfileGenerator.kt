@@ -16,9 +16,10 @@ class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun startupAndArticleList() = rule.collect(packageName = targetPackage, includeInStartupProfile = true) {
+    fun startupJourney() = rule.collect(packageName = targetPackage, includeInStartupProfile = true) {
         pressHome()
         startActivityAndWait()
-        scrollArticleList()
+        // Then what the start screen does most: add your app's main journey here.
+        scrollArticleList() // sample:articles
     }
 }

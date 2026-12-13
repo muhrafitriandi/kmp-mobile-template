@@ -1,5 +1,7 @@
 plugins {
-    alias(libs.plugins.convention.kmp.library)
+    // cmp + serialization: the fake feature (testing/navigation) has routes and composable entries.
+    alias(libs.plugins.convention.cmp.library)
+    alias(libs.plugins.convention.serialization)
 }
 
 // Test-only module: only test source sets may depend on it (kmp-module-structure).
@@ -12,6 +14,7 @@ kotlin {
             api(projects.core.database)
             api(projects.core.datastore)
             api(projects.core.presentation)
+            api(projects.core.navigation)
             api(libs.kotlinx.coroutines.test)
             api(libs.turbine)
             api(libs.kotest.assertions.core)

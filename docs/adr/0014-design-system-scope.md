@@ -1,6 +1,6 @@
 # 0014. Design-system scope: a foundation kit, and a compiled optional catalog
 
-- Status: Accepted (by the owner, 2026-12-09)
+- Status: Superseded by [0019](0019-one-design-system-module.md) (2026-12-13)
 - Date: 2026-12-09
 
 ## Context and problem statement

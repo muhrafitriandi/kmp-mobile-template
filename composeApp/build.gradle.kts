@@ -30,6 +30,7 @@ kotlin {
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
             implementation(libs.koin.compose.viewmodel)
+            // shell:articles implementation(libs.compose.components.resources) // the shell screen's strings
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

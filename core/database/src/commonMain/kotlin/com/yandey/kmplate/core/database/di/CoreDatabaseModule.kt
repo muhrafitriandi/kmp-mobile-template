@@ -12,6 +12,8 @@ import org.koin.core.annotation.Single
 @ComponentScan("com.yandey.kmplate.core.database")
 @Configuration
 class CoreDatabaseModule {
+    // sample:start articles
     @Single
     fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+    // sample:end
 }
