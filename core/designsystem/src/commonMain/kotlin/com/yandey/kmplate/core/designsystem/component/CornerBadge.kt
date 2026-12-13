@@ -40,19 +40,19 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.sqrt
 
 /** The corner of the content the badge folds into. Start and End follow the layout direction. */
-enum class Corner { TopStart, TopEnd, BottomStart, BottomEnd }
+public enum class Corner { TopStart, TopEnd, BottomStart, BottomEnd }
 
 /** Triangle = a filled corner with the text along its diagonal, Ribbon = a band across the corner. */
-enum class CornerBadgeStyle { Triangle, Ribbon }
+public enum class CornerBadgeStyle { Triangle, Ribbon }
 
 @Immutable
-data class CornerBadgeColors(
+public data class CornerBadgeColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object CornerBadgeDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = CornerBadgeColors(containerColor, contentColor)
+public object CornerBadgeDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): CornerBadgeColors = CornerBadgeColors(containerColor, contentColor)
 }
 
 private val DefaultSize = 72.dp
@@ -110,7 +110,7 @@ private fun triangle(corner: Corner) = GenericShape { size, direction ->
  * ribbon, clipped to the content. [size] is the triangle's side, or the ribbon's distance from the corner.
  */
 @Composable
-fun CornerBadge(
+public fun CornerBadge(
     text: String,
     modifier: Modifier = Modifier,
     corner: Corner = Corner.TopEnd,

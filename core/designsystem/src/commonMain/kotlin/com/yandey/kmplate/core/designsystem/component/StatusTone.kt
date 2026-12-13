@@ -8,7 +8,7 @@ import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.ExtendedColors
 
 /** The meaning of a status component's colors, shared by every status component (InlineBanner, StatusTag). */
-enum class StatusTone { Neutral, Info, Success, Warning, Error, Brand }
+public enum class StatusTone { Neutral, Info, Success, Warning, Error, Brand }
 
 /** `spec.tokens.tones`: the solid pair (color/on), the container pair and the accent used for icons and text actions. */
 internal data class ToneColors(

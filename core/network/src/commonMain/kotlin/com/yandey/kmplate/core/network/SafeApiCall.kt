@@ -15,7 +15,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 
 /** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network skill, "safeApiCall" section). */
-suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
+public suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
     safeRawApiCall<BaseResponse<T>> { request() }.flatMap { envelope ->
         val payload = envelope.payload ?: (Unit as? T)
         val succeeded = envelope.success && envelope.errors == null
@@ -31,7 +31,7 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
 
 /** Endpoints without the envelope (third-party APIs, or a backend without one). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
-suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
+public suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
     Result.Success(request().body<T>())
 } catch (e: CancellationException) {
     throw e
@@ -51,7 +51,7 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
 
 /** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
-suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
+public suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
     body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
 } catch (e: CancellationException) {
     throw e
@@ -60,7 +60,7 @@ suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
 }
 
 @Suppress("CyclomaticComplexMethod") // one branch per documented status
-fun Int.toNetworkError(): DataError.Network = when (this) {
+public fun Int.toNetworkError(): DataError.Network = when (this) {
     HttpStatus.BAD_REQUEST -> DataError.Network.BAD_REQUEST
     HttpStatus.UNAUTHORIZED -> DataError.Network.UNAUTHORIZED
     HttpStatus.FORBIDDEN -> DataError.Network.FORBIDDEN
@@ -75,12 +75,12 @@ fun Int.toNetworkError(): DataError.Network = when (this) {
 }
 
 /** Connectivity and timeout failures differ per engine: `java.net` on Android, `NSURLErrorDomain` on iOS. */
-expect fun Exception.platformNetworkError(): DataError.Network
+public expect fun Exception.platformNetworkError(): DataError.Network
 
 /** Codes this client invents when the backend gave none. */
-object ApiErrorCodes {
-    const val UNSUCCESSFUL = "UNSUCCESSFUL"
-    const val HTTP_PREFIX = "HTTP_"
+public object ApiErrorCodes {
+    public const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
+    public const val HTTP_PREFIX: String = "HTTP_"
 }
 
 internal object HttpStatus {

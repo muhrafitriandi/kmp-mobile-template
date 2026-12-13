@@ -39,6 +39,9 @@ object RoomConfig {
 
 object QualityConfig {
     const val DETEKT_CONFIG = "config/detekt/detekt.yml"
+
+    /** Added on top of [DETEKT_CONFIG] in the shipped `core:*` modules: every public declaration has a KDoc (ADR 0018). */
+    const val DETEKT_CORE_CONFIG = "config/detekt/detekt-core.yml"
     const val DETEKT_BASELINE = "detekt-baseline.xml"
     const val SOURCE_ROOT = "src"
     const val MODULE_DEPENDENCIES_REPORT = "reports/module-dependencies.txt"

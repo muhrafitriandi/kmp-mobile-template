@@ -24,7 +24,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * when checked). [shape] replaces the size's corner radius in every state.
  */
 @Composable
-fun SquareIconButton(
+public fun SquareIconButton(
     icon: Painter,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -38,7 +38,7 @@ fun SquareIconButton(
     iconSize: Dp = Dp.Unspecified,
     shape: Shape? = null,
     border: BorderStroke? = null,
-) = IconButtonCore(
+): Unit = IconButtonCore(
     icon = icon,
     contentDescription = contentDescription,
     onClick = onClick,
@@ -55,8 +55,8 @@ fun SquareIconButton(
     border = border,
 )
 
-object SquareIconButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+public object SquareIconButtonDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

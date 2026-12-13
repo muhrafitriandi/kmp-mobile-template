@@ -25,13 +25,13 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults as M3PullToRefreshDefaults
 
 @Immutable
-data class PullToRefreshColors(
+public data class PullToRefreshColors(
     val containerColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
 )
 
-object PullToRefreshDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified) = PullToRefreshColors(containerColor, indicatorColor)
+public object PullToRefreshDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified): PullToRefreshColors = PullToRefreshColors(containerColor, indicatorColor)
 }
 
 /**
@@ -40,7 +40,7 @@ object PullToRefreshDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PullToRefresh(
+public fun PullToRefresh(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,

@@ -46,10 +46,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The countries PhoneField knows (spec `countries`): dial code, flag and national number mask (`#` = digit). */
-enum class PhoneCountry(
-    val dialCode: String,
-    val flag: String,
-    val mask: String,
+public enum class PhoneCountry(
+    public val dialCode: String,
+    public val flag: String,
+    public val mask: String,
 ) {
     ID("+62", "🇮🇩", "###-####-####"),
     US("+1", "🇺🇸", "(###) ###-####"),
@@ -60,18 +60,18 @@ enum class PhoneCountry(
 }
 
 @Immutable
-data class PhoneFieldColors(
+public data class PhoneFieldColors(
     val containerColor: Color = Color.Unspecified,
     val chipColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
-object PhoneFieldDefaults {
-    fun colors(
+public object PhoneFieldDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         chipColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
-    ) = PhoneFieldColors(containerColor, chipColor, textColor)
+    ): PhoneFieldColors = PhoneFieldColors(containerColor, chipColor, textColor)
 }
 
 /**
@@ -80,7 +80,7 @@ object PhoneFieldDefaults {
  * mask shows an error in place of [supportingText].
  */
 @Composable
-fun PhoneField(
+public fun PhoneField(
     number: String,
     onNumberChange: (String) -> Unit,
     onCountryClick: () -> Unit,

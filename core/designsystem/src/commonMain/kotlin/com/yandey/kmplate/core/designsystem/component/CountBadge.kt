@@ -23,13 +23,13 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 @Immutable
-data class CountBadgeColors(
+public data class CountBadgeColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object CountBadgeDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = CountBadgeColors(containerColor, contentColor)
+public object CountBadgeDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): CountBadgeColors = CountBadgeColors(containerColor, contentColor)
 }
 
 /** Counts above this show as "999+". */
@@ -43,7 +43,7 @@ internal fun badgeText(count: Int): String = if (count > BADGE_MAX_COUNT) "$BADG
  * it belongs to. [count] null shows a dot.
  */
 @Composable
-fun CountBadge(
+public fun CountBadge(
     modifier: Modifier = Modifier,
     count: Int? = null,
     colors: CountBadgeColors = CountBadgeDefaults.colors(),

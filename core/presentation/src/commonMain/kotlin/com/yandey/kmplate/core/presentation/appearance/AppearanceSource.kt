@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** How the whole app looks: what `App()` passes to `AppTheme`. The defaults follow the system (ADR 0013). */
 @Immutable
-data class Appearance(
+public data class Appearance(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
 )
@@ -16,6 +16,6 @@ data class Appearance(
  * binds it (live: the settings sample, from the stored choice); with none, the app follows the system. The value is there
  * from the first frame: the shell renders at once and never waits for a store.
  */
-interface AppearanceSource {
-    val appearance: StateFlow<Appearance>
+public interface AppearanceSource {
+    public val appearance: StateFlow<Appearance>
 }

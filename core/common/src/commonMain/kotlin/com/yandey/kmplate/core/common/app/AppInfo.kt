@@ -6,7 +6,7 @@ package com.yandey.kmplate.core.common.app
  * never duplicated in config; [environment] is the build's `dev` / `qa` / `prod`. Display only: code never branches on
  * the environment. Bound once, in `core:observability` (androidMain / iosMain): the only place the version is read.
  */
-data class AppInfo(
+public data class AppInfo(
     val version: String,
     val environment: String,
 )

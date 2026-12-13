@@ -43,19 +43,19 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-enum class UploadState { Uploading, Done, Failed }
+public enum class UploadState { Uploading, Done, Failed }
 
 /** Chip = one compact line (name only), Card = name, size or status, and a progress bar while uploading. */
-enum class AttachmentStyle { Chip, Card }
+public enum class AttachmentStyle { Chip, Card }
 
 @Immutable
-data class FileAttachmentColors(
+public data class FileAttachmentColors(
     val containerColor: Color = Color.Unspecified,
     val iconColor: Color = Color.Unspecified,
 )
 
-object FileAttachmentDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, iconColor: Color = Color.Unspecified) = FileAttachmentColors(containerColor, iconColor)
+public object FileAttachmentDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, iconColor: Color = Color.Unspecified): FileAttachmentColors = FileAttachmentColors(containerColor, iconColor)
 }
 
 /** `spec.tokens.types` of FileAttachment: the icon and tint picked by the file's extension. */
@@ -122,7 +122,7 @@ private val ChipProgressStroke = 3.dp
  * While uploading, [progress] (0..1) shows; a failed upload offers [onRetry]; [showRemove] offers [onRemove].
  */
 @Composable
-fun FileAttachment(
+public fun FileAttachment(
     fileName: String,
     sizeBytes: Long,
     modifier: Modifier = Modifier,

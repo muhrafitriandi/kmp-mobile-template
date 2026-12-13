@@ -45,26 +45,26 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /** The units shown; units left out fold into the largest one shown, so no time is lost. */
-enum class CountdownUnits { DaysHoursMinutesSeconds, HoursMinutesSeconds, MinutesSeconds }
+public enum class CountdownUnits { DaysHoursMinutesSeconds, HoursMinutesSeconds, MinutesSeconds }
 
 /** Boxes = each unit on a tile, Inline = plain digits, Ring = each unit in a progress ring. */
-enum class CountdownStyle { Boxes, Inline, Ring }
+public enum class CountdownStyle { Boxes, Inline, Ring }
 
-enum class CountdownSeparator { Colon, Space, None }
+public enum class CountdownSeparator { Colon, Space, None }
 
 @Immutable
-data class CountdownColors(
+public data class CountdownColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
     val urgentColor: Color = Color.Unspecified,
 )
 
-object CountdownDefaults {
-    fun colors(
+public object CountdownDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,
         urgentColor: Color = Color.Unspecified,
-    ) = CountdownColors(containerColor, contentColor, urgentColor)
+    ): CountdownColors = CountdownColors(containerColor, contentColor, urgentColor)
 }
 
 /** A unit of a countdown; [ringMax] is a full ring in the Ring style. */
@@ -120,7 +120,7 @@ private const val RING_START = -90f
  * (e.g. once a second). Below [urgentBelow] it turns to the urgent color. Screen readers hear the whole time at once.
  */
 @Composable
-fun Countdown(
+public fun Countdown(
     remaining: Duration,
     modifier: Modifier = Modifier,
     units: CountdownUnits = CountdownUnits.DaysHoursMinutesSeconds,

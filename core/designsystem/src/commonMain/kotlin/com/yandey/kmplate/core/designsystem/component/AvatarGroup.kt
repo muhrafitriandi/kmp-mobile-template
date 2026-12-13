@@ -38,16 +38,16 @@ import org.jetbrains.compose.resources.stringResource
 
 /** One person in an AvatarGroup: their initials, and their photo when there is one. */
 @Immutable
-data class AvatarData(
+public data class AvatarData(
     val initials: String,
     val image: Painter? = null,
 )
 
 @Immutable
-data class AvatarGroupColors(val overflowContainerColor: Color = Color.Unspecified)
+public data class AvatarGroupColors(val overflowContainerColor: Color = Color.Unspecified)
 
-object AvatarGroupDefaults {
-    fun colors(overflowContainerColor: Color = Color.Unspecified) = AvatarGroupColors(overflowContainerColor)
+public object AvatarGroupDefaults {
+    public fun colors(overflowContainerColor: Color = Color.Unspecified): AvatarGroupColors = AvatarGroupColors(overflowContainerColor)
 }
 
 private val DefaultOverlap = 8.dp
@@ -60,7 +60,7 @@ private const val OVERFLOW_TEXT_FRACTION = 0.34f
  * Screen readers hear one "N people" label.
  */
 @Composable
-fun AvatarGroup(
+public fun AvatarGroup(
     avatars: List<AvatarData>,
     modifier: Modifier = Modifier,
     maxVisible: Int = 4,

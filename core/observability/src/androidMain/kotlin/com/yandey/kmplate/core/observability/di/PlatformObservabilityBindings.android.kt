@@ -7,7 +7,7 @@ import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 
 @Single
-fun appInfo(@Provided context: Context): AppInfo = AppInfo(
+public fun appInfo(@Provided context: Context): AppInfo = AppInfo(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
     environment = BuildKonfig.ENVIRONMENT,
 )

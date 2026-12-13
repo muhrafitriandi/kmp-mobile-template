@@ -8,4 +8,4 @@ import org.koin.core.annotation.Module
 @Module
 @ComponentScan("com.yandey.kmplate.core.security")
 @Configuration
-class CoreSecurityModule
+public class CoreSecurityModule

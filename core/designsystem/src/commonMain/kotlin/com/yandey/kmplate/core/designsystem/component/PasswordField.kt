@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** An input for secrets: masked until the eye icon is tapped. The caller owns [visible] and flips it in [onVisibilityChange]. */
 @Composable
-fun PasswordField(
+public fun PasswordField(
     value: String,
     onValueChange: (String) -> Unit,
     onVisibilityChange: (Boolean) -> Unit,

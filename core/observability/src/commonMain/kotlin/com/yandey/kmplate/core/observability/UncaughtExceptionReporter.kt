@@ -8,8 +8,8 @@ import org.koin.core.annotation.Single
  * `initKoin` calls [install] once per process; later calls (tests start Koin many times) do nothing.
  */
 @Single
-class UncaughtExceptionReporter(private val crashReporter: CrashReporter) {
-    fun install() {
+public class UncaughtExceptionReporter(private val crashReporter: CrashReporter) {
+    public fun install() {
         installUncaughtExceptionHook { crashReporter.recordException(it) }
     }
 }

@@ -27,7 +27,7 @@ import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 
 /** One entry of a PopupMenu. [trailingText] is a shortcut hint like "Ctrl E", shown with `showTrailingText`. */
 @Immutable
-data class MenuItem(
+public data class MenuItem(
     val text: String,
     val icon: Painter? = null,
     val trailingText: String? = null,
@@ -35,13 +35,13 @@ data class MenuItem(
 )
 
 @Immutable
-data class PopupMenuColors(
+public data class PopupMenuColors(
     val containerColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
-object PopupMenuDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, textColor: Color = Color.Unspecified) = PopupMenuColors(containerColor, textColor)
+public object PopupMenuDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, textColor: Color = Color.Unspecified): PopupMenuColors = PopupMenuColors(containerColor, textColor)
 }
 
 /**
@@ -50,7 +50,7 @@ object PopupMenuDefaults {
  * [showDivider] separates the last item (often a destructive one); [lastItemEnabled] = false greys it out.
  */
 @Composable
-fun PopupMenu(
+public fun PopupMenu(
     items: List<MenuItem>,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,

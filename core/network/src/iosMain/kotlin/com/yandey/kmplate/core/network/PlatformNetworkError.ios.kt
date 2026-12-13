@@ -19,7 +19,7 @@ private val noInternetCodes = setOf(
 )
 
 /** Darwin wraps every failure in an `NSError`; checking only Kotlin exception types would report a lost connection as UNKNOWN. */
-actual fun Exception.platformNetworkError(): DataError.Network {
+public actual fun Exception.platformNetworkError(): DataError.Network {
     val nsError = (this as? DarwinHttpRequestException)?.origin
     return when {
         nsError == null || nsError.domain != NSURLErrorDomain -> DataError.Network.UNKNOWN

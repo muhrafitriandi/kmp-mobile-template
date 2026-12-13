@@ -23,10 +23,10 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 @Immutable
-data class BottomSheetColors(val containerColor: Color = Color.Unspecified)
+public data class BottomSheetColors(val containerColor: Color = Color.Unspecified)
 
-object BottomSheetDefaults {
-    fun colors(containerColor: Color = Color.Unspecified) = BottomSheetColors(containerColor)
+public object BottomSheetDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified): BottomSheetColors = BottomSheetColors(containerColor)
 }
 
 /** M3's scrim strength, as in the spec (32 %). */
@@ -39,7 +39,7 @@ private const val DEFAULT_SCRIM_OPACITY = 0.32f
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BottomSheet(
+public fun BottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     showDragHandle: Boolean = true,

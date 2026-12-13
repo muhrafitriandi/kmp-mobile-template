@@ -41,18 +41,18 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 @Immutable
-data class LabeledRadioButtonColors(
+public data class LabeledRadioButtonColors(
     val selectedColor: Color = Color.Unspecified,
     val unselectedColor: Color = Color.Unspecified,
 )
 
-object LabeledRadioButtonDefaults {
-    fun colors(selectedColor: Color = Color.Unspecified, unselectedColor: Color = Color.Unspecified) = LabeledRadioButtonColors(selectedColor, unselectedColor)
+public object LabeledRadioButtonDefaults {
+    public fun colors(selectedColor: Color = Color.Unspecified, unselectedColor: Color = Color.Unspecified): LabeledRadioButtonColors = LabeledRadioButtonColors(selectedColor, unselectedColor)
 }
 
 /** One option of a group with its [label]; the whole row is the touch target. */
 @Composable
-fun LabeledRadioButton(
+public fun LabeledRadioButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

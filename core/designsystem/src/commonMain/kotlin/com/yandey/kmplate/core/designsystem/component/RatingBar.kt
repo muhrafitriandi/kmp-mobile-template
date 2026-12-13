@@ -53,16 +53,16 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-enum class RatingIcon { Star, Heart, Circle }
+public enum class RatingIcon { Star, Heart, Circle }
 
 @Immutable
-data class RatingBarColors(
+public data class RatingBarColors(
     val activeColor: Color = Color.Unspecified,
     val inactiveColor: Color = Color.Unspecified,
 )
 
-object RatingBarDefaults {
-    fun colors(activeColor: Color = Color.Unspecified, inactiveColor: Color = Color.Unspecified) = RatingBarColors(activeColor, inactiveColor)
+public object RatingBarDefaults {
+    public fun colors(activeColor: Color = Color.Unspecified, inactiveColor: Color = Color.Unspecified): RatingBarColors = RatingBarColors(activeColor, inactiveColor)
 }
 
 /**
@@ -70,7 +70,7 @@ object RatingBarDefaults {
  * (the left, or the right in right-to-left layouts) picks the half step. [readOnly] shows the rating only; [showValue] adds the number ("3.5").
  */
 @Composable
-fun RatingBar(
+public fun RatingBar(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,

@@ -41,26 +41,26 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 /** Which side of the control the label sits on. Start spreads label and control apart, like a settings row. */
-enum class LabelPosition { Start, End }
+public enum class LabelPosition { Start, End }
 
 @Immutable
-data class LabeledSwitchColors(
+public data class LabeledSwitchColors(
     val checkedTrackColor: Color = Color.Unspecified,
     val checkedThumbColor: Color = Color.Unspecified,
     val uncheckedTrackColor: Color = Color.Unspecified,
 )
 
-object LabeledSwitchDefaults {
-    fun colors(
+public object LabeledSwitchDefaults {
+    public fun colors(
         checkedTrackColor: Color = Color.Unspecified,
         checkedThumbColor: Color = Color.Unspecified,
         uncheckedTrackColor: Color = Color.Unspecified,
-    ) = LabeledSwitchColors(checkedTrackColor, checkedThumbColor, uncheckedTrackColor)
+    ): LabeledSwitchColors = LabeledSwitchColors(checkedTrackColor, checkedThumbColor, uncheckedTrackColor)
 }
 
 /** An on/off setting with its [label], like a settings row; the whole row is the touch target. */
 @Composable
-fun LabeledSwitch(
+public fun LabeledSwitch(
     label: String,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,

@@ -46,19 +46,19 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 import org.jetbrains.compose.resources.stringResource
 
-enum class StepperStyle { Outlined, Tonal, Filled }
+public enum class StepperStyle { Outlined, Tonal, Filled }
 
 /** Pill = fully round ends, Box = a rounded rectangle. */
-enum class StepperShape { Pill, Box }
+public enum class StepperShape { Pill, Box }
 
 @Immutable
-data class QuantityStepperColors(
+public data class QuantityStepperColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object QuantityStepperDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = QuantityStepperColors(containerColor, contentColor)
+public object QuantityStepperDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): QuantityStepperColors = QuantityStepperColors(containerColor, contentColor)
 }
 
 /** `spec.tokens.sizes` of QuantityStepper: height (and button side), icon, minimum value width and the value's text style. */
@@ -93,7 +93,7 @@ private const val BOX_RADIUS_FRACTION = 0.25f
  * already kept in [min]..[max]; each button is disabled at its bound. Screen readers announce the new value.
  */
 @Composable
-fun QuantityStepper(
+public fun QuantityStepper(
     value: Int,
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,

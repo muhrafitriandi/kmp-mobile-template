@@ -9,10 +9,10 @@ import platform.UIKit.UIDevice
 private const val PLATFORM_IOS = "ios"
 
 /** The user's first preferred language (what the app UI uses), falling back to the region locale. */
-actual fun currentLanguageTag(): String = // A locale identifier is "en_US"; a language tag (what Accept-Language carries) is "en-US".
+public actual fun currentLanguageTag(): String = // A locale identifier is "en_US"; a language tag (what Accept-Language carries) is "en-US".
     NSLocale.preferredLanguages.firstOrNull() as? String ?: NSLocale.currentLocale.languageIdentifier.replace('_', '-')
 
-actual fun currentDeviceInfo(appVersion: String): DeviceInfo = DeviceInfo(
+public actual fun currentDeviceInfo(appVersion: String): DeviceInfo = DeviceInfo(
     platform = PLATFORM_IOS,
     osVersion = UIDevice.currentDevice.systemVersion,
     model = UIDevice.currentDevice.model,

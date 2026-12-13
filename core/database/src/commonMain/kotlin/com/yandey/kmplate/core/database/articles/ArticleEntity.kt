@@ -6,7 +6,7 @@ import androidx.room3.PrimaryKey
 
 /** One cached article. [position] keeps the server's order across pages; times are epoch millis. */
 @Entity(tableName = "articles")
-data class ArticleEntity(
+public data class ArticleEntity(
     @PrimaryKey val id: Long,
     val title: String,
     val summary: String,

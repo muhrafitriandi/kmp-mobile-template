@@ -8,12 +8,12 @@ import kotlinx.coroutines.flow.receiveAsFlow
  * Links handed over by the platform (Android intents, iOS `onOpenURL`) until `NavigationHost` shows them. Buffered, so a
  * link that starts the app waits for the first composition; each link is shown once.
  */
-class DeepLinkInbox {
+public class DeepLinkInbox {
     private val pending = Channel<String>(Channel.BUFFERED)
 
-    val links: Flow<String> = pending.receiveAsFlow()
+    public val links: Flow<String> = pending.receiveAsFlow()
 
-    fun open(url: String) {
+    public fun open(url: String) {
         pending.trySend(url)
     }
 }

@@ -34,18 +34,18 @@ import kotlin.math.roundToInt
 import androidx.compose.material3.Slider as M3Slider
 
 @Immutable
-data class ValueSliderColors(
+public data class ValueSliderColors(
     val activeTrackColor: Color = Color.Unspecified,
     val inactiveTrackColor: Color = Color.Unspecified,
     val thumbColor: Color = Color.Unspecified,
 )
 
-object ValueSliderDefaults {
-    fun colors(
+public object ValueSliderDefaults {
+    public fun colors(
         activeTrackColor: Color = Color.Unspecified,
         inactiveTrackColor: Color = Color.Unspecified,
         thumbColor: Color = Color.Unspecified,
-    ) = ValueSliderColors(activeTrackColor, inactiveTrackColor, thumbColor)
+    ): ValueSliderColors = ValueSliderColors(activeTrackColor, inactiveTrackColor, thumbColor)
 }
 
 /**
@@ -53,7 +53,7 @@ object ValueSliderDefaults {
  * many stops between the ends; [trackSize] picks the track thickness; [showValueLabel] shows the value above the handle.
  */
 @Composable
-fun ValueSlider(
+public fun ValueSlider(
     value: Int,
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,

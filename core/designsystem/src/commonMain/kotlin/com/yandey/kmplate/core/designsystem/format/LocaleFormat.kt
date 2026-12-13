@@ -9,12 +9,12 @@ import kotlinx.datetime.LocalDate
  *
  * The label is built when the UI model is mapped: a locale change shows up with the next emission, not at once.
  */
-object LocaleFormat {
+public object LocaleFormat {
     /** The platform's medium date: "Dec 3, 2026" in en-US, "3 Des 2026" in id-ID. */
-    fun mediumDate(date: LocalDate, localeTag: String = currentLocaleTag()): String = platformMediumDate(date, localeTag)
+    public fun mediumDate(date: LocalDate, localeTag: String = currentLocaleTag()): String = platformMediumDate(date, localeTag)
 
     /** [value] with exactly [fractionDigits] decimals, rounded half up: 3.5 is "3.5" in en-US, "3,5" in id-ID. */
-    fun decimal(
+    public fun decimal(
         value: Double,
         fractionDigits: Int,
         localeTag: String = currentLocaleTag(),
@@ -25,7 +25,7 @@ object LocaleFormat {
 }
 
 /** The device's locale as a BCP 47 tag, the one Compose resources pick strings for. */
-expect fun currentLocaleTag(): String
+public expect fun currentLocaleTag(): String
 
 internal expect fun platformMediumDate(date: LocalDate, localeTag: String): String
 

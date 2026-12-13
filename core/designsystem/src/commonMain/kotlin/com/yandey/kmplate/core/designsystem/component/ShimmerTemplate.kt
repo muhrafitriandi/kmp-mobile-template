@@ -48,7 +48,7 @@ private const val PROFILE_STATS = 3
  * animation clock. [rows] repeats the list rows or article paragraphs. Screen readers hear one "Loading".
  */
 @Composable
-fun ShimmerTemplate(
+public fun ShimmerTemplate(
     modifier: Modifier = Modifier,
     layout: ShimmerLayout = ShimmerLayout.ListRow,
     rows: Int = 3,

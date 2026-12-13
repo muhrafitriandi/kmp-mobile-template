@@ -39,16 +39,16 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Tonal = the tone's container, Outlined = surface with a border in the tone's accent, Filled = the tone's solid color. */
-enum class BannerStyle { Tonal, Outlined, Filled }
+public enum class BannerStyle { Tonal, Outlined, Filled }
 
 @Immutable
-data class InlineBannerColors(
+public data class InlineBannerColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object InlineBannerDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = InlineBannerColors(containerColor, contentColor)
+public object InlineBannerDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): InlineBannerColors = InlineBannerColors(containerColor, contentColor)
 }
 
 /** Container, content, accent (icon and text actions) and border color of a banner style in a tone. */
@@ -80,7 +80,7 @@ private fun BannerStyle.colors(
  * button that calls [onDismiss]. Screen readers announce it when it appears.
  */
 @Composable
-fun InlineBanner(
+public fun InlineBanner(
     message: String,
     modifier: Modifier = Modifier,
     title: String? = null,

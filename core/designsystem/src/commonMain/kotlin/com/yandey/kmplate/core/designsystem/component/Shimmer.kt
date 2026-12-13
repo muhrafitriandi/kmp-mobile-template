@@ -52,22 +52,22 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Rectangle and Rounded are blocks, Circle an avatar, TextLines a paragraph of [Shimmer]'s `lineCount` lines. */
-enum class ShimmerShape { Rectangle, Rounded, Circle, TextLines }
+public enum class ShimmerShape { Rectangle, Rounded, Circle, TextLines }
 
 /** ShimmerTemplate's skeleton of a list of rows, a card, a profile header or an article. */
-enum class ShimmerLayout { ListRow, Card, Profile, Article }
+public enum class ShimmerLayout { ListRow, Card, Profile, Article }
 
 /** The way the highlight travels. */
-enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, BottomToTop }
+public enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, BottomToTop }
 
 @Immutable
-data class ShimmerColors(
+public data class ShimmerColors(
     val baseColor: Color = Color.Unspecified,
     val highlightColor: Color = Color.Unspecified,
 )
 
-object ShimmerDefaults {
-    fun colors(baseColor: Color = Color.Unspecified, highlightColor: Color = Color.Unspecified) = ShimmerColors(baseColor, highlightColor)
+public object ShimmerDefaults {
+    public fun colors(baseColor: Color = Color.Unspecified, highlightColor: Color = Color.Unspecified): ShimmerColors = ShimmerColors(baseColor, highlightColor)
 }
 
 /** Everything that drives the moving highlight; Shimmer and ShimmerTemplate share it so a whole skeleton sweeps as one. */
@@ -169,7 +169,7 @@ private val DefaultCornerShape = RoundedCornerShape(12.dp)
  * Set [animated] to false to respect reduced motion.
  */
 @Composable
-fun Shimmer(
+public fun Shimmer(
     modifier: Modifier = Modifier,
     shape: ShimmerShape = ShimmerShape.Rounded,
     height: Dp = Dp.Unspecified,

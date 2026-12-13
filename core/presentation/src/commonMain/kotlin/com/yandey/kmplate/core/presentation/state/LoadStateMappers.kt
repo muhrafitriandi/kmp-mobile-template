@@ -7,13 +7,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** [value] as content, or [LoadState.Empty] when it is null or [isEmpty] says so. */
-fun <T : Any> loadStateOf(value: T?, isEmpty: (T) -> Boolean = { false }): LoadState<T> = if (value == null || isEmpty(value)) LoadState.Empty else LoadState.Content(value)
+public fun <T : Any> loadStateOf(value: T?, isEmpty: (T) -> Boolean = { false }): LoadState<T> = if (value == null || isEmpty(value)) LoadState.Empty else LoadState.Content(value)
 
 /**
  * A one-shot load: success is content or empty ([loadStateOf]), failure is [LoadState.Error]. [toMessage] is the error's
  * mapper: `DataError::toMessage` for a technical error, the feature's `<Feature>Error.toMessage()` otherwise.
  */
-fun <T : Any, E : Error> Result<T?, E>.toLoadState(isEmpty: (T) -> Boolean = { false }, toMessage: (E) -> UiText): LoadState<T> = when (this) {
+public fun <T : Any, E : Error> Result<T?, E>.toLoadState(isEmpty: (T) -> Boolean = { false }, toMessage: (E) -> UiText): LoadState<T> = when (this) {
     is Result.Success -> loadStateOf(data, isEmpty)
     is Result.Failure -> LoadState.Error(toMessage(error))
 }
@@ -22,4 +22,4 @@ fun <T : Any, E : Error> Result<T?, E>.toLoadState(isEmpty: (T) -> Boolean = { f
  * Observed data (`Flow<T>`, which never fails: kmp-clean-architecture) as content or empty. It never emits
  * [LoadState.Loading]: that is the state's default until the first value arrives.
  */
-fun <T : Any> Flow<T?>.asLoadState(isEmpty: (T) -> Boolean = { false }): Flow<LoadState<T>> = map { loadStateOf(it, isEmpty) }
+public fun <T : Any> Flow<T?>.asLoadState(isEmpty: (T) -> Boolean = { false }): Flow<LoadState<T>> = map { loadStateOf(it, isEmpty) }

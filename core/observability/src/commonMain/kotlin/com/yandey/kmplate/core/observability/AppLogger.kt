@@ -7,7 +7,7 @@ import co.touchlab.kermit.loggerConfigInit
 import co.touchlab.kermit.platformLogWriter
 
 /** The one app logger (Logcat on Android, OSLog on iOS). Classes get a tagged copy: `logger.withTag(LogTags.NAVIGATION)`. */
-fun createAppLogger(minSeverity: Severity, vararg extraWriters: LogWriter): Logger = Logger(
+public fun createAppLogger(minSeverity: Severity, vararg extraWriters: LogWriter): Logger = Logger(
     config = loggerConfigInit(platformLogWriter(), *extraWriters, minSeverity = minSeverity),
     tag = LogTags.APP,
 )
@@ -16,9 +16,9 @@ fun createAppLogger(minSeverity: Severity, vararg extraWriters: LogWriter): Logg
  * Log tags, so a filter in Logcat or Console.app finds every line of one area. `core:network` keeps its own tag
  * (`HttpClientDefaults.LOG_TAG`), because a core module may not depend on another (kmp-module-structure).
  */
-object LogTags {
-    const val APP = "KMPlate"
-    const val NAVIGATION = "Navigation"
-    const val CRASH = "Crash"
-    const val ANALYTICS = "Analytics"
+public object LogTags {
+    public const val APP: String = "KMPlate"
+    public const val NAVIGATION: String = "Navigation"
+    public const val CRASH: String = "Crash"
+    public const val ANALYTICS: String = "Analytics"
 }

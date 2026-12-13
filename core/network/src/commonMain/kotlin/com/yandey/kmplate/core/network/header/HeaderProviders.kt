@@ -10,13 +10,13 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /** The platform's current language tag (`en-US`), read per request so a language change applies immediately. */
-expect fun currentLanguageTag(): String
+public expect fun currentLanguageTag(): String
 
 /** This device, for support and analytics on the backend. [appVersion] comes from the app module (versionName). */
-expect fun currentDeviceInfo(appVersion: String): DeviceInfo
+public expect fun currentDeviceInfo(appVersion: String): DeviceInfo
 
 @Serializable
-data class DeviceInfo(
+public data class DeviceInfo(
     @SerialName("platform") val platform: String,
     @SerialName("osVersion") val osVersion: String,
     @SerialName("model") val model: String,
@@ -28,24 +28,24 @@ data class DeviceInfo(
  * otherwise the default (`AppLanguages.uiLocaleTag`). Read per request, so a language change applies at once.
  */
 @Single
-class AcceptLanguageHeaderProvider : HeaderProvider {
-    override suspend fun provide() = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
+public class AcceptLanguageHeaderProvider : HeaderProvider {
+    override suspend fun provide(): Pair<String, String>? = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
 }
 
-class ClientIdHeaderProvider(private val clientId: String) : HeaderProvider {
-    override suspend fun provide() = HttpHeaderNames.CLIENT_ID to clientId
+public class ClientIdHeaderProvider(private val clientId: String) : HeaderProvider {
+    override suspend fun provide(): Pair<String, String>? = HttpHeaderNames.CLIENT_ID to clientId
 }
 
 /** A new id per request, so client and server logs of one call can be matched. */
 @Single
-class RequestIdHeaderProvider : HeaderProvider {
+public class RequestIdHeaderProvider : HeaderProvider {
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun provide() = HttpHeaderNames.REQUEST_ID to Uuid.random().toString()
+    override suspend fun provide(): Pair<String, String>? = HttpHeaderNames.REQUEST_ID to Uuid.random().toString()
 }
 
 /** Encoded once: the device doesn't change while the app runs. */
-class DeviceInfoHeaderProvider(deviceInfo: DeviceInfo) : HeaderProvider {
+public class DeviceInfoHeaderProvider(deviceInfo: DeviceInfo) : HeaderProvider {
     private val header = HttpHeaderNames.DEVICE_INFO to Json.encodeToString(DeviceInfo.serializer(), deviceInfo)
 
-    override suspend fun provide() = header
+    override suspend fun provide(): Pair<String, String>? = header
 }

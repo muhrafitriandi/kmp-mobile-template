@@ -54,26 +54,26 @@ import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
-enum class FirstDayOfWeek { Monday, Sunday }
+public enum class FirstDayOfWeek { Monday, Sunday }
 
 /** The shape of a day cell. Pill cells are taller than wide. */
-enum class CellShape { Circle, Rounded, Pill }
+public enum class CellShape { Circle, Rounded, Pill }
 
 @Immutable
-data class CalendarStripColors(
+public data class CalendarStripColors(
     val selectedContainerColor: Color = Color.Unspecified,
     val selectedContentColor: Color = Color.Unspecified,
     val todayColor: Color = Color.Unspecified,
     val eventColor: Color = Color.Unspecified,
 )
 
-object CalendarStripDefaults {
-    fun colors(
+public object CalendarStripDefaults {
+    public fun colors(
         selectedContainerColor: Color = Color.Unspecified,
         selectedContentColor: Color = Color.Unspecified,
         todayColor: Color = Color.Unspecified,
         eventColor: Color = Color.Unspecified,
-    ) = CalendarStripColors(selectedContainerColor, selectedContentColor, todayColor, eventColor)
+    ): CalendarStripColors = CalendarStripColors(selectedContainerColor, selectedContentColor, todayColor, eventColor)
 }
 
 /**
@@ -81,7 +81,7 @@ object CalendarStripDefaults {
  * dot. Common in booking and habit apps. Moving to another week is the screen's job: select a day in it.
  */
 @Composable
-fun CalendarStrip(
+public fun CalendarStrip(
     selectedDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,

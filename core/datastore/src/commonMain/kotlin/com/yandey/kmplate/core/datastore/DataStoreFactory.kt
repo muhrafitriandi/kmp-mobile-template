@@ -32,6 +32,6 @@ internal fun <T> createDataStore(
 internal expect val systemFileSystem: FileSystem
 
 /** File names follow `<feature>_<name>.json` (kmp-data-layer). */
-object DataStoreFiles {
-    const val EXTENSION = ".json"
+public object DataStoreFiles {
+    public const val EXTENSION: String = ".json"
 }

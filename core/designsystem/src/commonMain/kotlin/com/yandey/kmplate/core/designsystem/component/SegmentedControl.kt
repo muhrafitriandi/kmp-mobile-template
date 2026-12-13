@@ -29,10 +29,10 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Single: exactly one option is selected. Multi: any number, each segment toggles. */
-enum class SegmentedSelection { Single, Multi }
+public enum class SegmentedSelection { Single, Multi }
 
 @Immutable
-data class SegmentedControlColors(
+public data class SegmentedControlColors(
     val activeContainerColor: Color = Color.Unspecified,
     val activeContentColor: Color = Color.Unspecified,
     val inactiveContentColor: Color = Color.Unspecified,
@@ -46,7 +46,7 @@ private val SegmentedControlHeight = 40.dp
  * new set. Selected segments show a check; with [showIcons], the others show their entry of [icons].
  */
 @Composable
-fun SegmentedControl(
+public fun SegmentedControl(
     options: List<String>,
     selected: Set<Int>,
     onSelectionChange: (Set<Int>) -> Unit,
@@ -100,13 +100,13 @@ fun SegmentedControl(
     }
 }
 
-object SegmentedControlDefaults {
-    fun colors(
+public object SegmentedControlDefaults {
+    public fun colors(
         activeContainerColor: Color = Color.Unspecified,
         activeContentColor: Color = Color.Unspecified,
         inactiveContentColor: Color = Color.Unspecified,
         borderColor: Color = Color.Unspecified,
-    ) = SegmentedControlColors(activeContainerColor, activeContentColor, inactiveContentColor, borderColor)
+    ): SegmentedControlColors = SegmentedControlColors(activeContainerColor, activeContentColor, inactiveContentColor, borderColor)
 }
 
 @Composable

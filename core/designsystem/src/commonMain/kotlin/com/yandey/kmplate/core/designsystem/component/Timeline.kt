@@ -41,16 +41,16 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Dot = a small dot, Icon = each event's icon (a check once done), Number = the event's position. */
-enum class TimelineMarker { Dot, Icon, Number }
+public enum class TimelineMarker { Dot, Icon, Number }
 
-enum class ConnectorStyle { Solid, Dashed }
+public enum class ConnectorStyle { Solid, Dashed }
 
 /** Start = the time in a column before the marker, Below = under the title. */
-enum class TimePosition { Start, Below }
+public enum class TimePosition { Start, Below }
 
 /** One event of a Timeline; [icon] shows with [TimelineMarker.Icon]. */
 @Immutable
-data class TimelineEvent(
+public data class TimelineEvent(
     val title: String,
     val time: String? = null,
     val description: String? = null,
@@ -58,18 +58,18 @@ data class TimelineEvent(
 )
 
 @Immutable
-data class TimelineColors(
+public data class TimelineColors(
     val completedColor: Color = Color.Unspecified,
     val currentColor: Color = Color.Unspecified,
     val upcomingColor: Color = Color.Unspecified,
 )
 
-object TimelineDefaults {
-    fun colors(
+public object TimelineDefaults {
+    public fun colors(
         completedColor: Color = Color.Unspecified,
         currentColor: Color = Color.Unspecified,
         upcomingColor: Color = Color.Unspecified,
-    ) = TimelineColors(completedColor, currentColor, upcomingColor)
+    ): TimelineColors = TimelineColors(completedColor, currentColor, upcomingColor)
 }
 
 private val DefaultMarkerSize = 24.dp
@@ -88,7 +88,7 @@ private const val NUMBER_FRACTION = 0.45f
  * happening now (earlier ones are done). Each event announces its state to screen readers.
  */
 @Composable
-fun Timeline(
+public fun Timeline(
     events: List<TimelineEvent>,
     currentIndex: Int,
     modifier: Modifier = Modifier,

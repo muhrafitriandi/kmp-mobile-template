@@ -5,18 +5,18 @@ import com.yandey.kmplate.core.presentation.text.UiText
 
 /** Where a field's async check stands (ADR 0012). Only [Checking] blocks submit; [Unavailable] is never "invalid". */
 @Immutable
-sealed interface AsyncCheck {
+public sealed interface AsyncCheck {
     /** No async rule, or its sync rules fail, so there is nothing to check. */
-    data object Idle : AsyncCheck
+    public data object Idle : AsyncCheck
 
     /** Waiting out the debounce or running. The field shows a progress indicator and submit waits. */
-    data object Checking : AsyncCheck
+    public data object Checking : AsyncCheck
 
     /** The check finished; a failure became the field's [FieldState.error]. */
-    data object Done : AsyncCheck
+    public data object Done : AsyncCheck
 
     /** The check couldn't run (offline): shown as a hint, and the server decides on submit. */
-    data class Unavailable(val message: UiText) : AsyncCheck
+    public data class Unavailable(val message: UiText) : AsyncCheck
 }
 
 /**
@@ -24,7 +24,7 @@ sealed interface AsyncCheck {
  * reads. Bind it to a design-system input with the adapters in `form/`.
  */
 @Immutable
-data class FieldState(
+public data class FieldState(
     val text: String = "",
     val checked: Boolean = false,
     /** The current rule failure, or null. Hidden until [showError]. */
@@ -48,13 +48,13 @@ data class FieldState(
  * `withFieldErrors`), which re-validate the changed field and the fields that depend on it. Validity is derived, never stored.
  */
 @Immutable
-data class FormState<K : Enum<K>>(
+public data class FormState<K : Enum<K>>(
     val fields: Map<K, FieldState>,
     val submitAttempted: Boolean = false,
     /** The submit call is running: set by the ViewModel's `launchSingle(busy = …)`. */
     val submitting: Boolean = false,
 ) : FormValues<K> {
-    operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
+    public operator fun get(key: K): FieldState = checkNotNull(fields[key]) { "$key is not a field of this form" }
 
     override fun text(key: K): String = get(key).text
 

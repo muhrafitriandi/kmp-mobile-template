@@ -8,7 +8,7 @@ import platform.Foundation.NSBundle
 private const val BUNDLE_VERSION_KEY = "CFBundleShortVersionString"
 
 @Single
-fun appInfo(): AppInfo = AppInfo(
+public fun appInfo(): AppInfo = AppInfo(
     version = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "",
     environment = BuildKonfig.ENVIRONMENT,
 )

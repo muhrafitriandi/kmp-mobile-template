@@ -52,21 +52,21 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** What the avatar shows: the person's initials, their photo ([image]), or a generic person icon. */
-enum class AvatarContent { Initials, Image, Icon }
+public enum class AvatarContent { Initials, Image, Icon }
 
-enum class AvatarShape { Circle, Rounded, Square }
+public enum class AvatarShape { Circle, Rounded, Square }
 
 /** The presence dot at the bottom end; None hides it. */
-enum class PresenceStatus { None, Online, Away, Busy, Offline }
+public enum class PresenceStatus { None, Online, Away, Busy, Offline }
 
 @Immutable
-data class AvatarColors(
+public data class AvatarColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object AvatarDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = AvatarColors(containerColor, contentColor)
+public object AvatarDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): AvatarColors = AvatarColors(containerColor, contentColor)
 }
 
 /** `spec.tokens.sizes` of Avatar: the side of the avatar. */
@@ -114,7 +114,7 @@ internal fun Dp.fixedSp(): TextUnit = with(LocalDensity.current) { toSp() }
  * the person's name; otherwise it's decorative.
  */
 @Composable
-fun Avatar(
+public fun Avatar(
     initials: String,
     modifier: Modifier = Modifier,
     content: AvatarContent = AvatarContent.Initials,

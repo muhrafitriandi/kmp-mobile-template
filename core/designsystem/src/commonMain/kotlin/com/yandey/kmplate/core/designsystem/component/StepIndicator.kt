@@ -44,28 +44,28 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Numbered markers, plain dots, or each step's icon. Done steps show a check in every style but Dots. */
-enum class StepIndicatorStyle { Numbered, Dots, Icons }
+public enum class StepIndicatorStyle { Numbered, Dots, Icons }
 
 /** One step of a StepIndicator; [icon] shows with [StepIndicatorStyle.Icons]. */
 @Immutable
-data class StepItem(
+public data class StepItem(
     val label: String,
     val icon: Painter? = null,
 )
 
 @Immutable
-data class StepIndicatorColors(
+public data class StepIndicatorColors(
     val activeColor: Color = Color.Unspecified,
     val completedColor: Color = Color.Unspecified,
     val inactiveColor: Color = Color.Unspecified,
 )
 
-object StepIndicatorDefaults {
-    fun colors(
+public object StepIndicatorDefaults {
+    public fun colors(
         activeColor: Color = Color.Unspecified,
         completedColor: Color = Color.Unspecified,
         inactiveColor: Color = Color.Unspecified,
-    ) = StepIndicatorColors(activeColor, completedColor, inactiveColor)
+    ): StepIndicatorColors = StepIndicatorColors(activeColor, completedColor, inactiveColor)
 }
 
 /** Where a step or event is relative to the current one. Shared by StepIndicator and Timeline. */
@@ -131,7 +131,7 @@ private data class StepLook(
  * progress (earlier ones are done). Each step announces its state to screen readers.
  */
 @Composable
-fun StepIndicator(
+public fun StepIndicator(
     steps: List<StepItem>,
     currentStep: Int,
     modifier: Modifier = Modifier,

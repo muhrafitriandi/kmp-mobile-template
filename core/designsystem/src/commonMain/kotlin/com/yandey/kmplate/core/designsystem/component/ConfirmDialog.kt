@@ -22,18 +22,18 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 
 @Immutable
-data class ConfirmDialogColors(
+public data class ConfirmDialogColors(
     val containerColor: Color = Color.Unspecified,
     val titleColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
-object ConfirmDialogDefaults {
-    fun colors(
+public object ConfirmDialogDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
-    ) = ConfirmDialogColors(containerColor, titleColor, textColor)
+    ): ConfirmDialogColors = ConfirmDialogColors(containerColor, titleColor, textColor)
 }
 
 /**
@@ -42,7 +42,7 @@ object ConfirmDialogDefaults {
  * [destructive] paints the confirm action in the error color. Without [dismissText] there is only the confirm action.
  */
 @Composable
-fun ConfirmDialog(
+public fun ConfirmDialog(
     title: String,
     confirmText: String,
     onConfirm: () -> Unit,

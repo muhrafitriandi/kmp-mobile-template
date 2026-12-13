@@ -43,20 +43,20 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 @Immutable
-data class PasswordStrengthMeterColors(
+public data class PasswordStrengthMeterColors(
     val weakColor: Color = Color.Unspecified,
     val mediumColor: Color = Color.Unspecified,
     val strongColor: Color = Color.Unspecified,
     val trackColor: Color = Color.Unspecified,
 )
 
-object PasswordStrengthMeterDefaults {
-    fun colors(
+public object PasswordStrengthMeterDefaults {
+    public fun colors(
         weakColor: Color = Color.Unspecified,
         mediumColor: Color = Color.Unspecified,
         strongColor: Color = Color.Unspecified,
         trackColor: Color = Color.Unspecified,
-    ) = PasswordStrengthMeterColors(weakColor, mediumColor, strongColor, trackColor)
+    ): PasswordStrengthMeterColors = PasswordStrengthMeterColors(weakColor, mediumColor, strongColor, trackColor)
 }
 
 /**
@@ -65,7 +65,7 @@ object PasswordStrengthMeterDefaults {
  * A visual hint only: real password rules belong in the domain's validator.
  */
 @Composable
-fun PasswordStrengthMeter(
+public fun PasswordStrengthMeter(
     password: String,
     modifier: Modifier = Modifier,
     segments: Int = 4,

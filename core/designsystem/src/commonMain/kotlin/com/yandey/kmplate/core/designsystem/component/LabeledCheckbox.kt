@@ -41,23 +41,23 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 @Immutable
-data class LabeledCheckboxColors(
+public data class LabeledCheckboxColors(
     val checkedColor: Color = Color.Unspecified,
     val uncheckedColor: Color = Color.Unspecified,
     val checkmarkColor: Color = Color.Unspecified,
 )
 
-object LabeledCheckboxDefaults {
-    fun colors(
+public object LabeledCheckboxDefaults {
+    public fun colors(
         checkedColor: Color = Color.Unspecified,
         uncheckedColor: Color = Color.Unspecified,
         checkmarkColor: Color = Color.Unspecified,
-    ) = LabeledCheckboxColors(checkedColor, uncheckedColor, checkmarkColor)
+    ): LabeledCheckboxColors = LabeledCheckboxColors(checkedColor, uncheckedColor, checkmarkColor)
 }
 
 /** A (tri-state) checkbox with its [label]; the whole row is the touch target. [onClick] decides the next [state]. */
 @Composable
-fun LabeledCheckbox(
+public fun LabeledCheckbox(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

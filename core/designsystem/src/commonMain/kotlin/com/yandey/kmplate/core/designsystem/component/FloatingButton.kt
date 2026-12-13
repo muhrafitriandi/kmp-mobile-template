@@ -38,10 +38,10 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
-enum class FloatingButtonSize { Regular, Medium, Large }
+public enum class FloatingButtonSize { Regular, Medium, Large }
 
 /** Container/content pairs: Primary = primaryContainer, …, Surface = surfaceContainerHigh with primary content. */
-enum class FloatingButtonColor { Primary, Secondary, Tertiary, Surface }
+public enum class FloatingButtonColor { Primary, Secondary, Tertiary, Surface }
 
 internal data class FloatingButtonTokens(
     val iconSize: Dp,
@@ -70,7 +70,7 @@ private fun FloatingButtonColor.colors(scheme: ColorScheme): StyleColors = with(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FloatingButton(
+public fun FloatingButton(
     icon: Painter,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -116,8 +116,8 @@ fun FloatingButton(
     }
 }
 
-object FloatingButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+public object FloatingButtonDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

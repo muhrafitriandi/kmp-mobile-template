@@ -5,7 +5,7 @@ private const val INDIAN_GROUP_SIZE = 2
 private const val RADIX = 10L
 
 /** The effective format: a [Currency] preset with any overrides applied. Build it with [MoneyConfig.of]. */
-data class MoneyConfig(
+public data class MoneyConfig(
     val fractionDigits: Int,
     val symbol: String,
     val symbolPosition: SymbolPosition,
@@ -15,10 +15,10 @@ data class MoneyConfig(
     val indianGrouping: Boolean,
     val parentheses: Boolean,
 ) {
-    companion object {
+    public companion object {
         /** Overrides left at Default / null keep the currency's convention. Same rules as the spec's playground. */
         @Suppress("LongParameterList")
-        fun of(
+        public fun of(
             currency: Currency,
             display: CurrencyDisplay = CurrencyDisplay.Symbol,
             symbolPosition: SymbolPosition = SymbolPosition.Default,
@@ -46,15 +46,15 @@ data class MoneyConfig(
 }
 
 /** What [MoneyFormat.parseInput] made of the typed text: the amount in minor units and the text to show while editing. */
-data class MoneyInput(
+public data class MoneyInput(
     val amount: Long,
     val display: String,
 )
 
 /** Money is a Long of minor units (cents). Formatting and parsing use integer math only, never Double. */
-object MoneyFormat {
+public object MoneyFormat {
     /** "Rp 1.250.000", "$1,234.56", "1.234,56 €", "₹1,23,456.78". */
-    fun format(amount: Long, config: MoneyConfig): String {
+    public fun format(amount: Long, config: MoneyConfig): String {
         val number = number(amount, config)
         val space = if (config.symbolSpacing && config.symbol.isNotEmpty()) " " else ""
         val body = when {
@@ -66,7 +66,7 @@ object MoneyFormat {
     }
 
     /** The number without symbol or sign: "1,234.56". */
-    fun number(amount: Long, config: MoneyConfig): String {
+    public fun number(amount: Long, config: MoneyConfig): String {
         // toString keeps Long.MIN_VALUE exact, where negating it would overflow.
         val digits = amount.toString().removePrefix("-").padStart(config.fractionDigits + 1, '0')
         val integer = digits.dropLast(config.fractionDigits)
@@ -75,7 +75,7 @@ object MoneyFormat {
     }
 
     /** Turns typed text into minor units and the text to show while editing. Digits that would overflow a Long are dropped. */
-    fun parseInput(
+    public fun parseInput(
         text: String,
         config: MoneyConfig,
         mode: MoneyInputMode,

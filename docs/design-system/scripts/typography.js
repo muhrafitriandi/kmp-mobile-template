@@ -84,9 +84,9 @@
   const sp = (n) => (n < 0 ? "(" + n + ")" : String(n)) + ".sp";
 
   function fontFamilyKotlin(family, weights) {
-    if (family === "Roboto Flex") return "val " + identifier(family) + " = FontFamily.Default // Roboto on Android; bundle Roboto Flex for the same look on iOS";
+    if (family === "Roboto Flex") return "/** " + family + ": the platform default (Roboto on Android); bundle Roboto Flex for the same look on iOS. */\npublic val " + identifier(family) + ": FontFamily = FontFamily.Default";
     const fonts = [...weights].sort((a, b) => a - b).map((w) => "    Font(Res.font." + resourceName(family, w) + ", FontWeight.W" + w + "),");
-    return "val " + identifier(family) + " = FontFamily(\n" + fonts.join("\n") + "\n)";
+    return "/** " + family + ", bundled in composeResources/font. */\npublic val " + identifier(family) + ": FontFamily = FontFamily(\n" + fonts.join("\n") + "\n)";
   }
 
   /** core:designsystem's Type.kt for [config]: font families (bundled in composeResources/font) and AppTypography. */
@@ -122,7 +122,8 @@
       "// Brand font: " + config.brandFont + " (display, headline, title). Plain font: " + config.plainFont + " (body, label).",
       "// Scale " + config.scale + ", line height ×" + config.lineHeightScale + ", tracking " + (config.trackingOffset >= 0 ? "+" : "") + config.trackingOffset + " sp.",
       "@OptIn(ExperimentalMaterial3ExpressiveApi::class)",
-      "val AppTypography = Typography(",
+      "/** The app's type scale, with the Expressive emphasized variants. */",
+      "public val AppTypography: Typography = Typography(",
       roles.map(([name, r]) => "    " + name + " = " + style(r, r.weight) + ",").join("\n"),
       roles.map(([name, r]) => "    " + name + "Emphasized = " + style(r, r.emphasizedWeight) + ",").join("\n"),
       ")",

@@ -59,20 +59,20 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 
 @Immutable
-data class CurrencyFieldColors(
+public data class CurrencyFieldColors(
     val containerColor: Color = Color.Unspecified,
     val focusedIndicatorColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
     val symbolColor: Color = Color.Unspecified,
 )
 
-object CurrencyFieldDefaults {
-    fun colors(
+public object CurrencyFieldDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         focusedIndicatorColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
         symbolColor: Color = Color.Unspecified,
-    ) = CurrencyFieldColors(containerColor, focusedIndicatorColor, textColor, symbolColor)
+    ): CurrencyFieldColors = CurrencyFieldColors(containerColor, focusedIndicatorColor, textColor, symbolColor)
 }
 
 /**
@@ -82,7 +82,7 @@ object CurrencyFieldDefaults {
  * [showCurrencyPicker] adds a currency chip; [onCurrencyClick] opens your picker.
  */
 @Composable
-fun CurrencyField(
+public fun CurrencyField(
     amount: Long,
     onAmountChange: (Long) -> Unit,
     modifier: Modifier = Modifier,

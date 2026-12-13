@@ -38,21 +38,21 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Small and CenterAligned are one line; Medium and Large show a bigger title that collapses on scroll. */
-enum class TopBarType { Small, CenterAligned, Medium, Large }
+public enum class TopBarType { Small, CenterAligned, Medium, Large }
 
 @Immutable
-data class TopBarColors(
+public data class TopBarColors(
     val containerColor: Color = Color.Unspecified,
     val scrolledContainerColor: Color = Color.Unspecified,
     val titleColor: Color = Color.Unspecified,
 )
 
-object TopBarDefaults {
-    fun colors(
+public object TopBarDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         scrolledContainerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,
-    ) = TopBarColors(containerColor, scrolledContainerColor, titleColor)
+    ): TopBarColors = TopBarColors(containerColor, scrolledContainerColor, titleColor)
 }
 
 /**
@@ -66,7 +66,7 @@ object TopBarDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TopBar(
+public fun TopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,

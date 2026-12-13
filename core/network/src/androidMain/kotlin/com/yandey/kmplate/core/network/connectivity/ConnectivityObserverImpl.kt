@@ -19,7 +19,7 @@ import org.koin.core.annotation.Single
 
 /** One instance per app ([appScope] lives as long as the process). AVAILABLE only once Android has validated the network. */
 @Single
-class ConnectivityObserverImpl(
+public class ConnectivityObserverImpl(
     @Provided context: Context,
     @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
 ) : ConnectivityObserver {

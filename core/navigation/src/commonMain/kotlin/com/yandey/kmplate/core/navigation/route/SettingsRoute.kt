@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** The settings feature's destinations. Routes carry ids, never domain models (kmp-navigation). */
 @Serializable // on the group too: subclassesOfSealed needs the sealed serializer
-sealed interface SettingsRoute : NavRoute {
+public sealed interface SettingsRoute : NavRoute {
     @Serializable
-    data object Home : SettingsRoute
+    public data object Home : SettingsRoute
 }

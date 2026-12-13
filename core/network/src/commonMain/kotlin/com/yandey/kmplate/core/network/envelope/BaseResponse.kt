@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * partial or empty body still parses. If a backend has no envelope, delete this package and use `safeRawApiCall` everywhere.
  */
 @Serializable
-data class BaseResponse<T>(
+public data class BaseResponse<T>(
     @SerialName("success") val success: Boolean = false,
     @SerialName("payload") val payload: T? = null,
     @SerialName("timeStamp") val timeStamp: String? = null,
@@ -19,19 +19,19 @@ data class BaseResponse<T>(
 )
 
 @Serializable
-data class ErrorResponse(
+public data class ErrorResponse(
     @SerialName("code") val code: String? = null,
     @SerialName("details") val details: List<ErrorDetailResponse> = emptyList(),
 )
 
 @Serializable
-data class ErrorDetailResponse(
+public data class ErrorDetailResponse(
     @SerialName("message") val message: String? = null,
     @SerialName("type") val type: String? = null,
 )
 
 @Serializable
-data class TokenResponse(
+public data class TokenResponse(
     @SerialName("accessToken") val accessToken: String? = null,
     @SerialName("accessTokenExp") val accessTokenExp: Long? = null,
     @SerialName("refreshToken") val refreshToken: String? = null,

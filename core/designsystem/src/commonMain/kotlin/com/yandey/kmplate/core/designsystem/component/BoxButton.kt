@@ -26,7 +26,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * it turns round while checked. [shape] replaces the size's corner radius in every state.
  */
 @Composable
-fun BoxButton(
+public fun BoxButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,7 +44,7 @@ fun BoxButton(
     shape: Shape? = null,
     elevation: Dp = Dp.Unspecified,
     border: BorderStroke? = null,
-) = TextButtonCore(
+): Unit = TextButtonCore(
     text = text,
     onClick = onClick,
     modifier = modifier,
@@ -65,8 +65,8 @@ fun BoxButton(
     border = border,
 )
 
-object BoxButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+public object BoxButtonDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

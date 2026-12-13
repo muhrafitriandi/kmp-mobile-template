@@ -23,7 +23,7 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
  * when a visible label next to it already says what it does. Set [checked] to make it a toggle (turns square when checked).
  */
 @Composable
-fun CircleIconButton(
+public fun CircleIconButton(
     icon: Painter,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -36,7 +36,7 @@ fun CircleIconButton(
     colors: ComponentColors = CircleIconButtonDefaults.colors(),
     iconSize: Dp = Dp.Unspecified,
     border: BorderStroke? = null,
-) = IconButtonCore(
+): Unit = IconButtonCore(
     icon = icon,
     contentDescription = contentDescription,
     onClick = onClick,
@@ -53,8 +53,8 @@ fun CircleIconButton(
     border = border,
 )
 
-object CircleIconButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+public object CircleIconButtonDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

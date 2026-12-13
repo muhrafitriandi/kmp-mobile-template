@@ -1,12 +1,12 @@
 package com.yandey.kmplate.core.designsystem.money
 
 /** How the currency is shown next to the amount: its symbol ($), its ISO code (USD) or nothing. */
-enum class CurrencyDisplay { Symbol, Code, None }
+public enum class CurrencyDisplay { Symbol, Code, None }
 
 /** Default = the currency's own convention. */
-enum class SymbolPosition { Default, Prefix, Suffix }
+public enum class SymbolPosition { Default, Prefix, Suffix }
 
-enum class GroupingSeparator(internal val text: String) {
+public enum class GroupingSeparator(internal val text: String) {
     Default(""),
     Comma(","),
     Period("."),
@@ -15,30 +15,30 @@ enum class GroupingSeparator(internal val text: String) {
     None(""),
 }
 
-enum class DecimalSeparator(internal val text: String) {
+public enum class DecimalSeparator(internal val text: String) {
     Default(""),
     Period("."),
     Comma(","),
 }
 
 /** Thousands: 1,234,567. Indian: 12,34,567 (lakh and crore). */
-enum class DigitGrouping { Default, Thousands, Indian }
+public enum class DigitGrouping { Default, Thousands, Indian }
 
-enum class NegativeStyle { Minus, Parentheses }
+public enum class NegativeStyle { Minus, Parentheses }
 
 /** Natural: people type the amount, a decimal separator starts the decimals. Cents: digits shift in from the right, like a card terminal. */
-enum class MoneyInputMode { Natural, Cents }
+public enum class MoneyInputMode { Natural, Cents }
 
 /** Currency presets from the design system spec (`spec.currencies`): each one's local formatting convention. */
 @Suppress("LongParameterList", "MagicNumber") // the currency table is data from spec.currencies
-enum class Currency(
-    val symbol: String,
-    val fractionDigits: Int,
-    val groupingSeparator: GroupingSeparator,
-    val decimalSeparator: DecimalSeparator,
-    val grouping: DigitGrouping,
-    val symbolPosition: SymbolPosition,
-    val symbolSpacing: Boolean,
+public enum class Currency(
+    public val symbol: String,
+    public val fractionDigits: Int,
+    public val groupingSeparator: GroupingSeparator,
+    public val decimalSeparator: DecimalSeparator,
+    public val grouping: DigitGrouping,
+    public val symbolPosition: SymbolPosition,
+    public val symbolSpacing: Boolean,
 ) {
     IDR("Rp", 0, GroupingSeparator.Period, DecimalSeparator.Comma, DigitGrouping.Thousands, SymbolPosition.Prefix, true),
     USD("$", 2, GroupingSeparator.Comma, DecimalSeparator.Period, DigitGrouping.Thousands, SymbolPosition.Prefix, false),

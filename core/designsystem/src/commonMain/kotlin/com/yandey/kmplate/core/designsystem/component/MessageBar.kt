@@ -30,18 +30,18 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 @Immutable
-data class MessageBarColors(
+public data class MessageBarColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
     val actionColor: Color = Color.Unspecified,
 )
 
-object MessageBarDefaults {
-    fun colors(
+public object MessageBarDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,
         actionColor: Color = Color.Unspecified,
-    ) = MessageBarColors(containerColor, contentColor, actionColor)
+    ): MessageBarColors = MessageBarColors(containerColor, contentColor, actionColor)
 }
 
 /**
@@ -50,7 +50,7 @@ object MessageBarDefaults {
  * actionLabel = data.visuals.actionLabel, onActionClick = data::performAction, onDismiss = data::dismiss, …) }`.
  */
 @Composable
-fun MessageBar(
+public fun MessageBar(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,

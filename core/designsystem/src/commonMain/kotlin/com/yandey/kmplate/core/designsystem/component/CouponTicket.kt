@@ -54,24 +54,24 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Horizontal = the stub at the end, Vertical = the stub at the bottom. */
-enum class TicketLayout { Horizontal, Vertical }
+public enum class TicketLayout { Horizontal, Vertical }
 
 /** The line between the body and the stub. */
-enum class Perforation { Dashed, Dotted, None }
+public enum class Perforation { Dashed, Dotted, None }
 
 @Immutable
-data class CouponTicketColors(
+public data class CouponTicketColors(
     val containerColor: Color = Color.Unspecified,
     val stubColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object CouponTicketDefaults {
-    fun colors(
+public object CouponTicketDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         stubColor: Color = Color.Unspecified,
         contentColor: Color = Color.Unspecified,
-    ) = CouponTicketColors(containerColor, stubColor, contentColor)
+    ): CouponTicketColors = CouponTicketColors(containerColor, stubColor, contentColor)
 }
 
 /** [base] with two round notches of [notchRadius] where the stub ([stubSize] from the end or the bottom) meets the body. */
@@ -123,7 +123,7 @@ private const val CODE_LETTER_SPACING = 0.12f
  * clipboard is the caller's job (`LocalClipboard`).
  */
 @Composable
-fun CouponTicket(
+public fun CouponTicket(
     title: String,
     discount: String,
     modifier: Modifier = Modifier,

@@ -25,23 +25,23 @@ import org.koin.core.annotation.Single
 @Module
 @ComponentScan("com.yandey.kmplate.core.network")
 @Configuration
-class CoreNetworkModule {
+public class CoreNetworkModule {
     /** The only place BuildKonfig is read for networking. */
     @Single
-    fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
+    public fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
 
     @Single(binds = [HeaderProvider::class])
-    fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
+    public fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
 
     /** The OS and model from the platform; the app version from [AppInfo], never read from the platform a second time. */
     @Single
-    fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
+    public fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
 
     @Single(binds = [HeaderProvider::class])
-    fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
+    public fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
 
     @Single
-    fun httpClient(
+    public fun httpClient(
         engine: HttpClientEngine,
         config: NetworkConfig,
         headerProviders: List<HeaderProvider>,

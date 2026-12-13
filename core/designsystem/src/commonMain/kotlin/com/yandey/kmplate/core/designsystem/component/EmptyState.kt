@@ -33,21 +33,21 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Vertical = centered, for a whole screen; Compact = illustration beside the text, for a section or a card. */
-enum class EmptyStateLayout { Vertical, Compact }
+public enum class EmptyStateLayout { Vertical, Compact }
 
 @Immutable
-data class EmptyStateColors(
+public data class EmptyStateColors(
     val illustrationColor: Color = Color.Unspecified,
     val illustrationContainerColor: Color = Color.Unspecified,
     val titleColor: Color = Color.Unspecified,
 )
 
-object EmptyStateDefaults {
-    fun colors(
+public object EmptyStateDefaults {
+    public fun colors(
         illustrationColor: Color = Color.Unspecified,
         illustrationContainerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,
-    ) = EmptyStateColors(illustrationColor, illustrationContainerColor, titleColor)
+    ): EmptyStateColors = EmptyStateColors(illustrationColor, illustrationContainerColor, titleColor)
 }
 
 private val DefaultIllustrationSize = 96.dp
@@ -59,7 +59,7 @@ private const val ICON_FRACTION = 0.45f
  * action that fills it ([primaryActionLabel]; [secondaryActionLabel] is a quieter alternative).
  */
 @Composable
-fun EmptyState(
+public fun EmptyState(
     title: String,
     modifier: Modifier = Modifier,
     icon: Painter? = null,

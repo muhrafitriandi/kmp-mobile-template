@@ -50,21 +50,21 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 
 /** Box: a bordered cell. Underline: a line under each cell. Filled: a tinted cell with an underline. */
-enum class CodeInputStyle { Box, Underline, Filled }
+public enum class CodeInputStyle { Box, Underline, Filled }
 
 @Immutable
-data class CodeInputColors(
+public data class CodeInputColors(
     val focusedColor: Color = Color.Unspecified,
     val containerColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
-object CodeInputDefaults {
-    fun colors(
+public object CodeInputDefaults {
+    public fun colors(
         focusedColor: Color = Color.Unspecified,
         containerColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
-    ) = CodeInputColors(focusedColor, containerColor, textColor)
+    ): CodeInputColors = CodeInputColors(focusedColor, containerColor, textColor)
 }
 
 /**
@@ -72,7 +72,7 @@ object CodeInputDefaults {
  * character is highlighted while the field has focus. [masked] shows dots instead of the characters.
  */
 @Composable
-fun CodeInput(
+public fun CodeInput(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,

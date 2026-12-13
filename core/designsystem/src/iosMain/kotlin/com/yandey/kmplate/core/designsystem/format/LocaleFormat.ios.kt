@@ -19,7 +19,7 @@ import platform.Foundation.localeIdentifier
 import platform.Foundation.timeZoneWithName
 
 // NSLocale.currentLocale takes its language from the app's localizations (Info.plist CFBundleLocalizations).
-actual fun currentLocaleTag(): String = NSLocale.currentLocale.localeIdentifier.replace('_', '-')
+public actual fun currentLocaleTag(): String = NSLocale.currentLocale.localeIdentifier.replace('_', '-')
 
 internal actual fun platformMediumDate(date: LocalDate, localeTag: String): String {
     // The date is a calendar day, not an instant: build it at midnight UTC and format it in UTC, so no zone shifts the day.

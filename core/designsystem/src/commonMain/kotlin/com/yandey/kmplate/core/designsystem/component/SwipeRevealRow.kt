@@ -60,11 +60,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The edge the actions sit on: End = swipe toward the start to reveal them, Start = swipe toward the end. */
-enum class SwipeSide { Start, End }
+public enum class SwipeSide { Start, End }
 
 /** One action behind a SwipeRevealRow. [contentColor] defaults to the theme's "on" color for [containerColor]. */
 @Immutable
-data class SwipeAction(
+public data class SwipeAction(
     val label: String,
     val icon: Painter,
     val containerColor: Color,
@@ -103,7 +103,7 @@ private const val MAX_FULL_SWIPE = 100
  * closes the row. Screen readers get the actions as custom actions on the row, so no swipe is needed.
  */
 @Composable
-fun SwipeRevealRow(
+public fun SwipeRevealRow(
     actions: List<SwipeAction>,
     onActionClick: (Int) -> Unit,
     modifier: Modifier = Modifier,

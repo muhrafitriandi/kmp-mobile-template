@@ -9,12 +9,12 @@ import com.yandey.kmplate.core.presentation.text.UiText
 
 /** The outcome of [attemptSubmit]: the form to put in state, and either the values to submit or the field to focus. */
 @Immutable
-sealed interface SubmitAttempt<K : Enum<K>> {
+public sealed interface SubmitAttempt<K : Enum<K>> {
     /** The form with every error now visible. */
-    val state: FormState<K>
+    public val state: FormState<K>
 
     /** Everything passes: hand [values] to the use case, inside `launchSingle(busy = …)`. */
-    data class Ready<K : Enum<K>>(
+    public data class Ready<K : Enum<K>>(
         override val state: FormState<K>,
         val values: ValidForm<K>,
     ) : SubmitAttempt<K>
@@ -23,7 +23,7 @@ sealed interface SubmitAttempt<K : Enum<K>> {
      * Something blocks the submit: focus [firstInvalidField] (the screen scrolls to it). It is null when no field is invalid but
      * an async check is still running or a submit is already in flight.
      */
-    data class Blocked<K : Enum<K>>(
+    public data class Blocked<K : Enum<K>>(
         override val state: FormState<K>,
         val firstInvalidField: K?,
     ) : SubmitAttempt<K>
@@ -39,7 +39,7 @@ sealed interface SubmitAttempt<K : Enum<K>> {
  * }
  * ```
  */
-fun <K : Enum<K>> FormState<K>.attemptSubmit(schema: FormSchema<K>): SubmitAttempt<K> {
+public fun <K : Enum<K>> FormState<K>.attemptSubmit(schema: FormSchema<K>): SubmitAttempt<K> {
     val attempted = onSubmitAttempt(schema)
     val values = attempted.validatedValues(schema)
     return if (values != null && !submitting) SubmitAttempt.Ready(attempted, values) else SubmitAttempt.Blocked(attempted, attempted.firstInvalidField)
@@ -49,7 +49,7 @@ fun <K : Enum<K>> FormState<K>.attemptSubmit(schema: FormSchema<K>): SubmitAttem
  * What [withServerFieldErrors] did: [state] has the errors that name one of this form's fields, [firstField] is the first of
  * them in form order (focus it), and [unmatched] are the ones that name no field here (show them as a message).
  */
-data class ServerFieldErrors<K : Enum<K>>(
+public data class ServerFieldErrors<K : Enum<K>>(
     val state: FormState<K>,
     val firstField: K?,
     val unmatched: List<DataError.Api.FieldError>,
@@ -64,7 +64,7 @@ data class ServerFieldErrors<K : Enum<K>>(
  * them to, each with the backend's own text, shown as it is: the API writes it for users. Two errors on one field are joined
  * with a newline; an error without text gets the generic message. Each error gives way to the rules when its field changes.
  */
-fun <K : Enum<K>> FormState<K>.withServerFieldErrors(errors: List<DataError.Api.FieldError>, fieldOf: (String) -> K?): ServerFieldErrors<K> {
+public fun <K : Enum<K>> FormState<K>.withServerFieldErrors(errors: List<DataError.Api.FieldError>, fieldOf: (String) -> K?): ServerFieldErrors<K> {
     val matched = errors.mapNotNull { error -> fieldOf(error.field)?.let { it to error.message } }
     val texts = matched.groupBy({ it.first }, { it.second }).mapValues { (_, messages) -> serverText(messages.filterNotNull()) }
     return ServerFieldErrors(

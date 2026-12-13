@@ -1,12 +1,12 @@
 package com.yandey.kmplate.core.common.result
 
 /** Technical failures. Feature errors wrap them (`<Feature>Error.Data`); see kmp-error-handling. */
-sealed interface DataError : Error {
+public sealed interface DataError : Error {
     /** Anything a remote call can produce: what the client observed, or what the server decided. */
-    sealed interface Remote : DataError
+    public sealed interface Remote : DataError
 
     /** What the client observed (HTTP status without a readable envelope, no connection, bad payload). */
-    enum class Network : Remote {
+    public enum class Network : Remote {
         BAD_REQUEST,
         UNAUTHORIZED,
         FORBIDDEN,
@@ -23,7 +23,7 @@ sealed interface DataError : Error {
     }
 
     /** The backend answered with its error envelope (`success = false` or `errors` set). See the kmp-network skill, "Envelope" section. */
-    data class Api(
+    public data class Api(
         /** Machine-readable, e.g. `VALIDATION_ERROR`. */
         val code: String,
         /** Backend text. Shown only through a feature mapper, never by default. */
@@ -34,13 +34,13 @@ sealed interface DataError : Error {
         val correlationId: String? = null,
     ) : Remote {
         /** One rejected input: [field] is the detail's `type`, [message] the backend's text for it (written for users). */
-        data class FieldError(
+        public data class FieldError(
             val field: String,
             val message: String? = null,
         )
     }
 
-    enum class Local : DataError {
+    public enum class Local : DataError {
         DISK_FULL,
         NOT_FOUND,
         UNKNOWN,

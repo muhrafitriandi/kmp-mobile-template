@@ -30,18 +30,18 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 
 @Immutable
-data class ListRowColors(
+public data class ListRowColors(
     val containerColor: Color = Color.Unspecified,
     val headlineColor: Color = Color.Unspecified,
     val supportingColor: Color = Color.Unspecified,
 )
 
-object ListRowDefaults {
-    fun colors(
+public object ListRowDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         headlineColor: Color = Color.Unspecified,
         supportingColor: Color = Color.Unspecified,
-    ) = ListRowColors(containerColor, headlineColor, supportingColor)
+    ): ListRowColors = ListRowColors(containerColor, headlineColor, supportingColor)
 }
 
 /** M3's fixed inset in a non-clickable ListItem. */
@@ -54,7 +54,7 @@ private val PlainListItemInset = 16.dp
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ListRow(
+public fun ListRow(
     headline: String,
     modifier: Modifier = Modifier,
     overline: String? = null,

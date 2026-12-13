@@ -7,4 +7,4 @@ import org.koin.core.annotation.Single
 
 /** Darwin. iOS has no in-app inspector: traffic is inspected with a proxy (kmp-network, "Inspecting traffic"). */
 @Single
-fun httpClientEngine(config: NetworkConfig): HttpClientEngine = createPlatformEngine(config)
+public fun httpClientEngine(config: NetworkConfig): HttpClientEngine = createPlatformEngine(config)

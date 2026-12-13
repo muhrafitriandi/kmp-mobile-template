@@ -6,7 +6,7 @@ import com.yandey.kmplate.core.presentation.text.UiText
 // Pure reducers over FormState (ADR 0012): no coroutines, no Compose. A ViewModel calls them inside updateState { }.
 
 /** The user typed in a text field: it and its dependents are re-validated. */
-fun <K : Enum<K>> FormState<K>.onChange(
+public fun <K : Enum<K>> FormState<K>.onChange(
     schema: FormSchema<K>,
     key: K,
     text: String,
@@ -17,7 +17,7 @@ fun <K : Enum<K>> FormState<K>.onChange(
 }
 
 /** The user toggled a checkbox: it and its dependents are re-validated. */
-fun <K : Enum<K>> FormState<K>.onCheckedChange(
+public fun <K : Enum<K>> FormState<K>.onCheckedChange(
     schema: FormSchema<K>,
     key: K,
     checked: Boolean,
@@ -28,32 +28,32 @@ fun <K : Enum<K>> FormState<K>.onCheckedChange(
 }
 
 /** The user left a field: it counts as touched, which [ErrorDisplay.AfterBlur] and [ErrorDisplay.Live] read. */
-fun <K : Enum<K>> FormState<K>.onBlur(schema: FormSchema<K>, key: K): FormState<K> = if (get(key).touched) this else update(key) { it.copy(touched = true) }.withDisplay(schema)
+public fun <K : Enum<K>> FormState<K>.onBlur(schema: FormSchema<K>, key: K): FormState<K> = if (get(key).touched) this else update(key) { it.copy(touched = true) }.withDisplay(schema)
 
 /** The user asked to submit: every error becomes visible, and stays live from now on. Then call [validatedValues]. */
-fun <K : Enum<K>> FormState<K>.onSubmitAttempt(schema: FormSchema<K>): FormState<K> = copy(submitAttempted = true).withDisplay(schema)
+public fun <K : Enum<K>> FormState<K>.onSubmitAttempt(schema: FormSchema<K>): FormState<K> = copy(submitAttempted = true).withDisplay(schema)
 
 /**
  * Errors the server returned for fields (a `DataError.Api` whose `field` maps to [K]). Each is shown at once and replaced by the
  * rules' result as soon as the user changes that field.
  */
-fun <K : Enum<K>> FormState<K>.withFieldErrors(errors: Map<K, UiText>): FormState<K> =
+public fun <K : Enum<K>> FormState<K>.withFieldErrors(errors: Map<K, UiText>): FormState<K> =
     copy(fields = fields.mapValues { (key, field) -> errors[key]?.let { field.copy(error = it, showError = true) } ?: field })
 
 /**
  * The typed, parsed values, or null while any field is invalid or still checking. What the ViewModel passes to the use case:
  * `values[form.age]` is the `Int` the age rule returned, never the raw text again.
  */
-fun <K : Enum<K>> FormState<K>.validatedValues(schema: FormSchema<K>): ValidForm<K>? {
+public fun <K : Enum<K>> FormState<K>.validatedValues(schema: FormSchema<K>): ValidForm<K>? {
     if (!isValid || fields.values.any { it.isValidating }) return null
     val results = schema.keys.associateWith { key -> schema.spec(key).validate(this) }
     return if (results.values.all { it is Result.Success }) ValidForm(results.mapValues { (_, result) -> (result as Result.Success).data }) else null
 }
 
 /** A form's parsed values, read through its typed [Field] handles. */
-class ValidForm<K : Enum<K>> internal constructor(private val outputs: Map<K, Any?>) {
+public class ValidForm<K : Enum<K>> internal constructor(private val outputs: Map<K, Any?>) {
     @Suppress("UNCHECKED_CAST") // Field<K, O> is only created by FormSchema with the rule whose output is stored under its key.
-    operator fun <O> get(field: Field<K, O>): O = outputs.getValue(field.key) as O
+    public operator fun <O> get(field: Field<K, O>): O = outputs.getValue(field.key) as O
 }
 
 /** Runs the sync rules of [keys] against the current values, and marks an async check as needed where they pass. */

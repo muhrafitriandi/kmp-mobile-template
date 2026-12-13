@@ -48,21 +48,21 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /** Number = grouped digits, Money = minor units of the currency (MoneyFormat), Percent = tenths of a percent. */
-enum class StatFormat { Number, Money, Percent }
+public enum class StatFormat { Number, Money, Percent }
 
 @Immutable
-data class StatCardColors(
+public data class StatCardColors(
     val containerColor: Color = Color.Unspecified,
     val valueColor: Color = Color.Unspecified,
     val sparklineColor: Color = Color.Unspecified,
 )
 
-object StatCardDefaults {
-    fun colors(
+public object StatCardDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         valueColor: Color = Color.Unspecified,
         sparklineColor: Color = Color.Unspecified,
-    ) = StatCardColors(containerColor, valueColor, sparklineColor)
+    ): StatCardColors = StatCardColors(containerColor, valueColor, sparklineColor)
 }
 
 private val PlainNumber = MoneyConfig.of(Currency.USD, fractionDigits = 0)
@@ -116,7 +116,7 @@ internal fun sparklinePoints(points: List<Float>, size: Size): List<Offset> {
  * [deltaPercent] shows as a chip, green or red by [positiveIsGood]; [sparkline] draws with [showSparkline].
  */
 @Composable
-fun StatCard(
+public fun StatCard(
     label: String,
     value: Long,
     modifier: Modifier = Modifier,

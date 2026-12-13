@@ -26,20 +26,20 @@ import kotlinx.coroutines.launch
  * @param E the screen's UiEvent
  * @param F the screen's UiEffect (`Nothing` when the screen has none)
  */
-abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
+public abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     private val mutableState = MutableStateFlow(initialState)
-    val state: StateFlow<S> = mutableState.asStateFlow()
+    public val state: StateFlow<S> = mutableState.asStateFlow()
 
     // A Channel, not a SharedFlow: an effect sent while nobody collects (configuration change) waits and is delivered at most once.
     private val effectChannel = Channel<F>(Channel.BUFFERED)
-    val effects: Flow<F> = effectChannel.receiveAsFlow()
+    public val effects: Flow<F> = effectChannel.receiveAsFlow()
 
     // Jobs started by launchSingle / launchLatest, by key. Only touched on the main thread (onEvent and viewModelScope).
     private val keyedJobs = mutableMapOf<Any, Job>()
 
-    abstract fun onEvent(event: E)
+    public abstract fun onEvent(event: E)
 
-    protected fun updateState(reduce: S.() -> S) = mutableState.update(reduce)
+    protected fun updateState(reduce: S.() -> S): Unit = mutableState.update(reduce)
 
     /**
      * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:

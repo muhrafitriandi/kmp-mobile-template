@@ -31,16 +31,16 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Blocking dims the screen and stops input; Inline shows only the indicator, for one region. */
-enum class LoadingMode { Blocking, Inline }
+public enum class LoadingMode { Blocking, Inline }
 
 @Immutable
-data class LoadingOverlayColors(
+public data class LoadingOverlayColors(
     val scrimColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
 )
 
-object LoadingOverlayDefaults {
-    fun colors(scrimColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified) = LoadingOverlayColors(scrimColor, indicatorColor)
+public object LoadingOverlayDefaults {
+    public fun colors(scrimColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified): LoadingOverlayColors = LoadingOverlayColors(scrimColor, indicatorColor)
 }
 
 private const val DEFAULT_SCRIM_OPACITY = 0.32f
@@ -55,7 +55,7 @@ private val InlineIndicatorSize = 40.dp
  * nothing.
  */
 @Composable
-fun LoadingOverlay(
+public fun LoadingOverlay(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
     mode: LoadingMode = LoadingMode.Blocking,

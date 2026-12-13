@@ -6,13 +6,13 @@ import io.ktor.client.engine.okhttp.OkHttp
 import okhttp3.CertificatePinner
 import okhttp3.Interceptor
 
-actual fun createPlatformEngine(config: NetworkConfig): HttpClientEngine = createOkHttpEngine(config, interceptors = emptyList())
+public actual fun createPlatformEngine(config: NetworkConfig): HttpClientEngine = createOkHttpEngine(config, interceptors = emptyList())
 
 /**
  * The OkHttp engine with the app shell's [interceptors] (ADR 0006: Chucker in debug builds), added after Ktor's own
  * plugins, so they see the final request with every header.
  */
-fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = OkHttp.create {
+public fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = OkHttp.create {
     interceptors.forEach(::addInterceptor)
     if (config.certificatePins.isNotEmpty()) {
         config {

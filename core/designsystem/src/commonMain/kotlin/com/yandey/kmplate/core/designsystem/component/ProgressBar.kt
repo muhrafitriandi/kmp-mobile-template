@@ -32,13 +32,13 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Indicator and track colors of a ProgressBar. */
 @Immutable
-data class ProgressBarColors(
+public data class ProgressBarColors(
     val color: Color = Color.Unspecified,
     val trackColor: Color = Color.Unspecified,
 )
 
-object ProgressBarDefaults {
-    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified) = ProgressBarColors(color, trackColor)
+public object ProgressBarDefaults {
+    public fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified): ProgressBarColors = ProgressBarColors(color, trackColor)
 }
 
 /**
@@ -47,7 +47,7 @@ object ProgressBarDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ProgressBar(
+public fun ProgressBar(
     modifier: Modifier = Modifier,
     determinate: Boolean = true,
     progress: Float = 0f,

@@ -42,11 +42,11 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.roundToInt
 
 /** Where the legend goes: hidden, under the bar, or beside it. */
-enum class LegendPosition { None, Below, Inline }
+public enum class LegendPosition { None, Below, Inline }
 
 /** One part of a UsageBar: its share of the whole (0..1) and its color. */
 @Immutable
-data class UsageSegment(
+public data class UsageSegment(
     val label: String,
     val fraction: Float,
     val color: Color,
@@ -72,7 +72,7 @@ private val LegendDotSize = 8.dp
  * left shown as the track. Screen readers hear every part with its percentage.
  */
 @Composable
-fun UsageBar(
+public fun UsageBar(
     segments: List<UsageSegment>,
     modifier: Modifier = Modifier,
     totalLabel: String? = null,

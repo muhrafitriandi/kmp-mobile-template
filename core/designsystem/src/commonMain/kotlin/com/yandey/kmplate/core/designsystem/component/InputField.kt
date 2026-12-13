@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
  * OutlinedTextField). With [maxLength], input is cut at that length and a character counter shows below the field.
  */
 @Composable
-fun InputField(
+public fun InputField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,

@@ -11,15 +11,15 @@ import androidx.compose.ui.focus.FocusRequester
  * can't take focus.
  */
 @Stable
-class FormFocus<K : Enum<K>> internal constructor() {
+public class FormFocus<K : Enum<K>> internal constructor() {
     private val requesters = mutableMapOf<K, FocusRequester>()
 
     /** Pass it to the field's adapter. */
-    fun requester(key: K): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
+    public fun requester(key: K): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
 
     /** Moves focus to [key]'s field. Call it from the screen's effect handler. */
-    fun focus(key: K) = requester(key).requestFocus()
+    public fun focus(key: K): Boolean = requester(key).requestFocus()
 }
 
 @Composable
-fun <K : Enum<K>> rememberFormFocus(): FormFocus<K> = remember { FormFocus() }
+public fun <K : Enum<K>> rememberFormFocus(): FormFocus<K> = remember { FormFocus() }

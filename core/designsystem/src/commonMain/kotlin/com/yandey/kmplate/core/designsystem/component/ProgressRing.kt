@@ -32,13 +32,13 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** Indicator and track colors of a ProgressRing. */
 @Immutable
-data class ProgressRingColors(
+public data class ProgressRingColors(
     val color: Color = Color.Unspecified,
     val trackColor: Color = Color.Unspecified,
 )
 
-object ProgressRingDefaults {
-    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified) = ProgressRingColors(color, trackColor)
+public object ProgressRingDefaults {
+    public fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified): ProgressRingColors = ProgressRingColors(color, trackColor)
 }
 
 /**
@@ -48,7 +48,7 @@ object ProgressRingDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ProgressRing(
+public fun ProgressRing(
     modifier: Modifier = Modifier,
     determinate: Boolean = true,
     progress: Float = 0f,

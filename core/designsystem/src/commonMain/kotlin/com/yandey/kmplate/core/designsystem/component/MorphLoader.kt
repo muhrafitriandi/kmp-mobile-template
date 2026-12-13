@@ -23,13 +23,13 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 @Immutable
-data class MorphLoaderColors(
+public data class MorphLoaderColors(
     val indicatorColor: Color = Color.Unspecified,
     val containerColor: Color = Color.Unspecified,
 )
 
-object MorphLoaderDefaults {
-    fun colors(indicatorColor: Color = Color.Unspecified, containerColor: Color = Color.Unspecified) = MorphLoaderColors(indicatorColor, containerColor)
+public object MorphLoaderDefaults {
+    public fun colors(indicatorColor: Color = Color.Unspecified, containerColor: Color = Color.Unspecified): MorphLoaderColors = MorphLoaderColors(indicatorColor, containerColor)
 }
 
 /**
@@ -39,7 +39,7 @@ object MorphLoaderDefaults {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MorphLoader(
+public fun MorphLoader(
     modifier: Modifier = Modifier,
     contained: Boolean = false,
     colors: MorphLoaderColors = MorphLoaderDefaults.colors(),

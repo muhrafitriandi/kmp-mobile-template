@@ -45,22 +45,22 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 /** Me = sent by the person using the app (end side, brand colors), Other = received (start side). */
-enum class MessageSender { Me, Other }
+public enum class MessageSender { Me, Other }
 
 /** The bubble's place in a run of messages from the same sender; corners next to a neighbour are small. */
-enum class BubbleGroupPosition { Single, First, Middle, Last }
+public enum class BubbleGroupPosition { Single, First, Middle, Last }
 
 /** Delivery status of a sent message; shown only for [MessageSender.Me]. */
-enum class MessageStatus { None, Sending, Sent, Delivered, Read }
+public enum class MessageStatus { None, Sending, Sent, Delivered, Read }
 
 @Immutable
-data class ChatBubbleColors(
+public data class ChatBubbleColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object ChatBubbleDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ChatBubbleColors(containerColor, contentColor)
+public object ChatBubbleDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ChatBubbleColors = ChatBubbleColors(containerColor, contentColor)
 }
 
 private val BubbleRadius = 18.dp
@@ -99,7 +99,7 @@ internal fun bubbleShape(
  */
 // shortcut: the tail is the small corner only (no drawn tail triangle); draw one if the design calls for it.
 @Composable
-fun ChatBubble(
+public fun ChatBubble(
     text: String,
     modifier: Modifier = Modifier,
     sender: MessageSender = MessageSender.Me,

@@ -34,7 +34,7 @@ private const val LOADING_ROWS = 6
  * @param loading replaces the shimmer, e.g. `{}` when the value comes from a local cache in a frame
  */
 @Composable
-fun <T> StatefulContent(
+public fun <T> StatefulContent(
     state: LoadState<T>,
     emptyTitle: String,
     modifier: Modifier = Modifier,

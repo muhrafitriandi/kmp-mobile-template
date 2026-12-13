@@ -25,14 +25,14 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 /** When item labels show: on every item, only on the selected one, or never (icons only). */
-enum class NavLabelVisibility { Always, Selected, Never }
+public enum class NavLabelVisibility { Always, Selected, Never }
 
 /**
  * One destination of a BottomNavBar. [selectedIcon] (often the filled variant) replaces [icon] while selected.
  * [badgeCount]: null = no badge, 0 = a dot, n = the count (999+ above 999).
  */
 @Immutable
-data class NavItem(
+public data class NavItem(
     val label: String,
     val icon: Painter,
     val selectedIcon: Painter? = null,
@@ -40,20 +40,20 @@ data class NavItem(
 )
 
 @Immutable
-data class BottomNavBarColors(
+public data class BottomNavBarColors(
     val containerColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
     val selectedContentColor: Color = Color.Unspecified,
     val unselectedContentColor: Color = Color.Unspecified,
 )
 
-object BottomNavBarDefaults {
-    fun colors(
+public object BottomNavBarDefaults {
+    public fun colors(
         containerColor: Color = Color.Unspecified,
         indicatorColor: Color = Color.Unspecified,
         selectedContentColor: Color = Color.Unspecified,
         unselectedContentColor: Color = Color.Unspecified,
-    ) = BottomNavBarColors(containerColor, indicatorColor, selectedContentColor, unselectedContentColor)
+    ): BottomNavBarColors = BottomNavBarColors(containerColor, indicatorColor, selectedContentColor, unselectedContentColor)
 }
 
 /**
@@ -61,7 +61,7 @@ object BottomNavBarDefaults {
  * the current destination; [onItemSelected] gets the tapped index.
  */
 @Composable
-fun BottomNavBar(
+public fun BottomNavBar(
     items: List<NavItem>,
     selectedIndex: Int,
     onItemSelected: (Int) -> Unit,

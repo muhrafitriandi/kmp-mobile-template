@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
  * stop can cancel it after the effect was received (kotlin-flows skill, "ObserveEffects" section).
  */
 @Composable
-fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {
+public fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnEffect by rememberUpdatedState(onEffect)
     LaunchedEffect(effects, lifecycleOwner) {

@@ -40,23 +40,23 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
-enum class ReceiptDensity { Comfortable, Compact }
+public enum class ReceiptDensity { Comfortable, Compact }
 
 /** One item of a ReceiptSummary: [amount] in minor units of the receipt's currency. */
 @Immutable
-data class ReceiptLine(
+public data class ReceiptLine(
     val label: String,
     val amount: Long,
 )
 
 @Immutable
-data class ReceiptSummaryColors(
+public data class ReceiptSummaryColors(
     val discountColor: Color = Color.Unspecified,
     val totalColor: Color = Color.Unspecified,
 )
 
-object ReceiptSummaryDefaults {
-    fun colors(discountColor: Color = Color.Unspecified, totalColor: Color = Color.Unspecified) = ReceiptSummaryColors(discountColor, totalColor)
+public object ReceiptSummaryDefaults {
+    public fun colors(discountColor: Color = Color.Unspecified, totalColor: Color = Color.Unspecified): ReceiptSummaryColors = ReceiptSummaryColors(discountColor, totalColor)
 }
 
 /** The extra rows a receipt can show, in minor units; null = not shown. [discount] is the amount taken off (positive). */
@@ -81,7 +81,7 @@ private const val LEADER_ALPHA = 0.5f
  * switch is on and its amount is given), and the total. Amounts are Long minor units formatted by MoneyFormat in [currency].
  */
 @Composable
-fun ReceiptSummary(
+public fun ReceiptSummary(
     lines: List<ReceiptLine>,
     modifier: Modifier = Modifier,
     currency: Currency = Currency.USD,

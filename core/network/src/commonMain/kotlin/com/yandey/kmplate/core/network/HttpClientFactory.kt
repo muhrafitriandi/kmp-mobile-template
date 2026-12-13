@@ -25,7 +25,7 @@ import kotlinx.serialization.json.Json
 import io.ktor.client.plugins.logging.Logger as KtorLogger
 
 /** The app's HTTP client (kmp-network). The engine is the only platform part: [createPlatformEngine] in the app, `MockEngine` in tests. */
-fun createHttpClient(
+public fun createHttpClient(
     engine: HttpClientEngine,
     config: NetworkConfig,
     headerProviders: List<HeaderProvider>,

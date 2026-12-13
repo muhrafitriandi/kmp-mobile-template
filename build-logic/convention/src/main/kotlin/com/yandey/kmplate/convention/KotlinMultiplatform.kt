@@ -5,6 +5,7 @@ import com.yandey.kmplate.convention.model.AndroidTesting
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
 import com.yandey.kmplate.convention.model.IosTesting
+import com.yandey.kmplate.convention.model.ModuleKind
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.services.BuildService
@@ -45,6 +46,9 @@ internal fun Project.configureKotlinMultiplatform() {
                 }
             }
         }
+
+        // ADR 0018: every public declaration in a shipped core module states its visibility and type.
+        if (ModuleKind.of(path)?.isShippedCore == true) explicitApi()
 
         sourceSets.commonTest.dependencies {
             implementation(libs.library(Libraries.KOTLIN_TEST))

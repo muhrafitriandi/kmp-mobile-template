@@ -51,19 +51,19 @@ import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
-enum class ChevronPosition { Start, End }
+public enum class ChevronPosition { Start, End }
 
 /** Plain = flat on the surface, Card = a raised container, Outlined = a bordered container. */
-enum class SectionStyle { Plain, Card, Outlined }
+public enum class SectionStyle { Plain, Card, Outlined }
 
 @Immutable
-data class ExpandableSectionColors(
+public data class ExpandableSectionColors(
     val containerColor: Color = Color.Unspecified,
     val headerColor: Color = Color.Unspecified,
 )
 
-object ExpandableSectionDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, headerColor: Color = Color.Unspecified) = ExpandableSectionColors(containerColor, headerColor)
+public object ExpandableSectionDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, headerColor: Color = Color.Unspecified): ExpandableSectionColors = ExpandableSectionColors(containerColor, headerColor)
 }
 
 private const val CHEVRON_OPEN_DEGREES = 180f
@@ -75,7 +75,7 @@ private val DefaultContentPadding = PaddingValues(Spacing.L)
  * hear "Expanded" or "Collapsed".
  */
 @Composable
-fun ExpandableSection(
+public fun ExpandableSection(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,

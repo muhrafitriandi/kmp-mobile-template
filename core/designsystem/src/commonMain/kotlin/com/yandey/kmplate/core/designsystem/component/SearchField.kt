@@ -49,16 +49,16 @@ import com.yandey.kmplate.core.designsystem.theme.StateOpacity
 import org.jetbrains.compose.resources.stringResource
 
 /** What sits at the end of a SearchField: nothing, a clear button (while there is a query), an account avatar or a mic. */
-enum class SearchTrailing { None, Clear, Avatar, Mic }
+public enum class SearchTrailing { None, Clear, Avatar, Mic }
 
 @Immutable
-data class SearchFieldColors(
+public data class SearchFieldColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
-object SearchFieldDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = SearchFieldColors(containerColor, contentColor)
+public object SearchFieldDefaults {
+    public fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): SearchFieldColors = SearchFieldColors(containerColor, contentColor)
 }
 
 /**
@@ -67,7 +67,7 @@ object SearchFieldDefaults {
  * Set the height with `modifier = Modifier.height(…)` (default 56 dp).
  */
 @Composable
-fun SearchField(
+public fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
