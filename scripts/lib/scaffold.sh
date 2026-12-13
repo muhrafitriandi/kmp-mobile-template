@@ -20,6 +20,8 @@ read_base_package() {
 # Writes stdin to a file without a final newline (the repository's style; ktlint keeps it that way).
 write() { mkdir -p "$(dirname "$1")"; printf '%s' "$(cat)" > "$1"; }
 
+# Text reaches awk through ENVIRON, never -v: macOS awk refuses a -v value with a newline, and -v turns \n into one.
+
 # Keeps a file's own ending after awk rewrote it (awk always ends with a newline).
 replace_keeping_ending() {
   local file="$1" tmp="$2"
@@ -32,7 +34,7 @@ insert_after() {
   local file="$1" anchor="$2" line="$3" tmp
   grep -qF -- "$anchor" "$file" || fail "$file has no line \"$anchor\" to add \"$line\" after"
   tmp="$(mktemp)"
-  awk -v a="$anchor" -v l="$line" '{ print } !done && index($0, a) { print l; done = 1 }' "$file" > "$tmp"
+  a="$anchor" l="$line" awk '{ print } !done && index($0, ENVIRON["a"]) { print ENVIRON["l"]; done = 1 }' "$file" > "$tmp"
   replace_keeping_ending "$file" "$tmp"
 }
 
@@ -55,7 +57,7 @@ insert_before_closing_brace() {
   local file="$1" tmp
   grep -qx '}' "$file" || fail "$file has no closing \"}\" line to add to"
   tmp="$(mktemp)"
-  awk -v block="$(cat)" '{ lines[NR] = $0 } $0 == "}" { last = NR } END { for (i = 1; i <= NR; i++) { if (i == last) print block; print lines[i] } }' "$file" > "$tmp"
+  block="$(cat)" awk '{ lines[NR] = $0 } $0 == "}" { last = NR } END { for (i = 1; i <= NR; i++) { if (i == last) print ENVIRON["block"]; print lines[i] } }' "$file" > "$tmp"
   replace_keeping_ending "$file" "$tmp"
 }
 
@@ -95,7 +97,7 @@ add_strings() {
     fi
     local tmp
     tmp="$(mktemp)"
-    awk -v block="$lines" '$0 == "</resources>" { print block } { print }' "$file" > "$tmp"
+    block="$lines" awk '$0 == "</resources>" { print ENVIRON["block"] } { print }' "$file" > "$tmp"
     replace_keeping_ending "$file" "$tmp"
     legacy="$(legacy_language "$language")"
     if [ -n "$legacy" ]; then

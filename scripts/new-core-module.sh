@@ -77,7 +77,7 @@ EOF
 # --- Registration: dependency rules, settings, the app, coverage -------------------------------------------------------
 insert_after "$module_kind" '    const val DESIGNSYSTEM = "designsystem"' "    const val $CONST = \"$name\""
 CONST="$CONST" SET="$set_name" perl -pi -e 's/^(\s*val $ENV{SET} = setOf\(.*)\)$/$1, $ENV{CONST})/' "$module_kind"
-grep -qE "val $set_name = setOf\(.*\b$CONST\)" "$module_kind" || fail "could not add $CONST to $set_name in $module_kind"
+grep -qE "val $set_name = setOf\(.*[( ]$CONST\)" "$module_kind" || fail "could not add $CONST to $set_name in $module_kind"
 insert_before_closing_brace "$rules_test" <<EOF
 
     @Test
