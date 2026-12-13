@@ -21,7 +21,10 @@ ${GRADLE:-./gradlew} --quiet --no-build-cache ktlintFormat generateModuleGraph
 ${GRADLE:-./gradlew} --quiet -p build-logic ktlintFormat
 
 # Nothing of the samples or the shell may be left in code (comments may still name them as examples).
-pattern='feature\.(articles|registration|settings)\b|core\.database\.articles|\b(Articles|Registration|Settings|Shell)Route\b|\b(articles|registration|settings|shell)Entries\b'
+# Word boundaries spelled out: \b in an extended regex is a GNU extension, and the iOS job runs on macOS.
+b='([^A-Za-z0-9_]|$)'
+a='(^|[^A-Za-z0-9_])'
+pattern="feature\.(articles|registration|settings)$b|core\.database\.articles|$a(Articles|Registration|Settings|Shell)Route$b|$a(articles|registration|settings|shell)Entries$b"
 left="$(git grep -n -E "$pattern" -- '*.kt' '*.kts' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*(\*|/\*|//)' || true)"
 [ -z "$left" ] || { echo "error: sample or shell code left:" >&2; echo "$left" >&2; exit 1; }
 echo "Scaffolded: com.acme.shop with feature 'orders' (home + create form + details) and core:payments."
