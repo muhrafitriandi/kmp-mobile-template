@@ -956,7 +956,7 @@ Goal: the codebase stays at the Cycle 3 standard without someone watching it.
 
 Why here: the gates check the final shape from Phases 26–30, so they don't churn.
 
-- [x] Explicit-API mode on every `core:*` module (from the Phase 25 ADR), with KDoc on each public declaration. Dokka fails on undocumented public API in `core` (KMP-3101, #128; **deviation:** Detekt fails `check` on it and Dokka reports it, see below)
+- [x] ~~Explicit-API mode on every `core:*` module (from the Phase 25 ADR),~~ with KDoc on each public declaration. Dokka fails on undocumented public API in `core` (KMP-3101, #128; **owner decision 2026-12-13:** no explicit-API mode, `public` is never written; **deviation:** Detekt fails `check` on missing KDoc and Dokka reports it, see below)
 - [x] Konsist: one rule per Cycle 3 convention not yet covered (state model use, no hand-rolled busy flags, form types, `internal` by default in features, no `Any`-typed collections in public API) (KMP-3102, #129)
 - [x] Detekt: complexity thresholds reviewed against the code, `ForbiddenComment` for `TODO` without an issue, and a baseline file kept empty (KMP-3103, #130)
 - [x] Dead code: unused public declarations in `core` reported in CI, and removed or justified (KMP-3104, #131)
@@ -966,10 +966,11 @@ Why here: the gates check the final shape from Phases 26–30, so they don't chu
 **Verify:** a deliberate violation of each new rule fails `check`, Dokka reports no undocumented `core` API, and the coverage floor is met with the new per-layer split.
 
 Done here:
-- **Explicit API and KDoc** (#128):
-  - Explicit-API mode in every shipped `core` module (`ModuleKind.isShippedCore`); KDoc on every public declaration, required by `config/detekt/detekt-core.yml`.
+- **Visibility and KDoc** (#128):
+  - KDoc on every public declaration of the shipped `core` modules (`ModuleKind.isShippedCore`), required by `config/detekt/detekt-core.yml`.
   - Implementation details became `internal` or `@PublishedApi internal` (the network engines and error mapping).
-  - The generators write `public` and a KDoc where core code needs them.
+  - Explicit-API mode was built first, then dropped at the owner's request (ADR 0018, amended): it put `public` on about 800 declarations, a keyword that only restates Kotlin's default, and `core` is never published as a binary. All of them are gone, the generators and the design-system export write none, and a redundant `public` fails `check` (Konsist `CodingRulesTest.visibilityModifiers_onlyNarrow_neverARedundantPublic`; Detekt `RedundantVisibilityModifier` for class members, build-logic too). A modifier is written only to narrow.
+  - The generators write a KDoc where core code needs one.
   - **Deviation from the item:** Dokka with `failOnWarning` also fails on package lists it can't download (hosts outside CI's allowlist), so Dokka only *reports* undocumented API (`reportUndocumented` in shipped core). Detekt is what fails `check`. ADR 0018 is amended to say so.
 - **Konsist** (#129):
   - `PublicApiTest`: feature `data`/`presentation` declarations are `internal` but the Koin module, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any`.
@@ -1008,7 +1009,7 @@ Done here:
   - 10 survivors were real gaps (public defaults, inclusive boundaries) and got tests. All 10 are killed now.
   - 1 is equivalent under one thread (the `AsyncChecks` stale-result guard). A comment next to it says why it stays.
 - **Verify**, item by item. Each new rule failed `check` on a deliberate violation:
-  - an undocumented public function (Detekt) and a missing visibility modifier (compiler);
+  - an undocumented public function (Detekt) and a redundant `public` on a top-level function and on a class (Konsist and Detekt);
   - a public feature ViewModel, a `List<Any>` parameter, an `isLoading` flag and a field error next to its input (Konsist);
   - a bare `TODO`, a function of cognitive complexity 26 and a baseline entry (Detekt);
   - an unused public function, object and constant (`DeadCodeTest`);
