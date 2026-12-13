@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.testing.navigation.FakeRoute
 import com.yandey.kmplate.core.testing.navigation.fakeDeepLinks
 import com.yandey.kmplate.core.testing.navigation.fakeDetailLink
+import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -19,7 +20,7 @@ class NavigationHostUiTest {
         val shown = mutableListOf<NavRoute>()
         lateinit var navigator: Navigator
         setContent {
-            NavigationHost(startRoute = FakeRoute.Home, onRouteShown = { shown += it }) {
+            NavigationHost(startRoute = FakeRoute.Home, routeSerializers = fakeRouteSerializers, onRouteShown = { shown += it }) {
                 navigator = it
                 entry<FakeRoute.Home> {}
                 entry<FakeRoute.Detail> {}
@@ -40,7 +41,13 @@ class NavigationHostUiTest {
         val inbox = DeepLinkInbox()
         inbox.open(fakeDetailLink(id = 7)) // before the first composition, like a cold start
         setContent {
-            NavigationHost(startRoute = FakeRoute.Home, onRouteShown = { shown += it }, deepLinks = inbox.links, deepLinkParsers = listOf(fakeDeepLinks)) {
+            NavigationHost(
+                startRoute = FakeRoute.Home,
+                routeSerializers = fakeRouteSerializers,
+                onRouteShown = { shown += it },
+                deepLinks = inbox.links,
+                deepLinkParsers = listOf(fakeDeepLinks),
+            ) {
                 entry<FakeRoute.Home> {}
                 entry<FakeRoute.Detail> {}
             }
