@@ -17,7 +17,8 @@ class KoinBindingsTest {
             .filter { function -> BINDINGS.any { function.hasAnnotationWithName(it) } }
             .filter { function -> function.returnType?.text?.contains('<') == true }
 
-        generic.shouldNotBeEmpty() // the rule sees the store bindings
+        // The rule sees the store bindings (none left in an app without stores).
+        generic.shouldNotBeEmpty() // sample:settings
         generic.assertTrue { it.hasAnnotationWithName(NAMED) }
     }
 
@@ -28,7 +29,7 @@ class KoinBindingsTest {
             .flatMap { it.primaryConstructor?.parameters.orEmpty() }
             .filter { it.type.text.startsWith(STORE_TYPE) }
 
-        stores.shouldNotBeEmpty()
+        stores.shouldNotBeEmpty() // sample:settings
         stores.assertTrue { it.hasAnnotationWithName(NAMED) }
     }
 

@@ -18,7 +18,7 @@ Project skills for this KMP app (Android + iOS). Each skill owns **one** respons
 | **Foundation** | |
 | `kmp-project-conventions` | approved stack, golden rules, feature checklist, naming, testing requirements, definition of done |
 | `kmp-clean-architecture` | dependency rule, layer responsibilities, model types and mapping, use cases, errors across layers |
-| `kmp-module-structure` | `:androidApp`/`:composeApp`/`core:*`/`feature:*` modules, allowed dependencies, where code lives |
+| `kmp-module-structure` | `:androidApp`/`:composeApp`/`core:*`/`feature:*` modules, allowed dependencies, where code lives, the generators, removing the samples |
 | `kmp-build-logic` | `build-logic` convention plugins, which plugin per module, version catalog rules, adding a library, environments (dev/qa/prod), release signing, code style + Detekt |
 | **Layers** | |
 | `kmp-data-layer` | repositories, data sources (`…Impl`, error boundary), request/response models, Room 3, typed DataStore, pagination, token storage |
