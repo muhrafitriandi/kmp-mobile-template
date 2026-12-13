@@ -153,7 +153,7 @@ class CreateProfileViewModelTest {
     }
 
     @Test
-    fun aUsernameTakenBeforeSaving_goesBackOnItsField_withFocus() = runViewModelTest {
+    fun aUsernameTakenBeforeSaving_showsTheBackendsOwnText_onItsField_withFocus() = runViewModelTest {
         val vm = viewModel()
         fillValid(vm)
         repository.takenUsernames = setOf("ada_lovelace") // someone took it after the check
@@ -162,8 +162,33 @@ class CreateProfileViewModelTest {
             vm.onEvent(CreateProfileUiEvent.Submit)
             effects.awaitItem() shouldBe CreateProfileUiEffect.Focus(RegistrationField.USERNAME)
         }
-        vm.form[RegistrationField.USERNAME].visibleError shouldBe UiText.Resource(Res.string.registration_validation_username_taken)
+        vm.form[RegistrationField.USERNAME].visibleError shouldBe UiText.Dynamic(FakeProfileRepository.USERNAME_TAKEN_MESSAGE)
         vm.state.value.savedProfile.shouldBeNull()
+    }
+
+    @Test
+    fun aRefusalNamingSeveralFields_marksEach_focusesTheTopOne_andShowsTheRestAsAMessage() = runViewModelTest {
+        repository.saveFailure = RegistrationError.Rejected(
+            listOf(
+                DataError.Api.FieldError(field = "password", message = "Used in a known breach"),
+                DataError.Api.FieldError(field = "email", message = "This domain is blocked"),
+                DataError.Api.FieldError(field = "referral_code", message = "Referral codes are closed"),
+            ),
+        )
+        val vm = viewModel()
+        fillValid(vm)
+
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.Submit)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.Focus(RegistrationField.EMAIL)
+        }
+        vm.form[RegistrationField.EMAIL].visibleError shouldBe UiText.Dynamic("This domain is blocked")
+        vm.form[RegistrationField.PASSWORD].visibleError shouldBe UiText.Dynamic("Used in a known breach")
+        vm.form[RegistrationField.USERNAME].visibleError.shouldBeNull()
+        messages.current.first() shouldBe UserMessage(UiText.Dynamic("Referral codes are closed"))
+
+        vm.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.EMAIL, "ada@example.org"))
+        vm.form[RegistrationField.EMAIL].visibleError.shouldBeNull() // the server's text gives way to the rules
     }
 
     @Test

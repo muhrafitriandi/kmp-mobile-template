@@ -187,11 +187,17 @@ sealed interface DataError : Error {
         val code: String,
         /** Backend text. Shown only through a feature mapper, never by default. */
         val message: String? = null,
-        /** `details[].type` when the backend points at an input field. */
-        val field: String? = null,
+        /** Every `details[]` entry that names an input, in the backend's order: what a form puts on its fields. */
+        val fieldErrors: List<FieldError> = emptyList(),
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
-    ) : Remote
+    ) : Remote {
+        /** One rejected input: [field] is the detail's `type`, [message] the backend's text for it (written for users). */
+        data class FieldError(
+            val field: String,
+            val message: String? = null,
+        )
+    }
 
     enum class Local : DataError {
         DISK_FULL,
@@ -202,7 +208,7 @@ sealed interface DataError : Error {
 ```
 
 - `Network` is what the **client** observed. `Api` is what the **server** decided. Keep them apart: a 4xx with a readable envelope becomes `Api`, a 4xx without one becomes `Network.<status>`.
-- `Api.code` falls back to `"UNSUCCESSFUL"` (`success = false` without `errors`) or `"HTTP_<status>"` (an envelope on an error status without a code) (`ApiErrorCodes` in `core:network`). With several `details`, `message` joins their messages with a newline and `field` is the first detail's `type`.
+- `Api.code` falls back to `"UNSUCCESSFUL"` (`success = false` without `errors`) or `"HTTP_<status>"` (an envelope on an error status without a code) (`ApiErrorCodes` in `core:network`). `message` joins the details' non-blank messages with a newline. `fieldErrors` has one `FieldError(type, message)` per detail with a non-blank `type`, in order; a detail without one names no input and is only in `message`.
 - `Local.NOT_FOUND` means stored data was lost (live: `SecureStore` after a Keystore key was invalidated), not "no row": a missing row is `Success(null)`.
 - `safeApiCall` returns `Result<T, DataError.Remote>`; `safeDbCall` and `safeDataStoreCall` return `Result<T, DataError.Local>`. Both widen to `DataError` for free (`out E`).
 - **[Project]** Mappers `when` exhaustively over `Network`, `Api` and `Local`, with no `else` branch: a new case then fails compilation until someone decides how to handle it.
@@ -310,7 +316,7 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 Every error that users can see has a `toMessage(): UiText` mapper (`UiText` is defined in `kmp-presentation-mvi`):
 - `DataError.toMessage()` lives in `core:presentation` (`error/DataErrorMapper.kt`) with the shared `error_*` strings. `DataError.Api` maps to the generic `error_unknown` by default: **a raw backend message is never shown unless a feature mapper opts in** with `UiText.Dynamic` (only for codes whose text the API promises is written for users).
 - `<Feature>Error.toMessage()` lives in the feature's `presentation/mapper/` and delegates `Data` to the shared mapper.
-- Validation errors use `toUiText()` (field errors on a form, `kmp-form-validation`); field-level backend errors (`DataError.Api.field`) are mapped onto the matching form field there.
+- Validation errors use `toUiText()` (field errors on a form, `kmp-form-validation`); field-level backend errors (`DataError.Api.fieldErrors`) go onto the matching form fields there, with the backend's own text (`withServerFieldErrors`).
 
 ```kotlin
 // core/presentation — error/DataErrorMapper.kt (live code, abridged: KDoc, the Local mapper and some Network cases left out)

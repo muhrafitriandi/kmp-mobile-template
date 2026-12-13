@@ -4,6 +4,7 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.datastore.FakeKeyValueStore
 import com.yandey.kmplate.feature.registration.data.local.ProfilePreferences
+import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.StoredProfile
 import com.yandey.kmplate.feature.registration.data.local.TakenUsernamesLocalDataSource
 import com.yandey.kmplate.feature.registration.domain.model.Profile
@@ -16,7 +17,10 @@ import kotlin.test.Test
 
 class ProfileRepositoryImplTest {
     private val store = FakeKeyValueStore(ProfilePreferences())
-    private val repository = ProfileRepositoryImpl(store, TakenUsernamesLocalDataSource())
+    private val repository = TakenUsernamesLocalDataSource().let { ProfileRepositoryImpl(store, it, ProfileServiceLocalDataSource(it)) }
+    private val theServersRefusal = RegistrationError.Rejected(
+        listOf(DataError.Api.FieldError("username", ProfileServiceLocalDataSource.USERNAME_TAKEN_MESSAGE)),
+    )
     private val ada = Profile(username = "ada_lovelace", email = "ada@example.com", age = 36)
 
     @Test
@@ -37,7 +41,23 @@ class ProfileRepositoryImplTest {
         repository.save(ada)
 
         repository.isUsernameAvailable("ada_lovelace") shouldBe Result.Success(false)
-        repository.save(ada.copy(email = "other@example.com")) shouldBe Result.Failure(RegistrationError.UsernameTaken)
+        repository.save(ada.copy(email = "other@example.com")) shouldBe Result.Failure(theServersRefusal)
+    }
+
+    @Test
+    fun theBackend_refusesWhatTheClientCannotKnow_withOneFieldErrorPerInput_inItsOwnWords() = runTest {
+        val result = repository.save(ada.copy(username = "site_admin", email = "ada@mailinator.com"))
+
+        result shouldBe Result.Failure(
+            RegistrationError.Rejected(
+                listOf(
+                    DataError.Api.FieldError("username", ProfileServiceLocalDataSource.USERNAME_RESERVED_MESSAGE),
+                    DataError.Api.FieldError("email", ProfileServiceLocalDataSource.DISPOSABLE_EMAIL_MESSAGE),
+                ),
+            ),
+        )
+        repository.save(ada.copy(username = "astronaut")) shouldBe Result.Failure(theServersRefusal)
+        repository.observeProfile().first() shouldBe null
     }
 
     @Test

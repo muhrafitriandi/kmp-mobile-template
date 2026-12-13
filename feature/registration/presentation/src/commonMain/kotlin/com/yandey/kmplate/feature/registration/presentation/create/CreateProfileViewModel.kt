@@ -10,12 +10,14 @@ import com.yandey.kmplate.core.presentation.form.onBlur
 import com.yandey.kmplate.core.presentation.form.onChange
 import com.yandey.kmplate.core.presentation.form.runAsyncChecks
 import com.yandey.kmplate.core.presentation.form.withFieldErrors
+import com.yandey.kmplate.core.presentation.form.withServerFieldErrors
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.feature.registration.domain.model.NewProfile
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
+import com.yandey.kmplate.feature.registration.presentation.mapper.RegistrationApiFields
 import com.yandey.kmplate.feature.registration.presentation.mapper.toField
 import com.yandey.kmplate.feature.registration.presentation.mapper.toUiModel
 import org.koin.core.annotation.KoinViewModel
@@ -75,8 +77,17 @@ class CreateProfileViewModel(
         when (error) {
             RegistrationError.UsernameTaken -> showOnField(RegistrationField.USERNAME, error)
             is RegistrationError.InvalidInput -> showOnField(error.input.toField(), error.error)
+            is RegistrationError.Rejected -> showServerErrors(error)
             is RegistrationError.Data -> messages.post(UserMessage(error.error.toMessage()))
         }
+    }
+
+    /** The backend's text goes on the fields it names, as it is; an error naming no field here is a message over the form. */
+    private fun showServerErrors(error: RegistrationError.Rejected) {
+        val result = state.value.form.withServerFieldErrors(error.fieldErrors, RegistrationApiFields::toField)
+        updateState { copy(form = result.state) }
+        result.firstField?.let { sendEffect(CreateProfileUiEffect.Focus(it)) }
+        result.unmatchedMessage?.let { messages.post(UserMessage(it)) }
     }
 
     private fun showOnField(field: RegistrationField, error: Error) {

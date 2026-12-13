@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.form.AsyncCheck
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
@@ -21,6 +22,7 @@ import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
@@ -107,7 +109,27 @@ class CreateProfileUiTest {
         onNodeWithText(getString(Res.string.registration_validation_username_taken)).assertIsDisplayed()
     }
 
+    @Test
+    fun aServerFieldError_showsTheApisOwnText_onItsField_andFocusesIt() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        repository.saveFailure = RegistrationError.Rejected(listOf(DataError.Api.FieldError("email", SERVER_TEXT)))
+        show()
+
+        onNode(field(Res.string.registration_create_username)).performTextInput("ada_lovelace")
+        onNode(field(Res.string.registration_create_email)).performTextInput("ada@example.com")
+        onNode(field(Res.string.registration_create_age)).performTextInput("36")
+        onNode(field(Res.string.registration_create_password)).performTextInput("analytical1")
+        onNode(field(Res.string.registration_create_confirm_password)).performTextInput("analytical1")
+        waitForUsernameCheck()
+        onNode(field(Res.string.registration_create_confirm_password)).performImeAction()
+
+        onNodeWithText(SERVER_TEXT).assertIsDisplayed()
+        onNode(field(Res.string.registration_create_email)).assertIsFocused()
+        repository.saved shouldBe emptyList()
+    }
+
     private companion object {
+        const val SERVER_TEXT = "Disposable email addresses aren't accepted."
         const val CHECK_TIMEOUT_MS = 5_000L
     }
 }

@@ -14,6 +14,6 @@ interface ProfileRepository {
     /** Whether [username] (already normalized) is free. */
     suspend fun isUsernameAvailable(username: String): Result<Boolean, DataError>
 
-    /** Saves [profile], unless its username is taken by now ([RegistrationError.UsernameTaken]). */
+    /** Saves [profile], unless the backend refuses it ([RegistrationError.Rejected]: say, its username is taken by now). */
     suspend fun save(profile: Profile): EmptyResult<RegistrationError>
 }

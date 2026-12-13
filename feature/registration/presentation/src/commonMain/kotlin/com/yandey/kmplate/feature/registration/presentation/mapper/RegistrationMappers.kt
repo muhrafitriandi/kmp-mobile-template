@@ -35,4 +35,21 @@ internal fun ProfileInput.toField(): RegistrationField = when (this) {
     ProfileInput.PASSWORD -> RegistrationField.PASSWORD
 }
 
+/** The backend's input names (`details[].type` of its error envelope), mapped onto the form's fields. */
+internal object RegistrationApiFields {
+    const val USERNAME: String = "username"
+    const val EMAIL: String = "email"
+    const val AGE: String = "age"
+    const val PASSWORD: String = "password"
+
+    /** The field an API error names, or null when it names no input of this form (then it is shown as a message). */
+    fun toField(apiField: String): RegistrationField? = when (apiField) {
+        USERNAME -> RegistrationField.USERNAME
+        EMAIL -> RegistrationField.EMAIL
+        AGE -> RegistrationField.AGE
+        PASSWORD -> RegistrationField.PASSWORD
+        else -> null
+    }
+}
+
 internal fun Profile.toUiModel(): ProfileUiModel = ProfileUiModel(username = username, email = email, age = age)
