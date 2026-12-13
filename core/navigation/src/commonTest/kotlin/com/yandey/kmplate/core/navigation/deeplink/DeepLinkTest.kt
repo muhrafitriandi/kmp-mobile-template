@@ -13,8 +13,8 @@ class DeepLinkTest {
 
     @Test
     fun parse_splitsSchemeHostPathAndQuery_caseInsensitiveSchemeAndHost() {
-        DeepLink.parse("KMPlate://Articles/42/comments?sort=new&page=2#top") shouldBe
-            DeepLink(scheme = "kmplate", host = "articles", path = listOf("42", "comments"), query = mapOf("sort" to "new", "page" to "2"))
+        DeepLink.parse("My-App://Articles/42/comments?sort=new&page=2#top") shouldBe
+            DeepLink(scheme = "my-app", host = "articles", path = listOf("42", "comments"), query = mapOf("sort" to "new", "page" to "2"))
     }
 
     @Test

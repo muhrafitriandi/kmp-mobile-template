@@ -1,5 +1,7 @@
 package com.yandey.kmplate
 
+// sample:file articles (remove-samples.sh deletes this file with the samples it drives)
+
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription

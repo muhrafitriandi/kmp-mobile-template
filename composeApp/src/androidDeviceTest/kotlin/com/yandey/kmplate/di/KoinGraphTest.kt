@@ -61,11 +61,12 @@ class KoinGraphTest {
         koin.get<HttpClient>()
         koin.get<AppDirectories>()
         koin.get<KeyValueStoreFactory>()
-        koin.get<ArticleRepository>()
-        koin.get<SettingsRepository>()
-        koin.get<ProfileRepository>()
+        koin.get<ArticleRepository>() // sample:articles
+        koin.get<SettingsRepository>() // sample:settings
+        koin.get<ProfileRepository>() // sample:registration
     }
 
+    // sample:start settings registration
     @Test
     fun eachStore_isItsOwnFile_soReadingOneNeverMeetsAnotherType() = runTest {
         // Koin ignores type arguments: two unnamed KeyValueStore<…> bindings replaced each other and the app crashed on launch.
@@ -74,11 +75,14 @@ class KoinGraphTest {
         koin.get<SettingsRepository>().observeSettings().first()
         koin.get<ProfileRepository>().observeProfile().first()
     }
+    // sample:end
 
+    // sample:start settings
     @Test
     fun theSettingsSample_isTheOneAppearanceSource() {
         GlobalContext.get().getAll<AppearanceSource>().size shouldBe 1
     }
+    // sample:end
 
     @Test
     fun everyHeaderProvider_isCollected() {

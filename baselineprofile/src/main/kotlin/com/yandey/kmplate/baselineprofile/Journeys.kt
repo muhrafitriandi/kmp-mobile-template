@@ -6,18 +6,22 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
 
+// sample:start articles
 /** How long the article list may take to show up: the first start reads the network. */
 private const val LIST_TIMEOUT_MS = 15_000L
 private const val FLINGS = 3
 
 /** Keeps the fling away from the system gesture areas at the screen edges. */
 private const val GESTURE_MARGIN_FRACTION = 5
+// sample:end
 
 /** The app under test. Its id depends on the environment (`.dev`, `.qa`), so the `baselineprofile` convention plugin passes it in. */
 internal val targetPackage: String
     get() = InstrumentationRegistry.getArguments().getString("targetAppId")
         ?.takeIf { it.isNotEmpty() }
         ?: error("No targetAppId instrumentation argument: run through :androidApp:generateBaselineProfile or :baselineprofile:connected*AndroidTest")
+
+// sample:start articles
 
 /** The reference journey: the article list (start route) appears, then gets scrolled. */
 internal fun MacrobenchmarkScope.scrollArticleList() {
@@ -29,3 +33,4 @@ internal fun MacrobenchmarkScope.scrollArticleList() {
         device.waitForIdle()
     }
 }
+// sample:end

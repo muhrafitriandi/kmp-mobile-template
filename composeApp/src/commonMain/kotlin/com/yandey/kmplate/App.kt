@@ -43,14 +43,17 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun App() = AppShell(
-    startRoute = ArticlesRoute.List,
+    startRoute = ArticlesRoute.List, // sample:articles
+    // shell:articles startRoute = ShellRoute.Home,
     // One parser per feature, like the entries below.
-    deepLinkParsers = listOf(articlesDeepLinks),
+    deepLinkParsers = listOf(articlesDeepLinks), // sample:articles
+    // shell:articles deepLinkParsers = emptyList(),
 ) {
     // One line per feature.
-    articlesEntries(navigator = it)
-    settingsEntries(navigator = it)
-    registrationEntries(navigator = it)
+    articlesEntries(navigator = it) // sample:articles
+    settingsEntries(navigator = it) // sample:settings
+    registrationEntries(navigator = it) // sample:registration
+    // shell:articles shellEntries()
 }
 
 /**

@@ -12,16 +12,18 @@ import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
 /**
  * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
- * v1: articles. v2: article_page_state.
+ * v1: articles. v2: article_page_state. // sample:articles
  */
 @Database(
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class], // sample:articles
+    version = 2, // sample:articles
+    autoMigrations = [AutoMigration(from = 1, to = 2)], // sample:articles
+    // shell:articles entities = [PlaceholderEntity::class],
+    // shell:articles version = 1,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun articleDao(): ArticleDao
+    abstract fun articleDao(): ArticleDao // sample:articles
 }
 
 @Suppress("KotlinNoActualForExpect")
