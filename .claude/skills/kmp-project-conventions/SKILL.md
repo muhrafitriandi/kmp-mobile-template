@@ -44,7 +44,7 @@ Other skills **do not restate the stack**. They link here.
 
 ## 2. Adding a new feature: checklist
 
-Generate the modules first: `scripts/new-feature.sh <name>` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated placeholder screen:
+Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and more screens with `scripts/new-screen.sh` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated model, the in-memory repository and the placeholder rows:
 
 1. **Domain** (`feature/<name>/domain`), following `kmp-clean-architecture`
    - [ ] `model/`: domain models (plain data classes, `kotlin.time.Instant` for time).
