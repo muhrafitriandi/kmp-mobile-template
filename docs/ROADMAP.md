@@ -843,6 +843,7 @@ Done here:
   - Konsist `KoinBindingsTest` fails on an unnamed generic binding or injected store; it failed with one `@Named` removed.
   - `KoinGraphTest` (device) now reads through both repositories.
   - The tests missed it: `KoinGraphTest` only resolved the repositories, and `AppUiTest` happened to pass. Reading the wrong store fails only on first read, and the winner depends on the order Koin loads modules.
+- **Unused handle removed** (KMP-2910, after the close-out): `RegistrationForm.confirmPassword` was a `Field` handle nothing read, because the confirmation is checked but never submitted. The cross field is now registered in an `init` block, and `kmp-form-validation` says to keep a handle only for a submitted value.
 - **Coverage** (this close-out): Kover reports 90 of 90 branches in `core:common` `validation/`.
   - A lone low surrogate is now tested.
   - `int()` and `date()` lost a compiler-generated unreachable branch (`?.let(::ok) ?: …`).

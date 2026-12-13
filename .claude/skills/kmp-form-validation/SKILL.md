@@ -107,8 +107,12 @@ class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)
     val age = schema.text(RegistrationField.AGE, RegistrationRules.ageText)
     val password = schema.text(RegistrationField.PASSWORD, RegistrationRules.password)
-    val confirmPassword = schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
-        Rules.sameAs(form.text(RegistrationField.PASSWORD))
+
+    init {
+        // Checked, never submitted: no handle to keep.
+        schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
+            Rules.sameAs(form.text(RegistrationField.PASSWORD))
+        }
     }
 
     fun newProfile(values: ValidForm<RegistrationField>): NewProfile =
@@ -119,6 +123,7 @@ class RegistrationForm(usernameAvailability: UsernameAvailability) {
 - **[Project]** `<Form>Field` and `<Form>Form` live together in `<Form>Form.kt`, next to the screen's Contract, never inside it: the Contract holds only UiState, events and effects, and a form shared by two screens (create and edit) needs its own file anyway.
 - **[Project]** The form is a `@Factory` class when a field has an async check (the validator is injected), else an `object`. The ViewModel takes it as a constructor parameter, so a test builds it with fakes.
 - **[Project]** `newProfile(values)` turns the parsed values into the use case's input in one place.
+- **[Project]** Keep a `Field` handle only for a value the form submits. A field that is checked but never submitted (a password confirmation, a terms checkbox the use case doesn't take) is registered in an `init` block without a `val`: an unused handle is dead code. Initializers and `init` blocks run in source order, so the field order, which decides the first field to focus, stays as written.
 
 The screen's `UiState` holds one `FormState<K>`:
 

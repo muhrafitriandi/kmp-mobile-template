@@ -25,8 +25,12 @@ class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)
     val age = schema.text(RegistrationField.AGE, RegistrationRules.ageText)
     val password = schema.text(RegistrationField.PASSWORD, RegistrationRules.password)
-    val confirmPassword = schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
-        Rules.sameAs(form.text(RegistrationField.PASSWORD))
+
+    init {
+        // Checked, never submitted: no handle to keep.
+        schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
+            Rules.sameAs(form.text(RegistrationField.PASSWORD))
+        }
     }
 
     /** The parsed values as the use case's input: the username and email normalized, the age an `Int`. */
