@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      shards:
+        description: Runners to split the simulator tests across (experiment, KMP-3303)
+        type: choice
+        options: ["1", "2"]
+        default: "1"
   pull_request:
     types: [opened, synchronize, reopened, labeled]
 
@@ -35,9 +41,13 @@ jobs:
        (github.event.action != 'labeled' || github.event.label.name == 'ios'))
     runs-on: macos-15
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards == '2' && '[1, 2]' || '[1]') }}
     # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
     concurrency:
-      group: ios-${{ github.ref }}
+      group: ios-${{ github.ref }}-${{ matrix.shard }}-${{ inputs.shards }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
@@ -64,11 +74,16 @@ jobs:
       - name: Select the modules to test
         id: affected
         shell: bash
+        env:
+          SHARDS: ${{ inputs.shards }}
+          SHARD: ${{ matrix.shard }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             tasks=$(scripts/affected-modules.sh iosSimulatorArm64Test HEAD^1 | sed 's/$/:iosSimulatorArm64Test/' | tr '\n' ' ')
           else
-            tasks=iosSimulatorArm64Test
+            # Experiment: every module (the empty tree as the base), split greedily by a rough weight.
+            modules=$(scripts/affected-modules.sh iosSimulatorArm64Test 4b825dc642cb6eb9a060e54bf8d69288fbee4904)
+            tasks=$(printf '%s\n' $modules | python3 .github/shard.py "${SHARDS:-1}" "$SHARD")
           fi
           echo "iOS simulator tests: ${tasks:-none}"
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
@@ -88,7 +103,7 @@ jobs:
         run: |
           set -o pipefail
           # shellcheck disable=SC2086 # one word per task
-          ./gradlew $TASKS -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
+          ./gradlew $TASKS -Pios.simulator.device="$SIMULATOR_UDID" --continue --profile 2>&1 | tee gradle.log
       - name: Xcode build (KMPlate Dev)
         shell: bash
         run: |
@@ -100,10 +115,16 @@ jobs:
           msg=$( (grep -A12 "What went wrong" gradle.log 2>/dev/null; grep -E "error:" xcodebuild.log 2>/dev/null) | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           if [ -n "$msg" ]; then echo "::error title=iOS failure::$msg"; fi
           node scripts/test-failures.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-profile-${{ inputs.shards }}-${{ matrix.shard }}
+          path: build/reports/profile/
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-reports
+          name: ios-reports-${{ matrix.shard }}
           path: |
             **/build/reports/
             **/build/test-results/
