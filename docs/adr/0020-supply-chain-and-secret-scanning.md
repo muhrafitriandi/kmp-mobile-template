@@ -30,7 +30,7 @@ The cost has to stay small: the template is used by teams of any size, and every
 3. **Actions pinned to a commit SHA**, with the tag in a comment (`uses: actions/checkout@<sha> # v4.2.2`). Renovate (`helpers:pinGitHubActionDigests`, already configured) keeps the pins current. A step in `ci` fails when a `uses:` is not pinned.
    - Catches: a moved tag. Costs: nothing at runtime; pins are less readable, which the comment fixes.
 4. **Secret scanning with gitleaks** (a single Go binary, MIT license):
-   - In CI on every PR and push, over the new commits.
+   - In CI on every PR and push (`secret-scan.yml`), over the whole history: a few seconds, and it also finds a secret that was committed and deleted again. The binary is pinned by version and sha256.
    - In Lefthook before each commit, over the staged changes, when gitleaks is installed. A missing binary is skipped with a message, so a clone without it still works; CI is the gate.
    - Push protection stays on (an owner setting; it is already enabled here).
    - Findings that are not secrets (test fixtures, the template's placeholder values) are listed in `.gitleaks.toml` with a reason, never by path wildcard.
