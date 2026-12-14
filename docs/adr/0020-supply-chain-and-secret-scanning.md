@@ -24,6 +24,7 @@ The cost has to stay small: the template is used by teams of any size, and every
 2. **Dependency review on PRs** (`actions/dependency-review-action`):
    - Fails a PR that adds a dependency with a known vulnerability (moderate or worse) or a copyleft license (GPL, AGPL, LGPL: they can't ship in a closed-source app store build). A deny list, not an allow list, so a new permissive license doesn't block a PR.
    - GitHub doesn't read Gradle builds by itself, so a job submits the resolved graph first (`gradle/actions/dependency-submission`), on `main` and on each PR.
+   - Both jobs need the repository's dependency graph (a setting). While it is off they skip with a warning, so the template works out of the box; once it is on they run and gate.
    - The submission job runs with lenient dependency verification: the action applies its own Gradle plugin through an init script, whose version moves with the action and isn't in `verification-metadata.xml`. That job builds nothing; every build that ships is verified strictly.
    - `deny-licenses` is deprecated in `dependency-review-action` v5 (still supported). If a later major removes it, switch to `allow-licenses` with the licenses the dependencies use today.
    - Catches: a vulnerable or wrongly licensed new dependency. Costs: one CI job of a few minutes. Free for public repositories; a private one needs GitHub Advanced Security, or drops this job.
