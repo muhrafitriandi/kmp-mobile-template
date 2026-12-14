@@ -45,7 +45,8 @@ Base plugins (one per module):
 kmp.library            KMP + android target + iOS targets + Android host tests + kotlin.test + Kotest assertions + ktlint + detekt
                        + Kover (per-module report) + Dokka (public API, `.internal` suppressed, GitHub source links)
                        + in a shipped core module: KDoc required (detekt-core.yml), Dokka reports undocumented API
-                       + checkModuleDependencies (also writes the module's edges for the module graph)
+                       + checkModuleDependencies (also writes the module's edges for the module graph and its
+                         test info for affectedModules)
   └── cmp.library      + Compose compiler, Compose runtime, @Preview support (android resources on)
         ├── cmp.feature        + koin, compose.ui.test, compose-ui bundle, Lifecycle ViewModel, Navigation 3,
         │                        auto-depends on core:presentation, core:designsystem, core:navigation
@@ -68,7 +69,8 @@ konsist                :architecture-test: kotlin-jvm + Konsist tests over every
 coverage               :coverage: merged Kover report + coverage floors per layer, verifyLayerCoverage and koverVerify in check (kmp-kover-setup)
 documentation          :documentation: Dokka site of every shipped library (dokkaGenerate) + generateModuleGraph /
                        checkModuleGraph (Mermaid graph in docs/ARCHITECTURE.md, checked in check). It finds the modules
-                       from their paths (ModuleKind), so a new module needs no edit there
+                       from their paths (ModuleKind), so a new module needs no edit there; + affectedModules (see
+                       "Affected modules")
 
 Applied by the base plugins:
 ktlint, detekt         code style and static analysis (every module)
@@ -343,6 +345,24 @@ dependencyResolutionManagement {
 - **[Project]** `FAIL_ON_PROJECT_REPOS`: modules can't add repositories.
 - **[Gradle]** The `google()` repository only serves `androidx`, `com.android` and `com.google` (and their subgroups), in `pluginManagement` and `dependencyResolutionManagement` alike, which speeds up resolution and stops dependency confusion. `build-logic/settings.gradle.kts` uses the same filter.
 - **[Gradle]** `TYPESAFE_PROJECT_ACCESSORS` is on, so build files write `projects.core.common`.
+
+---
+
+## Affected modules
+
+**[Project]** `:documentation:affectedModules` picks the modules a change can break, so a PR runs the slow device tests only there:
+
+```bash
+git diff --name-only origin/main...HEAD > build/changed-files.txt
+./gradlew :documentation:affectedModules -Paffected.changedFiles=build/changed-files.txt -Paffected.testTask=iosSimulatorArm64Test
+```
+
+It writes `build/affected/<testTask>.txt`, one module path per line (empty: nothing to run). The rules live in the pure `AffectedModules` object (unit-tested in build-logic):
+
+- A changed file belongs to the module with the deepest folder that contains it. That module and every module that depends on it, through any configuration (test-only dependencies included), are affected.
+- Paths that can't change a test result select nothing: `docs/`, `.claude/`, `.run/`, `iosApp/` (the Xcode build always runs anyway), `scripts/`, the other workflows and root text files (`AffectedModules.IGNORED_PATHS`).
+- Any other file outside a module (build logic, the catalog, `gradle/`, root build files, `ios.yml` / `android-device.yml` themselves) selects every module. When unsure, everything runs: a missed test is worse than a slow run.
+- Only modules that have the test task are listed (`AffectedConfig.TEST_TASKS`). Each module writes its dependencies and test tasks with `writeModuleTestInfo` (registered with `checkModuleDependencies`) under the root `build/module-info/`, and the aggregator reads those files, so it stays project-isolation safe.
 
 ---
 
