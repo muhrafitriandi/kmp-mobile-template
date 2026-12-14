@@ -9,6 +9,7 @@ A Kotlin Multiplatform (Android + iOS) app with a shared Compose Multiplatform U
 ## Read first
 
 - `docs/ARCHITECTURE.md`: architecture overview and the generated module graph
+- `docs/SECURITY.md`: the OWASP MASVS L1 checklist; keep a row true or update it in the same PR
 - `.claude/skills/README.md`: which skill owns which topic
 - `.claude/skills/kmp-project-conventions`: approved stack and golden rules (wins every conflict)
 

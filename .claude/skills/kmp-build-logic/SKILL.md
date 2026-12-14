@@ -275,6 +275,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | No or unknown type suffix (`…_BASE_URL`, `…_URL_STR`) | error |
 | Blank value (in the file or an env var) | error. "Off" is written explicitly (`…_PINNING_ENABLED_BOOLEAN=false`) |
 | Value doesn't parse (`_INT=abc`, `_INT` overflow, `_LONG=1.5`, `_BOOLEAN=yes`/`TRUE`) | error |
+| A URL field (`…_URL_STRING`) that doesn't start with `https://`, in any environment | error: both apps refuse cleartext (**kmp-network**, "Transport security") |
 | Key exists for another environment but not the active one | error: `QA is missing 'QA_CORE_NETWORK_BASE_URL_STRING' (defined in DEV, PROD)` |
 | Different types for one name across environments | error |
 | Same name global and environment-specific | error |
