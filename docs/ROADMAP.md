@@ -1040,7 +1040,7 @@ Goal: a dependency or a secret can't get into the app unnoticed, and the app mee
 Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 3's code shape, so it follows the foundation work.
 
 - [x] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each Renovate PR, explained in `kmp-build-logic` (KMP-3202, #136)
-- [x] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current) (KMP-3203, #137; **the review runs once the owner turns on the dependency graph**, see below)
+- [x] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current) (KMP-3203, #137; **the review runs once the owner turns on the dependency graph**: until then it skips with a warning, see below)
 - [x] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (an owner setting) (KMP-3204, #138)
 - [x] One ADR for these tools: what each one catches and what it costs (KMP-3201, #135: ADR 0020, Proposed until the owner accepts it)
 - [x] MASVS-L1 checklist in `docs/SECURITY.md`, with each item linked to the code or test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release) (KMP-3206, #140)
@@ -1057,6 +1057,7 @@ Done here:
 - **Dependency review and pins** (#137):
   - `dependency-review.yml`: `dependency submission` sends the Gradle graph on `main` and on each same-repo PR, verifying leniently (its own plugin isn't in the metadata); `dependency review` then fails on a moderate-or-worse vulnerability or a GPL/AGPL/LGPL license (`deny-licenses`, deprecated in v5 but supported; ADR 0020 says what replaces it).
   - Every `uses:` is pinned to a commit SHA with its tag: the newest release of the major already in use. A `ci` step, "Check action pins", fails on an unpinned one.
+  - **Finding:** the dependency graph is off on this repository, so `dependency submission` failed on every PR ("The Dependency graph is disabled for this repository"). Both jobs now ask the API first (`GET …/dependency-graph/sbom`: 404 means off) and, while it is off, pass with the warning "Dependency review skipped" instead of failing. A new app from the template gets the same behavior until its owner turns the graph on.
 - **Secret scanning** (#138): `secret-scan.yml` runs gitleaks 8.30.1 (pinned by version and sha256) over the whole history; the Lefthook pre-commit hook scans staged changes when gitleaks is installed. `.gitleaks.toml` uses the default rules; nothing needed an allow-list entry. Push protection was already on. **Finding:** gitleaks reads every fetched branch by default (`git log --all`), so #141's fake secret failed the scan on #140 too. It now scans only the history of the commit under test.
 - **Cleartext** (#139):
   - Android: `usesCleartextTraffic="false"` and a main `network_security_config.xml` with `cleartextTrafficPermitted="false"` (release had none); the debug copy has the same base-config plus the user-CA overrides. iOS keeps ATS defaults.
@@ -1064,6 +1065,11 @@ Done here:
   - `TransportSecurityTest` checks the manifests, every network security config and the iOS plists.
   - **Finding:** `:architecture-test` didn't declare manifests, `res/xml` files or all plists as inputs, so a change to one could pass from the cache. They're inputs now.
 - **MASVS-L1** (#140): `docs/SECURITY.md`, one row per L1 control with its status (Enforced, Built in, Per app) and links. Two rows had no test and got one: `PlatformSecurityTest` (only the launcher exported, no `android:debuggable`, backups leave out the SecureStore file and the Room cache) and a `PasswordField` masking UI test. The release checklist now checks the prod log levels.
+- **Double-tap navigation bug** (fixed in #137, found through the Android `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` failures that had needed re-runs since Phase 28):
+  - A throwaway branch logged each tap, effect and navigator decision and ran only that test 10 times on the emulator (run 49326258625): 10 failures. A frame ran between the two taps even with the test clock paused, which released the navigator's "until the next frame" guard. The taps were 430–630 ms apart, past the 300 ms window, so `Detail(2)` was pushed over `Detail(1)`.
+  - In the app this is a real bug: the list keeps taking taps while it fades out, so a second row tapped then opens a second screen. It was not a test flake.
+  - Fix: `BackStackNavigator` now holds a second push until the pushed screen has finished entering. An entry decorator in `NavigationHost` reads the entry's enter transition (`LocalNavAnimatedContentScope`) and calls `onPushShown()` when it ends; a pop, `replaceAll` or deep link ends the wait (3 new unit tests). The same loop then passed 10 of 10, and so did the full device suite (run 49328438229). The `kmp-navigation` "Double taps" rule says so.
+- **Download retries** (#137): Maven Central answered `429 Too Many Requests` on several CI runs in this phase (#141 `ci`, #139 `app size`, #137 `Android device` 49331229850), failing the build before any test. Gradle retries a 429 or a 5xx, but by default only 3 attempts from 1 s. `gradle.properties` now sets 6 attempts from 2 s, doubling (about a minute).
 - **Verify** (#141, a throwaway PR, closed unmerged):
   - jackson-databind 2.9.8 with no checksum: `ci` fails with "Dependency verification failed for configuration ':androidApp:debugRuntimeClasspath'" (run 49187607255, attempt 2; attempt 1 failed earlier on a plugin portal download), `Scaffold` too (49187607164).
   - A random 32-character `api_key` in a properties file: `gitleaks` fails with 1 `generic-api-key` leak (49187607122).
@@ -1076,19 +1082,20 @@ Done here:
   - `Secret scan`: #138 49189318920, #139 49189324039, #140 49189326955.
   - `iOS` (simulator): #137 49187483299 (the pinned actions on macOS), #139 49189324018, #140 49189327019.
   - `Android device` (emulator): #137 49187483325 (failed on both attempts, only in `twoRowsTappedInOneFrame`), #139 49189324027, #140 49189326964. On #140's first head the new masking test failed on both platforms (the `Password` flag stays when the value is shown; the assertion was wrong, not the field) and was fixed.
-  - `Dependency review`: fails on #137–#140 at `dependency submission`, "The Dependency graph is disabled for this repository" (owner step below).
+  - `Dependency review`: failed on #137–#140 at `dependency submission`, "The Dependency graph is disabled for this repository". After the fix it passes with the "Dependency review skipped" warning: #137 49320854891, #140 49332594848.
+  - **After the CI fixes** (dependency review, navigation, download retries), on 8f76e26, the top of the stack, whose tree is the same as #135's head after #136–#140 were merged into it: `CI` 49332594980, `Scaffold` 49332594805, `Android device` 49332594712 (every device test), `Secret scan` 49332594825, `Dependency review` 49332594848. Its `iOS` run (49332594725), like the re-runs on #139 and #140, never started: GitHub had no macOS runner ("The job was not acquired by Runner of type hosted even after multiple attempts"). `iOS` is dispatched by hand on #135 (see owner steps).
 
 Review-checklist exceptions: none.
 
 Owner steps:
-- [ ] Merge #135 → #136 → #137 → #138 → #139 → #140 → this close-out, in that order (each is based on the one before), then close #141 if I haven't
+- [ ] Merge #135 (#136–#140 and this close-out are already merged into it), then close #141 if I haven't
+- [ ] Check the hand-dispatched `iOS` run on #135 (`KMP-3201-supply-chain-adr`) before merging: the macOS runners were unavailable for every iOS run after the fixes
 - [ ] Accept ADR 0020 (it says Proposed)
-- [ ] **Settings → Code security:** turn on the Dependency graph (`dependency submission` fails until then), and Private vulnerability reporting (`docs/SECURITY.md`)
+- [ ] **Settings → Code security:** turn on the Dependency graph (`Dependency review` skips with a warning and reviews nothing until then), and Private vulnerability reporting (`docs/SECURITY.md`)
 - [ ] **Settings → Branches:** add `dependency review` to the required checks for `main`
 - [ ] Once the graph is on: re-run `Dependency review` on #141 to see it fail on jackson-databind 2.9.8, then close #141
 - [ ] Renovate will propose new majors for the pinned actions (Node 20 is deprecated on the runners; `setup-java` v4 warns): review those PRs as usual
-- [ ] Delete the merged Phase 32 branches and `phase-32-verify-do-not-merge`
-- [ ] **The flaky-test decision (Phase 30) is now urgent:** `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` failed on 13 of the last 18 emulator runs (the Phase 31 heads, both attempts each; #137 twice; #139's first head), always with "Summary of article 1 is not displayed", and passed on 5. It asserts the detail screen right after turning the clock's auto-advance back on. I'd fix the test to wait for the screen (a small ticket); it needs your go-ahead
+- [ ] Delete the merged Phase 32 branches, `phase-32-verify-do-not-merge` and `phase-32-diagnose-do-not-merge` (the emulator diagnosis, never a PR). `KMP-3207-phase-32-close-out` was recreated by my merge push after you had deleted it; it holds nothing new
 - [ ] The earlier owner steps still stand: the nightly runs, the baseline profile on a real phone
 
 ---
