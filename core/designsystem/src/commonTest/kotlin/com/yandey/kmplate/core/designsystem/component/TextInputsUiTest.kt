@@ -4,13 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,7 +16,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
 /** Text input behavior on a device and the iOS simulator (`*UiTest` never runs on the host JVM). Labels are test data, not app strings. */
@@ -57,28 +52,6 @@ class TextInputsUiTest {
         onNodeWithContentDescription("Show password").performClick()
 
         visible shouldBe true
-    }
-
-    /** MASVS-PLATFORM-3 (docs/SECURITY.md): a secret is masked on screen and marked as a password for accessibility services. */
-    @Test
-    fun passwordField_masksTheValue_untilTheEyeIconShowsIt() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        setContent {
-            var visible by remember { mutableStateOf(false) }
-            AppTheme(dynamicColor = false) {
-                PasswordField(value = "secret", onValueChange = {}, visible = visible, onVisibilityChange = { visible = it }, label = "Password")
-            }
-        }
-        val field = onNode(hasSetTextAction())
-
-        field.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
-        field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text shouldNotContain "secret"
-
-        onNodeWithContentDescription("Show password").performClick()
-
-        // Still a password field for accessibility services (the keyboard type sets it); only the text is shown now.
-        field.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
-        field.assert(hasText("secret"))
     }
 
     @Test

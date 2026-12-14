@@ -1,23 +1,22 @@
 package com.yandey.kmplate.core.navigation
 
-import androidx.compose.animation.EnterExitState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
-import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
@@ -26,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
@@ -61,6 +61,7 @@ fun NavigationHost(
     LaunchedEffect(backStack) {
         snapshotFlow { backStack.lastOrNull() }.filterNotNull().distinctUntilChanged().collect { currentOnRouteShown(it) }
     }
+    val frameScope = rememberCoroutineScope()
     val (navigator, provideEntry) = remember(backStack) {
         // The entries need the navigator, and the navigator asks the entries whether a route exists: one is read lazily.
         lateinit var provider: (NavRoute) -> NavEntry<NavRoute>
@@ -69,12 +70,18 @@ fun NavigationHost(
             backStack = backStack,
             isRegistered = { route -> provider(route).contentKey != Unregistered },
             onRefused = { route -> currentOnRefusedRoute(route) },
+            // A push counts as shown once the next frame is drawn (in a test with autoAdvance off, not before it advances).
+            onPush = {
+                frameScope.launch {
+                    withFrameNanos { }
+                    navigator.onPushShown()
+                }
+            },
         )
         provider = entryProvider(fallback = { route -> NavEntry(route, contentKey = Unregistered) {} }) { entries(navigator) }
         navigator to provider
     }
     require(provideEntry(startRoute).contentKey != Unregistered) { "No entry for the start route $startRoute" }
-    val pushShown = remember(navigator, provideEntry) { pushShownDecorator(navigator, provideEntry) }
 
     val currentParsers by rememberUpdatedState(deepLinkParsers)
     LaunchedEffect(navigator, deepLinks) {
@@ -89,30 +96,11 @@ fun NavigationHost(
             rememberSaveableStateHolderNavEntryDecorator(),
             // A ViewModel per entry, cleared when the entry is popped.
             rememberViewModelStoreNavEntryDecorator(),
-            pushShown,
         ),
         // A route restored after an app update removed its screen renders nothing instead of crashing.
         entryProvider = provideEntry,
     )
 }
-
-/**
- * Tells [navigator] when the screen it last pushed has finished entering: its enter transition has ended (at once without
- * one). Until then the screen underneath still takes taps, so [BackStackNavigator] ignores another push.
- */
-private fun pushShownDecorator(navigator: BackStackNavigator, provideEntry: (NavRoute) -> NavEntry<NavRoute>) = NavEntryDecorator<NavRoute>(
-    decorate = { entry ->
-        val transition = LocalNavAnimatedContentScope.current.transition
-        val entered = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
-        if (entered) {
-            LaunchedEffect(entry.contentKey) {
-                val awaited = navigator.awaitedPush
-                if (awaited != null && provideEntry(awaited).contentKey == entry.contentKey) navigator.onPushShown()
-            }
-        }
-        entry.Content()
-    },
-)
 
 /** Marks the fallback entry, so a route without an entry can be told apart from a registered one. */
 private data object Unregistered
