@@ -64,7 +64,41 @@ branch was not merged. The caches pay off locally, where `~/.konan` persists bet
 number of test binaries (one per module), not the cache. If iOS CI time becomes a problem, run fewer modules' iOS tests
 on PRs rather than tuning the compiler.
 
+### CI efficiency (Phase 33, 2026-12-14)
+
+PR runs of `ios.yml` and `android-device.yml` test only the modules a change can break (`scripts/affected-modules.sh`,
+**kmp-build-logic** "Affected modules"). Nightly and manual runs still test every module.
+
+**PR wall time** (labelled PRs, successful runs):
+
+| Workflow | Before: median of the earlier PR runs | After: a PR that changes one feature |
+| --- | --- | --- |
+| `iOS` | 26.4 min (66 runs, 12.7–52.5 min) | 17.7 min (run 49351834770), 15.9 min (run 49362274227) |
+| `iOS`: the simulator tests step | 22.8 min, every module (nightly run 49347835347) | 7.3 min and 7.7 min, `:composeApp` + `:feature:settings:presentation` |
+| `Android device` | 10.8 min (60 runs, 7.1–14.4 min) | 4.3 min (run 49351833992) |
+
+A PR that touches only docs, skills or scripts skips the simulator and emulator tests; the Xcode build still runs.
+
+**Fewer test binaries or shards** (KMP-3303), every module, same commit:
+
+| | One runner (run 49352162355) | Two runners (run 49352168931) |
+| --- | --- | --- |
+| Job wall time | 30.4 min | 17.6 min (the longer shard) |
+| Simulator tests | 21.9 min | 9.3 min and 7.6 min |
+| macOS runner minutes | 30.4 | 33.3 |
+
+Fewer binaries would mean moving tests out of the modules they test, which the module rules don't allow, so the heavy
+selections (every module, a `core` change) now run on two runners (`scripts/ios-shards.mjs`). A light one stays on one:
+the second runner's set-up, simulator boot and shared compilation cost about 7 minutes. The shards need two macOS
+runners at once; when GitHub has no macOS capacity, a shard waits or is cancelled ("The job was not acquired by Runner"),
+which hit two runs on 2026-12-14.
+
+**Remote build cache** (KMP-3304, [ADR 0020](adr/0020-no-remote-build-cache.md)): not adopted. Restoring the caches
+takes 13–20 s of a `ci` job (PR median 290 s, the last 60 runs), and a PR's `check` already reuses `main`'s outputs
+(139 s against 264 s on `main`).
+
 ## What keeps it fast
 
 - The configuration cache and the build cache are on (`gradle.properties`), and `org.gradle.parallel` too.
+- The device workflows test only the affected modules on PRs, and split a heavy iOS selection across two runners.
 - Convention plugins in an included build (`build-logic`), so a build-logic change recompiles one project, not every build script.
