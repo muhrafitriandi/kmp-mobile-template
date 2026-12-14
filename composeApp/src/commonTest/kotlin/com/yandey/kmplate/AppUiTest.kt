@@ -4,6 +4,8 @@ package com.yandey.kmplate
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -92,6 +94,12 @@ class AppUiTest {
             mainClock.autoAdvance = true
         }
 
+        // The taps reach the ViewModel, and its effect the navigator, on the real main thread, outside Compose's clock, so the
+        // finder can run while NavDisplay has composed the detail but not yet placed it. Wait until it is on screen: had the
+        // second tap pushed article 2 over it, article 1 would never be displayed and this would time out.
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText("Summary of article 1").fetchSemanticsNodes().isNotEmpty() && onNodeWithText("Summary of article 1").isDisplayed()
+        }
         onNodeWithText("Summary of article 1").assertIsDisplayed()
         onNodeWithText("Summary of article 2").assertDoesNotExist()
     }
