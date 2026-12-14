@@ -10,10 +10,11 @@ import kotlin.time.TimeSource
  * pushes a route without an entry, so a missing feature wiring leaves the user where they are instead of on a blank screen.
  * Such a route goes to [onRefused] (the app logs it); a route already on top is a double tap, not an error, and is ignored.
  *
- * A [goTo] within [pushWindow] of the previous push is ignored too, and so is one before the previous push has been drawn
- * ([onPushShown], called by [NavigationHost] on the next frame): two different rows tapped at once open one screen, not
- * two, even on a device so slow that one frame takes longer than [pushWindow]. [goBack] and [replaceAll] are never
- * throttled. [timeSource] is monotonic, so tests can control it.
+ * A [goTo] within [pushWindow] of the previous push is ignored too, and so is one before the previous push has finished
+ * entering ([onPushShown], called by [NavigationHost] when the screen's enter transition ends): until then the screen
+ * underneath is still drawn, fading out, and takes taps. So two different rows tapped at once open one screen, not two,
+ * however slow the device. [goBack] and [replaceAll] are never throttled. [timeSource] is monotonic, so tests can
+ * control it.
  */
 internal class BackStackNavigator(
     private val backStack: MutableList<NavRoute>,
@@ -21,30 +22,31 @@ internal class BackStackNavigator(
     private val onRefused: (NavRoute) -> Unit = {},
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val pushWindow: Duration = DEFAULT_PUSH_WINDOW,
-    /** Called after each push; the host calls [onPushShown] once the next frame has been drawn. */
-    private val onPush: () -> Unit = {},
 ) : Navigator {
     private var lastPush: TimeMark? = null
-    private var pushAwaitsFrame = false
+
+    /** The last pushed route until its screen has finished entering ([onPushShown]); another [goTo] meanwhile is ignored. */
+    var awaitedPush: NavRoute? = null
+        private set
 
     override fun goTo(route: NavRoute) {
         if (!isRegistered(route)) return onRefused(route)
-        val isDoubleTap = backStack.lastOrNull() == route || pushAwaitsFrame || lastPush?.let { it.elapsedNow() < pushWindow } == true
+        val isDoubleTap = backStack.lastOrNull() == route || awaitedPush != null || lastPush?.let { it.elapsedNow() < pushWindow } == true
         if (isDoubleTap) return
         backStack.add(route)
         lastPush = timeSource.markNow()
-        pushAwaitsFrame = true
-        onPush()
+        awaitedPush = route
     }
 
-    /** The previous push has been drawn: from now on only [pushWindow] holds back the next [goTo]. */
+    /** The screen of [awaitedPush] has finished entering: from now on only [pushWindow] holds back the next [goTo]. */
     fun onPushShown() {
-        pushAwaitsFrame = false
+        awaitedPush = null
     }
 
     override fun goBack(): Boolean {
         if (backStack.size <= 1) return false
-        backStack.removeAt(backStack.lastIndex)
+        // Popped before it finished entering: it never will, so it must not hold back the next push.
+        if (backStack.removeAt(backStack.lastIndex) == awaitedPush) awaitedPush = null
         return true
     }
 
@@ -55,6 +57,7 @@ internal class BackStackNavigator(
     fun replaceStack(routes: List<NavRoute>) {
         val accepted = routes.filter { route -> isRegistered(route).also { if (!it) onRefused(route) } }
         if (accepted.isEmpty()) return
+        awaitedPush = null
         val old = backStack.size
         backStack.addAll(accepted)
         repeat(old) { backStack.removeAt(0) }
@@ -62,6 +65,7 @@ internal class BackStackNavigator(
 
     override fun replaceAll(route: NavRoute) {
         if (!isRegistered(route)) return onRefused(route)
+        awaitedPush = null
         // Add first, then trim: the stack is never empty, not even for one frame.
         backStack.add(route)
         while (backStack.size > 1) backStack.removeAt(0)
