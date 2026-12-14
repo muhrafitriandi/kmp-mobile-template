@@ -76,7 +76,8 @@ class TextInputsUiTest {
 
         onNodeWithContentDescription("Show password").performClick()
 
-        field.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Password))
+        // Still a password field for accessibility services (the keyboard type sets it); only the text is shown now.
+        field.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
         field.assert(hasText("secret"))
     }
 
