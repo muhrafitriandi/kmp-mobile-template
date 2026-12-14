@@ -30,15 +30,22 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
-/** Indicator and track colors of a ProgressBar. */
+/**
+ * Indicator and track colors of a ProgressBar.
+ *
+ * @property color The main color.
+ * @property trackColor The track color.
+ */
 @Immutable
 data class ProgressBarColors(
     val color: Color = Color.Unspecified,
     val trackColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ProgressBar]. */
 object ProgressBarDefaults {
-    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified) = ProgressBarColors(color, trackColor)
+    /** [ProgressBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified): ProgressBarColors = ProgressBarColors(color, trackColor)
 }
 
 /**

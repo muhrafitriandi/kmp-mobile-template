@@ -32,7 +32,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: App
     .build()
 
 object DatabaseFiles {
-    const val APP_DATABASE = "app.db"
+    const val APP_DATABASE: String = "app.db"
 }
 
 // androidMain — DatabaseBuilder.android.kt (live code, abridged)

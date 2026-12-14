@@ -349,7 +349,7 @@ fun ContentCard(
 |---|---|
 | `private` | Used only in the same file (live: `ArticleRow`, `FullScreenMessage` in `ArticleListScreen.kt`) |
 | `internal` | Used across files of one feature module (live: `ArticleListScreen`, `SampleArticles`) |
-| `public` | Only in `core:designsystem` (components) and `core:presentation` (shared helpers) |
+| public (no modifier: Kotlin's default) | Only in `core:designsystem` (components) and `core:presentation` (shared helpers) |
 
 When in doubt, start `private` and widen only when reuse actually happens.
 
@@ -616,4 +616,4 @@ Row {
 - [ ] Animations read in `graphicsLayer {}` / `offset {}`; no effect handlers unless Compose-internal.
 - [ ] Previews for every distinct state (every UI-affecting `Boolean`/`enum` value, content variations, short *and* long text, plus a width where it shows something new), all with `@PreviewWrapper(AppPreviewWrapper::class)`, the representative one with `@PreviewLightDark` + `@PreviewFontScale`, named `<Component><State>Preview`.
 - [ ] Decorative elements have `contentDescription = null`; interactive ones have a role and a 48dp target; behaviour covered by a UI test (**kmp-ui-testing**).
-- [ ] Visibility as narrow as possible: `private` → `internal` → `public` (only in core modules).
+- [ ] Visibility as narrow as possible: `private` → `internal` → public (only in core modules; public is the default, so no modifier). In `core:designsystem` a public declaration has a KDoc, `@property` for each constructor property (Detekt, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).

@@ -36,7 +36,7 @@ fun CircleIconButton(
     colors: ComponentColors = CircleIconButtonDefaults.colors(),
     iconSize: Dp = Dp.Unspecified,
     border: BorderStroke? = null,
-) = IconButtonCore(
+): Unit = IconButtonCore(
     icon = icon,
     contentDescription = contentDescription,
     onClick = onClick,
@@ -53,8 +53,10 @@ fun CircleIconButton(
     border = border,
 )
 
+/** Default values for [CircleIconButton]. */
 object CircleIconButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

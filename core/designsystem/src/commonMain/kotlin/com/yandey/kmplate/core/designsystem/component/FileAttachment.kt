@@ -43,19 +43,28 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
+/** Where an attached file's upload is: in progress, finished, or failed. */
 enum class UploadState { Uploading, Done, Failed }
 
 /** Chip = one compact line (name only), Card = name, size or status, and a progress bar while uploading. */
 enum class AttachmentStyle { Chip, Card }
 
+/**
+ * Color overrides for [FileAttachment]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property iconColor The icon color.
+ */
 @Immutable
 data class FileAttachmentColors(
     val containerColor: Color = Color.Unspecified,
     val iconColor: Color = Color.Unspecified,
 )
 
+/** Default values for [FileAttachment]. */
 object FileAttachmentDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, iconColor: Color = Color.Unspecified) = FileAttachmentColors(containerColor, iconColor)
+    /** [FileAttachmentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, iconColor: Color = Color.Unspecified): FileAttachmentColors = FileAttachmentColors(containerColor, iconColor)
 }
 
 /** `spec.tokens.types` of FileAttachment: the icon and tint picked by the file's extension. */

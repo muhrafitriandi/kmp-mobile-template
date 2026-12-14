@@ -17,7 +17,7 @@ import org.koin.core.annotation.KoinViewModel
  * A failure with nothing cached fills the screen; with a cached list it is a message and the list stays.
  */
 @KoinViewModel
-class ArticleListViewModel(
+internal class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
     private val refreshArticles: RefreshArticlesUseCase,
     private val loadMoreArticles: LoadMoreArticlesUseCase,

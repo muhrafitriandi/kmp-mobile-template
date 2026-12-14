@@ -30,6 +30,7 @@ class CoreNetworkModule {
     @Single
     fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
 
+    /** Sends the client id from [NetworkConfig] on every request. */
     @Single(binds = [HeaderProvider::class])
     fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
 
@@ -37,9 +38,11 @@ class CoreNetworkModule {
     @Single
     fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
 
+    /** Sends [DeviceInfo] on every request. */
     @Single(binds = [HeaderProvider::class])
     fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
 
+    /** The app's one [HttpClient], built by [createHttpClient] with every bound [HeaderProvider]. */
     @Single
     fun httpClient(
         engine: HttpClientEngine,

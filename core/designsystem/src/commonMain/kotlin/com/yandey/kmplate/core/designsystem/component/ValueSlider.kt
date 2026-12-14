@@ -33,6 +33,13 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.roundToInt
 import androidx.compose.material3.Slider as M3Slider
 
+/**
+ * Color overrides for [ValueSlider]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property activeTrackColor The active track color.
+ * @property inactiveTrackColor The inactive track color.
+ * @property thumbColor The thumb color.
+ */
 @Immutable
 data class ValueSliderColors(
     val activeTrackColor: Color = Color.Unspecified,
@@ -40,12 +47,14 @@ data class ValueSliderColors(
     val thumbColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ValueSlider]. */
 object ValueSliderDefaults {
+    /** [ValueSliderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         activeTrackColor: Color = Color.Unspecified,
         inactiveTrackColor: Color = Color.Unspecified,
         thumbColor: Color = Color.Unspecified,
-    ) = ValueSliderColors(activeTrackColor, inactiveTrackColor, thumbColor)
+    ): ValueSliderColors = ValueSliderColors(activeTrackColor, inactiveTrackColor, thumbColor)
 }
 
 /**

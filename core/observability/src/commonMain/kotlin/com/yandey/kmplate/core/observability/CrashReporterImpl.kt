@@ -8,11 +8,11 @@ import org.koin.core.annotation.Single
 class CrashReporterImpl(logger: Logger) : CrashReporter {
     private val logger = logger.withTag(LogTags.CRASH)
 
-    override fun recordException(throwable: Throwable) = logger.e(throwable) { throwable.message.orEmpty() }
+    override fun recordException(throwable: Throwable): Unit = logger.e(throwable) { throwable.message.orEmpty() }
 
-    override fun log(message: String) = logger.i { message }
+    override fun log(message: String): Unit = logger.i { message }
 
-    override fun setUserId(userId: String?) = logger.i { "$USER_ID_LABEL$userId" }
+    override fun setUserId(userId: String?): Unit = logger.i { "$USER_ID_LABEL$userId" }
 
     private companion object {
         const val USER_ID_LABEL = "userId="

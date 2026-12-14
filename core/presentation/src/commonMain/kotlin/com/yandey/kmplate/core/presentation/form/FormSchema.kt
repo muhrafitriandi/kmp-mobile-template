@@ -19,13 +19,19 @@ enum class ErrorDisplay {
     Live,
 }
 
-/** A typed handle to one field of a [FormSchema]: `form.validatedValues(schema)?.get(age)` is an `Int`, no cast. */
+/**
+ * A typed handle to one field of a [FormSchema]: `form.validatedValues(schema)?.get(age)` is an `Int`, no cast.
+ *
+ * @property key The field it reads.
+ */
 class Field<K : Enum<K>, out O> internal constructor(val key: K)
 
 /** Read access to a form's current raw values, for a cross-field rule. [FormState] implements it. */
 interface FormValues<K : Enum<K>> {
+    /** The raw text of [key]'s field. */
     fun text(key: K): String
 
+    /** Whether [key]'s checkbox or switch is on. */
     fun checked(key: K): Boolean
 }
 
@@ -49,6 +55,7 @@ interface FormValues<K : Enum<K>> {
  * already has a default message.
  */
 class FormSchema<K : Enum<K>>(
+    /** When a field's error becomes visible. */
     val errorDisplay: ErrorDisplay = ErrorDisplay.AfterSubmit,
     private val messages: (Error) -> UiText? = { null },
 ) {
@@ -114,6 +121,7 @@ class FormSchema<K : Enum<K>>(
         return result
     }
 
+    /** The text for [error]: the form's own message for it, or the default one. */
     fun messageFor(error: Error): UiText = messages(error) ?: error.defaultMessage(::messageFor)
 
     private fun <O> register(spec: FieldSpec<K>): Field<K, O> {

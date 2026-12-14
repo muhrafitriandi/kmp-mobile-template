@@ -44,7 +44,7 @@ fun BoxButton(
     shape: Shape? = null,
     elevation: Dp = Dp.Unspecified,
     border: BorderStroke? = null,
-) = TextButtonCore(
+): Unit = TextButtonCore(
     text = text,
     onClick = onClick,
     modifier = modifier,
@@ -65,8 +65,10 @@ fun BoxButton(
     border = border,
 )
 
+/** Default values for [BoxButton]. */
 object BoxButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

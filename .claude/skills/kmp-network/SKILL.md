@@ -345,7 +345,7 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
 
 /** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
-suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
+internal suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
     body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
 } catch (e: CancellationException) {
     throw e
@@ -354,7 +354,7 @@ suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
 }
 
 @Suppress("CyclomaticComplexMethod") // one branch per documented status
-fun Int.toNetworkError(): DataError.Network = when (this) {
+internal fun Int.toNetworkError(): DataError.Network = when (this) {
     HttpStatus.BAD_REQUEST -> DataError.Network.BAD_REQUEST
     HttpStatus.UNAUTHORIZED -> DataError.Network.UNAUTHORIZED
     HttpStatus.FORBIDDEN -> DataError.Network.FORBIDDEN
@@ -369,12 +369,12 @@ fun Int.toNetworkError(): DataError.Network = when (this) {
 }
 
 /** Connectivity and timeout failures differ per engine: `java.net` on Android, `NSURLErrorDomain` on iOS. */
-expect fun Exception.platformNetworkError(): DataError.Network
+internal expect fun Exception.platformNetworkError(): DataError.Network
 
 /** Codes this client invents when the backend gave none. */
-object ApiErrorCodes {
-    const val UNSUCCESSFUL = "UNSUCCESSFUL"
-    const val HTTP_PREFIX = "HTTP_"
+internal object ApiErrorCodes {
+    const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
+    const val HTTP_PREFIX: String = "HTTP_"
 }
 
 internal object HttpStatus {
@@ -428,7 +428,7 @@ class CommonHeadersConfig {
     var providers: List<HeaderProvider> = emptyList()
 }
 
-val CommonHeaders = createClientPlugin(name = "CommonHeaders", createConfiguration = ::CommonHeadersConfig) {
+val CommonHeaders: ClientPlugin<CommonHeadersConfig> = createClientPlugin(name = "CommonHeaders", createConfiguration = ::CommonHeadersConfig) {
     val providers = pluginConfig.providers
     onRequest { request, _ ->
         providers.forEach { provider ->
@@ -439,9 +439,9 @@ val CommonHeaders = createClientPlugin(name = "CommonHeaders", createConfigurati
 }
 
 object HttpHeaderNames {
-    const val CLIENT_ID = "X-Client-Id"
-    const val REQUEST_ID = "X-Request-Id"
-    const val DEVICE_INFO = "X-Device-Info"
+    const val CLIENT_ID: String = "X-Client-Id"
+    const val REQUEST_ID: String = "X-Request-Id"
+    const val DEVICE_INFO: String = "X-Device-Info"
 }
 ```
 
@@ -559,7 +559,7 @@ Off by default. Turn it on when the app's threat model asks for it, and only for
 
 ```kotlin
 // core/network — engine/PlatformEngine.android.kt (live code); iOS: Darwin.create { handleChallenge(CertificatePinner.Builder()…build()) }
-fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = OkHttp.create {
+internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interceptor>): HttpClientEngine = OkHttp.create {
     interceptors.forEach(::addInterceptor)
     if (config.certificatePins.isNotEmpty()) {
         config {

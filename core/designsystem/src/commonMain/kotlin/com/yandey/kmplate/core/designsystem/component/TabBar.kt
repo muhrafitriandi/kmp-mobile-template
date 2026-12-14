@@ -34,13 +34,26 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 /** Primary tabs sit under the top bar (icon above the label); Secondary tabs sit inside content (icon beside it). */
 enum class TabBarType { Primary, Secondary }
 
-/** One tab of a TabBar; [icon] shows with `showIcons`. */
+/**
+ * One tab of a TabBar; [icon] shows with `showIcons`.
+ *
+ * @property label The tab's name.
+ * @property icon The tab's icon, shown when the bar shows icons, or null.
+ */
 @Immutable
 data class TabItem(
     val label: String,
     val icon: Painter? = null,
 )
 
+/**
+ * Color overrides for [TabBar]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property indicatorColor The indicator color.
+ * @property selectedContentColor The selected content color.
+ * @property unselectedContentColor The unselected content color.
+ */
 @Immutable
 data class TabBarColors(
     val containerColor: Color = Color.Unspecified,
@@ -49,13 +62,15 @@ data class TabBarColors(
     val unselectedContentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [TabBar]. */
 object TabBarDefaults {
+    /** [TabBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         containerColor: Color = Color.Unspecified,
         indicatorColor: Color = Color.Unspecified,
         selectedContentColor: Color = Color.Unspecified,
         unselectedContentColor: Color = Color.Unspecified,
-    ) = TabBarColors(containerColor, indicatorColor, selectedContentColor, unselectedContentColor)
+    ): TabBarColors = TabBarColors(containerColor, indicatorColor, selectedContentColor, unselectedContentColor)
 }
 
 /**

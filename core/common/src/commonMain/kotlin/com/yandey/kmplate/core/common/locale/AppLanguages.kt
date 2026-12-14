@@ -6,8 +6,10 @@ package com.yandey.kmplate.core.common.locale
  * iOS `CFBundleLocalizations` must list the same languages.
  */
 object AppLanguages {
+    /** Every shipped language; the first is the default. */
     val supported: List<String> = listOf("en", "id")
 
+    /** The language in `values/`, shown when the device's language isn't shipped. */
     val default: String = supported.first()
 
     /** Old ISO 639 codes that Android can still report, to the current ones. */

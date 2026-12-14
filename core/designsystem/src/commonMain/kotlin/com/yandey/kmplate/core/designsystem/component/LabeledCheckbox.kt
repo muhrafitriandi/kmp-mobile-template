@@ -40,6 +40,13 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.designsystem.theme.StateOpacity
+/**
+ * Color overrides for [LabeledCheckbox]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property checkedColor The checked color.
+ * @property uncheckedColor The unchecked color.
+ * @property checkmarkColor The checkmark color.
+ */
 @Immutable
 data class LabeledCheckboxColors(
     val checkedColor: Color = Color.Unspecified,
@@ -47,12 +54,14 @@ data class LabeledCheckboxColors(
     val checkmarkColor: Color = Color.Unspecified,
 )
 
+/** Default values for [LabeledCheckbox]. */
 object LabeledCheckboxDefaults {
+    /** [LabeledCheckboxColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         checkedColor: Color = Color.Unspecified,
         uncheckedColor: Color = Color.Unspecified,
         checkmarkColor: Color = Color.Unspecified,
-    ) = LabeledCheckboxColors(checkedColor, uncheckedColor, checkmarkColor)
+    ): LabeledCheckboxColors = LabeledCheckboxColors(checkedColor, uncheckedColor, checkmarkColor)
 }
 
 /** A (tri-state) checkbox with its [label]; the whole row is the touch target. [onClick] decides the next [state]. */

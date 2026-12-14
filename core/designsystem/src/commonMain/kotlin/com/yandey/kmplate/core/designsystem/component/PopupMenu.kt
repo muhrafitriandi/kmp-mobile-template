@@ -25,7 +25,14 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 
-/** One entry of a PopupMenu. [trailingText] is a shortcut hint like "Ctrl E", shown with `showTrailingText`. */
+/**
+ * One entry of a PopupMenu. [trailingText] is a shortcut hint like "Ctrl E", shown with `showTrailingText`.
+ *
+ * @property text The item's label.
+ * @property icon An icon before the label, or null.
+ * @property onClick Called when the item is chosen; the menu closes itself.
+ * @property trailingText Text at the end of the row, e.g. a shortcut, or null.
+ */
 @Immutable
 data class MenuItem(
     val text: String,
@@ -34,14 +41,22 @@ data class MenuItem(
     val onClick: () -> Unit = {},
 )
 
+/**
+ * Color overrides for [PopupMenu]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property textColor The text color.
+ */
 @Immutable
 data class PopupMenuColors(
     val containerColor: Color = Color.Unspecified,
     val textColor: Color = Color.Unspecified,
 )
 
+/** Default values for [PopupMenu]. */
 object PopupMenuDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, textColor: Color = Color.Unspecified) = PopupMenuColors(containerColor, textColor)
+    /** [PopupMenuColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, textColor: Color = Color.Unspecified): PopupMenuColors = PopupMenuColors(containerColor, textColor)
 }
 
 /**

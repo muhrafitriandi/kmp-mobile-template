@@ -35,6 +35,13 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 /** Vertical = centered, for a whole screen; Compact = illustration beside the text, for a section or a card. */
 enum class EmptyStateLayout { Vertical, Compact }
 
+/**
+ * Color overrides for [EmptyState]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property illustrationColor The illustration color.
+ * @property illustrationContainerColor The illustration container color.
+ * @property titleColor The title color.
+ */
 @Immutable
 data class EmptyStateColors(
     val illustrationColor: Color = Color.Unspecified,
@@ -42,12 +49,14 @@ data class EmptyStateColors(
     val titleColor: Color = Color.Unspecified,
 )
 
+/** Default values for [EmptyState]. */
 object EmptyStateDefaults {
+    /** [EmptyStateColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         illustrationColor: Color = Color.Unspecified,
         illustrationContainerColor: Color = Color.Unspecified,
         titleColor: Color = Color.Unspecified,
-    ) = EmptyStateColors(illustrationColor, illustrationContainerColor, titleColor)
+    ): EmptyStateColors = EmptyStateColors(illustrationColor, illustrationContainerColor, titleColor)
 }
 
 private val DefaultIllustrationSize = 96.dp

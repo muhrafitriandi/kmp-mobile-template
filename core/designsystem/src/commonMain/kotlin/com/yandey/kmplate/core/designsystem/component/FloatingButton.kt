@@ -38,6 +38,7 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
+/** The M3 floating action button sizes. */
 enum class FloatingButtonSize { Regular, Medium, Large }
 
 /** Container/content pairs: Primary = primaryContainer, …, Surface = surfaceContainerHigh with primary content. */
@@ -116,8 +117,10 @@ fun FloatingButton(
     }
 }
 
+/** Default values for [FloatingButton]. */
 object FloatingButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

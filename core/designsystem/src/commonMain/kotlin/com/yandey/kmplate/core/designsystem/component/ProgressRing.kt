@@ -30,15 +30,22 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
-/** Indicator and track colors of a ProgressRing. */
+/**
+ * Indicator and track colors of a ProgressRing.
+ *
+ * @property color The main color.
+ * @property trackColor The track color.
+ */
 @Immutable
 data class ProgressRingColors(
     val color: Color = Color.Unspecified,
     val trackColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ProgressRing]. */
 object ProgressRingDefaults {
-    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified) = ProgressRingColors(color, trackColor)
+    /** [ProgressRingColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(color: Color = Color.Unspecified, trackColor: Color = Color.Unspecified): ProgressRingColors = ProgressRingColors(color, trackColor)
 }
 
 /**

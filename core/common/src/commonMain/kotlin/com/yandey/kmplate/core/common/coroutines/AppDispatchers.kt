@@ -7,13 +7,19 @@ import org.koin.core.annotation.Single
 
 /** Injected instead of `Dispatchers.*`, so tests can swap every dispatcher for a test one (kotlin-coroutines). */
 interface AppDispatchers {
+    /** The main (UI) thread. */
     val main: CoroutineDispatcher
+
+    /** Blocking I/O: disk, database, network. */
     val io: CoroutineDispatcher
+
+    /** CPU-bound work. */
     val default: CoroutineDispatcher
 }
 
+/** The real dispatchers. Tests use `TestAppDispatchers` from `core:testing`. */
 @Single
-class AppDispatchersImpl : AppDispatchers {
+internal class AppDispatchersImpl : AppDispatchers {
     override val main: CoroutineDispatcher = Dispatchers.Main
     override val io: CoroutineDispatcher = Dispatchers.IO
     override val default: CoroutineDispatcher = Dispatchers.Default

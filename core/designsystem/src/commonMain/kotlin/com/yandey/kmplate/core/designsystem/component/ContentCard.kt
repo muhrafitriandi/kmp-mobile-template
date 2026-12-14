@@ -38,14 +38,22 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 /** Elevated = shadow on the surface, Filled = a tinted container, Outlined = a border and no shadow. */
 enum class CardStyle { Elevated, Filled, Outlined }
 
+/**
+ * Color overrides for [ContentCard]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 data class ContentCardColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [ContentCard]. */
 object ContentCardDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ContentCardColors(containerColor, contentColor)
+    /** [ContentCardColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ContentCardColors = ContentCardColors(containerColor, contentColor)
 }
 
 private val CardContentPadding = PaddingValues(Spacing.L)

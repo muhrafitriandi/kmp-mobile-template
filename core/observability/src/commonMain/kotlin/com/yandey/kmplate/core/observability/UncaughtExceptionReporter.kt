@@ -9,6 +9,7 @@ import org.koin.core.annotation.Single
  */
 @Single
 class UncaughtExceptionReporter(private val crashReporter: CrashReporter) {
+    /** Installs the hook. Safe to call more than once. */
     fun install() {
         installUncaughtExceptionHook { crashReporter.recordException(it) }
     }

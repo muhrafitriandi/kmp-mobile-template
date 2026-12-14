@@ -148,7 +148,7 @@ class RefreshArticlesUseCase(private val repository: ArticleRepository) {
 
 // feature/articles/presentation (live code, abridged)
 @KoinViewModel
-class ArticleDetailViewModel(
+internal class ArticleDetailViewModel(
     @InjectedParam articleId: Long,
     observeArticle: ObserveArticleUseCase,
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {
@@ -163,7 +163,7 @@ class ArticleDetailViewModel(
 
 /** Qualifier names, so a definition and its injection point can't drift apart. */
 object KoinQualifiers {
-    const val APP_SCOPE = "app_scope"
+    const val APP_SCOPE: String = "app_scope"
 }
 
 // core/network — iosMain/.../connectivity/ConnectivityObserverImpl.kt (live code, abridged)

@@ -7,6 +7,7 @@ import platform.Foundation.NSBundle
 
 private const val BUNDLE_VERSION_KEY = "CFBundleShortVersionString"
 
+/** The app's version (`CFBundleShortVersionString`) and environment, for crash reports and analytics. */
 @Single
 fun appInfo(): AppInfo = AppInfo(
     version = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "",

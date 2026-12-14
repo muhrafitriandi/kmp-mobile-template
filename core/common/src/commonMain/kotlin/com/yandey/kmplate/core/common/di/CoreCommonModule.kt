@@ -10,6 +10,7 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 
+/** The Koin module of `core:common`: the dispatchers, the clock and the app scope. */
 @Module
 @ComponentScan("com.yandey.kmplate.core.common")
 @Configuration
@@ -26,5 +27,6 @@ class CoreCommonModule {
 
 /** Qualifier names, so a definition and its injection point can't drift apart. */
 object KoinQualifiers {
-    const val APP_SCOPE = "app_scope"
+    /** The process-wide `CoroutineScope`. */
+    const val APP_SCOPE: String = "app_scope"
 }

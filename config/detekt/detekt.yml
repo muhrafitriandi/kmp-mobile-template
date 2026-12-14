@@ -14,7 +14,18 @@ naming:
       # JVM modules (:architecture-test).
       - '**/src/test/**'
 
+# Complexity thresholds: Detekt's defaults, reviewed against the code in Phase 31 (KMP-3103). The largest values then:
+# LongMethod 58 of 60 lines (TextButtonCore), CyclomaticComplexMethod 14 of 14 (InlineBanner), TooManyFunctions 10 of 11
+# per file, ComplexCondition 3 of 3. Tightening them would only split design-system components the spec defines whole.
 complexity:
+  # Off in Detekt's defaults. On here: outside the design system the highest is 15 (runAsyncChecks). Design-system
+  # components branch on every style and state the spec defines (Timeline 42, FileAttachment 39) and are pinned by the
+  # spec parity tests instead.
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 15
+    excludes:
+      - '**/core/designsystem/src/commonMain/**/component/**'
   LongParameterList:
     # Design-system components take every parameter the spec defines (docs/design-system), all with defaults.
     ignoreAnnotated:
@@ -26,6 +37,19 @@ exceptions:
     excludes: *testSourceSets
 
 style:
+  # `public` is Kotlin's default: write a visibility modifier only when it narrows (`internal`, `private`, `protected`).
+  RedundantVisibilityModifier:
+    active: true
+  # A TODO names the issue that tracks it, like a quarantined test: TODO(https://github.com/<owner>/<repo>/issues/<n>): …
+  ForbiddenComment:
+    comments:
+      - value: 'FIXME'
+        reason: 'Fix it now, or write a TODO that names an issue: TODO(https://github.com/<owner>/<repo>/issues/<n>).'
+      - value: 'STOPSHIP'
+        reason: 'Fix it before merging.'
+      - value: 'TODO'
+        reason: 'A TODO names the issue that tracks it: TODO(https://github.com/<owner>/<repo>/issues/<n>): what to do.'
+    allowedPatterns: 'TODO\(https://github\.com/[\w.-]+/[\w.-]+/issues/\d+\)'
   MaxLineLength:
     maxLineLength: 180
   # Files end without an empty line (.editorconfig insert_final_newline = false).

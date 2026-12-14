@@ -33,5 +33,6 @@ internal expect val systemFileSystem: FileSystem
 
 /** File names follow `<feature>_<name>.json` (kmp-data-layer). */
 object DataStoreFiles {
-    const val EXTENSION = ".json"
+    /** The extension every store file ends with. */
+    const val EXTENSION: String = ".json"
 }

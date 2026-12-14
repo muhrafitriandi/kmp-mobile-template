@@ -29,14 +29,22 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
+/**
+ * Color overrides for [SectionHeader]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property titleColor The title color.
+ * @property actionColor The action color.
+ */
 @Immutable
 data class SectionHeaderColors(
     val titleColor: Color = Color.Unspecified,
     val actionColor: Color = Color.Unspecified,
 )
 
+/** Default values for [SectionHeader]. */
 object SectionHeaderDefaults {
-    fun colors(titleColor: Color = Color.Unspecified, actionColor: Color = Color.Unspecified) = SectionHeaderColors(titleColor, actionColor)
+    /** [SectionHeaderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(titleColor: Color = Color.Unspecified, actionColor: Color = Color.Unspecified): SectionHeaderColors = SectionHeaderColors(titleColor, actionColor)
 }
 
 private val SectionHeaderPadding = PaddingValues(horizontal = Spacing.L)

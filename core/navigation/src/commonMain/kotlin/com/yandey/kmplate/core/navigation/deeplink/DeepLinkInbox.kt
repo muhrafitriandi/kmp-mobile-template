@@ -11,8 +11,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 class DeepLinkInbox {
     private val pending = Channel<String>(Channel.BUFFERED)
 
+    /** Each link handed over, once, in the order they came. */
     val links: Flow<String> = pending.receiveAsFlow()
 
+    /** Hands over [url] from the platform. Never suspends. */
     fun open(url: String) {
         pending.trySend(url)
     }

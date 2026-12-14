@@ -9,6 +9,7 @@ import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 
+/** The Koin module of `core:observability`: the logger, analytics and crash reporting. */
 @Module
 @ComponentScan("com.yandey.kmplate.core.observability")
 @Configuration

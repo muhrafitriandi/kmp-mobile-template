@@ -51,14 +51,22 @@ import org.jetbrains.compose.resources.stringResource
 /** What sits at the end of a SearchField: nothing, a clear button (while there is a query), an account avatar or a mic. */
 enum class SearchTrailing { None, Clear, Avatar, Mic }
 
+/**
+ * Color overrides for [SearchField]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 data class SearchFieldColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [SearchField]. */
 object SearchFieldDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = SearchFieldColors(containerColor, contentColor)
+    /** [SearchFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): SearchFieldColors = SearchFieldColors(containerColor, contentColor)
 }
 
 /**

@@ -8,15 +8,26 @@ import com.yandey.kmplate.core.common.result.Error
  * (ADR 0012).
  */
 fun interface AsyncValidator<in I, out E : Error> {
+    /** Checks [input]: [AsyncValidation.Unavailable] when the check itself couldn't run. */
     suspend fun validate(input: I): AsyncValidation<E>
 }
 
 /** The outcome of an [AsyncValidator]. [Unavailable] is neither valid nor invalid: the form shows it and lets the server decide. */
 sealed interface AsyncValidation<out E : Error> {
+    /** The input passed. */
     data object Valid : AsyncValidation<Nothing>
 
+    /**
+     * The input failed with [error].
+     *
+     * @property error Why it failed.
+     */
     data class Invalid<out E : Error>(val error: E) : AsyncValidation<E>
 
-    /** The check couldn't run (offline, a server error), described by [cause]. */
+    /**
+     * The check couldn't run (offline, a server error), described by [cause].
+     *
+     * @property cause Why the check couldn't run.
+     */
     data class Unavailable(val cause: Error) : AsyncValidation<Nothing>
 }

@@ -4,7 +4,12 @@ import androidx.compose.runtime.Immutable
 import com.yandey.kmplate.core.designsystem.theme.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
 
-/** How the whole app looks: what `App()` passes to `AppTheme`. The defaults follow the system (ADR 0013). */
+/**
+ * How the whole app looks: what `App()` passes to `AppTheme`. The defaults follow the system (ADR 0013).
+ *
+ * @property themeMode Light, dark, or follow the system.
+ * @property dynamicColor Whether to use the wallpaper-based colors where the platform has them (Android 12+).
+ */
 @Immutable
 data class Appearance(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -17,5 +22,6 @@ data class Appearance(
  * from the first frame: the shell renders at once and never waits for a store.
  */
 interface AppearanceSource {
+    /** The current appearance, with a value from the first frame. */
     val appearance: StateFlow<Appearance>
 }

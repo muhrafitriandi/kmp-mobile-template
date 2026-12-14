@@ -77,7 +77,7 @@ internal fun <T> createDataStore(
 internal expect val systemFileSystem: FileSystem
 
 object DataStoreFiles {
-    const val EXTENSION = ".json"
+    const val EXTENSION: String = ".json"
 }
 
 suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Result<T, DataError.Local> = try {

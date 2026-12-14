@@ -42,7 +42,7 @@ fun PillButton(
     iconSpacing: Dp = Dp.Unspecified,
     elevation: Dp = Dp.Unspecified,
     border: BorderStroke? = null,
-) = TextButtonCore(
+): Unit = TextButtonCore(
     text = text,
     onClick = onClick,
     modifier = modifier,
@@ -63,8 +63,10 @@ fun PillButton(
     border = border,
 )
 
+/** Default values for [PillButton]. */
 object PillButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

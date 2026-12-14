@@ -12,6 +12,7 @@ import com.yandey.kmplate.core.common.result.mapError
  * combine them with [then], [and], [all], [optional] and [map]. A combined rule is a value: name it, reuse it, test it alone.
  */
 fun interface Validator<in I, out O, out E : Error> {
+    /** The parsed value of [input], or the first rule it breaks. */
     fun validate(input: I): Result<O, E>
 }
 
@@ -22,7 +23,11 @@ infix fun <I, M, O, E : Error> Validator<I, M, E>.then(next: Validator<M, O, E>)
 infix fun <I, O, E : Error> Validator<I, O, E>.and(other: Validator<I, *, E>): Validator<I, O, E> =
     Validator { input -> validate(input).flatMap { output -> other.validate(input).map { output } } }
 
-/** Every failure of [rules] on the same input, in order, for a checklist (a password's rules). Returns the input unchanged. */
+/**
+ * Every failure of [rules] on the same input, in order, for a checklist (a password's rules). Returns the input unchanged.
+ *
+ * @property errors Every failure, in the order of the rules.
+ */
 data class AllFailed<out E : Error>(val errors: List<E>) : Error
 
 /** Runs every rule on the same input and collects **all** failures in [AllFailed], unlike [and], which stops at the first. */

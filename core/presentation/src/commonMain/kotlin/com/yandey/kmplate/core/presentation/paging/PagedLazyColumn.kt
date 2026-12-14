@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
 
 /** [onLoadMore] runs when the last visible row is this close to the end (kmp-data-layer skill, "Offline-first pagination"). */
-const val LOAD_MORE_THRESHOLD = 5
+const val LOAD_MORE_THRESHOLD: Int = 5
 
 private object FooterKeys {
     const val LOADING = "paged-list-loading"

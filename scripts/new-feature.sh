@@ -71,6 +71,7 @@ import kotlinx.serialization.Serializable
 /** The $name feature's destinations. Routes carry ids, never domain models (kmp-navigation). */
 @Serializable // on the group too: subclassesOfSealed needs the sealed serializer
 sealed interface ${Name}Route : NavRoute {
+    /** The $name home screen. */
     @Serializable
     data object Home : ${Name}Route
 }
@@ -467,7 +468,7 @@ write "$P/model/${model}UiModel.kt" <<EOF
 package $pkg.presentation.model
 
 /** What a row shows, already formatted: the screen does no mapping (kmp-presentation-mvi). */
-data class ${model}UiModel(
+internal data class ${model}UiModel(
     val id: Long,
     val title: String,
 )
@@ -498,7 +499,7 @@ if [ "$with_form" = 1 ]; then
   add_event="
 
     data object Add : ${Name}HomeUiEvent"
-  effects="sealed interface ${Name}HomeUiEffect {
+  effects="internal sealed interface ${Name}HomeUiEffect {
     data object OpenCreate : ${Name}HomeUiEffect
 }"
   add_branch="
@@ -506,7 +507,7 @@ if [ "$with_form" = 1 ]; then
 else
   add_event=""
   effects="/** None yet: one per navigation or one-off action, sent with sendEffect (kmp-presentation-mvi). */
-sealed interface ${Name}HomeUiEffect"
+internal sealed interface ${Name}HomeUiEffect"
   add_branch=""
 fi
 write "$P/home/${Name}HomeContract.kt" <<EOF
@@ -516,7 +517,7 @@ import $base.core.presentation.state.LoadState
 import $pkg.presentation.model.${model}UiModel
 
 /** The list is the main content (ADR 0011); a refresh is a flag over it, never a state of its own. */
-data class ${Name}HomeUiState(
+internal data class ${Name}HomeUiState(
     val ${name}: LoadState<List<${model}UiModel>> = LoadState.Loading,
     val isRefreshing: Boolean = false,
 )
@@ -541,7 +542,7 @@ internal fun ${Name}HomeUiState.refreshing(busy: Boolean): ${Name}HomeUiState = 
     },
 )
 
-sealed interface ${Name}HomeUiEvent {
+internal sealed interface ${Name}HomeUiEvent {
     data object Refresh : ${Name}HomeUiEvent${add_event}
 }
 
@@ -566,7 +567,7 @@ import org.koin.core.annotation.KoinViewModel
  * with rows listed it is a message and the rows stay.
  */
 @KoinViewModel
-class ${Name}HomeViewModel(
+internal class ${Name}HomeViewModel(
     observe${Name}: Observe${Name}UseCase,
     private val refresh${Name}: Refresh${Name}UseCase,
     private val messages: UserMessageController,

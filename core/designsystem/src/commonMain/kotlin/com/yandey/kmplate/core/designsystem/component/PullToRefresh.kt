@@ -24,14 +24,22 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults as M3PullToRefreshDefaults
 
+/**
+ * Color overrides for [PullToRefresh]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property indicatorColor The indicator color.
+ */
 @Immutable
 data class PullToRefreshColors(
     val containerColor: Color = Color.Unspecified,
     val indicatorColor: Color = Color.Unspecified,
 )
 
+/** Default values for [PullToRefresh]. */
 object PullToRefreshDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified) = PullToRefreshColors(containerColor, indicatorColor)
+    /** [PullToRefreshColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, indicatorColor: Color = Color.Unspecified): PullToRefreshColors = PullToRefreshColors(containerColor, indicatorColor)
 }
 
 /**

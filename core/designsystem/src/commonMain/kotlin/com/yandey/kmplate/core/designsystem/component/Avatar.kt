@@ -54,19 +54,28 @@ import org.jetbrains.compose.resources.stringResource
 /** What the avatar shows: the person's initials, their photo ([image]), or a generic person icon. */
 enum class AvatarContent { Initials, Image, Icon }
 
+/** The avatar's outline: a circle, a rounded square or a square. */
 enum class AvatarShape { Circle, Rounded, Square }
 
 /** The presence dot at the bottom end; None hides it. */
 enum class PresenceStatus { None, Online, Away, Busy, Offline }
 
+/**
+ * Color overrides for [Avatar]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 data class AvatarColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [Avatar]. */
 object AvatarDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = AvatarColors(containerColor, contentColor)
+    /** [AvatarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): AvatarColors = AvatarColors(containerColor, contentColor)
 }
 
 /** `spec.tokens.sizes` of Avatar: the side of the avatar. */

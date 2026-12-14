@@ -22,11 +22,18 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
+/**
+ * Color overrides for [BottomSheet]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The sheet's color.
+ */
 @Immutable
 data class BottomSheetColors(val containerColor: Color = Color.Unspecified)
 
+/** Default values for [BottomSheet]. */
 object BottomSheetDefaults {
-    fun colors(containerColor: Color = Color.Unspecified) = BottomSheetColors(containerColor)
+    /** [BottomSheetColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified): BottomSheetColors = BottomSheetColors(containerColor)
 }
 
 /** M3's scrim strength, as in the spec (32 %). */

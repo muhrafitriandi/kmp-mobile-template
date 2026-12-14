@@ -13,6 +13,7 @@ import org.koin.core.annotation.Single
 @Configuration
 class CoreDatabaseModule {
     // sample:start articles
+    /** The articles feature's DAO. */
     @Single
     fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
     // sample:end

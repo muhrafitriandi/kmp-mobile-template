@@ -6,6 +6,7 @@ enum class CurrencyDisplay { Symbol, Code, None }
 /** Default = the currency's own convention. */
 enum class SymbolPosition { Default, Prefix, Suffix }
 
+/** The character between digit groups. Default = the currency's own convention. */
 enum class GroupingSeparator(internal val text: String) {
     Default(""),
     Comma(","),
@@ -15,6 +16,7 @@ enum class GroupingSeparator(internal val text: String) {
     None(""),
 }
 
+/** The character before the decimals. Default = the currency's own convention. */
 enum class DecimalSeparator(internal val text: String) {
     Default(""),
     Period("."),
@@ -24,12 +26,23 @@ enum class DecimalSeparator(internal val text: String) {
 /** Thousands: 1,234,567. Indian: 12,34,567 (lakh and crore). */
 enum class DigitGrouping { Default, Thousands, Indian }
 
+/** How a negative amount is shown: -$5.00 (Minus) or ($5.00) (Parentheses). */
 enum class NegativeStyle { Minus, Parentheses }
 
 /** Natural: people type the amount, a decimal separator starts the decimals. Cents: digits shift in from the right, like a card terminal. */
 enum class MoneyInputMode { Natural, Cents }
 
-/** Currency presets from the design system spec (`spec.currencies`): each one's local formatting convention. */
+/**
+ * Currency presets from the design system spec (`spec.currencies`): each one's local formatting convention.
+ *
+ * @property symbol The currency's symbol, e.g. "Rp" or "$".
+ * @property fractionDigits How many minor-unit digits it has: 0 for IDR, 2 for USD, 3 for BHD.
+ * @property groupingSeparator Its local thousands separator.
+ * @property decimalSeparator Its local decimal separator.
+ * @property grouping How it groups digits.
+ * @property symbolPosition Whether the symbol goes before or after the amount.
+ * @property symbolSpacing Whether a space separates the symbol from the amount.
+ */
 @Suppress("LongParameterList", "MagicNumber") // the currency table is data from spec.currencies
 enum class Currency(
     val symbol: String,

@@ -30,7 +30,13 @@ enum class InputFieldStyle { Filled, Outlined }
 /** Where text sits in a field. */
 enum class TextAlignment { Start, End }
 
-/** Overrides for InputField and PasswordField. [Color.Unspecified] keeps the theme role. */
+/**
+ * Overrides for InputField and PasswordField. [Color.Unspecified] keeps the theme role.
+ *
+ * @property containerColor The container color.
+ * @property focusedIndicatorColor The focused indicator color.
+ * @property textColor The text color.
+ */
 @Immutable
 data class InputFieldColors(
     val containerColor: Color = Color.Unspecified,
@@ -38,12 +44,14 @@ data class InputFieldColors(
     val textColor: Color = Color.Unspecified,
 )
 
+/** Default values for [InputField]. */
 object InputFieldDefaults {
+    /** [InputFieldColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         containerColor: Color = Color.Unspecified,
         focusedIndicatorColor: Color = Color.Unspecified,
         textColor: Color = Color.Unspecified,
-    ) = InputFieldColors(containerColor, focusedIndicatorColor, textColor)
+    ): InputFieldColors = InputFieldColors(containerColor, focusedIndicatorColor, textColor)
 }
 
 /**

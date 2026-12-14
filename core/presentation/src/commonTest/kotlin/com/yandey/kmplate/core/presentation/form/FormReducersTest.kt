@@ -67,6 +67,22 @@ class FormReducersTest {
     }
 
     @Test
+    fun aNewField_isEmptyUncheckedAndUntouched_withNoErrorShown() {
+        FieldState() shouldBe FieldState(text = "", checked = false, error = null, showError = false, touched = false, dirty = false)
+        form.schema.initialState()[F.TERMS].checked shouldBe false
+        form.schema.initialState(checked = mapOf(F.TERMS to true))[F.TERMS].checked shouldBe true
+    }
+
+    @Test
+    fun tickingACheckbox_isAChangeByTheUser() {
+        val state = form.schema.initialState().onCheckedChange(form.schema, F.TERMS, true)
+
+        state[F.TERMS].checked shouldBe true
+        state[F.TERMS].dirty shouldBe true
+        state[F.TERMS].error.shouldBeNull()
+    }
+
+    @Test
     fun afterSubmit_errorsAppearOnTheFirstSubmit_thenLive() {
         val typed = form.schema.initialState().onChange(form.schema, F.AGE, "17").onBlur(form.schema, F.AGE)
         typed[F.AGE].visibleError.shouldBeNull()

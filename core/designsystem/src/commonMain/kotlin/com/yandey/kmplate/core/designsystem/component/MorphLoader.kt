@@ -22,14 +22,22 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
+/**
+ * Color overrides for [MorphLoader]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property indicatorColor The indicator color.
+ * @property containerColor The container color.
+ */
 @Immutable
 data class MorphLoaderColors(
     val indicatorColor: Color = Color.Unspecified,
     val containerColor: Color = Color.Unspecified,
 )
 
+/** Default values for [MorphLoader]. */
 object MorphLoaderDefaults {
-    fun colors(indicatorColor: Color = Color.Unspecified, containerColor: Color = Color.Unspecified) = MorphLoaderColors(indicatorColor, containerColor)
+    /** [MorphLoaderColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(indicatorColor: Color = Color.Unspecified, containerColor: Color = Color.Unspecified): MorphLoaderColors = MorphLoaderColors(indicatorColor, containerColor)
 }
 
 /**

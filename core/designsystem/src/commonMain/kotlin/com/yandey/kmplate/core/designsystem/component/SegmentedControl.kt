@@ -31,6 +31,14 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 /** Single: exactly one option is selected. Multi: any number, each segment toggles. */
 enum class SegmentedSelection { Single, Multi }
 
+/**
+ * Color overrides for [SegmentedControl]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property activeContainerColor The active container color.
+ * @property activeContentColor The active content color.
+ * @property inactiveContentColor The inactive content color.
+ * @property borderColor The border color.
+ */
 @Immutable
 data class SegmentedControlColors(
     val activeContainerColor: Color = Color.Unspecified,
@@ -100,13 +108,15 @@ fun SegmentedControl(
     }
 }
 
+/** Default values for [SegmentedControl]. */
 object SegmentedControlDefaults {
+    /** [SegmentedControlColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         activeContainerColor: Color = Color.Unspecified,
         activeContentColor: Color = Color.Unspecified,
         inactiveContentColor: Color = Color.Unspecified,
         borderColor: Color = Color.Unspecified,
-    ) = SegmentedControlColors(activeContainerColor, activeContentColor, inactiveContentColor, borderColor)
+    ): SegmentedControlColors = SegmentedControlColors(activeContainerColor, activeContentColor, inactiveContentColor, borderColor)
 }
 
 @Composable

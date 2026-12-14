@@ -12,6 +12,7 @@ private const val PLATFORM_IOS = "ios"
 actual fun currentLanguageTag(): String = // A locale identifier is "en_US"; a language tag (what Accept-Language carries) is "en-US".
     NSLocale.preferredLanguages.firstOrNull() as? String ?: NSLocale.currentLocale.languageIdentifier.replace('_', '-')
 
+/** iOS, its version (e.g. "18.2"), and the device model ("iPhone", "iPad"). */
 actual fun currentDeviceInfo(appVersion: String): DeviceInfo = DeviceInfo(
     platform = PLATFORM_IOS,
     osVersion = UIDevice.currentDevice.systemVersion,

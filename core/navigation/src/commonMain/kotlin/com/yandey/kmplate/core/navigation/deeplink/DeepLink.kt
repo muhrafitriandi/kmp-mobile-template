@@ -5,6 +5,11 @@ import com.yandey.kmplate.core.navigation.NavRoute
 /**
  * A link that opens the app, `scheme://host/segment/…?key=value`, split into what a [DeepLinkParser] needs. Plain Kotlin,
  * so the same parsing runs on Android and iOS. Segments and query values are percent-decoded; an empty segment is dropped.
+ *
+ * @property scheme The scheme, lowercased, e.g. "kmplate".
+ * @property host The host, lowercased: the feature the link belongs to.
+ * @property path The decoded path segments.
+ * @property query The decoded query parameters; a repeated key keeps its last value.
  */
 data class DeepLink(
     val scheme: String,
@@ -12,6 +17,7 @@ data class DeepLink(
     val path: List<String>,
     val query: Map<String, String>,
 ) {
+    /** Parses a URL into a [DeepLink]. */
     companion object {
         /** `null` when [url] isn't `scheme://host…`. */
         fun parse(url: String): DeepLink? {
@@ -33,6 +39,7 @@ data class DeepLink(
 
 /** One feature's links: the back stack to show for a link it owns, or `null` when the link isn't its own or is malformed. */
 fun interface DeepLinkParser {
+    /** The back stack for [link], or `null` when this feature doesn't own it or it is malformed. */
     fun parse(link: DeepLink): List<NavRoute>?
 }
 

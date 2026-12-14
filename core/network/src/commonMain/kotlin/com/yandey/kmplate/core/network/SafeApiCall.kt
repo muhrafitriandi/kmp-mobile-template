@@ -51,7 +51,8 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
 
 /** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
-suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
+@PublishedApi
+internal suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
     body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
 } catch (e: CancellationException) {
     throw e
@@ -59,8 +60,10 @@ suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
     null
 }
 
+/** The [DataError.Network] for this HTTP status code; an unlisted status maps to UNKNOWN. */
 @Suppress("CyclomaticComplexMethod") // one branch per documented status
-fun Int.toNetworkError(): DataError.Network = when (this) {
+@PublishedApi
+internal fun Int.toNetworkError(): DataError.Network = when (this) {
     HttpStatus.BAD_REQUEST -> DataError.Network.BAD_REQUEST
     HttpStatus.UNAUTHORIZED -> DataError.Network.UNAUTHORIZED
     HttpStatus.FORBIDDEN -> DataError.Network.FORBIDDEN
@@ -75,12 +78,17 @@ fun Int.toNetworkError(): DataError.Network = when (this) {
 }
 
 /** Connectivity and timeout failures differ per engine: `java.net` on Android, `NSURLErrorDomain` on iOS. */
-expect fun Exception.platformNetworkError(): DataError.Network
+@PublishedApi
+internal expect fun Exception.platformNetworkError(): DataError.Network
 
 /** Codes this client invents when the backend gave none. */
-object ApiErrorCodes {
-    const val UNSUCCESSFUL = "UNSUCCESSFUL"
-    const val HTTP_PREFIX = "HTTP_"
+@PublishedApi
+internal object ApiErrorCodes {
+    /** A 2xx response whose envelope says `success: false` and carries no error code. */
+    const val UNSUCCESSFUL: String = "UNSUCCESSFUL"
+
+    /** Prefix for an error response with no code of its own: `HTTP_` + the status, e.g. `HTTP_500`. */
+    const val HTTP_PREFIX: String = "HTTP_"
 }
 
 internal object HttpStatus {

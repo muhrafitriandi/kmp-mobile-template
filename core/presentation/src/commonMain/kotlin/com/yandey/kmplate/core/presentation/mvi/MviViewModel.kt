@@ -28,18 +28,23 @@ import kotlinx.coroutines.launch
  */
 abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     private val mutableState = MutableStateFlow(initialState)
+
+    /** The screen's state. Collect it with `collectAsStateWithLifecycle`. */
     val state: StateFlow<S> = mutableState.asStateFlow()
 
     // A Channel, not a SharedFlow: an effect sent while nobody collects (configuration change) waits and is delivered at most once.
     private val effectChannel = Channel<F>(Channel.BUFFERED)
+
+    /** One-off effects (navigation, a message), each delivered at most once. Collect them with `ObserveEffects`. */
     val effects: Flow<F> = effectChannel.receiveAsFlow()
 
     // Jobs started by launchSingle / launchLatest, by key. Only touched on the main thread (onEvent and viewModelScope).
     private val keyedJobs = mutableMapOf<Any, Job>()
 
+    /** Handles one event from the screen. Called on the main thread. */
     abstract fun onEvent(event: E)
 
-    protected fun updateState(reduce: S.() -> S) = mutableState.update(reduce)
+    protected fun updateState(reduce: S.() -> S): Unit = mutableState.update(reduce)
 
     /**
      * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:

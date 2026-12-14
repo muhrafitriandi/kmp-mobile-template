@@ -84,6 +84,7 @@ import kotlinx.serialization.Serializable
 /** The empty app's start screen (scripts/remove-samples.sh). Delete it when your first feature becomes the start route. */
 @Serializable // on the group too: subclassesOfSealed needs the sealed serializer
 sealed interface ShellRoute : NavRoute {
+    /** A placeholder screen. */
     @Serializable
     data object Home : ShellRoute
 }
@@ -152,6 +153,8 @@ import androidx.room3.PrimaryKey
 /**
  * Room needs at least one table. This one holds nothing: replace it with your first feature's entity in AppDatabase,
  * keep the version at 1 until the app ships, and delete this file (scripts/remove-samples.sh).
+ *
+ * @property id The row id.
  */
 @Entity(tableName = "placeholder")
 data class PlaceholderEntity(

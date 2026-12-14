@@ -44,7 +44,7 @@ build-logic/
 | --- | --- | --- |
 | `kmp.library` | kotlin-multiplatform, android-kotlin-multiplatform-library, `ktlint`, `detekt`, kover, dokka | android target (namespace from path, SDKs, JVM target, host tests), `iosArm64` + `iosSimulatorArm64`, kotlin-test + kotest-assertions-core in `commonTest`, host-test filter, Kover exclusions (`CoverageConfig`), Dokka (`configureDokka`), `checkModuleDependencies` in `check` |
 | `konsist` | kotlin-jvm, `ktlint`, `detekt` | JVM toolchain, JUnit Platform, kotlin-test + Kotest + Konsist for `test`, every app `src/**/*.kt` (`ArchitectureScope`) as test input |
-| `coverage` | base, kover | merged report with the same exclusions, `koverVerify` line floor `CoverageConfig.MIN_LINE_COVERAGE_PERCENT`, wired into `check` |
+| `coverage` | base, kover | merged report with the same exclusions, `verifyLayerCoverage` line floors per layer (`CoverageConfig.LAYERS`) and `koverVerify` whole-report floor `CoverageConfig.MIN_LINE_COVERAGE_PERCENT`, wired into `check` |
 | `documentation` | base, dokka | `dokka(project(…))` for every shipped library found by `ModuleKind`, `generateModuleGraph`, `checkModuleGraph` in `check` |
 | `spec.parity` | — (needs `cmp.library` first) | `-java-parameters` on the Android target, kotlinx-serialization-json in `androidHostTest`, `docs/design-system/scripts/spec.js` as a test input (core:designsystem only) |
 | `cmp.library` | `kmp.library`, compose-multiplatform, compose-compiler | Android resources on, Compose runtime + ui-tooling-preview, `androidRuntimeClasspath` ui-tooling |

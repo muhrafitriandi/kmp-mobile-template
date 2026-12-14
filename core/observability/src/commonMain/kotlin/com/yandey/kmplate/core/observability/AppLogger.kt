@@ -17,8 +17,15 @@ fun createAppLogger(minSeverity: Severity, vararg extraWriters: LogWriter): Logg
  * (`HttpClientDefaults.LOG_TAG`), because a core module may not depend on another (kmp-module-structure).
  */
 object LogTags {
-    const val APP = "KMPlate"
-    const val NAVIGATION = "Navigation"
-    const val CRASH = "Crash"
-    const val ANALYTICS = "Analytics"
+    /** The default tag, for lines no area owns. */
+    const val APP: String = "KMPlate"
+
+    /** Navigation: routes pushed, popped, refused. */
+    const val NAVIGATION: String = "Navigation"
+
+    /** Crash reporting. */
+    const val CRASH: String = "Crash"
+
+    /** Analytics events. */
+    const val ANALYTICS: String = "Analytics"
 }

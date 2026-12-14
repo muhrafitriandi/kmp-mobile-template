@@ -13,12 +13,21 @@ sealed interface LoadState<out T> {
     /** Nothing to show yet. The default of every `LoadState` field. */
     data object Loading : LoadState<Nothing>
 
+    /**
+     * Something to show.
+     *
+     * @property value The loaded content.
+     */
     data class Content<T>(val value: T) : LoadState<T>
 
     /** Loaded, and there is nothing: its UI (illustration, call to action) differs from [Content]. */
     data object Empty : LoadState<Nothing>
 
-    /** Loading failed with nothing to show: a full-screen error with retry. */
+    /**
+     * Loading failed with nothing to show: a full-screen error with retry.
+     *
+     * @property message What failed, for the error screen.
+     */
     data class Error(val message: UiText) : LoadState<Nothing>
 }
 

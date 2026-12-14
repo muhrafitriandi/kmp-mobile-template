@@ -44,7 +44,13 @@ import kotlin.math.roundToInt
 /** Where the legend goes: hidden, under the bar, or beside it. */
 enum class LegendPosition { None, Below, Inline }
 
-/** One part of a UsageBar: its share of the whole (0..1) and its color. */
+/**
+ * One part of a UsageBar: its share of the whole (0..1) and its color.
+ *
+ * @property label The part's name, shown in the legend.
+ * @property fraction Its share of the whole bar, 0..1.
+ * @property color Its color in the bar and the legend.
+ */
 @Immutable
 data class UsageSegment(
     val label: String,

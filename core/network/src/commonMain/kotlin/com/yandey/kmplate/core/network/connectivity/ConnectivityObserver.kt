@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.network.connectivity
 
 import kotlinx.coroutines.flow.StateFlow
 
+/** Whether the device has a network: AVAILABLE, UNAVAILABLE, or UNKNOWN before the first report. */
 enum class ConnectivityStatus { AVAILABLE, UNAVAILABLE, UNKNOWN }
 
 /**

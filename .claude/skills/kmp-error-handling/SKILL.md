@@ -192,7 +192,12 @@ sealed interface DataError : Error {
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
     ) : Remote {
-        /** One rejected input: [field] is the detail's `type`, [message] the backend's text for it (written for users). */
+        /**
+         * One rejected input.
+         *
+         * @property field The input it belongs to: the detail's `type`.
+         * @property message The backend's text for it, written for users, or null.
+         */
         data class FieldError(
             val field: String,
             val message: String? = null,

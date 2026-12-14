@@ -12,7 +12,12 @@ import org.jetbrains.compose.resources.stringResource
 /** A message that travels through state or effects. Resolved in the UI, never in the ViewModel, so a language change applies. */
 @Immutable
 sealed interface UiText {
-    /** A string resource with its format arguments (`%1$s`, `%2$d`), in order. */
+    /**
+     * A string resource with its format arguments (`%1$s`, `%2$d`), in order.
+     *
+     * @property res The string resource.
+     * @property args Its format arguments, in order.
+     */
     data class Resource(
         val res: StringResource,
         val args: List<Any> = emptyList(),
@@ -23,6 +28,10 @@ sealed interface UiText {
     /**
      * A `<plurals>` resource: [quantity] picks the form for the language, [args] fill its placeholders. The count is not an
      * argument by itself: pass it in [args] too when the text shows it ("%1$d articles").
+     *
+     * @property res The plurals resource.
+     * @property quantity The count that picks the plural form.
+     * @property args Its format arguments, in order.
      */
     data class Plural(
         val res: PluralStringResource,
@@ -32,10 +41,15 @@ sealed interface UiText {
         constructor(res: PluralStringResource, quantity: Int, vararg args: Any) : this(res, quantity, args.toList())
     }
 
-    /** Text written for users by the backend (validation messages). Never an exception message. */
+    /**
+     * Text written for users by the backend (validation messages). Never an exception message.
+     *
+     * @property value The text, shown as is.
+     */
     data class Dynamic(val value: String) : UiText
 }
 
+/** Resolves the text in the current language. Recomposes when the language changes. */
 @Composable
 fun UiText.asString(): String = when (this) {
     is UiText.Resource -> stringResource(res, *args.toTypedArray())

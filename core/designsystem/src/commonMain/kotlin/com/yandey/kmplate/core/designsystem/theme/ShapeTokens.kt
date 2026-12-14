@@ -7,19 +7,39 @@ import androidx.compose.ui.unit.dp
 
 /** Corner radii from docs/design-system/styles/tokens.css (`--md-shape-*`), the M3 Expressive shape scale. */
 object ShapeTokens {
-    val None = RoundedCornerShape(0.dp)
-    val ExtraSmall = RoundedCornerShape(4.dp)
-    val Small = RoundedCornerShape(8.dp)
-    val Medium = RoundedCornerShape(12.dp)
-    val Large = RoundedCornerShape(16.dp)
-    val LargeIncreased = RoundedCornerShape(20.dp)
-    val ExtraLarge = RoundedCornerShape(28.dp)
-    val ExtraLargeIncreased = RoundedCornerShape(32.dp)
-    val ExtraExtraLarge = RoundedCornerShape(48.dp)
-    val Full = CircleShape
+    /** `--md-shape-none`: 0 dp corners. */
+    val None: RoundedCornerShape = RoundedCornerShape(0.dp)
+
+    /** `--md-shape-extraSmall`: 4 dp corners. */
+    val ExtraSmall: RoundedCornerShape = RoundedCornerShape(4.dp)
+
+    /** `--md-shape-small`: 8 dp corners. */
+    val Small: RoundedCornerShape = RoundedCornerShape(8.dp)
+
+    /** `--md-shape-medium`: 12 dp corners. */
+    val Medium: RoundedCornerShape = RoundedCornerShape(12.dp)
+
+    /** `--md-shape-large`: 16 dp corners. */
+    val Large: RoundedCornerShape = RoundedCornerShape(16.dp)
+
+    /** `--md-shape-largeIncreased`: 20 dp corners. */
+    val LargeIncreased: RoundedCornerShape = RoundedCornerShape(20.dp)
+
+    /** `--md-shape-extraLarge`: 28 dp corners. */
+    val ExtraLarge: RoundedCornerShape = RoundedCornerShape(28.dp)
+
+    /** `--md-shape-extraLargeIncreased`: 32 dp corners. */
+    val ExtraLargeIncreased: RoundedCornerShape = RoundedCornerShape(32.dp)
+
+    /** `--md-shape-extraExtraLarge`: 48 dp corners. */
+    val ExtraExtraLarge: RoundedCornerShape = RoundedCornerShape(48.dp)
+
+    /** `--md-shape-full`: fully rounded (a circle or a pill). */
+    val Full: RoundedCornerShape = CircleShape
 }
 
-val AppShapes = Shapes(
+/** The M3 shape scale built from [ShapeTokens], for `MaterialTheme.shapes`. */
+val AppShapes: Shapes = Shapes(
     extraSmall = ShapeTokens.ExtraSmall,
     small = ShapeTokens.Small,
     medium = ShapeTokens.Medium,

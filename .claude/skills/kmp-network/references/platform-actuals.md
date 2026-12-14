@@ -6,7 +6,7 @@ Detail for **kmp-network** [Platform actuals](../SKILL.md#platform-actuals). The
 
 ```kotlin
 // core/network — androidMain, PlatformNetworkError.android.kt (live code)
-actual fun Exception.platformNetworkError(): DataError.Network = when (this) {
+internal actual fun Exception.platformNetworkError(): DataError.Network = when (this) {
     is UnknownHostException, is UnresolvedAddressException, is ConnectException, is NoRouteToHostException -> DataError.Network.NO_INTERNET
     is SocketTimeoutException -> DataError.Network.REQUEST_TIMEOUT
     else -> DataError.Network.UNKNOWN
@@ -22,7 +22,7 @@ private val noInternetCodes = setOf(
 )
 
 /** Darwin wraps every failure in an `NSError`; checking only Kotlin exception types would report a lost connection as UNKNOWN. */
-actual fun Exception.platformNetworkError(): DataError.Network {
+internal actual fun Exception.platformNetworkError(): DataError.Network {
     val nsError = (this as? DarwinHttpRequestException)?.origin
     return when {
         nsError == null || nsError.domain != NSURLErrorDomain -> DataError.Network.UNKNOWN

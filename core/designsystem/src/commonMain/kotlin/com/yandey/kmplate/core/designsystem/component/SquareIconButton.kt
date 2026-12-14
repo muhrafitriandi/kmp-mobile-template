@@ -38,7 +38,7 @@ fun SquareIconButton(
     iconSize: Dp = Dp.Unspecified,
     shape: Shape? = null,
     border: BorderStroke? = null,
-) = IconButtonCore(
+): Unit = IconButtonCore(
     icon = icon,
     contentDescription = contentDescription,
     onClick = onClick,
@@ -55,8 +55,10 @@ fun SquareIconButton(
     border = border,
 )
 
+/** Default values for [SquareIconButton]. */
 object SquareIconButtonDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = ComponentColors(containerColor, contentColor)
+    /** [ComponentColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): ComponentColors = ComponentColors(containerColor, contentColor)
 }
 
 @PreviewLightDark

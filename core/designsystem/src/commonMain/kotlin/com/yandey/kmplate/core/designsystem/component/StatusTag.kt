@@ -41,19 +41,28 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 /** Filled = the tone's solid color, Tonal = its container, Outlined = a border in the tone's accent and no fill. */
 enum class TagStyle { Filled, Tonal, Outlined }
 
+/** The tag's height and text size. */
 enum class TagSize { Small, Medium }
 
 /** What sits before the label: nothing, a dot in the accent color, or an icon (the tone's own when none is given). */
 enum class TagLeading { None, Dot, Icon }
 
+/**
+ * Color overrides for [StatusTag]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property containerColor The container color.
+ * @property contentColor The content color.
+ */
 @Immutable
 data class StatusTagColors(
     val containerColor: Color = Color.Unspecified,
     val contentColor: Color = Color.Unspecified,
 )
 
+/** Default values for [StatusTag]. */
 object StatusTagDefaults {
-    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified) = StatusTagColors(containerColor, contentColor)
+    /** [StatusTagColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
+    fun colors(containerColor: Color = Color.Unspecified, contentColor: Color = Color.Unspecified): StatusTagColors = StatusTagColors(containerColor, contentColor)
 }
 
 /** `spec.tokens.sizes` of StatusTag. */

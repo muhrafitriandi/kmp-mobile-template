@@ -18,8 +18,9 @@ class FormFocus<K : Enum<K>> internal constructor() {
     fun requester(key: K): FocusRequester = requesters.getOrPut(key) { FocusRequester() }
 
     /** Moves focus to [key]'s field. Call it from the screen's effect handler. */
-    fun focus(key: K) = requester(key).requestFocus()
+    fun focus(key: K): Boolean = requester(key).requestFocus()
 }
 
+/** A [FormFocus] for the form's field enum [K], kept across recompositions. */
 @Composable
 fun <K : Enum<K>> rememberFormFocus(): FormFocus<K> = remember { FormFocus() }

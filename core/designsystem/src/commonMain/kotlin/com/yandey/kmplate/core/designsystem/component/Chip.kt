@@ -44,7 +44,13 @@ import org.jetbrains.compose.resources.stringResource
 /** Assist: a smart action. Filter: toggles a filter. Input: an entered value (tag, contact). Suggestion: a suggested reply or query. */
 enum class ChipType { Assist, Filter, Input, Suggestion }
 
-/** Overrides for Chip. Named apart from M3's `ChipColors` so both can be used in one file. */
+/**
+ * Overrides for Chip. Named apart from M3's `ChipColors` so both can be used in one file.
+ *
+ * @property containerColor The container color.
+ * @property selectedContainerColor The selected container color.
+ * @property labelColor The label color.
+ */
 @Immutable
 data class ChipStateColors(
     val containerColor: Color = Color.Unspecified,
@@ -52,12 +58,14 @@ data class ChipStateColors(
     val labelColor: Color = Color.Unspecified,
 )
 
+/** Default values for [Chip]. */
 object ChipDefaults {
+    /** [ChipStateColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         containerColor: Color = Color.Unspecified,
         selectedContainerColor: Color = Color.Unspecified,
         labelColor: Color = Color.Unspecified,
-    ) = ChipStateColors(containerColor, selectedContainerColor, labelColor)
+    ): ChipStateColors = ChipStateColors(containerColor, selectedContainerColor, labelColor)
 }
 
 /**

@@ -1,0 +1,19 @@
+# Added on top of detekt.yml in the shipped core:* modules (ADR 0018): every public declaration has a KDoc.
+# A public declaration in core is API every feature may use, so it says what it is for. Tests are exempt.
+
+comments:
+  UndocumentedPublicClass:
+    active: true
+    excludes: &testSourceSets
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+  UndocumentedPublicFunction:
+    active: true
+    excludes: *testSourceSets
+  UndocumentedPublicProperty:
+    active: true
+    # An enum entry's name is its documentation; the enum's own KDoc says what the entries mean.
+    ignoreEnumEntries: true
+    excludes: *testSourceSets

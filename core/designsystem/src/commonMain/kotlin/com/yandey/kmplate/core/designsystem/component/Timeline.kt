@@ -43,12 +43,20 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 /** Dot = a small dot, Icon = each event's icon (a check once done), Number = the event's position. */
 enum class TimelineMarker { Dot, Icon, Number }
 
+/** The line between two markers: solid, or dashed (often for events still to come). */
 enum class ConnectorStyle { Solid, Dashed }
 
 /** Start = the time in a column before the marker, Below = under the title. */
 enum class TimePosition { Start, Below }
 
-/** One event of a Timeline; [icon] shows with [TimelineMarker.Icon]. */
+/**
+ * One event of a Timeline; [icon] shows with [TimelineMarker.Icon].
+ *
+ * @property title What happened.
+ * @property time When it happened, already formatted, or null.
+ * @property description More detail under the title, or null.
+ * @property icon The marker icon when the timeline uses icon markers, or null.
+ */
 @Immutable
 data class TimelineEvent(
     val title: String,
@@ -57,6 +65,13 @@ data class TimelineEvent(
     val icon: Painter? = null,
 )
 
+/**
+ * Color overrides for [Timeline]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
+ *
+ * @property completedColor The completed color.
+ * @property currentColor The current color.
+ * @property upcomingColor The upcoming color.
+ */
 @Immutable
 data class TimelineColors(
     val completedColor: Color = Color.Unspecified,
@@ -64,12 +79,14 @@ data class TimelineColors(
     val upcomingColor: Color = Color.Unspecified,
 )
 
+/** Default values for [Timeline]. */
 object TimelineDefaults {
+    /** [TimelineColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         completedColor: Color = Color.Unspecified,
         currentColor: Color = Color.Unspecified,
         upcomingColor: Color = Color.Unspecified,
-    ) = TimelineColors(completedColor, currentColor, upcomingColor)
+    ): TimelineColors = TimelineColors(completedColor, currentColor, upcomingColor)
 }
 
 private val DefaultMarkerSize = 24.dp

@@ -52,6 +52,7 @@ fun <K : Enum<K>> FormState<K>.validatedValues(schema: FormSchema<K>): ValidForm
 
 /** A form's parsed values, read through its typed [Field] handles. */
 class ValidForm<K : Enum<K>> internal constructor(private val outputs: Map<K, Any?>) {
+    /** The parsed value of [field]. */
     @Suppress("UNCHECKED_CAST") // Field<K, O> is only created by FormSchema with the rule whose output is stored under its key.
     operator fun <O> get(field: Field<K, O>): O = outputs.getValue(field.key) as O
 }
