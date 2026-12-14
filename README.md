@@ -28,7 +28,7 @@ One-time repo setup:
 2. Install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository.
 3. **Settings → Actions → General:** allow GitHub Actions to create and approve pull requests (release-please).
 4. **Settings → Branches:** protect `main` and require the `ci` and `dependency review` checks. This is what blocks a merge when any gate of `check` or the build fails. Admins are not enforced on purpose: the release PR is opened with the workflow token, which starts no `ci` run, so an admin merges it with "bypass rules".
-5. **Settings → Code security:** keep secret scanning and push protection on, and the dependency graph (the default for a public repository; a private one needs GitHub Advanced Security for dependency review, or delete `dependency-review.yml`).
+5. **Settings → Code security:** keep secret scanning and push protection on, and turn on the **Dependency graph**. Without it, `dependency submission` fails with "The Dependency graph is disabled for this repository". A private repository also needs GitHub Advanced Security for dependency review, or deletes `dependency-review.yml`.
 
 Releases: merging the release PR builds the signed AAB and the iOS archive and attaches them to the GitHub release; the `release-dry-run` PR label checks both without publishing. Setup and checklist: [docs/RELEASE.md](docs/RELEASE.md).
 
