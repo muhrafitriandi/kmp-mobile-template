@@ -12,6 +12,9 @@
 # iOS klibs included, so nothing waits for the task that happens to download it. Two tools are resolved outside any
 # configuration, by the task that runs them: aapt2 (resource processing) and KSP's analysis API (Room). Those two tasks
 # run again (--rerun) so they resolve even when their outputs are up to date.
+#
+# A warm Gradle cache skips parent POMs and BOMs it parsed before, so a local run can miss a few that a CI run with an
+# empty cache downloads. The `verification-metadata` PR label runs this with no cache and is the reference.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
