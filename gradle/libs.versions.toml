@@ -71,6 +71,8 @@ ktlint = "1.8.0"
 detekt = "2.0.0-alpha.7"
 
 [libraries]
+# DO NOT MERGE: Phase 32 verification, a known-vulnerable library with no checksum.
+jackson-databind-vulnerable = { module = "com.fasterxml.jackson.core:jackson-databind", version = "2.9.8" }
 # Gradle plugin artifacts (compileOnly in build-logic)
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
