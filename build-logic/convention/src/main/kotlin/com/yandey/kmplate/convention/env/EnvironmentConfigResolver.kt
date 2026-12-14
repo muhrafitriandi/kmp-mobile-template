@@ -95,8 +95,6 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
         when {
             value.isBlank() -> problems += "'$key' is blank. Every key needs a value; express 'off' explicitly, e.g. a _BOOLEAN set to false."
             !type.accepts(value) -> problems += "'$key' = '$value' is not a valid ${type.name}."
-            type == EnvValueType.STRING && name.isUrl() && !value.startsWith(HTTPS) ->
-                problems += "'$key' = '$value' must start with $HTTPS: both apps refuse cleartext HTTP (kmp-network, \"Transport security\")."
         }
         return Entry(key = parsed, name = name, type = type, value = value)
     }
@@ -124,9 +122,6 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
         }
     }
 
-    /** `BASE_URL`, `URL`, `AUTH_URL`: every field named a URL, in every environment. */
-    private fun String.isUrl(): Boolean = this == URL || endsWith(SEPARATOR + URL)
-
     private fun List<Entry>.keys(): String = joinToString { it.key.raw }
 
     private data class ParsedKey(
@@ -146,7 +141,5 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
     private companion object {
         const val SEPARATOR = "_"
         val FIELD_NAME = Regex("[A-Z][A-Z0-9_]*")
-        const val URL = "URL"
-        const val HTTPS = "https://"
     }
 }

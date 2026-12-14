@@ -95,7 +95,6 @@ Nothing is published. Run it after changing R8 rules, signing, the version schem
 - [ ] `main` is green: `ci`, plus the nightly `iOS` run
 - [ ] The release PR's `CHANGELOG.md` reads well (edit the commits' PR titles, not the file)
 - [ ] `PROD_*` Variables and the signing secrets are set
-- [ ] `PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING` is `Warn` (or `Error`) and `PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING` is `NONE`: no debug logs or HTTP bodies in the store build ([SECURITY.md](SECURITY.md), MASVS-STORAGE-2)
 - [ ] Merge the release PR (an admin, with "bypass rules": the workflow token starts no `ci` on it)
 - [ ] Both release jobs are green and the release has the AAB, mapping, IPA and dSYMs
 - [ ] Upload the AAB to the Play internal track and the IPA to TestFlight. Smoke-test both

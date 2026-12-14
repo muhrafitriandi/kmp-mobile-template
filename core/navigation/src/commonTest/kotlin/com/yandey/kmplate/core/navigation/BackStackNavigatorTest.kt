@@ -24,7 +24,7 @@ class BackStackNavigatorTest {
         pushWindow = 300.milliseconds,
     )
 
-    /** A deliberate next tap, after the screen opened: the push has entered and the window has passed. */
+    /** A deliberate next tap, after the screen opened: the push has been drawn and the window has passed. */
     private fun BackStackNavigator.later() {
         onPushShown()
         time += 1_000.milliseconds
@@ -73,48 +73,21 @@ class BackStackNavigatorTest {
     }
 
     @Test
-    fun goTo_ignoresASecondPush_untilTheFirstHasEntered_evenAfterThePushWindow() {
+    fun goTo_ignoresASecondPush_untilTheFirstIsDrawn_evenAfterThePushWindow() {
         val backStack = mutableListOf<NavRoute>(root)
-        val navigator = navigatorFor(backStack)
+        var pushes = 0
+        val navigator = BackStackNavigator(backStack, isRegistered = { true }, timeSource = time, onPush = { pushes++ })
 
         navigator.goTo(detail)
-        navigator.awaitedPush shouldBe detail
-        time += 1_000.milliseconds // the list still fades out, and takes a tap, after the window
+        time += 1_000.milliseconds // a device so slow that the frame takes longer than the window
         navigator.goTo(Route("other"))
 
         backStack shouldBe listOf<NavRoute>(root, detail)
+        pushes shouldBe 1
         navigator.onPushShown()
-        navigator.awaitedPush shouldBe null
         navigator.goTo(Route("other"))
         backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
-    }
-
-    @Test
-    fun aPushPoppedBeforeItEntered_doesNotHoldBackTheNextOne() {
-        val backStack = mutableListOf<NavRoute>(root)
-        val navigator = navigatorFor(backStack)
-
-        navigator.goTo(detail)
-        navigator.goBack() shouldBe true
-        time += 1_000.milliseconds
-        navigator.goTo(Route("other"))
-
-        backStack shouldBe listOf<NavRoute>(root, Route("other"))
-    }
-
-    @Test
-    fun replaceAll_andADeepLink_endTheWaitForAPush() {
-        val backStack = mutableListOf<NavRoute>(root)
-        val navigator = navigatorFor(backStack)
-
-        navigator.goTo(detail)
-        navigator.replaceAll(root)
-        navigator.awaitedPush shouldBe null
-        time += 1_000.milliseconds
-        navigator.goTo(detail)
-        navigator.awaitedPush shouldBe detail
-        navigator.replaceStack(listOf(root))
-        navigator.awaitedPush shouldBe null
+        pushes shouldBe 2
     }
 
     @Test

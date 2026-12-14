@@ -23,7 +23,6 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0017](0017-background-work.md) | Background work: `core:background` with WorkManager and BGTaskScheduler | Accepted |
 | [0018](0018-public-api-surface.md) | Public API surface: documented API in core, `internal` by default in features | Accepted (amended 2026-12-13) |
 | [0019](0019-one-design-system-module.md) | One design-system module: every shared component in `core:designsystem` | Accepted |
-| [0020](0020-supply-chain-and-secret-scanning.md) | Supply chain and secret scanning: verified dependencies, reviewed changes, pinned actions, gitleaks | Proposed |
 
 ## Writing an ADR
 
