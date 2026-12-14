@@ -9,6 +9,7 @@ A Kotlin Multiplatform (Android + iOS) app with a shared Compose Multiplatform U
 ## Read first
 
 - `docs/ARCHITECTURE.md`: architecture overview and the generated module graph
+- `docs/SECURITY.md`: the OWASP MASVS L1 checklist; keep a row true or update it in the same PR
 - `.claude/skills/README.md`: which skill owns which topic
 - `.claude/skills/kmp-project-conventions`: approved stack and golden rules (wins every conflict)
 
@@ -27,6 +28,6 @@ The app modules exist (`:androidApp` + `:composeApp` + `iosApp`) on the conventi
 - Android: `./gradlew :androidApp:assembleDebug`
 - Tests: `./gradlew allTests` (host + iOS on macOS), device/emulator: `./gradlew connectedAndroidDeviceTest`
 - Quality gate: `./gradlew check` (ktlint, Detekt (KDoc required on public API in the shipped core modules, no redundant `public`, ADR 0018), Android Lint, host tests, module dependency check, Konsist in `:architecture-test`, Kover line floors per layer of the merged report in `:coverage`, module graph in `:documentation`), auto-format: `./gradlew ktlintFormat`
-- CI: `.github/workflows/ci.yml` (one job `ci`: unit tests, Detekt, debug build; env keys from GitHub repo Variables or Secrets, so a new env key also needs one), `ios.yml` and `android-device.yml` (simulator / emulator tests: nightly, by hand, PR labels `ios` / `android-device`), release-please (`release-please-config.json`), Renovate (`renovate.json`)
+- CI: `.github/workflows/ci.yml` (one job `ci`: unit tests, Detekt, debug build; env keys from GitHub repo Variables or Secrets, so a new env key also needs one), `ios.yml` and `android-device.yml` (simulator / emulator tests: nightly, by hand, PR labels `ios` / `android-device`), `verification-metadata.yml` (regenerates `gradle/verification-metadata.xml` on Renovate PRs or the `verification-metadata` label; by hand: `scripts/update-verification-metadata.sh`, ADR 0020), `dependency-review.yml` (dependency graph submission, then fails a PR adding a vulnerable or copyleft dependency), `secret-scan.yml` (gitleaks over the whole history; `.gitleaks.toml` for allow-list entries with reasons; also Lefthook pre-commit), every action pinned to a commit SHA (checked in `ci`), release-please (`release-please-config.json`), Renovate (`renovate.json`)
 - Coverage report: `./gradlew :coverage:koverHtmlReport`; git hooks: `lefthook install` once per clone
 - Environment: `-Pbuildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`), the one switch for every module and both apps. Run: `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=qa`, the `.run/` configs, or the Xcode schemes `KMPlate Dev|QA|Prod`. After changing `AppEnvironment` or the app id/name: `./gradlew generateIosEnvironmentConfigs` (see `kmp-build-logic` [Environments](.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod))

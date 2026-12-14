@@ -45,6 +45,28 @@ class EnvironmentConfigResolverTest {
     }
 
     @Test
+    fun `a URL that is not https fails in any environment, not only the active one`() {
+        val result = resolve(
+            file = mapOf(
+                "DEV_CORE_NETWORK_BASE_URL_STRING" to "https://dev/",
+                "PROD_CORE_NETWORK_BASE_URL_STRING" to "http://prod/",
+            ),
+        )
+
+        result.assertProblem("'PROD_CORE_NETWORK_BASE_URL_STRING' = 'http://prod/' must start with https://")
+    }
+
+    @Test
+    fun `a field named URL or ending in _URL must be https, other strings may hold anything`() {
+        listOf("CORE_NETWORK_URL_STRING", "CORE_NETWORK_AUTH_URL_STRING").forEach { key ->
+            resolve(file = mapOf(key to "ws://host")).assertProblem("must start with https://")
+        }
+        val result = resolve(file = mapOf("CORE_NETWORK_URLS_SEEN_STRING" to "http://anything", "CORE_NETWORK_CLIENT_ID_STRING" to "http"))
+
+        assertEquals(emptyList(), result.problems)
+    }
+
+    @Test
     fun `global key is present in every environment`() {
         val result = resolve(file = mapOf("CORE_NETWORK_DB_VERSION_INT" to "1"), active = PROD)
 

@@ -1,7 +1,7 @@
 ---
 name: kmp-build-logic
 description: |
-  Gradle build plumbing for this KMP (Android + iOS) project - the build-logic included build and its convention plugins (base, opt-in, quality), module build file shape, no hardcoded values in build logic, host/device test source sets, environments (dev/qa/prod through one buildkonfig.flavor property, module-scoped env keys, generated iOS xcconfigs), release signing and R8, ktlint/Detekt/Lefthook, and libs.versions.toml naming plus adding a library. Use it when creating or editing a convention plugin or a module's build.gradle.kts, adding or upgrading a dependency, touching settings.gradle.kts, adding an environment or env key, or fixing a Gradle/AGP/KMP problem. Not for which libraries are allowed (kmp-project-conventions) or which modules may depend on which (kmp-module-structure). Trigger on "convention plugin", "build-logic", "buildSrc", "version catalog", "add a dependency", "build.gradle.kts", "productFlavors", "BuildKonfig", "xcconfig", "signing", "R8", "ktlint", or "Detekt".
+  Gradle build plumbing for this KMP (Android + iOS) project - the build-logic included build and its convention plugins (base, opt-in, quality), module build file shape, no hardcoded values in build logic, host/device test source sets, environments (dev/qa/prod through one buildkonfig.flavor property, module-scoped env keys, generated iOS xcconfigs), release signing and R8, ktlint/Detekt/Lefthook, dependency verification, and libs.versions.toml naming plus adding a library. Use it when creating or editing a convention plugin or a module's build.gradle.kts, adding or upgrading a dependency, touching settings.gradle.kts, adding an environment or env key, or fixing a Gradle/AGP/KMP problem. Not for which libraries are allowed (kmp-project-conventions) or which modules may depend on which (kmp-module-structure). Trigger on "convention plugin", "build-logic", "buildSrc", "version catalog", "add a dependency", "build.gradle.kts", "productFlavors", "BuildKonfig", "xcconfig", "signing", "R8", "ktlint", or "Detekt".
 ---
 
 # KMP Build Logic
@@ -275,6 +275,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | No or unknown type suffix (`…_BASE_URL`, `…_URL_STR`) | error |
 | Blank value (in the file or an env var) | error. "Off" is written explicitly (`…_PINNING_ENABLED_BOOLEAN=false`) |
 | Value doesn't parse (`_INT=abc`, `_INT` overflow, `_LONG=1.5`, `_BOOLEAN=yes`/`TRUE`) | error |
+| A URL field (`…_URL_STRING`) that doesn't start with `https://`, in any environment | error: both apps refuse cleartext (**kmp-network**, "Transport security") |
 | Key exists for another environment but not the active one | error: `QA is missing 'QA_CORE_NETWORK_BASE_URL_STRING' (defined in DEV, PROD)` |
 | Different types for one name across environments | error |
 | Same name global and environment-specific | error |
@@ -346,6 +347,20 @@ dependencyResolutionManagement {
 
 ---
 
+## Dependency verification
+
+`gradle/verification-metadata.xml` holds a sha256 checksum for every artifact the build resolves: libraries, plugins, the Kotlin/Native toolchain, build-logic's own dependencies ([ADR 0020](../../../docs/adr/0020-supply-chain-and-secret-scanning.md)).
+
+- **[Gradle]** Gradle checks every download against it. A file that doesn't match, or an artifact with no entry, fails the build (`Dependency verification failed`). The one file at the root covers the included `build-logic` build too.
+- **[Project]** Checksums only (`verify-signatures` is `false`): key servers are slow and many artifacts are unsigned. The `<configuration>` block trusts `-sources.jar` and `-javadoc.jar`, which the IDE downloads and the build never uses. Everything else is listed by name.
+- **[Project] After any dependency change** (a version, a new library or plugin, a Gradle wrapper update), run `scripts/update-verification-metadata.sh` and commit the file with the change. It clears the recorded checksums, then resolves every configuration of every project (`scripts/gradle/resolve-all-configurations.init.gradle.kts`, iOS klibs included), so versions no longer used drop out. A warm Gradle cache skips parent POMs and BOMs it parsed before, so a local run can miss a few that CI's empty cache downloads (`Dependency verification failed` on a `.pom` or BOM `.module`): the label below runs with no cache and is the reference.
+- **[KMP]** Some artifacts exist per host: the Kotlin/Native toolchain (`kotlin-native-prebuilt-<host>`) and `aapt2` (`…:osx`, `…:linux`). One host records only its own. The script with `--add` keeps what is there and adds this host's, so a macOS run after a Linux run (or the other way round) covers both. Windows isn't recorded; a Windows developer runs `--add` once and commits the result.
+- **[Project] Renovate PRs** need none of this by hand: `.github/workflows/verification-metadata.yml` runs the script on Linux, then with `--add` on macOS, commits the file to the PR branch and starts CI and Scaffold on that commit. The same runs for any same-repo PR labelled `verification-metadata`. Renovate ignores that commit when it rebases (`gitIgnoredAuthors` in `renovate.json`).
+- **[Project] Review the diff.** A new version brings new checksums: expected. A checksum that changes for a version that didn't change is a replaced artifact: stop and find out why before merging.
+- **[Gradle]** Never hand-edit a checksum to make a build pass, and never add a `<trust>` rule for a library to skip it.
+
+---
+
 ## Code style and static analysis
 
 - **[Project] `.editorconfig`** at the root is the single style config for ktlint and the IDE:
@@ -360,7 +375,7 @@ dependencyResolutionManagement {
 - **[Gradle]** Both run as part of **`./gradlew check`**, in the Lefthook git hooks and in CI (which runs all of `check`). **[Project]** `build-logic` is an included build, so the root `build.gradle.kts` makes `check` also run `:build-logic:convention:check` (its ktlint and unit tests); without that, violations in the convention plugins reached `main` unnoticed. **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
 - **[Project] `./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (**kmp-module-structure**), the Konsist tests in `:architecture-test`, `:coverage:koverVerify` (**kmp-kover-setup**), `:documentation:checkModuleGraph` and `checkIosEnvironmentConfigs`.
 - **[Project] Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
-- **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
+- **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs a gitleaks scan of the staged changes (skipped with a note when gitleaks isn't installed; `.github/workflows/secret-scan.yml` scans the whole history on every PR, ADR 0020; a false positive goes in `.gitleaks.toml` with its reason), then `ktlintFormat` (re-stages fixed staged files), then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
 - **[Project]** Dependency updates come from Renovate (`renovate.json`), so there is no versions plugin in the build.
 
 ---
@@ -385,7 +400,8 @@ Names follow [Naming](#naming).
 5. Add the version key, the library alias and, if needed, a bundle and a plugin entry ([Naming](#naming)).
 6. **Needs real Gradle config** (KSP, a compiler plugin, per-target setup, or config copied into 2+ modules)? Put that config in a convention plugin, not in module build files.
 7. Sync and build the affected module.
-8. **A toolchain upgrade** (Kotlin, AGP, Compose, Gradle, KSP) or a build-logic change: re-measure the table in `docs/BUILD_TIMES.md` the way it describes and update it. Look into anything that got much worse before accepting it.
+8. **Record the checksums:** `scripts/update-verification-metadata.sh` (on macOS add `--add` after a Linux run, or let the `verification-metadata` label do both) ([Dependency verification](#dependency-verification)).
+9. **A toolchain upgrade** (Kotlin, AGP, Compose, Gradle, KSP) or a build-logic change: re-measure the table in `docs/BUILD_TIMES.md` the way it describes and update it. Look into anything that got much worse before accepting it.
 
 ---
 
