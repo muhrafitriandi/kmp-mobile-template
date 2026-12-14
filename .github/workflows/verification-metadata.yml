@@ -122,12 +122,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
         with:
           cache-disabled: true
+      # resolveIdeDependencies is the Kotlin plugin's IDE import; a resolver that fails logs "… failed on …" and goes on.
       - name: Resolve with the new checksums
         shell: bash
-        run: >-
-          ./gradlew --no-configuration-cache -I scripts/gradle/resolve-all-configurations.init.gradle.kts
-          resolveAllConfigurations :build-logic:convention:resolveAllConfigurations
-          :composeApp:commonizeNativeDistribution :androidApp:processDebugResources
+        run: |
+          ./gradlew --no-configuration-cache -I scripts/gradle/resolve-all-configurations.init.gradle.kts \
+            resolveAllConfigurations :build-logic:convention:resolveAllConfigurations resolveIdeDependencies \
+            :composeApp:commonizeNativeDistribution :androidApp:processDebugResources 2>&1 | tee gradle.log
+          status=${PIPESTATUS[0]}
+          if grep -q "failed on" gradle.log; then grep -A20 -m3 "failed on" gradle.log; exit 1; fi
+          exit "$status"
 
   commit:
     name: commit checksums

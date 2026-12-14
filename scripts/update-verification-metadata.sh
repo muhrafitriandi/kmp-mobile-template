@@ -13,9 +13,10 @@
 # publishes no .sha256), each only if it isn't recorded yet.
 #
 # Every resolvable configuration of every project is resolved (scripts/gradle/resolve-all-configurations.init.gradle.kts),
-# iOS klibs included, so nothing waits for the task that happens to download it. Two tools are resolved outside any
-# configuration, by the task that runs them: aapt2 (resource processing) and KSP's analysis API (Room). Those two tasks
-# run again (--rerun) so they resolve even when their outputs are up to date.
+# iOS klibs included, so nothing waits for the task that happens to download it. resolveIdeDependencies (from the Kotlin
+# plugin) runs the IDE's own import, which resolves sources and per-source-set metadata a build never asks for. Two
+# tools are resolved outside any configuration, by the task that runs them: aapt2 (resource processing) and KSP's
+# analysis API (Room). Those two tasks run again (--rerun) so they resolve even when their outputs are up to date.
 #
 # A warm Gradle cache skips parent POMs and BOMs it parsed before, so a local run can miss a few that a CI run with an
 # empty cache downloads. The `verification-metadata` PR label runs this with no cache and is the reference.
@@ -34,7 +35,7 @@ esac
 
 ${GRADLE:-./gradlew} --write-verification-metadata sha256 --no-configuration-cache \
   -I scripts/gradle/resolve-all-configurations.init.gradle.kts \
-  resolveAllConfigurations :build-logic:convention:resolveAllConfigurations \
+  resolveAllConfigurations :build-logic:convention:resolveAllConfigurations resolveIdeDependencies \
   :androidApp:processDebugResources --rerun :core:database:kspCommonMainKotlinMetadata --rerun
 
 # --- Every host's variant of the per-host artifacts -----------------------------------------------------------------
