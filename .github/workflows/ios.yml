@@ -1,6 +1,7 @@
-# iOS gate on macOS: the Kotlin/Native simulator tests of every module and the Xcode build of the `KMPlate Dev` scheme.
+# iOS gate on macOS: the Kotlin/Native simulator tests and the Xcode build of the `KMPlate Dev` scheme.
 # macOS runners cost about 10x Linux minutes, so it runs nightly, by hand, and on PRs labelled `ios` (Phase 13 proposal,
-# owner decision). In the template repository a nightly job also scaffolds a new project and tests it (scripts/ci-scaffold.sh).
+# owner decision). Nightly and manual runs test every module; a PR tests only the modules its change can break
+# (scripts/affected-modules.sh, kmp-build-logic "Affected modules") and always builds the app in Xcode. In the template repository a nightly job also scaffolds a new project and tests it (scripts/ci-scaffold.sh).
 name: iOS
 
 on:
@@ -40,6 +41,9 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          # On a PR: its merge commit and the first parent (the base branch), to find the changed files.
+          fetch-depth: 2
       - uses: actions/setup-java@v4
         with:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
@@ -56,18 +60,35 @@ jobs:
       # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
       - name: Download Gradle
         run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
+      # A PR tests the modules its change can break (none for docs only); nightly and manual runs test every module.
+      - name: Select the modules to test
+        id: affected
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            tasks=$(scripts/affected-modules.sh iosSimulatorArm64Test HEAD^1 | sed 's/$/:iosSimulatorArm64Test/' | tr '\n' ' ')
+          else
+            tasks=iosSimulatorArm64Test
+          fi
+          echo "iOS simulator tests: ${tasks:-none}"
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
       # A booted simulator, not a standalone one: only a booted one has a Keychain (core:security tests).
       - name: Boot an iPhone simulator
+        if: steps.affected.outputs.tasks != ''
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: iOS simulator tests
+        if: steps.affected.outputs.tasks != ''
         shell: bash
+        env:
+          TASKS: ${{ steps.affected.outputs.tasks }}
         run: |
           set -o pipefail
-          ./gradlew iosSimulatorArm64Test -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
+          # shellcheck disable=SC2086 # one word per task
+          ./gradlew $TASKS -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
       - name: Xcode build (KMPlate Dev)
         shell: bash
         run: |
