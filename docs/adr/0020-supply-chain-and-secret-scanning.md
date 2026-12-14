@@ -45,5 +45,5 @@ The cost has to stay small: the template is used by teams of any size, and every
 
 - Good: a replaced artifact, a vulnerable or wrongly licensed new dependency, a moved action tag or a committed secret fails CI before merge.
 - Good: no new library in the app; all four are build or CI tools.
-- Bad: dependency updates now change a large generated file, and a non-Renovate dependency change needs `./gradlew --write-verification-metadata sha256` by hand (documented in `kmp-build-logic`).
+- Bad: dependency updates now change a large generated file, and a non-Renovate dependency change needs `scripts/update-verification-metadata.sh` by hand, or the `verification-metadata` label (documented in `kmp-build-logic`).
 - Bad: a developer without gitleaks installed only finds a secret in CI.

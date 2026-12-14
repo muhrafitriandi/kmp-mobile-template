@@ -1,0 +1,132 @@
+# Keeps gradle/verification-metadata.xml (ADR 0020) current on dependency PRs: Renovate branches, and any same-repo PR
+# labelled `verification-metadata`. Linux records its checksums from scratch, macOS adds its own (the Kotlin/Native
+# toolchain, aapt2), and the result is committed to the PR branch. A commit pushed with GITHUB_TOKEN starts no
+# pull_request run, so the last job dispatches CI and Scaffold on the new commit (dispatch is the one event
+# GITHUB_TOKEN may start); their checks land on that commit like a PR run's. Review the diff: a checksum that changes
+# for a version that didn't is the red flag this file exists for.
+name: Verification metadata
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+concurrency:
+  group: verification-metadata-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Environment values from repo Variables (preferred: they end up in the app) or Secrets. Env vars win over env.properties
+  # (kmp-build-logic skill, "Environments" section), so CI writes no file.
+  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
+  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
+  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  # Certificate pins: "none" (pinning off) unless the repo sets the variable (kmp-network, "Certificate pinning").
+  DEV_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.DEV_CORE_NETWORK_CERT_PINS_STRING || secrets.DEV_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  QA_CORE_NETWORK_BASE_URL_STRING: ${{ vars.QA_CORE_NETWORK_BASE_URL_STRING || secrets.QA_CORE_NETWORK_BASE_URL_STRING }}
+  QA_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.QA_CORE_NETWORK_CLIENT_ID_STRING || secrets.QA_CORE_NETWORK_CLIENT_ID_STRING }}
+  QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.QA_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  QA_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.QA_CORE_NETWORK_CERT_PINS_STRING || secrets.QA_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.QA_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  PROD_CORE_NETWORK_BASE_URL_STRING: ${{ vars.PROD_CORE_NETWORK_BASE_URL_STRING || secrets.PROD_CORE_NETWORK_BASE_URL_STRING }}
+  PROD_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.PROD_CORE_NETWORK_CLIENT_ID_STRING || secrets.PROD_CORE_NETWORK_CLIENT_ID_STRING }}
+  PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  PROD_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.PROD_CORE_NETWORK_CERT_PINS_STRING || secrets.PROD_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+  # The daemon JVM Gradle asks for (gradle/gradle-daemon-jvm.properties), so it isn't downloaded again.
+  JAVA_DISTRIBUTION: zulu
+  JAVA_VERSION: "21"
+
+jobs:
+  linux:
+    name: linux checksums
+    # Forks can't be pushed to; a label event for another label does nothing.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'labeled' || github.event.label.name == 'verification-metadata') &&
+      (startsWith(github.head_ref, 'renovate/') || contains(github.event.pull_request.labels.*.name, 'verification-metadata'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - run: scripts/update-verification-metadata.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification-metadata-linux
+          path: gradle/verification-metadata.xml
+          retention-days: 1
+
+  macos:
+    name: macos checksums
+    needs: linux
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: verification-metadata-linux
+          path: gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
+      - name: Download Gradle
+        run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
+      - run: scripts/update-verification-metadata.sh --add
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification-metadata
+          path: gradle/verification-metadata.xml
+          retention-days: 7
+
+  commit:
+    name: commit checksums
+    needs: macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: verification-metadata
+          path: gradle
+      - name: Commit and dispatch CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if git diff --quiet -- gradle/verification-metadata.xml; then
+            echo "gradle/verification-metadata.xml is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle/verification-metadata.xml
+          git commit -m "build(deps): update dependency verification metadata"
+          git push origin "HEAD:$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run scaffold.yml --ref "$BRANCH"

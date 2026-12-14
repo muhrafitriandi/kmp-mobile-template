@@ -9,6 +9,9 @@
     "before 6am on monday"
   ],
   "timezone": "Asia/Jakarta",
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "labels": [
     "dependencies"
   ],

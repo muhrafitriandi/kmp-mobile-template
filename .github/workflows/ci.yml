@@ -8,6 +8,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # verification-metadata.yml starts it on the commit it pushes to a dependency PR.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
