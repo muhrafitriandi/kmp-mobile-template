@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Debug builds only (src/debug). Trusts user-installed CAs as well as the system ones, so a debugging proxy (Proxyman,
-    Charles) can read HTTPS traffic. <debug-overrides> also only applies while the app is debuggable. Release builds have
-    no network security config, so they trust the system CAs only. Never add a trust-all TrustManager instead (kmp-network).
+    Debug builds only (src/debug replaces the src/main file of the same name). The same base-config as src/main: HTTPS only,
+    system CAs. <debug-overrides> adds user-installed CAs while the app is debuggable, so a debugging proxy (Proxyman,
+    Charles) can read HTTPS traffic. Never add a trust-all TrustManager instead (kmp-network).
 -->
 <network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
     <debug-overrides>
         <trust-anchors>
             <certificates src="system" />

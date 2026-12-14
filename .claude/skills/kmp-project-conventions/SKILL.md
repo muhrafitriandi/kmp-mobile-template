@@ -157,6 +157,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
 - [ ] All user-visible text comes from resources, and screens use design-system components.
 - [ ] The tests from [Testing requirements](#5-testing-requirements) exist and pass on JVM and iOS simulator.
 - [ ] Database changes include a migration and a migration test.
+- [ ] A change that touches storage, the network, an exported component, a deep link, logging or a dependency keeps its [docs/SECURITY.md](../../../docs/SECURITY.md) row true, or updates the row in the same PR.
 - [ ] New route groups are registered in `RouteSerializers.kt` and covered by `RouteSerializersTest`.
 - [ ] New modules are added to `coverage/build.gradle.kts` (`kmp-kover-setup`).
 - [ ] After adding or rewiring a module, `./gradlew generateModuleGraph` updates the graph in `docs/ARCHITECTURE.md`.
@@ -185,6 +186,6 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |
 | Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`; on Android the androidx test libraries, ADR 0007), Kover, Konsist, own Gradle dependency-rule check, `org.gradle.test-retry` (one retry on CI, ADR 0008) |
 | Quality | ktlint, Detekt, Konsist architecture tests, Android Lint, Lefthook, Conventional Commits |
-| CI/CD | GitHub Actions, Renovate, release-please |
+| CI/CD | GitHub Actions (pinned to commit SHAs), Renovate, release-please, Gradle dependency verification, `dependency-review-action`, gitleaks ([ADR 0020](../../../docs/adr/0020-supply-chain-and-secret-scanning.md)) |
 | Docs | Dokka 2, MADR ADRs, Mermaid, own module-graph task |
 | Android shell only ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)) | Chucker (debug builds only), `core-splashscreen`, `profileinstaller` + baseline profiles. Only in `:androidApp` (or `:baselineprofile`), never in shared modules |

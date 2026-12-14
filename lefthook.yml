@@ -4,14 +4,20 @@
 pre-commit:
   piped: true
   commands:
-    format:
+    # Secret scan of the staged changes (ADR 0020). Skipped with a note when gitleaks isn't installed; CI is the gate.
+    secrets:
       priority: 1
+      run: |
+        if ! command -v gitleaks >/dev/null 2>&1; then echo "gitleaks not installed: secret scan skipped (CI runs it). Install: brew install gitleaks"; exit 0; fi
+        gitleaks git --pre-commit --staged --redact --no-banner
+    format:
+      priority: 2
       glob: "*.{kt,kts}"
       run: ./gradlew ktlintFormat --quiet
       # Re-stage the staged files ktlint fixed; unstaged changes are left alone.
       stage_fixed: true
     detekt:
-      priority: 2
+      priority: 3
       glob: "*.{kt,kts}"
       run: ./gradlew detekt --quiet
 
