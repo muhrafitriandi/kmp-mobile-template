@@ -1,6 +1,6 @@
 # Keeps gradle/verification-metadata.xml (ADR 0020) current on dependency PRs: Renovate branches, and any same-repo PR
-# labelled `verification-metadata`. Linux records its checksums from scratch, macOS adds its own (the Kotlin/Native
-# toolchain, aapt2), and the result is committed to the PR branch. A commit pushed with GITHUB_TOKEN starts no
+# labelled `verification-metadata`. Linux records its checksums from scratch (and every host's Kotlin/Native toolchain
+# and aapt2), macOS adds anything only a Mac resolves, Windows checks the result, and it is committed to the PR branch. A commit pushed with GITHUB_TOKEN starts no
 # pull_request run, so the last job dispatches CI and Scaffold on the new commit (dispatch is the one event
 # GITHUB_TOKEN may start); their checks land on that commit like a PR run's. Review the diff: a checksum that changes
 # for a version that didn't is the red flag this file exists for.
@@ -100,9 +100,38 @@ jobs:
           path: gradle/verification-metadata.xml
           retention-days: 7
 
+  # Developers build on Windows too. The script adds every host's Kotlin/Native toolchain and aapt2, and this job proves
+  # it: everything an IDE sync and a debug build resolve, with the new file and strict verification.
+  windows:
+    name: windows check
+    needs: macos
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: verification-metadata
+          path: gradle
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+        with:
+          cache-disabled: true
+      - name: Resolve with the new checksums
+        shell: bash
+        run: >-
+          ./gradlew --no-configuration-cache -I scripts/gradle/resolve-all-configurations.init.gradle.kts
+          resolveAllConfigurations :build-logic:convention:resolveAllConfigurations
+          :composeApp:commonizeNativeDistribution :androidApp:processDebugResources
+
   commit:
     name: commit checksums
-    needs: macos
+    needs: windows
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
