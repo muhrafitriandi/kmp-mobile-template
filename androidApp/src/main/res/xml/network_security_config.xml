@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Every build: HTTPS only, system CAs only (kmp-network, "Transport security"). Cleartext HTTP is refused for every host,
+    so a mistyped http:// URL fails instead of sending data in the clear. The build already refuses an env URL that is not
+    https://. src/debug has its own copy that also trusts user CAs; keep the base-config of both files the same.
+    TransportSecurityTest (architecture-test) fails when cleartext is allowed anywhere.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

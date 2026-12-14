@@ -275,6 +275,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | No or unknown type suffix (`…_BASE_URL`, `…_URL_STR`) | error |
 | Blank value (in the file or an env var) | error. "Off" is written explicitly (`…_PINNING_ENABLED_BOOLEAN=false`) |
 | Value doesn't parse (`_INT=abc`, `_INT` overflow, `_LONG=1.5`, `_BOOLEAN=yes`/`TRUE`) | error |
+| A URL field (`…_URL_STRING`) that doesn't start with `https://`, in any environment | error: both apps refuse cleartext (**kmp-network**, "Transport security") |
 | Key exists for another environment but not the active one | error: `QA is missing 'QA_CORE_NETWORK_BASE_URL_STRING' (defined in DEV, PROD)` |
 | Different types for one name across environments | error |
 | Same name global and environment-specific | error |
@@ -374,7 +375,7 @@ dependencyResolutionManagement {
 - **[Gradle]** Both run as part of **`./gradlew check`**, in the Lefthook git hooks and in CI (which runs all of `check`). **[Project]** `build-logic` is an included build, so the root `build.gradle.kts` makes `check` also run `:build-logic:convention:check` (its ktlint and unit tests); without that, violations in the convention plugins reached `main` unnoticed. **Never** hook formatting or Detekt into `preBuild`: that rewrites sources during a build, slows every build down and breaks the configuration cache.
 - **[Project] `./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (**kmp-module-structure**), the Konsist tests in `:architecture-test`, `:coverage:koverVerify` (**kmp-kover-setup**), `:documentation:checkModuleGraph` and `checkIosEnvironmentConfigs`.
 - **[Project] Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
-- **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
+- **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs a gitleaks scan of the staged changes (skipped with a note when gitleaks isn't installed; `.github/workflows/secret-scan.yml` scans the whole history on every PR, ADR 0020; a false positive goes in `.gitleaks.toml` with its reason), then `ktlintFormat` (re-stages fixed staged files), then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
 - **[Project]** Dependency updates come from Renovate (`renovate.json`), so there is no versions plugin in the build.
 
 ---

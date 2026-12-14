@@ -553,6 +553,16 @@ interface ConnectivityObserver {
 
 ---
 
+## Transport security
+
+HTTPS only, in every environment and build type, on both platforms. A mistyped `http://` URL fails instead of sending data in the clear.
+
+- **[Project] Android:** the main manifest sets `android:usesCleartextTraffic="false"` and `android:networkSecurityConfig="@xml/network_security_config"`. `androidApp/src/main/res/xml/network_security_config.xml` has `<base-config cleartextTrafficPermitted="false">` with the system CAs. The debug copy (`src/debug/res/xml/`, same name, so it replaces the main one in debug builds) has the same base-config plus `<debug-overrides>` ([Inspecting traffic](#inspecting-traffic)). OkHttp checks the policy and fails a cleartext request with `CLEARTEXT communication … not permitted`.
+- **[Project] iOS:** App Transport Security keeps its defaults (HTTPS with TLS 1.2+, forward secrecy). `Info.plist` has no `NSAppTransportSecurity` key that allows HTTP (`NSAllowsArbitraryLoads`, `…InsecureHTTPLoads`, `NSAllowsLocalNetworking` and the like).
+- **[Project] The build:** an env value whose field is a URL (`…_URL_STRING`, `…_BASE_URL_STRING`) must start with `https://` in every environment, or configuration fails (`EnvironmentConfigResolver`, **kmp-build-logic**).
+- **[Project] Tests:** `TransportSecurityTest` in `:architecture-test` fails when a network security config permits cleartext anywhere, when a manifest sets `usesCleartextTraffic="true"`, or when an iOS plist allows HTTP. The resolver's unit tests cover the URL rule.
+- **[Project] A dev backend on plain HTTP** (a local server, the emulator's `10.0.2.2`) needs a decision, not a quiet exception. Give it a certificate (mkcert, a tunnel) instead. If that isn't possible, write an ADR, then add a `<domain-config cleartextTrafficPermitted="true">` for that one host in the debug copy only, and an `NSExceptionDomains` entry in a Dev-only plist. Update `TransportSecurityTest` to allow exactly that host. Release builds never get one.
+
 ## Certificate pinning (optional, per app)
 
 Off by default. Turn it on when the app's threat model asks for it, and only for hosts you control.
@@ -581,7 +591,7 @@ internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interc
 ## Inspecting traffic
 
 - **Android debug builds: Chucker.** Every call shows in a notification and in the Chucker app; `Authorization`, `X-Client-Id` and cookies are redacted (the same headers the HTTP log sanitizes; keep the two lists in step). `:androidApp` binds it in `src/debug/.../di/NetworkInspectionModule.kt` and adds the module in `<AppName>Application` with `module<NetworkInspectionModule>()`; `src/release` has an empty module of the same name, so release builds contain no Chucker classes.
-- **Android, any proxy (Proxyman, Charles):** debug builds trust user-installed CAs through `<debug-overrides>` in `androidApp/src/debug/res/xml/network_security_config.xml` (merged in by `src/debug/AndroidManifest.xml`). Release builds have no network security config and trust the system CAs only.
+- **Android, any proxy (Proxyman, Charles):** debug builds trust user-installed CAs through `<debug-overrides>` in `androidApp/src/debug/res/xml/network_security_config.xml`, which replaces the main file in debug builds. Release builds use the main file: system CAs only, no cleartext ([Transport security](#transport-security)).
 - **iOS: no in-app inspector.** Use a proxy (Proxyman or Charles) on the Mac running the simulator, plus the Kermit HTTP log (`<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `HEADERS` in dev). A KMP inspector library needs an ADR first, and only if one is actively maintained.
 - **[Project]** Certificate pinning rejects a proxy's certificate by design: leave the pins empty in the environment you inspect. Setup steps per platform: README, "Inspecting network traffic".
 
