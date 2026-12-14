@@ -63,8 +63,8 @@ object ArchitectureScope {
 
     /**
      * Every non-Kotlin file a test in `:architecture-test` reads, so changing one reruns the tests instead of a cached pass:
-     * string resources (`LocalizationTest`), Android manifests and `res/xml` configs (`TransportSecurityTest`)
-     * and the iOS app's plists.
+     * string resources (`LocalizationTest`), Android manifests and `res/xml` configs (`TransportSecurityTest`,
+     * `PlatformSecurityTest`) and the iOS app's plists.
      */
     val RESOURCE_GLOBS = listOf(
         "composeApp/src/*/composeResources/**/*.xml",
