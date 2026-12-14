@@ -157,6 +157,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
 - [ ] All user-visible text comes from resources, and screens use design-system components.
 - [ ] The tests from [Testing requirements](#5-testing-requirements) exist and pass on JVM and iOS simulator.
 - [ ] Database changes include a migration and a migration test.
+- [ ] A change that touches storage, the network, an exported component, a deep link, logging or a dependency keeps its [docs/SECURITY.md](../../../docs/SECURITY.md) row true, or updates the row in the same PR.
 - [ ] New route groups are registered in `RouteSerializers.kt` and covered by `RouteSerializersTest`.
 - [ ] New modules are added to `coverage/build.gradle.kts` (`kmp-kover-setup`).
 - [ ] After adding or rewiring a module, `./gradlew generateModuleGraph` updates the graph in `docs/ARCHITECTURE.md`.

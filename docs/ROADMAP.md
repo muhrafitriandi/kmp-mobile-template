@@ -422,7 +422,7 @@ Placement rules:
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ✅ 2026-12-13 (owner steps open) |
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ✅ 2026-12-13 (owner steps open) |
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ✅ 2026-12-13 (owner steps open) |
-| 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⏳ approved |
+| 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ✅ 2026-12-14 (owner steps open) |
 | 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ⏳ approved |
 | 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ⏳ approved |
 | 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ⏳ approved, owner gate per item |
@@ -1016,11 +1016,11 @@ Done here:
   - a layer floor above the measured value (`verifyLayerCoverage`).
 
   Dokka reports no undocumented `core` declaration. Every layer meets its floor.
-- **CI:**
-  - `CI`: #128 49123815244, #129 49125561666, #130 49126012145, #131 49127931290, #132 49131393323, #133 49131419559.
-  - `Scaffold`: #128 49123815341, #129 49125561723, #130 49126012229, #131 49127931273 (on the first head, 49126873339 failed on `FormPasswordField`: a real finding of the new rule, fixed in #131), #132 49131393263 (on the first head, 49127934679 failed because `LayerCoverageTest` named a sample feature; renamed), #133 49131419574.
-  - `Android device` (emulator): #128 49123815297 (attempt 3), #129 49125562002 (attempt 2), #130 49126013039, #131 49127931300, #132 49131393301 (attempt 2), #133 49131422681 (attempt 2). Every failed attempt failed only on the `twoRowsTappedInOneFrame` flake or AGP packaging.
-  - `iOS` (simulator): #128 49123825476, #129 49125572803 (attempt 3), #130 49126023378, #131 49127931220 (attempt 2), #132 49131393269, #133 49131434161. Every failed attempt hung in `AppShellUiTest`'s first test (the Phase 30 first-test hang).
+- **CI**, on each PR's final head (corrected in the Phase 32 close-out: the first version listed runs from before the visibility redo in #128):
+  - `CI`: #128 49179994379, #129 49179967896, #130 49179928849, #131 49179891304, #132 49179852967, #133 49179815194, close-out #134 49176964380.
+  - `Scaffold`: #128 49179994330, #129 49179967777, #130 49179928816, #131 49179891286, #132 49179852956, #133 49179815211, #134 49176964344. Before the redo, #131 failed once on `FormPasswordField` (a real finding of the new dead-code rule, fixed in #131) and #132 once because `LayerCoverageTest` named a sample feature (renamed).
+  - `iOS` (simulator): #128 49179994345, #129 49179967789, #130 49179928858, #131 49179891285, #132 49179852898, #133 49179815182, all green on the first attempt.
+  - `Android device` (emulator): #128 49179994364 and #130 49179928840 green on attempt 2. #129 49179967780, #131 49179891296, #132 49179852868 and #133 49179815190 failed on both attempts, each time only in `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` (see the Phase 32 owner steps). The PRs were merged before the re-runs.
 
 Review-checklist exceptions: none.
 
@@ -1033,20 +1033,63 @@ Owner steps:
 
 ---
 
-## Phase 32: Supply chain & security baseline ⏳
+## Phase 32: Supply chain & security baseline ✅
 
 Goal: a dependency or a secret can't get into the app unnoticed, and the app meets the OWASP MASVS-L1 basics.
 
 Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 3's code shape, so it follows the foundation work.
 
-- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each Renovate PR, explained in `kmp-build-logic`
-- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current)
-- [ ] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (an owner setting)
-- [ ] One ADR for these tools: what each one catches and what it costs
-- [ ] MASVS-L1 checklist in `docs/SECURITY.md`, with each item linked to the code or test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release)
-- [ ] Cleartext traffic (Android `networkSecurityConfig`, iOS ATS) refused in every environment except where `dev` needs it, with a test
+- [x] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each Renovate PR, explained in `kmp-build-logic` (KMP-3202, #136)
+- [x] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current) (KMP-3203, #137; **the review runs once the owner turns on the dependency graph**, see below)
+- [x] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (an owner setting) (KMP-3204, #138)
+- [x] One ADR for these tools: what each one catches and what it costs (KMP-3201, #135: ADR 0020, Proposed until the owner accepts it)
+- [x] MASVS-L1 checklist in `docs/SECURITY.md`, with each item linked to the code or test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release) (KMP-3206, #140)
+- [x] Cleartext traffic (Android `networkSecurityConfig`, iOS ATS) refused in every environment except where `dev` needs it, with a test (KMP-3205, #139; `dev` needs none: every environment is `https://`)
 
 **Verify:** a PR that adds an unverified dependency, a known-vulnerable one or a fake secret fails CI, and every MASVS-L1 row links to its evidence.
+
+Done here:
+- **Dependency verification** (#136):
+  - `gradle/verification-metadata.xml` holds sha256 checksums for 1,681 components: libraries, plugins, build-logic, iOS klibs, and the per-host Kotlin/Native toolchain and aapt2 for Linux and macOS. Signatures are off; IDE-only `-sources`/`-javadoc` jars are trusted by pattern.
+  - `scripts/update-verification-metadata.sh` regenerates it in about 10 s by resolving every configuration of every project (`scripts/gradle/resolve-all-configurations.init.gradle.kts`, Compose resources included), plus the two tasks that resolve tools outside a configuration (aapt2, KSP). `--add` records a second host.
+  - `verification-metadata.yml` runs it on Renovate branches and on PRs labelled `verification-metadata`: Linux from scratch, then macOS with `--add`, both with no Gradle cache. It commits the file to the PR branch and dispatches `CI` and `Scaffold` on that commit, since a `GITHUB_TOKEN` push starts no `pull_request` run. Renovate ignores that commit (`gitIgnoredAuthors`).
+  - **Finding:** the first file came from a warm local cache and missed parent POMs and BOM `.module` files that CI's cold cache downloads, so CI failed. The macOS run of the new workflow added them (and the macOS toolchain), and the workflow now runs without a cache. A second cold run found nothing to add.
+- **Dependency review and pins** (#137):
+  - `dependency-review.yml`: `dependency submission` sends the Gradle graph on `main` and on each same-repo PR, verifying leniently (its own plugin isn't in the metadata); `dependency review` then fails on a moderate-or-worse vulnerability or a GPL/AGPL/LGPL license (`deny-licenses`, deprecated in v5 but supported; ADR 0020 says what replaces it).
+  - Every `uses:` is pinned to a commit SHA with its tag: the newest release of the major already in use. A `ci` step, "Check action pins", fails on an unpinned one.
+- **Secret scanning** (#138): `secret-scan.yml` runs gitleaks 8.30.1 (pinned by version and sha256) over the whole history; the Lefthook pre-commit hook scans staged changes when gitleaks is installed. `.gitleaks.toml` uses the default rules; nothing needed an allow-list entry. Push protection was already on. **Finding:** gitleaks reads every fetched branch by default (`git log --all`), so #141's fake secret failed the scan on #140 too. It now scans only the history of the commit under test.
+- **Cleartext** (#139):
+  - Android: `usesCleartextTraffic="false"` and a main `network_security_config.xml` with `cleartextTrafficPermitted="false"` (release had none); the debug copy has the same base-config plus the user-CA overrides. iOS keeps ATS defaults.
+  - The build fails on any `…_URL_STRING` env value that isn't `https://`, in every environment.
+  - `TransportSecurityTest` checks the manifests, every network security config and the iOS plists.
+  - **Finding:** `:architecture-test` didn't declare manifests, `res/xml` files or all plists as inputs, so a change to one could pass from the cache. They're inputs now.
+- **MASVS-L1** (#140): `docs/SECURITY.md`, one row per L1 control with its status (Enforced, Built in, Per app) and links. Two rows had no test and got one: `PlatformSecurityTest` (only the launcher exported, no `android:debuggable`, backups leave out the SecureStore file and the Room cache) and a `PasswordField` masking UI test. The release checklist now checks the prod log levels.
+- **Verify** (#141, a throwaway PR, closed unmerged):
+  - jackson-databind 2.9.8 with no checksum: `ci` fails with "Dependency verification failed for configuration ':androidApp:debugRuntimeClasspath'" (run 49187607255, attempt 2; attempt 1 failed earlier on a plugin portal download), `Scaffold` too (49187607164).
+  - A random 32-character `api_key` in a properties file: `gitleaks` fails with 1 `generic-api-key` leak (49187607122).
+  - The vulnerable version: `dependency submission` stops with "The Dependency graph is disabled for this repository" (49187607076). **Not verified yet:** the review's vulnerability check needs the owner step below.
+  - Every relative link in `docs/SECURITY.md` resolves, and each new rule failed its test on a deliberate violation (listed in #139 and #140).
+- **CI**, on each PR's final head:
+  - `CI`: #135 49183156041, #136 49186331807 (and 49185583393, dispatched by `verification-metadata.yml` on its own commit: the chain works), #137 49187483304, #138 49189318925, #139 49189324029, #140 49189326935.
+  - `Scaffold`: #135 49183156240, #136 49186331722 (dispatched: 49185585839), #137 49187483282, #138 49189318995, #139 49189324058, #140 49189327011.
+  - `Verification metadata` (#136): 49186331694, Linux and macOS with no cache, nothing left to add.
+  - `Secret scan`: #138 49189318920, #139 49189324039, #140 49189326955.
+  - `iOS` (simulator): #137 49187483299 (the pinned actions on macOS), #139 49189324018, #140 49189327019.
+  - `Android device` (emulator): #137 49187483325 (failed on both attempts, only in `twoRowsTappedInOneFrame`), #139 49189324027, #140 49189326964. On #140's first head the new masking test failed on both platforms (the `Password` flag stays when the value is shown; the assertion was wrong, not the field) and was fixed.
+  - `Dependency review`: fails on #137–#140 at `dependency submission`, "The Dependency graph is disabled for this repository" (owner step below).
+
+Review-checklist exceptions: none.
+
+Owner steps:
+- [ ] Merge #135 → #136 → #137 → #138 → #139 → #140 → this close-out, in that order (each is based on the one before), then close #141 if I haven't
+- [ ] Accept ADR 0020 (it says Proposed)
+- [ ] **Settings → Code security:** turn on the Dependency graph (`dependency submission` fails until then), and Private vulnerability reporting (`docs/SECURITY.md`)
+- [ ] **Settings → Branches:** add `dependency review` to the required checks for `main`
+- [ ] Once the graph is on: re-run `Dependency review` on #141 to see it fail on jackson-databind 2.9.8, then close #141
+- [ ] Renovate will propose new majors for the pinned actions (Node 20 is deprecated on the runners; `setup-java` v4 warns): review those PRs as usual
+- [ ] Delete the merged Phase 32 branches and `phase-32-verify-do-not-merge`
+- [ ] **The flaky-test decision (Phase 30) is now urgent:** `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` failed on 13 of the last 18 emulator runs (the Phase 31 heads, both attempts each; #137 twice; #139's first head), always with "Summary of article 1 is not displayed", and passed on 5. It asserts the detail screen right after turning the clock's auto-advance back on. I'd fix the test to wait for the screen (a small ticket); it needs your go-ahead
+- [ ] The earlier owner steps still stand: the nightly runs, the baseline profile on a real phone
 
 ---
 
