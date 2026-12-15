@@ -69,7 +69,8 @@ class FakeBackgroundScheduler(private val runner: TaskRunner? = null) : Backgrou
      */
     suspend fun runPending(): List<TaskOutcome> {
         val runner = checkNotNull(runner) { "FakeBackgroundScheduler(runner = …) is needed to run tasks" }
-        return pending.entries.toList().map { (name, queued) ->
+        // A snapshot of pairs, not entries: on Kotlin/Native an entry read after the map changed throws.
+        return pending.map { it.key to it.value }.map { (name, queued) ->
             setStatus(name, TaskStatus.Running)
             val outcome = runner.run(queued.type, queued.payload, TaskContext(queued.attempt, runId = "fake-run-${++runs}"))
             when (outcome) {
