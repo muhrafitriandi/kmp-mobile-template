@@ -141,4 +141,17 @@ class DependencyRulesTest {
     private companion object {
         const val MAIN = "commonMainImplementation"
     }
+
+    @Test
+    fun `core background is a data capability`() {
+        assertAllowed(":feature:auth:data", ":core:background")
+        assertForbidden(":feature:auth:presentation", ":core:background")
+        assertForbidden(":domain:user", ":core:background")
+        assertAllowed(":composeApp", ":core:background")
+        assertAllowed(":core:background", ":core:common", ":core:observability", ":core:datastore")
+        listOf(":core:network", ":core:database", ":core:presentation", ":core:security").forEach { assertForbidden(":core:background", it) }
+        assertAllowed(":core:testing", ":core:background")
+        // The exception is one-way: no other core module may use core:observability.
+        assertForbidden(":core:network", ":core:observability")
+    }
 }

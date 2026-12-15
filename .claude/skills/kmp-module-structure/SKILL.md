@@ -50,10 +50,11 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), the one AppInfo binding
+:core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
-:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, presentation test harnesses, the fake feature for the shell's navigation tests (test source sets only)
+:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, FakeBackgroundScheduler, presentation test harnesses, the fake feature for the shell's navigation tests (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
@@ -88,6 +89,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` |
+| `core:background` | `kmp.library` + `serialization` + `koin` |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
 | `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |
@@ -108,7 +110,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | Module | May depend on | Must never depend on |
 | --- | --- | --- |
 | `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, any other core, Ktor, Room, DataStore, Compose, Android/iOS APIs |
-| `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability` | any presentation module, the UI cores, other features' modules, Compose |
+| `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` | any presentation module, the UI cores, other features' modules, Compose |
 | `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
 | `feature:x:testing` | `feature:x:domain`, `core:common`, `core:testing` | anything else |
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
@@ -116,8 +118,9 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `core:common` | nothing | everything |
 | `core:presentation` | `core:common`, `core:designsystem` (it binds screen state to components) | `core:navigation`, every other core, features, `domain:*`, `data:*` |
 | `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
+| `core:background` | `core:common`, `core:observability` (its log tag and crash reports), `core:datastore` (the iOS task queue): the one core-to-core exception ([ADR 0021](../../../docs/adr/0021-core-background-dependencies.md)) | every other core, features, `domain:*`, `data:*` |
 | other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
-| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25), `core:navigation` (the fake feature the shell's tests run on, Phase 30) | everything else |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25), `core:navigation` (the fake feature the shell's tests run on, Phase 30), `core:background` (`FakeBackgroundScheduler`, Phase 34) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries), `:baselineprofile` through `baselineProfile(...)` only | features or cores directly |
 | `:baselineprofile` | `:androidApp` only, as the app under test (`targetProjectPath`, which AGP records as `testedApks`) | everything else |
@@ -140,6 +143,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `NamingTest.*` | `…Impl` implements the interface it's named after, no class named after a library, ViewModels extend `MviViewModel`, use cases live in `usecase` packages and end in `UseCase` |
 | `PlacementTest.*` | `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, and has no platform source sets; `core:designsystem` imports no lifecycle, Flow, Navigation 3, `core:presentation` or `core:navigation` types |
 | `ModuleBoundariesTest.*` | entities and DAOs sit in `core.database.<feature>`, and only that feature's `data` module imports the package; `core:navigation` imports no feature, and `route/` holds one `<Feature>Route` file per feature (ADR 0015); `androidx.work.*` and `platform.BackgroundTasks.*` only in `core:background`'s `androidMain` / `iosMain` (ADR 0017) |
+| `BackgroundWorkTest.*` | a `BackgroundTaskHandler` is an `internal` `@Factory` in a feature `data` module's `background` package; `TaskDefinition`s are declared in `data/background/<Feature>Tasks.kt`; a `…Payload` in a `background` package is `@Serializable` (ADR 0017) |
 | `PublicApiTest.*` | a feature's `data` and `presentation` modules are `internal` but for the Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any` ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)) |
 | `DeadCodeTest.*` | every public declaration in `core` (top level, and members of top-level objects) is used by other production code, used in its own file, or named by a test; Koin-annotated declarations count as used; `core:testing` and `core:designsystem` (a catalog held to the spec by its parity tests) are out of scope; an exception is listed in `EXCEPTIONS` with its reason |
 | `CodingRulesTest.*` | no redundant `public` (it is the default; ADR 0018), no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |

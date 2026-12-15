@@ -27,6 +27,7 @@ kotlin {
             implementation(projects.feature.registration.presentation)
 
             implementation(projects.core.designsystem)
+            implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
             implementation(libs.koin.compose.viewmodel)
