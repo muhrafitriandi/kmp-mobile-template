@@ -424,7 +424,7 @@ Placement rules:
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ✅ 2026-12-13 (owner steps open) |
 | 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⛔ reverted 2026-12-14 (owner decision, #144) |
 | 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ✅ 2026-12-15 (owner steps open) |
-| 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ⏳ approved |
+| 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ✅ 2026-12-15 (owner steps open) |
 | 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ⏳ approved, owner gate per item |
 | later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
 ---
@@ -1104,7 +1104,7 @@ Owner steps:
 
 ---
 
-## Phase 34: Background work foundation (WorkManager / BGTaskScheduler) ⏳
+## Phase 34: Background work foundation (WorkManager / BGTaskScheduler) ✅
 
 Goal: a feature can declare background work (periodic refresh, deferred upload, cleanup) once in shared code. It runs through WorkManager on Android and `BGTaskScheduler` on iOS, with the same API, payload types, retry rules, logging and tests on both. Background work is "eventually, maybe": a successful `enqueue` means accepted, not done, and every task runs at least once, possibly more.
 
@@ -1123,24 +1123,76 @@ Why here: tasks call repositories, so this phase comes after the data foundation
 - **Not in v1:** expedited work, foreground services, chains, progress, `BGContinuedProcessingTask` (iOS 26).
 
 Tasks (tickets KMP-3401 to 3406, see the plan §11):
-- [ ] ADR (design, ADR 0006 amendment, `work-testing` under ADR 0007) and catalog entries (`androidx.work` 2.12.0)
-- [ ] Common API, `TaskRunner`, registry, `toTaskOutcome`, `LogTags.BACKGROUND`, `ModuleKind`, Konsist rules, `FakeBackgroundScheduler`, `commonTest` suite
-- [ ] Android: on-demand WorkManager init, `WorkerFactory`, `TaskWorker`, mappings, `observe`, host and device contract tests (`TestDriver`)
-- [ ] iOS: window planner, pending store, registration, submission and expiration, `Info.plist` keys, simulator tests
-- [ ] Start-up wiring (`BackgroundWork.start()` from `initKoin`), Koin graph test, manual QA on both platforms
-- [ ] **Real use in `articles`:** a periodic "refresh articles" task (network required) in `feature:articles:data`. It joins a pull-to-refresh through the repository's `SingleFlight`
-- [ ] **Sample feature `feature:backgroundtasks`**, one "Background tasks" screen reached from the articles overflow menu, with its own demo tasks and a run log in Room. It shows:
+- [x] ADR (design, ADR 0006 amendment, `work-testing` under ADR 0007) and catalog entries (`androidx.work` 2.12.0) (KMP-3401, #152; the design ADR is [0017](adr/0017-background-work.md), accepted in Phase 25)
+- [x] Common API, `TaskRunner`, registry, `toTaskOutcome`, `LogTags.BACKGROUND`, `ModuleKind`, Konsist rules, `FakeBackgroundScheduler`, `commonTest` suite (KMP-3402, #153; [ADR 0021](adr/0021-core-background-dependencies.md), proposed: `core:background` may use `core:observability` and `core:datastore`)
+- [x] Android: on-demand WorkManager init, `WorkerFactory`, `TaskWorker`, mappings, `observe`, host and device contract tests (`TestDriver`) (KMP-3403, #154)
+- [x] iOS: window planner, pending store, registration, submission and expiration, `Info.plist` keys, simulator tests (KMP-3404, #155)
+- [x] Start-up wiring (`BackgroundWork.start()` from `initKoin`), Koin graph test (KMP-3405, #156). **Manual QA on both platforms is an owner step** (below): a real OS launch can't be forced from CI
+- [x] **Real use in `articles`:** a periodic "refresh articles" task (network required) in `feature:articles:data`. It joins a pull-to-refresh through the repository's `SingleFlight` (KMP-3406, #157)
+- [x] **Sample feature `feature:backgroundtasks`** (KMP-3407, #158; two deviations, below), one "Background tasks" screen reached from the articles overflow menu, with its own demo tasks and a run log in Room. It shows:
   - one-time work, and unique work (`Keep` vs `Replace`)
   - a network constraint and an initial delay
   - retry with backoff (a task that fails twice, then succeeds) and a permanent failure
   - cancel, live status, and a periodic task switched on and off
   - the platform's "eventually, maybe" behavior, explained on the screen (iOS runs nothing while the app is in the foreground)
-- [ ] Generator (`new-feature.sh --with-background-task`), the `kmp-background-work` skill and updates to related skills and docs
+- [x] Generator (`new-feature.sh --with-background-task`), the `kmp-background-work` skill and updates to related skills and docs (KMP-3408, #159)
 
 **Verify:**
 - `check` and `allTests` pass, with the Kover floor kept. The device and simulator contract tests pass.
 - The `articles` refresh and the `backgroundtasks` sample's tasks run when forced: `adb shell cmd jobscheduler run -f <package> <job-id>` on Android, and the LLDB `_simulateLaunchForTaskWithIdentifier` command on an iOS device.
 - A task that returns `Retry` is retried with backoff and stops at `maxAttempts`. A cancelled task stops its coroutine.
+
+Done here:
+- **Module and API** (#152, #153):
+  - `core:background`: `TaskDefinition<P>` (a validated `TaskType`, a payload serializer, `TaskBudget`, `RetryPolicy`, a timeout), `BackgroundTaskHandler<P>`, `TaskOutcome` and `toTaskOutcome()`, `BackgroundScheduler` (`enqueue`, `cancel`, `cancelAll`, `observe`) and `PeriodicTask`.
+  - `TaskRunner`: decode, timeout, max attempts, `CancellationException` rethrown, exceptions reported to `CrashReporter`, every run logged under `LogTags.BACKGROUND` without its payload.
+  - Payloads are capped at `MAX_PAYLOAD_BYTES`, and golden JSON keeps stored payloads decodable.
+  - `FakeBackgroundScheduler` in `core:testing` runs queued tasks through the real runner.
+  - Konsist `BackgroundWorkTest`: handlers are internal `@Factory`s in a feature data module's `background` package, `TaskDefinition`s live in a `*Tasks` file, payloads are `@Serializable`, and `androidx.work` / `platform.BackgroundTasks` stay in `core:background`.
+  - `checkModuleDependencies`: `feature:*:data` and `:composeApp` may depend on `core:background`. Its own dependencies on `core:observability` and `core:datastore` are the subject of ADR 0021 (proposed).
+- **Android** (#154):
+  - WorkManager is initialized on demand: the `androidx.startup` initializer is removed.
+  - One generic `TaskWorker` is built by a custom `WorkerFactory`. Requests, constraints, backoff and status are pure mapping functions with host tests.
+  - Nine device tests on `work-testing`'s `TestDriver`: the handler runs with its payload, constraints, Keep vs Replace, retry with the next attempt, failure is final, cancel, `cancelAll` leaves other work alone, periodic, and a too-large payload is refused.
+- **iOS** (#155):
+  - Two fixed windows (`.background.refresh`, `.background.processing`) in `Info.plist`, registered in Kotlin from `initKoin`.
+  - A persisted queue (`TaskQueue`, a `core:datastore` JSON store) holds one-time and periodic tasks, unique keys, attempts and outcomes. Its planner (`claim`, `complete`, `nextRequest`) is common code with host tests.
+  - Each window completes exactly once. Expiration cancels the run and puts the task back with the same attempt.
+  - #159 adds that only windows listed in `Info.plist` are registered: iOS throws on any other, so an app that removes the keys doesn't crash.
+- **Start-up** (#156):
+  - `initKoin()` starts `BackgroundWork` after the graph and the crash hook. Every declared `PeriodicTask` is scheduled at each launch. A periodic task without a handler is reported and skipped.
+  - App UI tests start `startKoinGraph()`, which leaves background work out.
+  - `KoinGraphTest` checks that `BackgroundWork` resolves and that every periodic task has a handler.
+- **`articles`** (#157): `ArticleTasks.Refresh`, Connected, about every 6 hours. `ArticleRefreshHandler` calls `refreshIfStale()`, so a background run and a pull-to-refresh share one request.
+- **Sample** (#158): `feature:backgroundtasks` with the `task_run_log` table (schema v3, auto-migration 2→3, with a migration test). Its screen covers every task kind and has a platform note. It is removed by `remove-samples.sh`.
+  - **Deviation:** "a periodic task switched on and off" became "Run now" + "Cancel". Periodic tasks are declared and scheduled at every launch, so a cancel lasts until the next launch. A persisted on/off switch would undo that design.
+  - **Deviation:** the planned device E2E test with `TestDriver` for "Flaky task" is not written. `TaskWorkerFactory` is internal to `core:background`, so a feature module can't build a worker. The same path is covered by `BackgroundTasksRepositoryImplTest` (`FakeBackgroundScheduler` with the real runner, retried to success) and by `core:background`'s device test `aRetryRunsAgainWithTheNextAttempt`.
+  - The WorkManager tag is `<app>.background`, not the plan's bare app name, so `cancelAll` can never match a tag of another library.
+- **Generator and docs** (#159):
+  - `new-feature.sh --with-background-task` adds a periodic sync with its handler and test. `ci-scaffold.sh` uses it, so `scaffold.yml` checks the output.
+  - The `kmp-background-work` skill and updates to five skills.
+  - `CLAUDE.md`, `README.md`, `ARCHITECTURE.md` and `NEW_PROJECT.md` (when to keep or remove the `Info.plist` keys).
+- **Flake fix** (KMP-3410, #160): `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen` failed twice at the #157 head, so ADR 0008 called for an investigation.
+  - "Summary of article 1 exists but is not displayed" was a second detail screen pushed on top of the first.
+  - Taps reach `goTo` through each screen's effects one after the other. On a slow emulator, drawing the first screen took longer than the 300 ms push window, so the queued second tap passed both guards. A real user on a slow phone could hit it too.
+  - `onPushShown()` now restarts the window, with a new navigator test for a slow frame.
+- **Verify:**
+  - `check` passes on each PR. `allTests` runs on CI (host there, the iOS simulator in the `ios` workflow), and the Kover floors are kept: presentation 92.3%, data 85.6%, core 89.6% at #158.
+  - Retry with backoff and `maxAttempts`: `TaskRunnerTest.aRetry_staysARetry_untilTheLastAttempt_thenIsAFailure`, the device test `aRetryRunsAgainWithTheNextAttempt` and `TaskQueueSchedulerTest.aRetryWaitsForItsBackoffWithTheNextAttempt`.
+  - A cancelled task stops its coroutine: `TaskRunnerTest.cancellation_reachesTheHandler_andIsRethrown_notTurnedIntoAnOutcome`, the device test `cancelStopsThePendingTask` and `anExpiredWindowPutsTheRunningTaskBackWithTheSameAttempt`.
+  - Running the `articles` refresh and the sample's tasks when forced on a real OS (`adb shell cmd jobscheduler run -f`, LLDB `_simulateLaunchForTaskWithIdentifier` on an iPhone) is an owner step. Its checklist is in `kmp-background-work` [Manual QA](../.claude/skills/kmp-background-work/SKILL.md#manual-qa-release-checklist).
+- **CI:**
+  - `CI`: #152 49441202921, #153 49447935999, #154 49447937718, #155 49447940484, #156 49447985940, #157 49448718032, #158 49452277934, #159 49454081210, #160 49459728714.
+  - `Scaffold`: #152 49441202795, #153 49447936074, #154 49447937600, #155 49447940564, #156 49447985894, #157 49448718069, #158 49452277947, #159 49454081194, #160 49459728611.
+  - `Android device` (emulator): #154 49447937629 (attempt 2), #156 49447987467, #160 49459729518 (first attempt, `twoRowsTappedInOneFrame` included). Attempt 1 at #154 failed only on `twoRowsTappedInOneFrame` and an offline emulator (`ConnectivityObserverContractTest`). #157 (49448719022, attempts 1 and 2) and #158 (49452279070) failed only on `twoRowsTappedInOneFrame`. Failing twice at one head led to the investigation and fix in #160 (below); #157 and #158 are verified through #160, which contains them. An earlier #154 head (49445576022) found two real test mistakes, fixed in the PR.
+  - `iOS` (simulator): #153 49447936056 (an earlier head, 49443602201, found a `ConcurrentModificationException` in `FakeBackgroundScheduler` on Kotlin/Native, fixed in the PR), #155 49447940537, #156 49447987630, #157 49448719244 (attempt 3; attempt 1 hung in `AppShellUiTest`'s first test, attempt 2 was cancelled by the runner before any test ran), #158 49452278206, #159 49454082180, #160 49459728978.
+
+Owner steps:
+- [ ] Merge #152 → #153 → #154 → #155 → #156 → #157 → #158 → #159 → #160 → this close-out, in that order (each is based on the one before)
+- [ ] Accept or reject [ADR 0021](adr/0021-core-background-dependencies.md) (`core:background` → `core:observability`, `core:datastore`)
+- [ ] Manual QA on a real Android device and an iPhone: the `articles` refresh and each `backgroundtasks` task, forced as in `kmp-background-work` [Manual QA](../.claude/skills/kmp-background-work/SKILL.md#manual-qa-release-checklist), and the sample screen shows the right status and log
+- [ ] Delete the merged Phase 34 branches
+- [ ] Confirm the `twoRowsTappedInOneFrame` fix (#160) holds on the next nightlies. The iOS first-test hang (`AppShellUiTest`) is still open and needed re-runs in this phase too (see CI)
 
 ---
 
