@@ -109,6 +109,7 @@ graph TD
     core_testing --> core_navigation
     core_testing --> core_network
     core_testing --> core_presentation
+    feature_articles_data --> core_background
     feature_articles_data --> core_database
     feature_articles_data --> core_network
     feature_articles_data --> feature_articles_domain
