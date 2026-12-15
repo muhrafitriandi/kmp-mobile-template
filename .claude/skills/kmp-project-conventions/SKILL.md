@@ -181,6 +181,7 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | DI | Koin 4.2 + Koin Compiler Plugin (annotations) |
 | Networking | Ktor Client (Android: OkHttp engine, iOS: Darwin engine), ContentNegotiation + JSON, Auth bearer + `refreshTokens`, `HttpTimeout`, `HttpRequestRetry`, Logging → Kermit, own `CommonHeaders` plugin, own `BaseResponse` envelope, own `ConnectivityObserver` |
 | Persistence | Room 3 + bundled SQLite driver (auto-migrations + migration tests), typed DataStore (`datastore-core-okio` + kotlinx.serialization JSON), local-first repositories |
+| Background work | own `BackgroundScheduler` in `core:background` ([ADR 0017](../../../docs/adr/0017-background-work.md)): AndroidX WorkManager in its `androidMain` only (`work-testing` in its device tests), `BGTaskScheduler` (`platform.BackgroundTasks`) in its `iosMain` |
 | Security | own `SecureStore` (Keychain / Android Keystore), optional certificate pinning through the Ktor engines (OkHttp `CertificatePinner`, Darwin `CertificatePinner`) |
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |
 | Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`; on Android the androidx test libraries, ADR 0007), Kover, Konsist, own Gradle dependency-rule check, `org.gradle.test-retry` (one retry on CI, ADR 0008) |
