@@ -16,6 +16,17 @@
 		<string>en</string>
 		<string>id</string>
 	</array>
+	<!-- Background work (ADR 0017): two fixed windows; the app keeps its own queue (core:background, BackgroundWindows). -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).background.refresh</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).background.processing</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

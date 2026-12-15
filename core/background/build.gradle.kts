@@ -12,6 +12,8 @@ kotlin {
             api(projects.core.common)
             // Logger and CrashReporter for the runner (ADR 0021).
             implementation(projects.core.observability)
+            // The iOS task queue's file (ADR 0021).
+            implementation(projects.core.datastore)
         }
         androidMain.dependencies {
             // ADR 0017: WorkManager only here, behind BackgroundScheduler.

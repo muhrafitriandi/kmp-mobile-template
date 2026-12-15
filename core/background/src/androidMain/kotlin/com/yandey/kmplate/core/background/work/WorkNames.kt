@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.background.work
 
 import com.yandey.kmplate.core.background.TaskType
+import com.yandey.kmplate.core.background.queue.uniqueName
 
 /** WorkManager names, tags and input keys: what WorkManager persists for this app's tasks. */
 internal object WorkNames {
@@ -10,5 +11,5 @@ internal object WorkNames {
     const val KEY_PAYLOAD = "payload"
 
     /** One pending task per type, or per type and key. */
-    fun unique(type: TaskType, uniqueKey: String?): String = if (uniqueKey == null) type.value else "$type:$uniqueKey"
+    fun unique(type: TaskType, uniqueKey: String?): String = uniqueName(type, uniqueKey)
 }
