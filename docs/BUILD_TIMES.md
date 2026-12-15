@@ -87,6 +87,8 @@ A PR that touches only docs, skills or scripts skips the simulator and emulator 
 | Simulator tests | 21.9 min | 9.3 min and 7.6 min |
 | macOS runner minutes | 30.4 | 33.3 |
 
+The sharded workflow then ran green on PR #148, every module in 17.6 min (run 49362248845, attempt 4).
+
 Fewer binaries would mean moving tests out of the modules they test, which the module rules don't allow, so the heavy
 selections (every module, a `core` change) now run on two runners (`scripts/ios-shards.mjs`). A light one stays on one:
 the second runner's set-up, simulator boot and shared compilation cost about 7 minutes. The shards need two macOS

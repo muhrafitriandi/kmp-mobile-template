@@ -423,7 +423,7 @@ Placement rules:
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ✅ 2026-12-13 (owner steps open) |
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ✅ 2026-12-13 (owner steps open) |
 | 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⛔ reverted 2026-12-14 (owner decision, #144) |
-| 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ⏳ done except #148's own iOS run (macOS capacity) |
+| 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ✅ 2026-12-15 (owner steps open) |
 | 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ⏳ approved |
 | 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ⏳ approved, owner gate per item |
 | later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
@@ -1052,14 +1052,14 @@ Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 
 
 ---
 
-## Phase 33: CI efficiency ⏳
+## Phase 33: CI efficiency ✅
 
 Goal: a PR gets its answer in minutes, and the expensive runs test only what changed.
 
 Why here: after Phases 26–31 the module set is final, so the module mapping is built once. Phase 21 measured the cost: about 41 minutes of iOS tests, because every module links its own test binary.
 
 - [x] Affected-module selection: a script maps changed files to modules through the module graph (`generateModuleGraph` data). The `ios` and `android-device` PR runs test only those modules and their dependents. Nightly runs everything (KMP-3301, #145; KMP-3302, #146)
-- [ ] Fewer iOS test binaries (aggregate where the module rules allow) or the iOS job sharded across two runners: whichever measures faster (KMP-3303, #148: measured, sharding wins; the sharded workflow's own PR run is still open, see below)
+- [x] Fewer iOS test binaries (aggregate where the module rules allow) or the iOS job sharded across two runners: whichever measures faster (KMP-3303, #148: sharding)
 - [x] A Gradle remote build cache is not adopted unless the measurements show the CI cache is the bottleneck (ADR either way) (KMP-3304, #149, ADR 0020: not adopted)
 - [x] `docs/BUILD_TIMES.md` updated with before and after times (KMP-3305, #150)
 
@@ -1084,7 +1084,8 @@ Done here:
   - `iOS` on #148 (run 49362248845): the `select` job passed and split every module into two shards.
     - Attempt 1: shard 2 failed on `CreateProfileUiTest` (see the flaky tests below), and shard 1 got no macOS runner.
     - Attempts 2 and 3: both shards got no runner ("The job was not acquired by Runner … capacity constraints", macOS arm64).
-    - So the sharded workflow has not had a green run yet.
+    - Attempt 4 (2026-12-15): green. Every module ran on two runners in 17.6 min. Shard 1 took 7.2 min of tests plus the Xcode build; shard 2 took 11.9 min of tests.
+  - `iOS` on #147 (one feature): attempt 3 green, 11.7 min with 2.7 min of simulator tests (run 49368647551). A re-run keeps its first commit, so this still ran the pre-shard workflow.
 
 Review-checklist exceptions: none.
 
@@ -1096,7 +1097,6 @@ Flaky iOS UI tests seen in this phase: three different text-input tests failed o
 Each passed on other runs. The simulator tests already run one at a time; K/N links for other modules still run beside them. Under ADR 0008 they need an issue before any quarantine.
 
 Owner steps:
-- [ ] Re-run the `iOS` workflow on #148 when macOS runners are available, and check that it runs two shards and goes green; then tick the second item
 - [ ] Decide on the flaky iOS text-input UI tests above: open an issue (ADR 0008), or a follow-up to investigate
 - [ ] Set ADR 0020 to Accepted if you agree (#149)
 - [ ] Merge #145 → #146 → #148 → #149 → #150 → this close-out, in that order (each is based on the one before); close #147 (verification only) and delete `phase-33-verify-do-not-merge` and `phase-33-ios-shard-experiment-do-not-merge`
