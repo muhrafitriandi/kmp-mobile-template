@@ -127,6 +127,7 @@ graph TD
     feature_articles_domain --> core_common
     feature_articles_presentation --> core_designsystem
     feature_articles_presentation --> core_navigation
+    feature_articles_presentation --> core_platform
     feature_articles_presentation --> core_presentation
     feature_articles_presentation --> feature_articles_domain
     feature_articles_testing --> feature_articles_domain

@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
+import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
@@ -40,6 +41,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_read_on_site
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_share
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_source_and_date
 import com.yandey.kmplate.feature.articles.presentation.list.SampleArticles
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
@@ -57,6 +59,16 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
                 navigationIcon = AppIcons.ArrowBack,
                 onNavigationClick = { onEvent(ArticleDetailUiEvent.Back) },
                 navigationContentDescription = back,
+                actions = {
+                    // Only an article that is shown can be shared.
+                    if (state.article is LoadState.Content) {
+                        CircleIconButton(
+                            icon = AppIcons.Share,
+                            contentDescription = stringResource(Res.string.articles_detail_share),
+                            onClick = { onEvent(ArticleDetailUiEvent.Share) },
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
