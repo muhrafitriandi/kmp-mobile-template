@@ -184,6 +184,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Environments | dev / qa / prod selected by one `buildkonfig.flavor` property; module-scoped, typed, validated keys from env vars or the local git-ignored `env.properties` | `kmp-build-logic` |
 | Forms | typed `Validator` rules in domain, `FormSchema` / `FormState` reducers in presentation, an `ErrorDisplay` policy; sample: `feature:registration` | `kmp-form-validation` |
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
+| Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
 | Logging | Kermit behind `core:observability` | `kmp-project-conventions` |

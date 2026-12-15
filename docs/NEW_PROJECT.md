@@ -35,16 +35,17 @@ On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
 
 ## 3. Replace the reference features
 
-The template ships three reference features, reached from the articles list's overflow menu:
+The template ships four reference features. `articles` is the start route; the others are reached from its overflow menu:
 
 - **`articles`**: offline-first network + Room, paging, detail, deep links.
 - **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
 - **`registration`**: the form validation sample (ADR 0012): domain rules checked again by the use case, a `FormSchema` with an async username check, submit with focus, and a confirmation. It stores the profile in DataStore and has no backend.
+- **`backgroundtasks`**: background work through `core:background` (one-time, unique, network, retry, failure, cancel, periodic), with a run log in Room. `articles` also declares a real periodic refresh.
 
 Keep them while they help as examples, or remove them in one step. `scripts/rename-template.sh` asks; later, run it yourself on a clean tree:
 
 ```bash
-bash scripts/remove-samples.sh                   # all three
+bash scripts/remove-samples.sh                   # all four
 bash scripts/remove-samples.sh --keep-settings   # keep settings (the theme switch, app version and environment)
 ./gradlew ktlintFormat generateModuleGraph check
 ```
@@ -54,6 +55,7 @@ It removes the samples' modules, routes, entries, Room tables and schemas, strin
 - The start route is `ShellRoute.Home` (`core/navigation/.../route/ShellRoute.kt`), an empty screen in `:composeApp` (`ShellHome.kt`, with its strings).
 - `AppDatabase` is at `version = 1` with one `PlaceholderEntity`, because Room needs a table. Replace it with your first feature's entities and keep version 1 until the app ships. Room exports the new v1 schema on the next build.
 - Without `settings`, nothing binds an `AppearanceSource`, so the app follows the system theme.
+- `core:background` stays, with no task declared: `BackgroundWork.start()` then schedules nothing. See [Background work on iOS](#background-work-on-ios) for the `Info.plist` keys.
 - The shell's own tests keep running on a fake feature in `core:testing` (`AppShellUiTest`, `NavigationHostUiTest`, `ProcessDeathUiTest`).
 - Still yours to change: the API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API), and mentions of the samples in docs. The script prints the `git grep` that finds them; skill excerpts that quote a removed sample are skipped by `check-skills`.
 
@@ -61,18 +63,27 @@ How it knows what to remove: shared files mark sample code with `// sample:<name
 
 Then build your first feature:
 
-1. Generate it: `bash scripts/new-feature.sh <name> [--with-form] [--remote v1/<path>/] [--model <Model>]`, then `./gradlew check` (the untouched output passes). It writes the four modules in the reference shape and wires them into `App()`, `settings.gradle.kts`, `core:navigation` and `:coverage`:
+1. Generate it: `bash scripts/new-feature.sh <name> [--with-form] [--with-background-task] [--remote v1/<path>/] [--model <Model>]`, then `./gradlew check` (the untouched output passes). It writes the four modules in the reference shape and wires them into `App()`, `settings.gradle.kts`, `core:navigation` and `:coverage`:
    - `domain`: the model (`orders` → `Order`, or `--model`), `<Name>Error`, the repository interface (observe + refresh) and its two use cases, with tests;
    - `data`: an in-memory repository, so the feature runs from the first build (`--remote` adds the serialization plugin, `core:network` and the first typed request, ADR 0016);
    - `testing`: `Fake<Model>Repository` and an `a<Model>()` builder;
    - `presentation`: a list screen on `LoadState` (`StatefulContent`, pull to refresh, `collectIntoState`, failures as user messages), its strings in every app language, a ViewModel test and a UI test;
-   - `--with-form`: also a `create` screen with a validated form that saves through the repository (`new-screen.sh <name> create --with-form`).
+   - `--with-form`: also a `create` screen with a validated form that saves through the repository (`new-screen.sh <name> create --with-form`);
+   - `--with-background-task`: also a periodic background sync of the repository in `data/background/` (`<Name>Tasks.kt`, a handler and its test; `kmp-background-work`).
 
    On the empty shell the first feature becomes the start route and replaces `ShellHome.kt` and `ShellRoute`. Next to the samples, make it the start route in `App.kt` yourself if you want it first.
 2. Add screens: `bash scripts/new-screen.sh <name> <screen>` (a screen with a back button and a `LoadState` slot) or `--with-form` (rules in the domain, a use case that validates again, the repository command in the interface, implementation and fake, and the form screen).
 3. Fill it in with the feature checklist in `kmp-project-conventions`: shape the model after the API, then replace the in-memory repository with data sources. Use `articles` (network + Room), `settings` (DataStore) or `registration` (a form) as the example for each layer, from the template repository if you removed them.
 4. Add your entities and DAO in `core/database` (`AppDatabase`, `CoreDatabaseModule`). After `remove-samples.sh`, your first entity replaces `PlaceholderEntity` at version 1 as long as no release has shipped; export the schema and commit `core/database/schemas`.
 5. A concern several features share, with real surface area (a payments or location SDK wrapper), gets its own core module: `bash scripts/new-core-module.sh <name> --for data|presentation`, which also writes a Proposed ADR to fill in (`kmp-module-structure`).
+
+### Background work on iOS
+
+`iosApp/iosApp/Info.plist` declares two background windows, `$(PRODUCT_BUNDLE_IDENTIFIER).background.refresh` and `.background.processing` (`BGTaskSchedulerPermittedIdentifiers`), and the background modes `fetch` and `processing` (`UIBackgroundModes`). Every task of every feature runs in one of them, so a new task needs no `Info.plist` change.
+
+- **Keep them** if the app declares any background task (the generator's `--with-background-task`, or your own, `kmp-background-work`).
+- **Remove both keys** if the app has no background work: App Review asks what each declared background mode is for, and an unused one is a reason to reject. `core:background` registers only the windows `Info.plist` lists (iOS would throw on any other), so without the keys it registers and submits nothing.
+- Background work on iOS is never guaranteed: nothing runs after a force-quit, while Background App Refresh is off, or while the app is in the foreground. Keep each feature's foreground refresh.
 
 Mentions of the samples in comments and docs (design-system components, skills, `ARCHITECTURE.md` examples) don't break anything; update them when you touch those files.
 

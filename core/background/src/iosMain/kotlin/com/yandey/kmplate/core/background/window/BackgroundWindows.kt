@@ -27,11 +27,11 @@ internal class BackgroundWindows(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
-    /** Once per process: registering an identifier twice throws. */
+    /** Once per process: registering an identifier twice throws, and so does one `Info.plist` doesn't list. */
     @OptIn(ExperimentalAtomicApi::class)
     fun register() {
         if (!registered.compareAndSet(expectedValue = false, newValue = true)) return
-        Window.entries.forEach { window ->
+        WindowIdentifiers.permitted().forEach { window ->
             BGTaskScheduler.sharedScheduler.registerForTaskWithIdentifier(WindowIdentifiers.of(window), usingQueue = null) { task ->
                 task?.let { launch(window, it) }
             }

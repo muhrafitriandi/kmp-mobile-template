@@ -11,7 +11,7 @@ cd "$root"
 [ "${CI:-}" = true ] || [ "${1:-}" = "--force" ] || { echo "error: this rewrites the working tree; run it in CI or pass --force on a copy" >&2; exit 1; }
 
 bash scripts/rename-template.sh --package com.acme.shop --app-name "Acme Shop" --repo-url https://github.com/acme/shop --remove-samples
-SCAFFOLD_NO_FORMAT=1 bash scripts/new-feature.sh orders --with-form
+SCAFFOLD_NO_FORMAT=1 bash scripts/new-feature.sh orders --with-form --with-background-task
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-screen.sh orders details
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-core-module.sh payments --for data
 # One format pass for everything above (the new package changes the import order), build-logic included.
@@ -24,7 +24,7 @@ ${GRADLE:-./gradlew} --quiet -p build-logic ktlintFormat
 # Word boundaries spelled out: \b in an extended regex is a GNU extension, and the iOS job runs on macOS.
 b='([^A-Za-z0-9_]|$)'
 a='(^|[^A-Za-z0-9_])'
-pattern="feature\.(articles|registration|settings)$b|core\.database\.articles|$a(Articles|Registration|Settings|Shell)Route$b|$a(articles|registration|settings|shell)Entries$b"
+pattern="feature\.(articles|registration|settings|backgroundtasks)$b|core\.database\.(articles|backgroundtasks)|$a(Articles|Registration|Settings|BackgroundTasks|Shell)Route$b|$a(articles|registration|settings|backgroundTasks|shell)Entries$b"
 left="$(git grep -n -E "$pattern" -- '*.kt' '*.kts' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*(\*|/\*|//)' || true)"
 [ -z "$left" ] || { echo "error: sample or shell code left:" >&2; echo "$left" >&2; exit 1; }
 echo "Scaffolded: com.acme.shop with feature 'orders' (home + create form + details) and core:payments."

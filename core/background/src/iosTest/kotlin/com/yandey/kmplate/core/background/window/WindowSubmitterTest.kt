@@ -18,6 +18,16 @@ class WindowSubmitterTest {
     }
 
     @Test
+    fun onlyTheWindowsInfoPlistListsArePermitted() {
+        val both = listOf("com.example.app.background.refresh", "com.example.app.background.processing")
+
+        WindowIdentifiers.permitted(both, bundleId = "com.example.app") shouldBe setOf(Window.Refresh, Window.Processing)
+        WindowIdentifiers.permitted(both.take(1), bundleId = "com.example.app") shouldBe setOf(Window.Refresh)
+        WindowIdentifiers.permitted(both, bundleId = "com.other.app") shouldBe emptySet()
+        WindowIdentifiers.permitted(null, bundleId = "com.example.app") shouldBe emptySet()
+    }
+
+    @Test
     fun submitErrorsMapToScheduleErrors() {
         scheduleErrorFor(BGTaskSchedulerErrorCodeNotPermitted, null) shouldBe ScheduleError.NotPermitted
         scheduleErrorFor(BGTaskSchedulerErrorCodeTooManyPendingTaskRequests, null) shouldBe ScheduleError.TooManyPending
