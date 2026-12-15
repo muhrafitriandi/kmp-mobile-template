@@ -56,6 +56,7 @@ graph TD
     core_navigation[":core:navigation"]
     core_network[":core:network"]
     core_observability[":core:observability"]
+    core_platform[":core:platform"]
     core_presentation[":core:presentation"]
     core_security[":core:security"]
     core_testing[":core:testing"]
@@ -85,6 +86,7 @@ graph TD
     composeApp --> core_navigation
     composeApp --> core_network
     composeApp --> core_observability
+    composeApp --> core_platform
     composeApp --> core_presentation
     composeApp --> core_security
     composeApp --> feature_articles_data
@@ -106,6 +108,7 @@ graph TD
     core_datastore --> core_common
     core_network --> core_common
     core_observability --> core_common
+    core_platform --> core_common
     core_presentation --> core_common
     core_presentation --> core_designsystem
     core_security --> core_common
@@ -115,6 +118,7 @@ graph TD
     core_testing --> core_datastore
     core_testing --> core_navigation
     core_testing --> core_network
+    core_testing --> core_platform
     core_testing --> core_presentation
     feature_articles_data --> core_background
     feature_articles_data --> core_database

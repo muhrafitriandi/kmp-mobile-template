@@ -1205,6 +1205,19 @@ Goal: vendor-free plumbing that most apps need, behind small interfaces in `core
 
  **The owner picks the items.** An item not picked moves to "Decisions and not adopted".
 
+**Picks (2026-12-15):** the owner left the choice to the implementation: "clean, reusable, maintainable, scalable, testable". Each item is adopted only where the app has a real user for it ([ADR 0022](adr/0022-core-platform.md), proposed):
+- **External intents:** adopted as `ExternalActions` in `core:platform`, with open URL, share text and open app settings. Email goes through `openUrl("mailto:…")`. The in-app browser waits for a feature (it needs a new library).
+- **App lifecycle:** adopted in its Compose form (`LifecycleStartEffect` → a `UiEvent`), used by the articles list to refresh stale data on return to the foreground. There is no `AppLifecycleObserver` `Flow`: nothing outside the UI needs one.
+- **Runtime permissions** and **in-app review / update prompts:** not adopted, see "Decisions and not adopted".
+
+Tickets:
+- KMP-3501: `core:platform`, `ExternalActions` on both platforms, contract tests, `FakeExternalActions`, ADR 0022.
+- KMP-3502: `articles` detail: share, and open the link through `ExternalActions`.
+- KMP-3503: `backgroundtasks`: "Settings" on the iOS not-permitted message.
+- KMP-3504: `articles` list: refresh stale data on return to the foreground.
+- KMP-3505: skills and docs.
+- KMP-3506: close-out.
+
 Why last: it is optional, and it builds on the data (27) and presentation (28) foundations. Background work is not on this list: it has its own phase (34).
 
 - [ ] **App lifecycle:** `AppLifecycleObserver` (foreground/background as a `Flow`), used for example to refresh stale data on resume
@@ -1260,4 +1273,7 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | Rendering forms from a schema (a generic form engine) | Not adopted | Screens differ too much in layout; the schema owns rules and state, the screen owns layout |
 | Outbox / guaranteed delivery of offline writes | Not adopted (Phase 34 scope) | Product-specific (conflict rules, ordering). `core:background`'s one-time tasks are the building block when an app needs one |
 | Local feature-flag interface without a remote source | Not adopted | A build-config boolean does the same today. It comes with the first remote-config ADR |
+| Runtime permissions (`PermissionController`, a rationale dialog) | Not adopted (Phase 35, ADR 0022) | No feature uses a permission, and iOS usage strings for permissions an app doesn't use are an App Review problem. The first feature that needs one adds it to `core:platform`, with that permission only |
+| In-app review and app update prompts | Not adopted (Phase 35, ADR 0022) | An interface without the store SDKs does nothing. The SDK and the interface come together through an ADR |
+| A process-wide `AppLifecycleObserver` `Flow` | Not adopted (Phase 35, ADR 0022) | Compose's `Lifecycle` already covers both platforms for screens, and nothing outside the UI reacts to foreground and background |
 | Swift-friendly export (SKIE, `@ObjCName` naming) | Not adopted | The UI is Compose Multiplatform; Swift only starts the app. Revisit if a native SwiftUI screen consumes Kotlin flows |

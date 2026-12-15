@@ -25,6 +25,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0019](0019-one-design-system-module.md) | One design-system module: every shared component in `core:designsystem` | Accepted |
 | [0020](0020-no-remote-build-cache.md) | No remote Gradle build cache: the CI cache is not the bottleneck | Proposed |
 | [0021](0021-core-background-dependencies.md) | `core:background` may use `core:observability` and `core:datastore` | Proposed |
+| [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
 
 ## Writing an ADR
 
