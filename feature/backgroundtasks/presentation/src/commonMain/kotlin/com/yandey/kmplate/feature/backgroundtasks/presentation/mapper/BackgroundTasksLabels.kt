@@ -107,3 +107,6 @@ internal fun BackgroundTasksError.toMessage(): UiText = when (this) {
         },
     )
 }
+
+/** The user can fix it: Background App Refresh is a switch in the system settings. */
+internal fun BackgroundTasksError.isFixedInSettings(): Boolean = this is BackgroundTasksError.NotScheduled && reason == BackgroundTasksError.Refusal.NotPermitted

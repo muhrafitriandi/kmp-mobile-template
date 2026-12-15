@@ -42,4 +42,5 @@
     <string name="backgroundtasks_error_unavailable">Background tasks aren\'t available here.</string>
     <string name="backgroundtasks_error_too_many">Too many tasks are waiting. Try again later.</string>
     <string name="backgroundtasks_error_other">The task couldn\'t be scheduled.</string>
+    <string name="backgroundtasks_open_settings">Settings</string>
 </resources>

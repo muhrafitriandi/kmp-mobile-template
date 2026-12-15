@@ -137,6 +137,7 @@ graph TD
     feature_backgroundtasks_domain --> core_common
     feature_backgroundtasks_presentation --> core_designsystem
     feature_backgroundtasks_presentation --> core_navigation
+    feature_backgroundtasks_presentation --> core_platform
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
