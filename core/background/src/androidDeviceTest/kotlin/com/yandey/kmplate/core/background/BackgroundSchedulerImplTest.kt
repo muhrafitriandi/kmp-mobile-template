@@ -18,6 +18,7 @@ import com.yandey.kmplate.core.background.work.TaskWorkerFactory
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.time.TestClock
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.first
@@ -91,7 +92,8 @@ class BackgroundSchedulerImplTest {
         workManager.workId("test.item:k") shouldBe first
 
         scheduler.enqueue(OneTimeTask(item, ItemPayload("third"), uniqueKey = "k", policy = ExistingTaskPolicy.Replace, initialDelay = 1.hours))
-        workManager.getWorkInfoById(first).get()!!.state shouldBe WorkInfo.State.CANCELLED
+        // REPLACE cancels the pending work and prunes it: only the new one is left under the name.
+        workManager.getWorkInfosForUniqueWork("test.item:k").get().map { it.id } shouldNotContain first
 
         driver.setInitialDelayMet(workManager.workId("test.item:k"))
         seen.map { it.first } shouldContainExactly listOf(ItemPayload("third"))
@@ -143,11 +145,12 @@ class BackgroundSchedulerImplTest {
         val task = PeriodicTask(refresh, every = 6.hours, constraints = TaskConstraints.None)
         scheduler.schedule(task) shouldBe Result.Success(Unit)
         val id = workManager.workId(refresh.type.value)
+        seen.size shouldBe 1 // the first period has no delay
 
         driver.setPeriodDelayMet(id)
         driver.setPeriodDelayMet(id)
 
-        seen.size shouldBe 2
+        seen.size shouldBe 3
         scheduler.observe(refresh.type).first() shouldBe TaskStatus.Pending
         scheduler.schedule(PeriodicTask(refresh, every = 30.minutes))
         workManager.workId(refresh.type.value) shouldBe id
