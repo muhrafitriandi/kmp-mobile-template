@@ -14,4 +14,11 @@ class ExportedSchemaTest {
         val exported = Regex(""""createSql": "([^"]*)"""").find(json)!!.groupValues[1].replace("\${TABLE_NAME}", "articles")
         SchemaV1.CREATE_ARTICLES shouldBe exported
     }
+
+    @Test
+    fun schemaV2_matchesTheExportedJson() {
+        val json = File("schemas/com.yandey.kmplate.core.database.AppDatabase/2.json").readText()
+        val created = Regex(""""createSql": "([^"]*)"""").findAll(json).map { it.groupValues[1] }.toList()
+        SchemaV2.CREATE_ARTICLE_PAGE_STATE shouldBe created[1].replace("\${TABLE_NAME}", "article_page_state")
+    }
 }

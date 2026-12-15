@@ -25,6 +25,9 @@ kotlin {
             implementation(projects.feature.registration.domain)
             implementation(projects.feature.registration.data)
             implementation(projects.feature.registration.presentation)
+            implementation(projects.feature.backgroundtasks.domain)
+            implementation(projects.feature.backgroundtasks.data)
+            implementation(projects.feature.backgroundtasks.presentation)
 
             implementation(projects.core.designsystem)
             implementation(projects.core.background)

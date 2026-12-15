@@ -63,6 +63,10 @@ graph TD
     feature_articles_domain[":feature:articles:domain"]
     feature_articles_presentation[":feature:articles:presentation"]
     feature_articles_testing[":feature:articles:testing"]
+    feature_backgroundtasks_data[":feature:backgroundtasks:data"]
+    feature_backgroundtasks_domain[":feature:backgroundtasks:domain"]
+    feature_backgroundtasks_presentation[":feature:backgroundtasks:presentation"]
+    feature_backgroundtasks_testing[":feature:backgroundtasks:testing"]
     feature_registration_data[":feature:registration:data"]
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
@@ -86,6 +90,9 @@ graph TD
     composeApp --> feature_articles_data
     composeApp --> feature_articles_domain
     composeApp --> feature_articles_presentation
+    composeApp --> feature_backgroundtasks_data
+    composeApp --> feature_backgroundtasks_domain
+    composeApp --> feature_backgroundtasks_presentation
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
@@ -119,6 +126,15 @@ graph TD
     feature_articles_presentation --> core_presentation
     feature_articles_presentation --> feature_articles_domain
     feature_articles_testing --> feature_articles_domain
+    feature_backgroundtasks_data --> core_background
+    feature_backgroundtasks_data --> core_database
+    feature_backgroundtasks_data --> feature_backgroundtasks_domain
+    feature_backgroundtasks_domain --> core_common
+    feature_backgroundtasks_presentation --> core_designsystem
+    feature_backgroundtasks_presentation --> core_navigation
+    feature_backgroundtasks_presentation --> core_presentation
+    feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
+    feature_backgroundtasks_testing --> feature_backgroundtasks_domain
     feature_registration_data --> core_datastore
     feature_registration_data --> feature_registration_domain
     feature_registration_domain --> core_common

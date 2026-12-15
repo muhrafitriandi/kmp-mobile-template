@@ -8,16 +8,20 @@ import androidx.room3.RoomDatabaseConstructor
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.articles.ArticleEntity
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
+import com.yandey.kmplate.core.database.backgroundtasks.TaskRunLogDao
+import com.yandey.kmplate.core.database.backgroundtasks.TaskRunLogEntity
 
 /**
  * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
- * v1: articles. v2: article_page_state. // sample:articles
+ * v1: articles. v2: article_page_state. v3: task_run_log (the background-tasks sample). // sample:articles
  */
 @Database(
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class], // sample:articles
-    version = 2, // sample:articles
-    autoMigrations = [AutoMigration(from = 1, to = 2)], // sample:articles
+    // sample:start articles backgroundtasks
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskRunLogEntity::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    // sample:end
     // shell:articles entities = [PlaceholderEntity::class],
     // shell:articles version = 1,
 )
@@ -26,6 +30,12 @@ abstract class AppDatabase : RoomDatabase() {
     // sample:start articles
     /** The articles feature's DAO. */
     abstract fun articleDao(): ArticleDao
+    // sample:end
+
+    // sample:start backgroundtasks
+
+    /** The background-tasks sample's DAO. */
+    abstract fun taskRunLogDao(): TaskRunLogDao
     // sample:end
 }
 

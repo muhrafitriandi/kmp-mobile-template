@@ -58,6 +58,8 @@ internal sealed interface ArticleListUiEvent {
     data object SettingsClicked : ArticleListUiEvent
 
     data object FormSampleClicked : ArticleListUiEvent
+
+    data object BackgroundTasksClicked : ArticleListUiEvent
 }
 
 internal sealed interface ArticleListUiEffect {
@@ -67,4 +69,7 @@ internal sealed interface ArticleListUiEffect {
 
     /** The registration sample: the form validation reference (ADR 0012). */
     data object OpenFormSample : ArticleListUiEffect
+
+    /** The background-tasks sample (ADR 0017). */
+    data object OpenBackgroundTasks : ArticleListUiEffect
 }

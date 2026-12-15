@@ -36,6 +36,7 @@ internal class ArticleListViewModel(
         ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
         ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
         ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
+        ArticleListUiEvent.BackgroundTasksClicked -> openFromMenu(ArticleListUiEffect.OpenBackgroundTasks)
     }
 
     private fun openFromMenu(effect: ArticleListUiEffect) {

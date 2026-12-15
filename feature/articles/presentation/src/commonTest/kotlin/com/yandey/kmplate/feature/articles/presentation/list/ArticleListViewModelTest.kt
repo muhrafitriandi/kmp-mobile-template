@@ -280,5 +280,12 @@ class ArticleListViewModelTest {
             effects.awaitItem() shouldBe ArticleListUiEffect.OpenFormSample
         }
         vm.state.value.menuOpen shouldBe false
+
+        vm.onEvent(ArticleListUiEvent.MenuClicked)
+        vm.test {
+            vm.onEvent(ArticleListUiEvent.BackgroundTasksClicked)
+            effects.awaitItem() shouldBe ArticleListUiEffect.OpenBackgroundTasks
+        }
+        vm.state.value.menuOpen shouldBe false
     }
 }
