@@ -103,6 +103,12 @@ val DEVICE_ONLY_CLASSES = listOf(
     "<base package>.core.network.di.PlatformNetworkBindings_androidKt",
     "<base package>.core.database.DatabaseBuilder_androidKt",
     "<base package>.core.datastore.DataStorePath_androidKt",
+    // WorkManager's database and executors: BackgroundSchedulerImplTest on a device (work-testing).
+    "<base package>.core.background.BackgroundSchedulerImpl*",
+    "<base package>.core.background.work.AppWorkManager*",
+    "<base package>.core.background.work.TaskWorker",
+    "<base package>.core.background.work.TaskWorker$*",
+    "<base package>.core.background.work.TaskWorkerFactory*",
 )
 ```
 

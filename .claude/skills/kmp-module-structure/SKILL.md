@@ -89,7 +89,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` |
-| `core:background` | `kmp.library` + `serialization` + `koin` |
+| `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
 | `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |
