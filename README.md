@@ -36,7 +36,7 @@ Releases: merging the release PR builds the signed AAB and the iOS archive and a
 * [/androidApp](./androidApp): the Android application.
 * [/composeApp](./composeApp/src): the shared Compose Multiplatform app entry (`App()`, iOS `MainViewController`). Built with the `cmp.application` convention plugin.
 * [/iosApp](./iosApp/iosApp): the iOS application entry point (Xcode).
-* [/core](./core): shared foundation modules (`common`, `presentation`, `navigation`, `designsystem`, `network`, `database`, `datastore`, `security`, `observability`, `testing`).
+* [/core](./core): shared foundation modules (`common`, `presentation`, `navigation`, `designsystem`, `network`, `database`, `datastore`, `security`, `background`, `platform`, `observability`, `testing`).
 * [/feature](./feature): features as `<name>/{domain,data,presentation,testing}`; `articles` is the reference feature, the shape to copy for new ones; `settings` (DataStore), `registration` (a validated form) and `backgroundtasks` (background work) are samples of their own patterns.
 * [/build-logic](./build-logic): the convention plugins every module uses. [/coverage](./coverage), [/documentation](./documentation) and [/architecture-test](./architecture-test) aggregate coverage, API docs + module graph, and Konsist rules.
 
