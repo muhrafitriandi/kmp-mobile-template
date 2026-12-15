@@ -1,7 +1,7 @@
 package com.yandey.kmplate
 
 import com.yandey.kmplate.core.common.app.AppInfo
-import com.yandey.kmplate.di.initKoin
+import com.yandey.kmplate.di.startKoinGraph
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import org.koin.core.context.loadKoinModules
@@ -9,11 +9,12 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Starts the app's real Koin graph for an app UI test, with only what needs a `Context` or leaves the device replaced,
+ * Starts the app's real Koin graph for an app UI test, with only what needs a `Context` or leaves the device replaced
+ * (background work isn't started: the test bundle has no BGTaskScheduler identifiers),
  * then [overrides] (loaded last, so they win). Stop it with `stopKoin()` after the test.
  */
 internal fun startAppTestKoin(vararg overrides: Module) {
-    initKoin()
+    startKoinGraph()
     loadKoinModules(listOf(deviceBoundaryModule) + overrides)
 }
 

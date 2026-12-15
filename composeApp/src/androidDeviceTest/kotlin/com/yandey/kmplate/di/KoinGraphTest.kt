@@ -2,6 +2,10 @@ package com.yandey.kmplate.di
 
 import androidx.test.platform.app.InstrumentationRegistry
 import co.touchlab.kermit.Logger
+import com.yandey.kmplate.core.background.BackgroundScheduler
+import com.yandey.kmplate.core.background.BackgroundWork
+import com.yandey.kmplate.core.background.PeriodicTask
+import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.di.KoinQualifiers
 import com.yandey.kmplate.core.common.storage.AppDirectories
@@ -83,6 +87,17 @@ class KoinGraphTest {
         GlobalContext.get().getAll<AppearanceSource>().size shouldBe 1
     }
     // sample:end
+
+    @Test
+    fun backgroundWork_resolves_andEveryPeriodicTaskHasAHandler() {
+        val koin = GlobalContext.get()
+
+        koin.get<BackgroundWork>()
+        koin.get<BackgroundScheduler>() shouldBeSameInstanceAs koin.get<BackgroundScheduler>()
+        // Building the runner fails when two handlers share a type.
+        val handled = koin.get<TaskRunner>().definitions.map { it.type }.toSet()
+        koin.getAll<PeriodicTask>().map { it.definition.type }.filterNot { it in handled } shouldBe emptyList()
+    }
 
     @Test
     fun everyHeaderProvider_isCollected() {
