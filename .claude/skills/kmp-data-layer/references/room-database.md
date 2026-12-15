@@ -3,20 +3,29 @@
 Detail for **kmp-data-layer** [The database and its builders](../SKILL.md#the-database-and-its-builders). The rules stay in `SKILL.md`; this file holds the live code.
 
 ```kotlin
-// core/database — AppDatabase.kt (live code)
+// core/database — AppDatabase.kt (live code, abridged: the schema history line and the KDoc of the DAOs left out)
 /**
  * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
- * v1: articles. v2: article_page_state.
  */
 @Database(
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    // sample:start articles backgroundtasks
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskRunLogEntity::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    // sample:end
+    // shell:articles entities = [PlaceholderEntity::class],
+    // shell:articles version = 1,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
+    // sample:start articles
     abstract fun articleDao(): ArticleDao
+    // sample:end
+
+    // sample:start backgroundtasks
+    abstract fun taskRunLogDao(): TaskRunLogDao
+    // sample:end
 }
 
 @Suppress("KotlinNoActualForExpect")
