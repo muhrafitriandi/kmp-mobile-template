@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is proposed and waiting for approval: [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). The next cycle waits for the owner's approval.
 
 ---
 
@@ -425,7 +425,7 @@ Placement rules:
 | 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⛔ reverted 2026-12-14 (owner decision, #144) |
 | 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ✅ 2026-12-15 (owner steps open) |
 | 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ✅ 2026-12-15 (owner steps open) |
-| 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ⏳ approved, owner gate per item |
+| 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ✅ 2026-12-15 (owner steps open) |
 | later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
 ---
 
@@ -1196,7 +1196,7 @@ Owner steps:
 
 ---
 
-## Phase 35: Platform services (owner gate per item) ⏳
+## Phase 35: Platform services (owner gate per item) ✅
 
 Goal: vendor-free plumbing that most apps need, behind small interfaces in `core`, each with Android and iOS implementations and contract tests. Where each part goes:
 - the interfaces and platform bindings in one new `core:platform` module (created only if at least one item is picked);
@@ -1220,12 +1220,42 @@ Tickets:
 
 Why last: it is optional, and it builds on the data (27) and presentation (28) foundations. Background work is not on this list: it has its own phase (34).
 
-- [ ] **App lifecycle:** `AppLifecycleObserver` (foreground/background as a `Flow`), used for example to refresh stale data on resume
-- [ ] **Runtime permissions:** one `PermissionController` (status, request, open settings) for camera, notifications and location, and a reusable rationale dialog in the design system
-- [ ] **External intents:** open a URL (in-app browser or external), share text or a file, compose an email, open app settings
-- [ ] **In-app review and app update prompts:** interfaces only. The store SDKs come through an ADR when an app needs them
+- [x] **App lifecycle:** `AppLifecycleObserver` (foreground/background as a `Flow`), used for example to refresh stale data on resume (adopted in its Compose form, without the `Flow`: KMP-3504, #165)
+- [ ] **Runtime permissions:** one `PermissionController` (status, request, open settings) for camera, notifications and location, and a reusable rationale dialog in the design system (not adopted, see "Decisions and not adopted")
+- [x] **External intents:** open a URL (in-app browser or external), share text or a file, compose an email, open app settings (open URL, share text, email via `mailto:`, open settings: KMP-3501..3503, #162–#164; the in-app browser and file sharing wait for a feature)
+- [ ] **In-app review and app update prompts:** interfaces only. The store SDKs come through an ADR when an app needs them (not adopted, see "Decisions and not adopted")
 
 **Verify:** each picked item's contract tests pass on an Android device and the iOS simulator.
+
+Done here:
+- **`core:platform`** (KMP-3501, #162), made with `new-core-module.sh platform --for presentation`:
+  - `ExternalActions` (`openUrl`, `shareText`, `openAppSettings`), each returning `EmptyResult<ExternalActionError>` (`UnsupportedUrl`, `NoHandler`).
+  - `ExternalUrls.validate` allows only `https`, `http`, `mailto` and `tel`, so a link from the backend can't open an app-internal or `javascript:` scheme.
+  - Android: intents with `FLAG_ACTIVITY_NEW_TASK` from the application context. A missing handler or a `SecurityException` becomes `NoHandler`.
+  - iOS: `UIApplication.openURL`, and `UIActivityViewController` from the top view controller with an iPad popover anchor.
+  - `FakeExternalActions` in `core:testing` records each call and takes a `nextResult`. The app UI tests bind it at the device boundary.
+  - [ADR 0022](adr/0022-core-platform.md) (proposed) records the picks.
+- **Real use:**
+  - `articles` detail (#163): "Read on site" and a new Share action go through `ExternalActions` from the ViewModel, so the effect `OpenUrl` and `LocalUriHandler` are gone. A failure becomes an app message.
+  - `backgroundtasks` (#164): when iOS refuses a task (not permitted), the message has a "Settings" action that opens the app's settings. Other errors stay plain messages.
+  - `articles` list (#165): `LifecycleStartEffect` sends `ScreenStarted`, and the ViewModel answers with an if-stale refresh. Coming back after hours shows fresh articles, and a fresh list costs no request.
+- **Docs** (#166): `CLAUDE.md`, `README.md`, `ARCHITECTURE.md`, `NEW_PROJECT.md`, `kmp-compose-architecture` (lifecycle example now points at live code), `kmp-module-structure`. #163 already updated `kmp-compose-architecture` (Platform actions), `kmp-presentation-mvi` and `kmp-navigation`.
+- **Verify:**
+  - `check` passes on each PR, and the iOS compiles pass locally.
+  - The contract tests pass on the emulator (`ExternalActionsTest`, which checks the intents with an `ActivityMonitor`) and on the iOS simulator (`ExternalActionsSimulatorTest`).
+  - Kover: `ExternalActionsImpl` and `ExternalIntents` are device-only classes (`DEVICE_ONLY_CLASSES`), like the other platform implementations. The URL rules are covered on the host by `ExternalUrlsTest`.
+- **CI:**
+  - `CI`: #162 49485374204, #163 49485884314, #164 49486144449, #165 49486613349, #166 49486727594.
+  - `Scaffold`: #162 49485374271, #163 49485883927, #164 49486144463, #165 49486613326, #166 49486727595.
+  - `Android device` (emulator): #162 49485375887, #163 49485886156, #165 49486639342 (attempt 2; attempt 1 failed before any test ran, in AGP's `packageAndroidDeviceTest` for `feature:articles:presentation`, which packages cleanly locally on the same code).
+  - `iOS` (simulator): #162 49485375458, #163 49485884279, #165 49486640075.
+  - #164 and #166 carry no device or simulator labels: #164 is covered by ViewModel tests, and #166 changes docs only.
+
+Owner steps:
+- [ ] Merge #162 → #163 → #164 → #165 → #166 → this close-out, in that order (each is based on the one before, and #162 on the Phase 34 close-out #161)
+- [ ] Accept or reject [ADR 0022](adr/0022-core-platform.md) (`core:platform` and the picks)
+- [ ] Manual QA on a real Android device and an iPhone: open an article on its site, share it (the share sheet shows the title and link; on iPad it opens from the top bar), "Settings" on the iOS not-permitted message opens the app's settings, and the article list refreshes after the app has been in the background longer than the staleness window
+- [ ] Delete the merged Phase 35 branches
 
 ---
 
