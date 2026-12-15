@@ -93,6 +93,7 @@ graph TD
     composeApp --> feature_settings_domain
     composeApp --> feature_settings_presentation
     core_background --> core_common
+    core_background --> core_datastore
     core_background --> core_observability
     core_database --> core_common
     core_datastore --> core_common
