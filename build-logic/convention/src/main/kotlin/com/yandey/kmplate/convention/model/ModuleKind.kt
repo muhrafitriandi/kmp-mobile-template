@@ -82,6 +82,7 @@ object CoreModules {
     const val NAVIGATION = "navigation"
     const val PRESENTATION = "presentation"
     const val DESIGNSYSTEM = "designsystem"
+    const val BACKGROUND = "background"
 
     /**
      * Screen-state glue binds state to visual components, never the other way round:
@@ -90,7 +91,7 @@ object CoreModules {
     val FOR_PRESENTATION_CORE = setOf(COMMON, DESIGNSYSTEM)
 
     /** What a `data` module (feature or shared) may use. */
-    val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY)
+    val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY, BACKGROUND)
 
     /** What a feature `presentation` module may use. */
     val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY)
@@ -100,5 +101,11 @@ object CoreModules {
      * the screen-state harnesses of `core:presentation` (Phase 25) and the fake feature the app shell's navigation
      * tests run on (Phase 30).
      */
-    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION)
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION, BACKGROUND)
+
+    /**
+     * The one core module that uses two others (ADR 0021): `core:observability` for the runner's log tag and crash
+     * reports, `core:datastore` for the iOS task queue.
+     */
+    val FOR_BACKGROUND = setOf(COMMON, OBSERVABILITY, DATASTORE)
 }

@@ -48,6 +48,7 @@ graph TD
     androidApp[":androidApp"]
     baselineprofile[":baselineprofile"]
     composeApp[":composeApp"]
+    core_background[":core:background"]
     core_common[":core:common"]
     core_database[":core:database"]
     core_datastore[":core:datastore"]
@@ -72,6 +73,7 @@ graph TD
     feature_settings_testing[":feature:settings:testing"]
     androidApp --> baselineprofile
     androidApp --> composeApp
+    composeApp --> core_background
     composeApp --> core_common
     composeApp --> core_database
     composeApp --> core_datastore
@@ -90,6 +92,8 @@ graph TD
     composeApp --> feature_settings_data
     composeApp --> feature_settings_domain
     composeApp --> feature_settings_presentation
+    core_background --> core_common
+    core_background --> core_observability
     core_database --> core_common
     core_datastore --> core_common
     core_network --> core_common
@@ -97,6 +101,7 @@ graph TD
     core_presentation --> core_common
     core_presentation --> core_designsystem
     core_security --> core_common
+    core_testing --> core_background
     core_testing --> core_common
     core_testing --> core_database
     core_testing --> core_datastore
