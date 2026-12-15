@@ -11,6 +11,7 @@
     <string name="articles_detail_not_found_body">It may have been removed by the last refresh.</string>
     <string name="articles_list_settings">Settings</string>
     <string name="articles_list_form_sample">Form validation sample</string>
+    <string name="articles_list_background_tasks">Background tasks sample</string>
     <string name="articles_list_more">More options</string>
     <plurals name="articles_list_end">
         <item quantity="one">That\'s all: %1$d article</item>

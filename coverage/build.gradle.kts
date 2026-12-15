@@ -25,4 +25,7 @@ dependencies {
     kover(projects.feature.registration.domain)
     kover(projects.feature.registration.data)
     kover(projects.feature.registration.presentation)
+    kover(projects.feature.backgroundtasks.domain)
+    kover(projects.feature.backgroundtasks.data)
+    kover(projects.feature.backgroundtasks.presentation)
 }
