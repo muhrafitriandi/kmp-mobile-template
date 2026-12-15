@@ -10,10 +10,10 @@ internal sealed interface ArticleDetailUiEvent {
     data object Back : ArticleDetailUiEvent
 
     data object ReadOnSite : ArticleDetailUiEvent
+
+    data object Share : ArticleDetailUiEvent
 }
 
 internal sealed interface ArticleDetailUiEffect {
     data object NavigateBack : ArticleDetailUiEffect
-
-    data class OpenUrl(val url: String) : ArticleDetailUiEffect
 }
