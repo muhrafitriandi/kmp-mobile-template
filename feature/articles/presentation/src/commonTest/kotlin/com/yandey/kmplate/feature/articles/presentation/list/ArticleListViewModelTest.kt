@@ -143,6 +143,28 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun theFirstScreenStart_joinsTheOpeningRefresh() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        vm.onEvent(ArticleListUiEvent.ScreenStarted)
+        repository.gate?.complete(Unit)
+
+        repository.calls shouldBe listOf(REFRESH_IF_STALE)
+    }
+
+    @Test
+    fun comingBackLater_refreshesAgain_onlyIfStale() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        val vm = viewModel()
+
+        vm.onEvent(ArticleListUiEvent.ScreenStarted)
+
+        repository.calls shouldBe listOf(REFRESH_IF_STALE, REFRESH_IF_STALE)
+    }
+
+    @Test
     fun aCancelledRefresh_orLoadMore_clearsItsBusyFlag_soTheNextOneRuns() = runViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.gate = CompletableDeferred()
