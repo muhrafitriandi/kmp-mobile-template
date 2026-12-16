@@ -197,7 +197,7 @@ private fun LoadMoreNearTheEnd(
 
 `canLoadMore` is part of the snapshot key, so a list that may load again (an error retried) asks once more. The ViewModel still guards the event (`launchSingle` and `hasMore`), so a duplicate `LoadMore` is harmless.
 
-Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here.
+Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here. `ON_START` also fires on every return from another screen and every time the app comes back to the foreground (both platforms), so the ViewModel's answer must be cheap and safe to repeat. Live: `ArticleListEntry` sends `ScreenStarted`, and `ArticleListViewModel` answers with an if-stale refresh (no request while the list is fresh; the first start joins the opening refresh through `launchSingle`).
 
 ```kotlin
 // import androidx.lifecycle.compose.LifecycleStartEffect
