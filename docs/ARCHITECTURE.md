@@ -127,6 +127,7 @@ graph TD
     feature_articles_domain --> core_common
     feature_articles_presentation --> core_designsystem
     feature_articles_presentation --> core_navigation
+    feature_articles_presentation --> core_platform
     feature_articles_presentation --> core_presentation
     feature_articles_presentation --> feature_articles_domain
     feature_articles_testing --> feature_articles_domain
@@ -136,6 +137,7 @@ graph TD
     feature_backgroundtasks_domain --> core_common
     feature_backgroundtasks_presentation --> core_designsystem
     feature_backgroundtasks_presentation --> core_navigation
+    feature_backgroundtasks_presentation --> core_platform
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
@@ -189,6 +191,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Forms | typed `Validator` rules in domain, `FormSchema` / `FormState` reducers in presentation, an `ErrorDisplay` policy; sample: `feature:registration` | `kmp-form-validation` |
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
 | Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
+| Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
 | Logging | Kermit behind `core:observability` | `kmp-project-conventions` |

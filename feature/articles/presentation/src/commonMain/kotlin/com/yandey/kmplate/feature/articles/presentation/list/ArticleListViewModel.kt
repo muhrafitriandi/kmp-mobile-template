@@ -29,13 +29,23 @@ internal class ArticleListViewModel(
     }
 
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
+        // Coming back hours later, the list may be stale: refresh it if so (a fresh list costs no request).
+        ArticleListUiEvent.ScreenStarted -> refresh(onlyIfStale = true)
+
         ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
+
         ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
+
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
+
         ArticleListUiEvent.MenuClicked -> updateState { copy(menuOpen = true) }
+
         ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
+
         ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
+
         ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
+
         ArticleListUiEvent.BackgroundTasksClicked -> openFromMenu(ArticleListUiEffect.OpenBackgroundTasks)
     }
 
