@@ -43,6 +43,9 @@ internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = 
 )
 
 internal sealed interface ArticleListUiEvent {
+    /** The screen is visible again: the app came back to the foreground, or the user came back from another screen. */
+    data object ScreenStarted : ArticleListUiEvent
+
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
