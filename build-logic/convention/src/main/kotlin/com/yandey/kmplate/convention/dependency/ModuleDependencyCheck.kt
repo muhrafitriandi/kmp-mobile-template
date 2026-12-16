@@ -56,7 +56,7 @@ abstract class CheckModuleDependenciesTask : DefaultTask() {
     }
 }
 
-/** Registers [CheckModuleDependenciesTask] and hooks it into `check`. Reads only this project's own build file: project-isolation safe. */
+/** Registers [CheckModuleDependenciesTask] and hooks it into `check`, plus this module's [WriteModuleTestInfoTask]. Reads only this project's own build file: project-isolation safe. */
 internal fun Project.registerModuleDependencyCheck() {
     val projectPath = path
     val checkTask = tasks.register<CheckModuleDependenciesTask>(CheckModuleDependenciesTask.NAME) {
@@ -75,6 +75,7 @@ internal fun Project.registerModuleDependencyCheck() {
     plugins.withType<LifecycleBasePlugin> {
         tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(checkTask) }
     }
+    registerModuleTestInfo()
 }
 
 /**

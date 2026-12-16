@@ -241,6 +241,25 @@ object DocumentationConfig {
     const val EDGES_EXTENSION = ".txt"
 }
 
+/** Affected-module selection for the PR runs of the device and simulator tests (`affectedModules` in `:documentation`). */
+object AffectedConfig {
+    /** Written by every module next to its module-graph edges, under the root build directory. */
+    const val INFO_DIR = "module-info"
+    const val INFO_EXTENSION = ".txt"
+    const val INFO_TASK = "writeModuleTestInfo"
+    const val AFFECTED_TASK = "affectedModules"
+
+    /** A file with one changed path per line, relative to the root (`git diff --name-only`). */
+    const val CHANGED_FILES_PROPERTY = "affected.changedFiles"
+
+    /** The test task to select modules for, one of [TEST_TASKS]. */
+    const val TEST_TASK_PROPERTY = "affected.testTask"
+    const val OUTPUT_DIR = "affected"
+
+    /** The test tasks whose PR runs select modules: the expensive ones, on a simulator or an emulator. */
+    val TEST_TASKS = listOf("iosSimulatorArm64Test", "connectedAndroidDeviceTest")
+}
+
 /** iOS simulator test settings. */
 object IosTesting {
     /** A booted simulator (name or UDID) to run the tests on instead of a standalone one, which has no Keychain. */
