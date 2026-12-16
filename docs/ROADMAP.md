@@ -422,8 +422,8 @@ Placement rules:
 | 29 | [Validation architecture](#phase-29-validation-architecture) | 27, 28 | ✅ 2026-12-13 (owner steps open) |
 | 30 | [Scaffolding & sample removal](#phase-30-scaffolding--sample-removal) | 26–29 | ✅ 2026-12-13 (owner steps open) |
 | 31 | [Code health gates](#phase-31-code-health-gates) | 26–30 | ✅ 2026-12-13 (owner steps open) |
-| 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⏳ approved |
-| 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ⏳ approved |
+| 32 | [Supply chain & security baseline](#phase-32-supply-chain--security-baseline) | 23, 24 | ⛔ reverted 2026-12-14 (owner decision, #144) |
+| 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ✅ 2026-12-15 (owner steps open) |
 | 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ⏳ approved |
 | 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ⏳ approved, owner gate per item |
 | later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
@@ -1033,7 +1033,9 @@ Owner steps:
 
 ---
 
-## Phase 32: Supply chain & security baseline ⏳
+## Phase 32: Supply chain & security baseline ⛔
+
+**Reverted 2026-12-14 (owner decision, #144).** The phase was built (#135–#140, close-out #142) and merged, then the owner reverted all of it in one PR: Gradle dependency verification broke the IDE sync on Windows, and the owner judged the phase not necessary. None of its items are in the template. The items below stay as the record of what was planned.
 
 Goal: a dependency or a secret can't get into the app unnoticed, and the app meets the OWASP MASVS-L1 basics.
 
@@ -1050,18 +1052,55 @@ Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 
 
 ---
 
-## Phase 33: CI efficiency ⏳
+## Phase 33: CI efficiency ✅
 
 Goal: a PR gets its answer in minutes, and the expensive runs test only what changed.
 
 Why here: after Phases 26–31 the module set is final, so the module mapping is built once. Phase 21 measured the cost: about 41 minutes of iOS tests, because every module links its own test binary.
 
-- [ ] Affected-module selection: a script maps changed files to modules through the module graph (`generateModuleGraph` data). The `ios` and `android-device` PR runs test only those modules and their dependents. Nightly runs everything
-- [ ] Fewer iOS test binaries (aggregate where the module rules allow) or the iOS job sharded across two runners: whichever measures faster
-- [ ] A Gradle remote build cache is not adopted unless the measurements show the CI cache is the bottleneck (ADR either way)
-- [ ] `docs/BUILD_TIMES.md` updated with before and after times
+- [x] Affected-module selection: a script maps changed files to modules through the module graph (`generateModuleGraph` data). The `ios` and `android-device` PR runs test only those modules and their dependents. Nightly runs everything (KMP-3301, #145; KMP-3302, #146)
+- [x] Fewer iOS test binaries (aggregate where the module rules allow) or the iOS job sharded across two runners: whichever measures faster (KMP-3303, #148: sharding)
+- [x] A Gradle remote build cache is not adopted unless the measurements show the CI cache is the bottleneck (ADR either way) (KMP-3304, #149, ADR 0020: not adopted)
+- [x] `docs/BUILD_TIMES.md` updated with before and after times (KMP-3305, #150)
 
 **Verify:** a PR that touches only one feature runs the iOS tests of that feature, its dependents and `composeApp` only, and the median PR wall time drops.
+
+Done here:
+- **Affected modules** (#145, #146):
+  - `:documentation:affectedModules` maps changed files to the modules that own them, plus every dependent through any configuration. Docs, skills, scripts, `iosApp/` and other workflows select nothing; any other file outside a module selects everything. Each module writes its own dependencies and test tasks, so the aggregator stays project-isolation safe. The rules are a pure object with 10 unit tests.
+  - `scripts/affected-modules.sh` feeds it the PR diff. On a PR, `ios.yml` and `android-device.yml` run the test tasks of those modules only and skip the simulator or emulator when there are none; nightly and manual runs test every module; the Xcode build always runs.
+  - It is built on the module dependencies Gradle already knows rather than on the Mermaid output of `generateModuleGraph`, which drops test-only edges: a test-only dependent must be retested too.
+- **Shards** (#148): on one commit with every module, one runner took 30.4 min (run 49352162355) and two shards 17.6 min (run 49352168931), for 10 % more runner minutes. Fewer binaries would mean moving tests out of their modules, which the module rules don't allow. A Linux job now picks the modules, and `scripts/ios-shards.mjs` splits a selection heavier than about one feature plus the app across two macOS runners.
+- **Build cache** (#149): ADR 0020 (Proposed). Restoring the caches is 13–20 s of a `ci` job, and a PR's `check` already reuses `main`'s outputs.
+- **Times** (#150): `docs/BUILD_TIMES.md` "CI efficiency".
+- **Verify:**
+  - Do-not-merge PR #147 changes one file in `feature/settings/presentation`. Its runs tested only `:composeApp` and `:feature:settings:presentation`:
+    - iOS: 17.7 min (run 49351834770) and 15.9 min (run 49362274227), against a median of 26.4 min over 66 earlier PR runs. The simulator tests step took 7.3 min, against 22.8 min for every module.
+    - Android device: 4.3 min (run 49351833992), against a median of 10.8 min over 60 earlier PR runs.
+  - The median is from two runs after the change; the nightly and later PRs will firm it up.
+- **CI:**
+  - `CI`: #145 49351385869, #146 49351827213, #148 49362246206, #149 49362442386, #150 49375102689.
+  - `Scaffold`: #145 49351385784, #146 49351827401, #148 49362246349, #149 49362442346, #150 49375102701.
+  - `iOS` on #148 (run 49362248845): the `select` job passed and split every module into two shards.
+    - Attempt 1: shard 2 failed on `CreateProfileUiTest` (see the flaky tests below), and shard 1 got no macOS runner.
+    - Attempts 2 and 3: both shards got no runner ("The job was not acquired by Runner … capacity constraints", macOS arm64).
+    - Attempt 4 (2026-12-15): green. Every module ran on two runners in 17.6 min. Shard 1 took 7.2 min of tests plus the Xcode build; shard 2 took 11.9 min of tests.
+  - `iOS` on #147 (one feature): attempt 3 green, 11.7 min with 2.7 min of simulator tests (run 49368647551). A re-run keeps its first commit, so this still ran the pre-shard workflow.
+
+Review-checklist exceptions: none.
+
+Flaky iOS UI tests seen in this phase: three different text-input tests failed once each with `UncompletedCoroutinesError`:
+- `OrdersCreateUiTest`, scaffolded app, nightly 2026-12-13;
+- `FormFieldsUiTest`, run 49352162355;
+- `CreateProfileUiTest`, #148.
+
+Each passed on other runs. The simulator tests already run one at a time; K/N links for other modules still run beside them. Under ADR 0008 they need an issue before any quarantine.
+
+Owner steps:
+- [ ] Decide on the flaky iOS text-input UI tests above: open an issue (ADR 0008), or a follow-up to investigate
+- [ ] Set ADR 0020 to Accepted if you agree (#149)
+- [ ] Merge #145 → #146 → #148 → #149 → #150 → this close-out, in that order (each is based on the one before); close #147 (verification only) and delete `phase-33-verify-do-not-merge` and `phase-33-ios-shard-experiment-do-not-merge`
+- [ ] The baseline profile item (Phase 21) left "keep it or not" to this phase: there is still no real-phone measurement, so it stays until there is one
 
 ---
 
