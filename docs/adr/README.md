@@ -24,6 +24,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0018](0018-public-api-surface.md) | Public API surface: documented API in core, `internal` by default in features | Accepted (amended 2026-12-13) |
 | [0019](0019-one-design-system-module.md) | One design-system module: every shared component in `core:designsystem` | Accepted |
 | [0021](0021-core-background-dependencies.md) | `core:background` may use `core:observability` and `core:datastore` | Proposed |
+| [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
 
 ## Writing an ADR
 

@@ -38,6 +38,7 @@ import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_background_tasks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
@@ -66,6 +67,9 @@ private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit
                 items = listOf(
                     MenuItem(stringResource(Res.string.articles_list_settings), AppIcons.Settings) { onEvent(ArticleListUiEvent.SettingsClicked) },
                     MenuItem(stringResource(Res.string.articles_list_form_sample), AppIcons.Edit) { onEvent(ArticleListUiEvent.FormSampleClicked) },
+                    MenuItem(stringResource(Res.string.articles_list_background_tasks), AppIcons.Schedule) {
+                        onEvent(ArticleListUiEvent.BackgroundTasksClicked)
+                    },
                 ),
                 onDismissRequest = { onEvent(ArticleListUiEvent.MenuDismissed) },
                 showLeadingIcons = true,

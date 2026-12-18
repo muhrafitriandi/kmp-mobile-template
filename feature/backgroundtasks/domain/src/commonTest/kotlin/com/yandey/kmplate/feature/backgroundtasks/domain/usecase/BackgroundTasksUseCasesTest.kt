@@ -1,0 +1,44 @@
+package com.yandey.kmplate.feature.backgroundtasks.domain.usecase
+
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
+import com.yandey.kmplate.feature.backgroundtasks.testing.FakeBackgroundTasksRepository
+import com.yandey.kmplate.feature.backgroundtasks.testing.aTaskRun
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+class BackgroundTasksUseCasesTest {
+    private val repository = FakeBackgroundTasksRepository()
+
+    @Test
+    fun statusesCoverEveryTaskInOrder() = runTest {
+        repository.setStatus(DemoTask.Flaky, DemoTaskStatus.Pending)
+
+        val statuses = ObserveDemoTaskStatusesUseCase(repository)().first()
+
+        statuses.keys.toList() shouldContainExactly DemoTask.entries
+        statuses.getValue(DemoTask.Flaky) shouldBe DemoTaskStatus.Pending
+        statuses.getValue(DemoTask.Once) shouldBe DemoTaskStatus.Idle
+    }
+
+    @Test
+    fun runsAreTheRepositorysRuns() = runTest {
+        repository.runs.value = listOf(aTaskRun(id = 2), aTaskRun(id = 1))
+
+        ObserveTaskRunsUseCase(repository)().first().map { it.id } shouldContainExactly listOf(2L, 1L)
+    }
+
+    @Test
+    fun commandsReachTheRepository() = runTest {
+        RunDemoTaskUseCase(repository)(DemoTask.Once)
+        RunDemoTaskUseCase(repository)(DemoTask.Unique, UniquePolicy.Replace)
+        CancelDemoTaskUseCase(repository)(DemoTask.Long)
+        ClearTaskRunsUseCase(repository)()
+
+        repository.calls shouldContainExactly listOf("run Once Keep", "run Unique Replace", "cancel Long", "clearRuns")
+    }
+}

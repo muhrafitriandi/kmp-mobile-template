@@ -56,6 +56,7 @@ graph TD
     core_navigation[":core:navigation"]
     core_network[":core:network"]
     core_observability[":core:observability"]
+    core_platform[":core:platform"]
     core_presentation[":core:presentation"]
     core_security[":core:security"]
     core_testing[":core:testing"]
@@ -63,6 +64,10 @@ graph TD
     feature_articles_domain[":feature:articles:domain"]
     feature_articles_presentation[":feature:articles:presentation"]
     feature_articles_testing[":feature:articles:testing"]
+    feature_backgroundtasks_data[":feature:backgroundtasks:data"]
+    feature_backgroundtasks_domain[":feature:backgroundtasks:domain"]
+    feature_backgroundtasks_presentation[":feature:backgroundtasks:presentation"]
+    feature_backgroundtasks_testing[":feature:backgroundtasks:testing"]
     feature_registration_data[":feature:registration:data"]
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
@@ -81,11 +86,15 @@ graph TD
     composeApp --> core_navigation
     composeApp --> core_network
     composeApp --> core_observability
+    composeApp --> core_platform
     composeApp --> core_presentation
     composeApp --> core_security
     composeApp --> feature_articles_data
     composeApp --> feature_articles_domain
     composeApp --> feature_articles_presentation
+    composeApp --> feature_backgroundtasks_data
+    composeApp --> feature_backgroundtasks_domain
+    composeApp --> feature_backgroundtasks_presentation
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
@@ -99,6 +108,7 @@ graph TD
     core_datastore --> core_common
     core_network --> core_common
     core_observability --> core_common
+    core_platform --> core_common
     core_presentation --> core_common
     core_presentation --> core_designsystem
     core_security --> core_common
@@ -108,6 +118,7 @@ graph TD
     core_testing --> core_datastore
     core_testing --> core_navigation
     core_testing --> core_network
+    core_testing --> core_platform
     core_testing --> core_presentation
     feature_articles_data --> core_background
     feature_articles_data --> core_database
@@ -116,9 +127,20 @@ graph TD
     feature_articles_domain --> core_common
     feature_articles_presentation --> core_designsystem
     feature_articles_presentation --> core_navigation
+    feature_articles_presentation --> core_platform
     feature_articles_presentation --> core_presentation
     feature_articles_presentation --> feature_articles_domain
     feature_articles_testing --> feature_articles_domain
+    feature_backgroundtasks_data --> core_background
+    feature_backgroundtasks_data --> core_database
+    feature_backgroundtasks_data --> feature_backgroundtasks_domain
+    feature_backgroundtasks_domain --> core_common
+    feature_backgroundtasks_presentation --> core_designsystem
+    feature_backgroundtasks_presentation --> core_navigation
+    feature_backgroundtasks_presentation --> core_platform
+    feature_backgroundtasks_presentation --> core_presentation
+    feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
+    feature_backgroundtasks_testing --> feature_backgroundtasks_domain
     feature_registration_data --> core_datastore
     feature_registration_data --> feature_registration_domain
     feature_registration_domain --> core_common
@@ -168,6 +190,8 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Environments | dev / qa / prod selected by one `buildkonfig.flavor` property; module-scoped, typed, validated keys from env vars or the local git-ignored `env.properties` | `kmp-build-logic` |
 | Forms | typed `Validator` rules in domain, `FormSchema` / `FormState` reducers in presentation, an `ErrorDisplay` policy; sample: `feature:registration` | `kmp-form-validation` |
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
+| Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
+| Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
 | Logging | Kermit behind `core:observability` | `kmp-project-conventions` |
