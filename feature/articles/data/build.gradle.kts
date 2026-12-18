@@ -10,6 +10,8 @@ kotlin {
             implementation(projects.feature.articles.domain)
             implementation(projects.core.network)
             implementation(projects.core.database)
+            // The periodic refresh (data/background).
+            implementation(projects.core.background)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

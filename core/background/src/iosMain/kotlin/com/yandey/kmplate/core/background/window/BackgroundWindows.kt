@@ -27,8 +27,11 @@ internal class BackgroundWindows(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
+    /** Once per process: registering an identifier twice throws, and so does one `Info.plist` doesn't list. */
+    @OptIn(ExperimentalAtomicApi::class)
     fun register() {
-        Window.entries.forEach { window ->
+        if (!registered.compareAndSet(expectedValue = false, newValue = true)) return
+        WindowIdentifiers.permitted().forEach { window ->
             BGTaskScheduler.sharedScheduler.registerForTaskWithIdentifier(WindowIdentifiers.of(window), usingQueue = null) { task ->
                 task?.let { launch(window, it) }
             }
@@ -49,6 +52,11 @@ internal class BackgroundWindows(
             job.cancel()
             completion.complete(false)
         }
+    }
+
+    private companion object {
+        @OptIn(ExperimentalAtomicApi::class)
+        val registered = AtomicBoolean(false)
     }
 
     /** `setTaskCompleted` exactly once: the run and the expiration race to it. */

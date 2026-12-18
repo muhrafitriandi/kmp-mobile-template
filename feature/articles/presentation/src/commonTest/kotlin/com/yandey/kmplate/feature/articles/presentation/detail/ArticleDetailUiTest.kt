@@ -12,6 +12,7 @@ import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_share
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getString
@@ -30,9 +31,10 @@ class ArticleDetailUiTest {
 
         onNodeWithText("The booster was caught again.").assertIsDisplayed()
         onNodeWithText("Read on SpaceNews").performClick()
+        onNodeWithContentDescription(getString(Res.string.articles_detail_share)).performClick()
         onNodeWithContentDescription(getString(Res.string.articles_detail_back)).performClick()
 
-        events shouldBe listOf(ArticleDetailUiEvent.ReadOnSite, ArticleDetailUiEvent.Back)
+        events shouldBe listOf(ArticleDetailUiEvent.ReadOnSite, ArticleDetailUiEvent.Share, ArticleDetailUiEvent.Back)
     }
 
     @Test
@@ -42,6 +44,7 @@ class ArticleDetailUiTest {
         setContent { AppTheme(dynamicColor = false) { ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Empty), onEvent = { events += it }) } }
 
         onNodeWithText(getString(Res.string.articles_detail_not_found_title)).assertIsDisplayed()
+        onNodeWithContentDescription(getString(Res.string.articles_detail_share)).assertDoesNotExist()
         onNodeWithText(getString(Res.string.articles_detail_back)).performClick()
 
         events shouldBe listOf(ArticleDetailUiEvent.Back)

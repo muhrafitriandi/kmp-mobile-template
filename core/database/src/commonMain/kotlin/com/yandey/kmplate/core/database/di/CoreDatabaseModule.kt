@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.database.di
 
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.articles.ArticleDao
+import com.yandey.kmplate.core.database.backgroundtasks.TaskRunLogDao
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
@@ -16,5 +17,12 @@ class CoreDatabaseModule {
     /** The articles feature's DAO. */
     @Single
     fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
+    // sample:end
+
+    // sample:start backgroundtasks
+
+    /** The background-tasks sample's DAO. */
+    @Single
+    fun taskRunLogDao(database: AppDatabase): TaskRunLogDao = database.taskRunLogDao()
     // sample:end
 }

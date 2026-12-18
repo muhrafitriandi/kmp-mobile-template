@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Removes the sample features (articles, settings, registration) and leaves an empty app shell that builds and passes check.
+# Removes the sample features (articles, registration, backgroundtasks, settings) and leaves an empty app shell that builds and passes check.
 # Usage: scripts/remove-samples.sh [--keep-settings] [--allow-dirty]
 # Run it on a clean git tree, from any directory. Then: ./gradlew ktlintFormat generateModuleGraph check. Guide: docs/NEW_PROJECT.md.
 set -euo pipefail
@@ -20,20 +20,23 @@ cd "$(git rev-parse --show-toplevel)"
 [ -d feature/articles ] || fail "the samples are already removed (no feature/articles)"
 $allow_dirty || [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first, so the removal is one reviewable diff"
 
-# articles is the start route and links to the other two, so it always goes; settings (the theme) may stay.
-samples="articles registration"
+# articles is the start route and links to the others, so it always goes with them; settings (the theme) may stay.
+samples="articles registration backgroundtasks"
 $keep_settings || samples="$samples settings"
 echo "Removing the samples: $samples"
 
 PACKAGE="com.yandey.kmplate"
 PACKAGE_PATH="${PACKAGE//.//}"
-pascal() { printf '%s' "$1" | perl -pe 's/^(\w)/\u$1/'; }
 
 # 1. The samples' own files: their modules, routes, Room tables and the schemas of those tables.
 for sample in $samples; do
   git rm -rqf "feature/$sample"
   rm -rf "feature/$sample" # build output git doesn't track
-  git rm -qf "core/navigation/src/commonMain/kotlin/$PACKAGE_PATH/core/navigation/route/$(pascal "$sample")Route.kt"
+  # A route is named in PascalCase (BackgroundTasksRoute for backgroundtasks): match it without case.
+  route_dir="core/navigation/src/commonMain/kotlin/$PACKAGE_PATH/core/navigation/route"
+  route="$(find "$route_dir" -maxdepth 1 -iname "${sample}Route.kt" | head -n 1)"
+  [ -n "$route" ] || fail "no route file for $sample in $route_dir"
+  git rm -qf "$route"
   for dir in core/database/src/*/kotlin/"$PACKAGE_PATH/core/database/$sample"; do
     [ -d "$dir" ] && git rm -rqf "$dir"
   done
@@ -58,7 +61,7 @@ git ls-files '*.kt' '*.kts' | while read -r file; do
     s{^(\s*)// shell:(\w+) (.*)$}{$r{$2} ? "$1$3" : $&}e;
     next if m{^import $p\.feature\.($names)\.};
     next if m{^import $p\.core\.database\.($names)\.};
-    if (m{^import $p\.core\.navigation\.route\.(\w+)Route$}) { next if $r{lcfirst $1} }
+    if (m{^import $p\.core\.navigation\.route\.(\w+)Route$}) { next if $r{lc $1} }
     next if $ARGV =~ /\.kts$/ && (m{projects\.feature\.($names)\.} || m{":feature:($names):});
     print;
   ' "$file"
@@ -177,5 +180,5 @@ $left"
 echo
 echo "Done. Review with 'git status', then:"
 echo "  ./gradlew ktlintFormat generateModuleGraph check   # ktlintFormat drops the imports the samples used"
-echo "Docs that still mention the samples (examples in skills are skipped by check-skills): git grep -l -i -e articles -e registration -- '*.md'"
+echo "Docs that still mention the samples (examples in skills are skipped by check-skills): git grep -l -i -e articles -e registration -e backgroundtasks -- '*.md'"
 echo "Next: your first feature, bash scripts/new-feature.sh <name> (docs/NEW_PROJECT.md)."

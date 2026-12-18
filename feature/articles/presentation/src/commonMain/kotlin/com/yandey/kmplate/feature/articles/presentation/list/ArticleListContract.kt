@@ -43,6 +43,9 @@ internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = 
 )
 
 internal sealed interface ArticleListUiEvent {
+    /** The screen is visible again: the app came back to the foreground, or the user came back from another screen. */
+    data object ScreenStarted : ArticleListUiEvent
+
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
@@ -58,6 +61,8 @@ internal sealed interface ArticleListUiEvent {
     data object SettingsClicked : ArticleListUiEvent
 
     data object FormSampleClicked : ArticleListUiEvent
+
+    data object BackgroundTasksClicked : ArticleListUiEvent
 }
 
 internal sealed interface ArticleListUiEffect {
@@ -67,4 +72,7 @@ internal sealed interface ArticleListUiEffect {
 
     /** The registration sample: the form validation reference (ADR 0012). */
     data object OpenFormSample : ArticleListUiEffect
+
+    /** The background-tasks sample (ADR 0017). */
+    data object OpenBackgroundTasks : ArticleListUiEffect
 }

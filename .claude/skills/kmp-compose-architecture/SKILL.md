@@ -197,7 +197,7 @@ private fun LoadMoreNearTheEnd(
 
 `canLoadMore` is part of the snapshot key, so a list that may load again (an error retried) asks once more. The ViewModel still guards the event (`launchSingle` and `hasMore`), so a duplicate `LoadMore` is harmless.
 
-Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here.
+Lifecycle reactions (illustrative): tell the ViewModel, don't do the work here. `ON_START` also fires on every return from another screen and every time the app comes back to the foreground (both platforms), so the ViewModel's answer must be cheap and safe to repeat. Live: `ArticleListEntry` sends `ScreenStarted`, and `ArticleListViewModel` answers with an if-stale refresh (no request while the list is fresh; the first start joins the opening refresh through `launchSingle`).
 
 ```kotlin
 // import androidx.lifecycle.compose.LifecycleStartEffect
@@ -235,15 +235,16 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 **[KMP]** `LocalContext`, `LocalConfiguration`, `LocalView` and `androidx.activity.compose.*` (`BackHandler`, `rememberLauncherForActivityResult`) do not exist in `commonMain`. Never branch on the platform inside a composable. In order of preference:
 
-1. **A common Compose local**, read in the Entry and used when the matching effect arrives: `LocalUriHandler` (live: `ArticleDetailEntry` opens `ArticleDetailUiEffect.OpenUrl` with `uriHandler.openUri(effect.url)`), `LocalClipboard`, `LocalHapticFeedback`, `LocalFocusManager`, `LocalSoftwareKeyboardController`.
-2. **An interface** in the feature (or a core module if shared), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): share sheet, permissions, biometric prompt. The ViewModel triggers it through an effect, or calls it through a use case when it returns a result.
-3. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
+1. **`ExternalActions` from `core:platform`** to hand the user to another app: open a URL (only `https`, `http`, `mailto`, `tel`), share text, open the app's settings. The ViewModel gets it by injection and calls it from the event handler, so a ViewModel test checks the call with `FakeExternalActions` (live: `ArticleDetailViewModel` opens the article on its site and shares it, [ADR 0022](../../../docs/adr/0022-core-platform.md)). Don't open links with `LocalUriHandler`: it accepts any scheme and can't be tested from the ViewModel.
+2. **A common Compose local** for what stays inside the screen, read in the Entry and used when the matching effect arrives: `LocalClipboard`, `LocalHapticFeedback`, `LocalFocusManager`, `LocalSoftwareKeyboardController`.
+3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): permissions, biometric prompt. The ViewModel calls it, or a use case when it returns data.
+4. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
 
 Back handling inside a screen (unsaved changes) and system back: **kmp-navigation** (the multiplatform back handler, not yet in the catalog until a module needs it).
 
 ### CompositionLocal
 
-**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The two sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalUriHandler`, `LocalDensity`, …) is fine.
+**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The two sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalDensity`, …) is fine.
 
 ---
 
