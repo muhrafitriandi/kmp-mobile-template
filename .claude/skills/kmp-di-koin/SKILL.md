@@ -262,11 +262,14 @@ object <AppName>App
 
 // composeApp — di/InitKoin.kt (live code, abridged: KDoc left out)
 fun initKoin(config: KoinAppDeclaration? = null) {
-    startKoin<<AppName>App>(config).koin.get<UncaughtExceptionReporter>().install()
+    startKoinGraph(config).get<BackgroundWork>().start()
 }
+
+internal fun startKoinGraph(config: KoinAppDeclaration? = null): Koin = startKoin<<AppName>App>(config).koin.also { it.get<UncaughtExceptionReporter>().install() }
 ```
 
 - Right after the graph starts, uncaught exceptions are routed to `CrashReporter` (**kmp-error-handling**, crashes). `install()` is once per process, so tests that start Koin repeatedly don't stack handlers.
+- Then background work starts: WorkManager on Android, the `BGTaskScheduler` windows on iOS, and every declared `PeriodicTask` is scheduled (**kmp-background-work**). App UI tests call `startKoinGraph()`, which leaves it out, because background work leaves the process.
 
 - `<AppName>` stands for your app's class prefix.
 - `startKoin<T>` is `org.koin.plugin.module.dsl.startKoin`. The file name is what Swift sees: `InitKoinKt`.
@@ -358,7 +361,7 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 | `koinViewModel()` as a default parameter of a `Root` composable | `koinViewModel()` inside the `Entry` body | ViewModels |
 | `io.insert-koin:koin-compose` for `koinInject()` | `koin-compose-viewmodel` (brings it) | |
 | `androidLogger()` | Kermit logs the app (`core:observability`); Koin's own logger stays off | |
-| A Koin `worker { }` / `KoinWorkerFactory` for WorkManager | Not in the stack: background work (WorkManager, `BGTaskScheduler`) needs an ADR first; its common logic is then bound like any other class, and the platform wiring lives in `androidMain` / `iosMain` | |
+| A Koin `worker { }` / `KoinWorkerFactory` for WorkManager | One generic worker in `core:background` built by its own `WorkerFactory`. A feature binds an `internal` `@Factory` handler and, for periodic work, a `@Single` `PeriodicTask`; list injection finds both (**kmp-background-work**) | |
 
 ---
 

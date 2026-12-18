@@ -82,6 +82,7 @@ object CoreModules {
     const val NAVIGATION = "navigation"
     const val PRESENTATION = "presentation"
     const val DESIGNSYSTEM = "designsystem"
+    const val PLATFORM = "platform"
     const val BACKGROUND = "background"
 
     /**
@@ -94,14 +95,14 @@ object CoreModules {
     val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY, BACKGROUND)
 
     /** What a feature `presentation` module may use. */
-    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY)
+    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY, PLATFORM)
 
     /**
      * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27),
      * the screen-state harnesses of `core:presentation` (Phase 25) and the fake feature the app shell's navigation
-     * tests run on (Phase 30).
+     * tests run on (Phase 30), and `FakeExternalActions` (Phase 35).
      */
-    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION, BACKGROUND)
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION, BACKGROUND, PLATFORM)
 
     /**
      * The one core module that uses two others (ADR 0021): `core:observability` for the runner's log tag and crash

@@ -50,11 +50,12 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter / Analytics interfaces (no vendor SDKs yet), the one AppInfo binding
+:core:platform                 hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open app settings)
 :core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
-:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, FakeBackgroundScheduler, presentation test harnesses, the fake feature for the shell's navigation tests (test source sets only)
+:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, FakeBackgroundScheduler, FakeExternalActions, presentation test harnesses, the fake feature for the shell's navigation tests (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
@@ -89,7 +90,8 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` |
 | `core:observability` | `kmp.library` + `koin` + `buildkonfig` |
-| `core:background` | `kmp.library` + `serialization` + `koin` |
+| `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
+| `core:platform` | `kmp.library` + `koin` + `android.device.test` (the intent contract) |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
 | `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |
@@ -111,16 +113,17 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | --- | --- | --- |
 | `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, any other core, Ktor, Room, DataStore, Compose, Android/iOS APIs |
 | `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` | any presentation module, the UI cores, other features' modules, Compose |
-| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
+| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability`, `core:platform` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
 | `feature:x:testing` | `feature:x:domain`, `core:common`, `core:testing` | anything else |
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
 | `data:x` | `domain:x`, other shared `data:*`, the same `core:*` set as `feature:x:data` | presentation, features, the UI cores |
 | `core:common` | nothing | everything |
 | `core:presentation` | `core:common`, `core:designsystem` (it binds screen state to components) | `core:navigation`, every other core, features, `domain:*`, `data:*` |
 | `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
+| `core:platform` | `core:common` | every other core, feature modules |
 | `core:background` | `core:common`, `core:observability` (its log tag and crash reports), `core:datastore` (the iOS task queue): the one core-to-core exception ([ADR 0021](../../../docs/adr/0021-core-background-dependencies.md)) | every other core, features, `domain:*`, `data:*` |
 | other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
-| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25), `core:navigation` (the fake feature the shell's tests run on, Phase 30), `core:background` (`FakeBackgroundScheduler`, Phase 34) | everything else |
+| `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25), `core:navigation` (the fake feature the shell's tests run on, Phase 30), `core:background` (`FakeBackgroundScheduler`, Phase 34), `core:platform` (`FakeExternalActions`, Phase 35) | everything else |
 | `:composeApp` | everything: every feature's `domain`, `data` and `presentation`, plus the cores it wires | `:androidApp` |
 | `:androidApp` | `:composeApp` (and Android-only libraries), `:baselineprofile` through `baselineProfile(...)` only | features or cores directly |
 | `:baselineprofile` | `:androidApp` only, as the app under test (`targetProjectPath`, which AGP records as `testedApks`) | everything else |
@@ -157,13 +160,13 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | Kind of code | Home | Must not depend on |
 | --- | --- | --- |
 | Pure Kotlin building blocks with no platform, I/O or UI: `Result` and its helpers, validation rules, coroutine utilities (`SingleFlight`), cache policy, paging orchestration behind interfaces *(Phase 27)* | `core:common`, one package per concern (`result/`, `validation/`, `coroutines/`, `cache/`, …) | anything but the Kotlin stdlib, coroutines, datetime, serialization and Koin annotations |
-| Platform and I/O plumbing | `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` *(Phase 34)* | the UI cores |
+| Platform and I/O plumbing | `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` (**kmp-background-work**) | the UI cores |
 | Visual components: stateless, spec-driven, no screen-state or form types; window categories and adaptive layouts | `core:designsystem` | `core:presentation`, `core:navigation` |
 | Screen state and glue: `MviViewModel` and its helpers, `UiText`, form state, default error messages, composables that **bind** state to design-system components | `core:presentation` | `core:navigation`, any feature |
 | Navigation contracts and mechanics | `core:navigation` | the other UI cores, features |
 | Test helpers (fakes of core types, dispatchers, clock, MockEngine, Room builders, ViewModel and form harnesses) | `core:testing` (test source sets only) | features |
 | Anything one feature needs | that feature's modules, `internal` by default | other features |
-| Sample features (`articles`, `registration`, `settings`, and later `backgroundtasks`) | `feature:<sample>`, under the same rules as any feature; their lines in shared files carry `// sample:` markers | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
+| Sample features (`articles`, `registration`, `settings`, `backgroundtasks`) | `feature:<sample>`, under the same rules as any feature; their lines in shared files carry `// sample:` markers | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
 
 Placement rules:
 - **Promote on the second use.** Code moves to `core` only when a second feature needs it, or when every app is certain to need it (forms, paging, screen states).
@@ -285,7 +288,7 @@ Older versions of this skill and many KMP guides use a different module set. Non
 
 ## Checklist: adding a feature's modules
 
-**[Project]** Generate them: `scripts/new-feature.sh <name> [--with-form] [--remote <path>] [--model <Model>]` (one lowercase word). It writes the four modules in the shape below, with their plugins, dependencies and Koin module classes: a model, `<Name>Error`, a repository interface with its observe and refresh use cases, an in-memory implementation, a fake and a builder in `testing`, and a list screen on `LoadState` with tests and a copy of its strings for every app language (`AppLanguages.supported`). With `--remote` the `data` module also gets the serialization plugin, `core:network` and its first resource (`remote/resource/<Name>.kt`) with a URL test. `--with-form` adds a `create` screen with a validated form; `scripts/new-screen.sh <name> <screen> [--with-form]` adds a screen to an existing feature the same way:
+**[Project]** Generate them: `scripts/new-feature.sh <name> [--with-form] [--with-background-task] [--remote <path>] [--model <Model>]` (one lowercase word). It writes the four modules in the shape below, with their plugins, dependencies and Koin module classes: a model, `<Name>Error`, a repository interface with its observe and refresh use cases, an in-memory implementation, a fake and a builder in `testing`, and a list screen on `LoadState` with tests and a copy of its strings for every app language (`AppLanguages.supported`). With `--remote` the `data` module also gets the serialization plugin, `core:network` and its first resource (`remote/resource/<Name>.kt`) with a URL test. `--with-background-task` adds the serialization plugin, `core:background` and a periodic sync of the repository in `data/background/` (`<Name>Tasks.kt`, `<Name>SyncHandler.kt`, with tests; **kmp-background-work**). `--with-form` adds a `create` screen with a validated form; `scripts/new-screen.sh <name> <screen> [--with-form]` adds a screen to an existing feature the same way:
 
 - [ ] Generated: `include(...)` lines, the `:composeApp` dependencies and the `<name>Entries` call in `App()` (the first feature on the empty shell also becomes the start route), the `kover(…)` lines, the `<Name>Route` group with its `RouteSerializers` and `RouteSerializersTest` lines, and the regenerated module graph. It reads the base package from the code, so it works after `rename-template.sh`, and stops with an error if an anchor line it edits is missing.
 - [ ] Run `./gradlew check` right away: the untouched output passes it.
