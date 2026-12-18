@@ -29,11 +29,21 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 /** The two identifiers listed in `Info.plist` (`BGTaskSchedulerPermittedIdentifiers`), under the app's bundle id. */
 internal object WindowIdentifiers {
     private const val MILLIS_PER_SECOND = 1_000.0
+    private const val PERMITTED_KEY = "BGTaskSchedulerPermittedIdentifiers"
 
     fun of(window: Window, bundleId: String = NSBundle.mainBundle.bundleIdentifier.orEmpty()): String = when (window) {
         Window.Refresh -> "$bundleId.background.refresh"
         Window.Processing -> "$bundleId.background.processing"
     }
+
+    /**
+     * The windows `Info.plist` lists. iOS throws when the app registers an identifier that isn't listed, so an app that
+     * removed the keys (no background work, docs/NEW_PROJECT.md) registers and submits nothing.
+     */
+    fun permitted(
+        listed: List<*>? = NSBundle.mainBundle.objectForInfoDictionaryKey(PERMITTED_KEY) as? List<*>,
+        bundleId: String = NSBundle.mainBundle.bundleIdentifier.orEmpty(),
+    ): Set<Window> = Window.entries.filterTo(mutableSetOf()) { listed.orEmpty().contains(of(it, bundleId)) }
 
     fun dateOf(epochMillis: Long): NSDate = NSDate.dateWithTimeIntervalSince1970(epochMillis / MILLIS_PER_SECOND)
 }
@@ -41,13 +51,20 @@ internal object WindowIdentifiers {
 /** Submits a window request to `BGTaskScheduler`: one pending request per identifier, so a new one replaces the old. */
 @Single
 internal class WindowSubmitterImpl : WindowSubmitter {
+    private val permitted by lazy { WindowIdentifiers.permitted() }
+
     override fun submit(window: Window, request: WindowRequest?): EmptyResult<ScheduleError> {
         val identifier = WindowIdentifiers.of(window)
-        if (request == null) {
-            BGTaskScheduler.sharedScheduler.cancelTaskRequestWithIdentifier(identifier)
-            return Result.Success(Unit)
+        return when {
+            window !in permitted -> Result.Failure(ScheduleError.NotPermitted)
+
+            request == null -> {
+                BGTaskScheduler.sharedScheduler.cancelTaskRequestWithIdentifier(identifier)
+                Result.Success(Unit)
+            }
+
+            else -> submit(request.toTaskRequest(window, identifier))
         }
-        return submit(request.toTaskRequest(window, identifier))
     }
 
     @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)

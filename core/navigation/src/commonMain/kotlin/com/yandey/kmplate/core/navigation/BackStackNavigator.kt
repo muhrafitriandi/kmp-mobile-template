@@ -10,10 +10,12 @@ import kotlin.time.TimeSource
  * pushes a route without an entry, so a missing feature wiring leaves the user where they are instead of on a blank screen.
  * Such a route goes to [onRefused] (the app logs it); a route already on top is a double tap, not an error, and is ignored.
  *
- * A [goTo] within [pushWindow] of the previous push is ignored too, and so is one before the previous push has been drawn
- * ([onPushShown], called by [NavigationHost] on the next frame): two different rows tapped at once open one screen, not
- * two, even on a device so slow that one frame takes longer than [pushWindow]. [goBack] and [replaceAll] are never
- * throttled. [timeSource] is monotonic, so tests can control it.
+ * A [goTo] before the previous push has been drawn ([onPushShown], called by [NavigationHost] on the next frame) is ignored
+ * too, and so is one within [pushWindow] after it was drawn: two different rows tapped at once open one screen, not two.
+ * The window starts when the screen is shown, not when it was pushed, because taps reach [goTo] through each screen's
+ * effects one after the other: on a device so slow that drawing the new screen takes longer than [pushWindow], the second
+ * tap would otherwise arrive after both guards expired. [goBack] and [replaceAll] are never throttled. [timeSource] is
+ * monotonic, so tests can control it.
  */
 internal class BackStackNavigator(
     private val backStack: MutableList<NavRoute>,
@@ -37,9 +39,10 @@ internal class BackStackNavigator(
         onPush()
     }
 
-    /** The previous push has been drawn: from now on only [pushWindow] holds back the next [goTo]. */
+    /** The previous push has been drawn: from now on only [pushWindow], counted from now, holds back the next [goTo]. */
     fun onPushShown() {
         pushAwaitsFrame = false
+        lastPush = timeSource.markNow()
     }
 
     override fun goBack(): Boolean {
@@ -68,7 +71,7 @@ internal class BackStackNavigator(
     }
 
     companion object {
-        /** Longer than two taps in one gesture, shorter than a deliberate second tap after the screen opened. */
+        /** Longer than two taps in one gesture, shorter than a deliberate tap on the screen that just opened. */
         val DEFAULT_PUSH_WINDOW = 300.milliseconds
     }
 }
