@@ -10,6 +10,9 @@
     <string name="articles_detail_read_on_site">Baca di %1$s</string>
     <string name="articles_detail_not_found_title">Artikel ini tidak tersedia</string>
     <string name="articles_detail_not_found_body">Artikel ini mungkin telah dihapus saat pembaruan terakhir.</string>
+    <string name="articles_detail_share">Bagikan</string>
+    <string name="articles_detail_link_unsupported">Tautan ini tidak dapat dibuka.</string>
+    <string name="articles_detail_no_app">Tidak ada aplikasi di perangkat ini yang dapat membukanya.</string>
     <string name="articles_list_settings">Pengaturan</string>
     <string name="articles_list_form_sample">Contoh validasi formulir</string>
     <string name="articles_list_background_tasks">Contoh tugas latar belakang</string>

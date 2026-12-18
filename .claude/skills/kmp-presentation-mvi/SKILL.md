@@ -137,7 +137,7 @@ internal sealed interface ArticleListUiEffect {
 | --- | --- |
 | Navigating after an async result (sign-in succeeded → `SignedIn` effect → `navigator.replaceAll(...)` in the `Entry`) | A dialog or bottom sheet: `val deleteConfirmation: ArticleUiModel?` in state; closing it is an event |
 | (none: a snackbar goes to `UserMessageController`, [User messages](#user-messages)) | A full-screen error when nothing is cached (`LoadState.Error`) |
-| A platform action after logic finishes (share sheet, copy to clipboard, biometric prompt, open a URL: live `ArticleDetailUiEffect.OpenUrl`) | Anything the screen can derive from state (`hasMore`, `canSubmit`, a disabled button) |
+| A platform action that needs the screen (copy to clipboard, move focus). Handing the user to another app (open a URL, share) is a call on the injected `ExternalActions` instead (live: `ArticleDetailViewModel`, **kmp-compose-architecture** [Platform actions](../kmp-compose-architecture/SKILL.md#platform-actions)) | Anything the screen can derive from state (`hasMore`, `canSubmit`, a disabled button) |
 | Navigating on a plain click (see below) | A message that must still be visible after rotation or returning to the screen |
 | Moving focus to the field to fix after a blocked submit (live: `CreateProfileUiEffect.Focus(field)`, **kmp-form-validation**) | A field's error: it is in `FormState`, shown by the field |
 
@@ -285,7 +285,7 @@ private fun ArticleListLoadingPreview() {
 
 - **[Project]** `ObserveEffects` (`core:presentation`, live code) collects effects while the screen is at least `STARTED` (`repeatOnLifecycle`), on `Dispatchers.Main.immediate`, with the latest handler (`rememberUpdatedState`). Effects sent while the screen is stopped or rotating wait in the ViewModel's channel and arrive when it is started again. `Main.immediate` narrows, but does not close, the window in which a lifecycle stop can cancel the handler right after the effect was received (`kotlin-flows` [ObserveEffects](../kotlin-flows/SKILL.md#effects-observeeffects-a-project-api)). `ObserveEffects.kt` is one of the two files allowed to name `Dispatchers` (the Konsist rule's exception).
 - **[Project]** `collectAsStateWithLifecycle` (JetBrains `lifecycle-runtime-compose`), not `collectAsState`, in the Entry: collection pauses while the screen isn't visible.
-- The Entry handles each effect by kind: navigation through the `Navigator` (**kmp-navigation**), platform actions through Compose locals (live: `ArticleDetailEntry` opens `OpenUrl` with `LocalUriHandler.current.openUri(…)`). It owns no `SnackbarHostState`: messages go through the app's `UserMessageController` ([User messages](#user-messages)).
+- The Entry handles each effect by kind: navigation through the `Navigator` (**kmp-navigation**), platform actions that need the screen through Compose locals (`LocalClipboard`, `LocalFocusManager`). It owns no `SnackbarHostState`: messages go through the app's `UserMessageController` ([User messages](#user-messages)).
 - **[Project]** Previews use `@PreviewWrapper(AppPreviewWrapper::class)` (fixed colors), one per state the screen can be in, built from hand-written `UiState`s. The same states are what the Screen's UI tests render (**kmp-ui-testing** [Stateless screen](../kmp-ui-testing/SKILL.md#stateless-screen-one-test-per-meaningful-state)).
 - **[KMP]** Previews live in `commonMain`, `private`, next to the Screen, with `import androidx.compose.ui.tooling.preview.Preview` (as the live `ArticleListScreen.kt` does). `cmp.library` adds `compose-ui-tooling-preview` to `commonMain` and `ui-tooling` to the Android runtime classpath only, so Android Studio renders them and iOS ships nothing extra (`kmp-build-logic`).
 - **[Project]** Kover excludes `@Composable`, `@Preview` and Koin `@Module` code, so Entries and Screens don't count toward the coverage floor: the ViewModel and mapper host tests carry it, and Screens are checked by device UI tests. One more reason to keep every decision in the ViewModel, not in a composable.
@@ -544,7 +544,7 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 | UI model | `<Model>UiModel` | `ArticleUiModel` |
 | Mappers | `toUiModel()`, `toMessage()` (errors), `toUiText()` (field errors) | |
 | Events | an intention, verb or noun phrase | `Refresh`, `ArticleClicked(id)` |
-| Effects | what happens | `OpenArticle(id)`, `OpenUrl(url)`, `NavigateBack` |
+| Effects | what happens | `OpenArticle(id)`, `NavigateBack` |
 
 ## Checklist: new screen
 

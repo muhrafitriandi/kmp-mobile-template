@@ -154,4 +154,12 @@ class DependencyRulesTest {
         // The exception is one-way: no other core module may use core:observability.
         assertForbidden(":core:network", ":core:observability")
     }
+
+    @Test
+    fun `core platform is a presentation capability`() {
+        assertAllowed(":feature:auth:presentation", ":core:platform")
+        assertForbidden(":feature:auth:data", ":core:platform")
+        assertAllowed(":core:platform", ":core:common")
+        assertForbidden(":core:platform", ":core:network")
+    }
 }

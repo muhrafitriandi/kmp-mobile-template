@@ -133,7 +133,6 @@ ObserveEffects(viewModel.effects) { effect ->
 ObserveEffects(viewModel.effects) { effect ->
     when (effect) {
         ArticleDetailUiEffect.NavigateBack -> navigator.goBack()
-        is ArticleDetailUiEffect.OpenUrl -> uriHandler.openUri(effect.url)
     }
 }
 ```
