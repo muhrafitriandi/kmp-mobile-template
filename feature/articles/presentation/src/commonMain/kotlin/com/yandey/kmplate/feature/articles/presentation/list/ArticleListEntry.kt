@@ -2,9 +2,11 @@ package com.yandey.kmplate.feature.articles.presentation.list
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
@@ -23,7 +25,16 @@ internal fun ArticleListEntry(navigator: Navigator) {
             ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
 
             ArticleListUiEffect.OpenFormSample -> navigator.goTo(RegistrationRoute.CreateProfile)
+
+            ArticleListUiEffect.OpenBackgroundTasks -> navigator.goTo(BackgroundTasksRoute.Home)
         }
+    }
+
+    // ON_START: back from another screen, or the app back in the foreground (both platforms). The first start comes while
+    // the ViewModel's own first refresh runs, and launchSingle drops it.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onEvent(ArticleListUiEvent.ScreenStarted)
+        onStopOrDispose { }
     }
 
     ArticleListScreen(state = state, onEvent = viewModel::onEvent)

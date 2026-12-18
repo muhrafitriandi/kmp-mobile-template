@@ -27,6 +27,7 @@ Project skills for this KMP app (Android + iOS). Each skill owns **one** respons
 | `kmp-di-koin` | Koin annotations + compiler plugin, module classes, platform bindings, starting Koin |
 | `kmp-navigation` | Navigation 3, `NavRoute` and the route groups in `core:navigation`, `Navigator`, `NavigationHost`, `<feature>Entries`, shared flow ViewModels |
 | `kmp-presentation-mvi` | Contract / ViewModel / Entry / Screen, `MviViewModel`, effects, UI models, `UiText`, loading states, process death |
+| `kmp-background-work` | `core:background`: task definitions, handlers, `BackgroundScheduler`, periodic declarations, WorkManager / `BGTaskScheduler`, the platform support matrix, background QA |
 | `kmp-form-validation` | typed rules (domain), `FormSchema` / `FormState` reducers, error display policy, backend field errors |
 | **Compose UI** | |
 | `kmp-compose-architecture` | screen-level structure: stability, recomposition, state ownership, side effects, lazy lists |
