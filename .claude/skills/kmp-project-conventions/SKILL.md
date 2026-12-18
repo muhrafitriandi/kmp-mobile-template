@@ -44,7 +44,7 @@ Other skills **do not restate the stack**. They link here.
 
 ## 2. Adding a new feature: checklist
 
-Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and more screens with `scripts/new-screen.sh` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated model, the in-memory repository and the placeholder rows:
+Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with-background-task]`, and more screens with `scripts/new-screen.sh` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated model, the in-memory repository and the placeholder rows:
 
 1. **Domain** (`feature/<name>/domain`), following `kmp-clean-architecture`
    - [ ] `model/`: domain models (plain data classes, `kotlin.time.Instant` for time).
@@ -67,6 +67,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
    - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns an `OfflineFirstPager` and its `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
    - [ ] `di/<Name>DataModule.kt`: generated; platform providers (a DataStore file) go next to it in `androidMain` / `iosMain`.
+   - [ ] `background/` (only for background, deferred or periodic work): `<Name>Tasks.kt` + one handler per task (`kmp-background-work`).
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
    - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
    - [ ] Each route you add goes into `RouteSerializersTest` (the generator registered the group in `RouteSerializers.kt` and added `Home`).

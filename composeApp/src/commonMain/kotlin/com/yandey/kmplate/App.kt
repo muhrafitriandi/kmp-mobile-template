@@ -30,6 +30,7 @@ import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
+import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import kotlinx.serialization.modules.EmptySerializersModule
@@ -53,6 +54,7 @@ fun App() = AppShell(
     articlesEntries(navigator = it) // sample:articles
     settingsEntries(navigator = it) // sample:settings
     registrationEntries(navigator = it) // sample:registration
+    backgroundTasksEntries(navigator = it) // sample:backgroundtasks
     // shell:articles shellEntries()
 }
 
