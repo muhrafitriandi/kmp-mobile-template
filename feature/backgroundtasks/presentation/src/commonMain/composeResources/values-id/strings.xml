@@ -42,4 +42,5 @@
     <string name="backgroundtasks_error_unavailable">Tugas latar belakang tidak tersedia di sini.</string>
     <string name="backgroundtasks_error_too_many">Terlalu banyak tugas yang menunggu. Coba lagi nanti.</string>
     <string name="backgroundtasks_error_other">Tugas tidak dapat dijadwalkan.</string>
+    <string name="backgroundtasks_open_settings">Pengaturan</string>
 </resources>

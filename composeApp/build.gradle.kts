@@ -30,6 +30,7 @@ kotlin {
             implementation(projects.feature.backgroundtasks.presentation)
 
             implementation(projects.core.designsystem)
+            implementation(projects.core.platform)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
