@@ -3,36 +3,37 @@
 Detail for **kmp-data-layer** [The database and its builders](../SKILL.md#the-database-and-its-builders). The rules stay in `SKILL.md`; this file holds the live code.
 
 ```kotlin
-// core/database — AppDatabase.kt (live code, abridged: the schema history line and the KDoc of the DAOs left out)
-/**
- * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
- * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
- */
+// core/database — AppDatabase.kt (live code, abridged: the tables, the version, its migrations and the DAOs change with every table, so they are left out)
 @Database(
-    // sample:start articles backgroundtasks
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class)],
-    // sample:end
-    // shell:articles entities = [PlaceholderEntity::class],
-    // shell:articles version = 1,
+    // …
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
-    // sample:start articles
-    abstract fun articleDao(): ArticleDao
-    // sample:end
-
-    // sample:start backgroundtasks
-    abstract fun taskEventDao(): TaskEventDao
-
-    abstract fun timerRunDao(): TimerRunDao
-    // sample:end
+    // …
 }
 
 @Suppress("KotlinNoActualForExpect")
 expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     override fun initialize(): AppDatabase
+}
+```
+
+What the left-out parts look like (illustrative; the steps are in kmp-data-layer [Adding an entity](../SKILL.md#adding-an-entity-or-a-table-to-an-existing-feature)):
+
+```kotlin
+// Illustrative
+@Database(
+    entities = [ArticleEntity::class, OrderEntity::class],
+    version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 4, to = 5)],
+)
+@ConstructedBy(AppDatabaseConstructor::class)
+abstract class AppDatabase : RoomDatabase() {
+    /** The articles feature's DAO. */
+    abstract fun articleDao(): ArticleDao
+
+    /** The `order` table. */
+    abstract fun orderDao(): OrderDao
 }
 ```
 
