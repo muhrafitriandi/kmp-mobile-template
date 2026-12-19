@@ -1328,16 +1328,32 @@ Owner steps:
 - [ ] Manual QA on an Android 12+ device with wallpaper colors on: with dark chosen, a cold start shows no light frame; the settings switches don't jump; the status bar icons follow the app's theme, not the system's; the settings switch stays visible while the theme changes between light, dark and system. On an iPhone: the same cold start and status bar checks.
 - [ ] Delete the merged Phase 37 branches
 
-## Phase 38: Less code per feature
+## Phase 38: Less code per feature ✅
 
 Goal: a feature writes only what is its own.
 
-- [ ] An ADR on use cases that only pass a call to the repository (14 of 15 today): a ViewModel may use the repository interface when there is no logic, enforced by Konsist, and the generator follows it
-- [ ] One shared "Back" content description instead of one per feature (articles, backgroundtasks, registration, settings, the generator)
-- [ ] `values-in` generated from `values-id` (6 modules keep two identical copies today)
-- [ ] `UserMessageController.post(UiText)` for the 6 call sites that wrap a text in a `UserMessage`
-- [ ] `LocaleFormat.time`: times in the user's 12- or 24-hour format
-- [ ] Skills and docs; close-out
+- [ ] ~~An ADR on use cases that only pass a call to the repository (14 of 15 today): a ViewModel may use the repository interface when there is no logic, enforced by Konsist, and the generator follows it~~ Built, then dropped at the owner's request (**owner decision 2026-12-19:** use cases stay a layer of their own, even when they only pass a call on, as [ADR 0010](adr/0010-use-cases-are-plain-classes.md) says). KMP-3801, #179, was closed unmerged and its ADR 0024 never landed; #182, which was stacked on it, reverts it (5078d59), so `main` keeps all 16 use cases.
+- [x] One shared "Back" content description instead of one per feature (articles, backgroundtasks, registration, settings, the generator) (KMP-3802, #181: `cd_back` in `core:designsystem`, exposed as `TopBarDefaults.backContentDescription`; the four feature strings are gone, and `new-screen.sh` uses the shared one. The articles "not found" button keeps its own visible label, `articles_detail_not_found_back`.)
+- [x] `values-in` generated from `values-id` (6 modules keep two identical copies today) (KMP-3803, #180: `cmp.library` serves `commonMain` Compose resources from a synced copy, `syncComposeResourcesWithLegacyLocales`, that adds `values-in` from `values-id`, `iw` from `he` and `ji` from `yi` (`ComposeResourcesConfig.LEGACY_LOCALE_CODES`). The six copies are gone, and the scaffold scripts write none. `LocalizationTest` fails on a hand-written legacy folder, and the device test `LegacyLocaleResourcesTest` reads Indonesian under `in`.)
+- [x] `UserMessageController.post(UiText)` for the 6 call sites that wrap a text in a `UserMessage` (KMP-3804, #182: the six call sites and both generators use `post(text)`; a `UserMessage` is built only for an action or another duration. Konsist `ScreenStateTest.aPlainMessage_isPostedAsItsText` fails on `post(UserMessage(text))`.)
+- [x] `LocaleFormat.time`: times in the user's 12- or 24-hour format (KMP-3805, #183: `LocaleFormat.time(time, hourCycle)` uses the locale's medium time pattern with the hour cycle the user chose; `deviceHourCycle()` reads Android's 24-hour setting and the iOS `j` template. The background tasks timeline and timer keep `LocalTime` in their UI models and format it where it is drawn.)
+- [x] Skills and docs; close-out (each PR updated its skills: `kmp-compose-components` for #181 and #180, `kmp-build-logic` for #180, `kmp-presentation-mvi` and `kmp-form-validation` for #182, `kmp-presentation-mvi` for #183. `CLAUDE.md` names `LocaleFormat` in this close-out. A full `check` on the four branches merged together passed before they were merged.)
+
+Result (2026-12-19):
+- **Tests:**
+  - #181: the screens' UI tests find the back button by `TopBarDefaults.backContentDescription`.
+  - #180: `LocalizationTest.legacyLocaleCodes_areLeftToTheBuild` (Konsist) and `LegacyLocaleResourcesTest` on the emulator (`in` gives "Tutup", English gives "Dismiss"). The debug APK holds `values-in/strings.commonMain.cvr`, the same size as `values-id`.
+  - #182: `UserMessageControllerTest.aText_isPostedAsAPlainMessage` and the Konsist rule.
+  - #183: `LocaleFormatTest` (en-US and id-ID in both cycles, midnight, noon, end of day), `HourCycleTest` (hour letters, day period added or dropped, quoted text kept) and the background tasks UI tests, which build the expected text with the device's hour cycle.
+- **CI (last run of each PR):**
+  - `CI`: #180 50492877622, #181 50487777202, #182 50490276865, #183 50489074087.
+  - `Scaffold`: #180 50492877630, #181 50487777196 (attempt 2; attempt 1 failed on a Maven Central 429 before any test ran), #182 50490276863, #183 50489074122.
+  - `Android device` (emulator): #180 50492877587, #181 50487777344 (attempt 2; attempt 1 failed resolving `kotlin-test` before any test ran), #183 50489074366. #182 had no label: it changes no platform code.
+  - `iOS` (simulator): #180 50492877609, #183 50489074304, #182 none (no label). #181 50487777367 **failed** on shard 2: `FormFieldsUiTest.leavingAField_showsItsError_andAnnouncesIt_butNotOnAFieldNeverVisited` (`core:presentation`, a module #181 doesn't change) timed out with `UncompletedCoroutinesError`. It was merged before a re-run. The same code passed in #183's run 50489074304, which includes #181's commit and runs `core:presentation`. This is the second time the iOS stall from Phase 36 has shown up (nightly 50462354290 was the first), so it stays an open Phase 36 item.
+- **`main` after the merges** (8cc50ea): `CI` 50493746414 and `Scaffold` 50493746403 pass.
+
+Owner steps:
+- [ ] Delete the Phase 38 branches (`KMP-3801`…`KMP-3805`, and this close-out once merged)
 
 ## Phase 39: Database changes in fewer steps
 
