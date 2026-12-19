@@ -1,10 +1,11 @@
 package com.yandey.kmplate.feature.settings.presentation.home
 
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
+import com.yandey.kmplate.feature.settings.presentation.model.AppearanceChoiceUiModel
 
 internal data class SettingsHomeUiState(
-    val themePreference: ThemePreference = ThemePreference.SYSTEM,
-    val dynamicColor: Boolean = true,
+    /** The stored choice; null until the store is read, so the controls never start from defaults and jump (KMP-3703). */
+    val appearance: AppearanceChoiceUiModel? = null,
     val appVersion: String = "",
     val environment: String = "",
 )

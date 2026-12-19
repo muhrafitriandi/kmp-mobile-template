@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.appearance.AppearanceViewModel
+import com.yandey.kmplate.appearance.SystemBarsFollowTheme
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.NavigationHost
@@ -74,6 +75,7 @@ internal fun AppShell(
     val appearanceState by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
     // Nothing is drawn until the stored theme is known, at most APPEARANCE_WAIT_LIMIT (ADR 0023); Android keeps its splash.
     val appearance = appearanceState.appearance ?: return
+    SystemBarsFollowTheme(appearance.themeMode)
     AppTheme(themeMode = appearance.themeMode, dynamicColor = appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {

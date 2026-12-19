@@ -40,6 +40,8 @@ kotlin {
         androidMain.dependencies {
             // MainActivity's splash screen reads the activity's AppearanceViewModel (appearanceKnown, ADR 0023).
             implementation(libs.koin.android)
+            // LocalActivity: the system bars follow the app's theme (SystemBarsFollowTheme).
+            implementation(libs.androidx.activity.compose)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

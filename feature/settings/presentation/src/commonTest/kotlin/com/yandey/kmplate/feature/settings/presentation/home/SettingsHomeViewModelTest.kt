@@ -10,15 +10,19 @@ import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
+import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
+import com.yandey.kmplate.feature.settings.presentation.model.AppearanceChoiceUiModel
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -44,11 +48,28 @@ class SettingsHomeViewModelTest {
     @Test
     fun theStoredSettings_andTheAppInfo_areShown() = runViewModelTest {
         viewModel().state.value shouldBe SettingsHomeUiState(
-            themePreference = ThemePreference.LIGHT,
-            dynamicColor = true,
+            appearance = AppearanceChoiceUiModel(themePreference = ThemePreference.LIGHT, dynamicColor = true),
             appVersion = "2.0.1",
             environment = "qa",
         )
+    }
+
+    @Test
+    fun beforeTheStoreIsRead_noChoiceIsShown_insteadOfDefaultsThatJump() = runViewModelTest {
+        val neverRead = object : SettingsRepository by repository {
+            override fun observeSettings() = emptyFlow<AppSettings>()
+        }
+        val vm = SettingsHomeViewModel(
+            observeSettings = ObserveAppSettingsUseCase(neverRead),
+            setThemePreference = SetThemePreferenceUseCase(neverRead),
+            setDynamicColor = SetDynamicColorUseCase(neverRead),
+            appInfo = AppInfo(version = "2.0.1", environment = "qa"),
+            messages = messages,
+        )
+
+        // Before the fix: SYSTEM and dynamic color on, then the stored LIGHT a frame later (KMP-3703).
+        vm.state.value.appearance.shouldBeNull()
+        vm.state.value.appVersion shouldBe "2.0.1"
     }
 
     @Test
@@ -59,8 +80,7 @@ class SettingsHomeViewModelTest {
         vm.onEvent(SettingsHomeUiEvent.DynamicColorChanged(false))
 
         repository.settings.value shouldBe AppSettings(themePreference = ThemePreference.DARK, dynamicColor = false)
-        vm.state.value.themePreference shouldBe ThemePreference.DARK
-        vm.state.value.dynamicColor shouldBe false
+        vm.state.value.appearance shouldBe AppearanceChoiceUiModel(themePreference = ThemePreference.DARK, dynamicColor = false)
     }
 
     @Test
@@ -72,7 +92,7 @@ class SettingsHomeViewModelTest {
         }
 
         repository.settings.value.themePreference shouldBe ThemePreference.LIGHT
-        vm.state.value.themePreference shouldBe ThemePreference.LIGHT
+        vm.state.value.appearance?.themePreference shouldBe ThemePreference.LIGHT
     }
 
     @Test
@@ -83,7 +103,7 @@ class SettingsHomeViewModelTest {
         vm.onEvent(SettingsHomeUiEvent.ThemeSelected(ThemePreference.DARK))
 
         messages.current.first() shouldBe UserMessage(SettingsError.Data(DataError.Local.DISK_FULL).toMessage())
-        vm.state.value.themePreference shouldBe ThemePreference.LIGHT
+        vm.state.value.appearance?.themePreference shouldBe ThemePreference.LIGHT
     }
 
     @Test
