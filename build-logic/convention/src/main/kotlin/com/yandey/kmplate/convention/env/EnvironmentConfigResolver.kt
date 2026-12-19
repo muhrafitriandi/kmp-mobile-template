@@ -56,8 +56,15 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
         return EnvResolution(fields = fields, problems = emptyList())
     }
 
-    /** The module scopes that [keys] belong to: the modules an app's values come from. Keys without a scope are left out. */
-    fun scopesOf(keys: Set<String>): Set<String> = keys.mapNotNull { parse(it)?.scope }.toSet()
+    /**
+     * The module scopes that [keys] belong to: the modules an app's values come from. Only a full key (with a type suffix)
+     * names a scope, because a build's environment holds other variables too: Xcode exports `DOCUMENTATION_FOLDER_PATH`,
+     * which would otherwise claim the `:documentation` module. A malformed key of a module with env keys is still reported,
+     * by that module's own check.
+     */
+    fun scopesOf(keys: Set<String>): Set<String> = keys.mapNotNull { key ->
+        parse(key)?.takeIf { EnvValueType.ofKey(it.rest) != null }?.scope
+    }.toSet()
 
     private fun parse(key: String): ParsedKey? {
         val environment = AppEnvironment.entries.firstOrNull { key.startsWith(it.keyPrefix) }
