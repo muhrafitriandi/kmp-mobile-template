@@ -13,7 +13,6 @@ import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_back
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
-import com.yandey.kmplate.feature.settings.presentation.model.AppearanceChoiceUiModel
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -25,11 +24,7 @@ class SettingsHomeUiTest {
     fun theSettingsAndAppInfo_areShown_andEveryControlSendsItsEvent() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<SettingsHomeUiEvent>()
-        val state = SettingsHomeUiState(
-            appearance = AppearanceChoiceUiModel(themePreference = ThemePreference.SYSTEM, dynamicColor = true),
-            appVersion = "2.0.1",
-            environment = "qa",
-        )
+        val state = SettingsHomeUiState(themePreference = ThemePreference.SYSTEM, dynamicColor = true, appVersion = "2.0.1", environment = "qa")
         setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(state, onEvent = { events += it }) } }
 
         onNodeWithText("2.0.1").assertIsDisplayed()
@@ -43,15 +38,5 @@ class SettingsHomeUiTest {
             SettingsHomeUiEvent.DynamicColorChanged(false),
             SettingsHomeUiEvent.Back,
         )
-    }
-
-    @Test
-    fun beforeTheStoreIsRead_theAppearanceControlsAreNotDrawn() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(SettingsHomeUiState(appVersion = "2.0.1"), onEvent = {}) } }
-
-        onNodeWithText("2.0.1").assertIsDisplayed()
-        onNodeWithText(getString(Res.string.settings_dynamic_color)).assertDoesNotExist()
-        onNodeWithText(getString(Res.string.settings_theme_dark)).assertDoesNotExist()
     }
 }

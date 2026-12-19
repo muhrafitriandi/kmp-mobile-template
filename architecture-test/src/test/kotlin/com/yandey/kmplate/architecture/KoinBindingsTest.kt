@@ -33,9 +33,22 @@ class KoinBindingsTest {
         stores.assertTrue { it.hasAnnotationWithName(NAMED) }
     }
 
+    /** Every `Preload` is the same class, so unnamed ones would replace each other and a file would flash its default (ADR 0023). */
+    @Test
+    fun aPreloadBinding_isNamed() {
+        val preloads = AppSources.production
+            .flatMap { it.functions(includeNested = true, includeLocal = false) }
+            .filter { function -> BINDINGS.any { function.hasAnnotationWithName(it) } }
+            .filter { function -> function.returnType?.text == PRELOAD_TYPE }
+
+        preloads.shouldNotBeEmpty() // sample:settings
+        preloads.assertTrue { it.hasAnnotationWithName(NAMED) }
+    }
+
     private companion object {
         val BINDINGS = listOf("Single", "Factory", "KoinViewModel")
         const val NAMED = "Named"
         const val STORE_TYPE = "KeyValueStore<"
+        const val PRELOAD_TYPE = "Preload"
     }
 }

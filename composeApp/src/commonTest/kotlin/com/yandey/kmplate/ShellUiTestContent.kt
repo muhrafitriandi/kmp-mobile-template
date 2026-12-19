@@ -4,18 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
-import com.yandey.kmplate.appearance.APPEARANCE_WAIT_LIMIT
+import com.yandey.kmplate.startup.LaunchGate
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * [ComposeUiTest.setContent] for the app's frame. `AppShell` draws nothing until the stored theme is known (ADR 0023),
- * which arrives from the app scope, off the test's clock, so idling alone doesn't wait for it. This waits until the shell
- * has drawn something: within [APPEARANCE_WAIT_LIMIT] in the app, with a margin for a slow simulator here.
+ * [ComposeUiTest.setContent] for the app's frame. `AppShell` draws nothing until the [LaunchGate] opens (ADR 0023), and
+ * the preloads it waits for read files off the test's clock, so idling alone doesn't wait for them. This waits until the
+ * shell has drawn something: within [LaunchGate.LIMIT] in the app, with a margin for a slow simulator here.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.setShellContent(content: @Composable () -> Unit) {
     setContent(content)
-    waitUntil("the shell drew its first screen", (APPEARANCE_WAIT_LIMIT + SLOW_MACHINE_MARGIN).inWholeMilliseconds) {
+    waitUntil("the shell drew its first screen", (LaunchGate.LIMIT + SLOW_MACHINE_MARGIN).inWholeMilliseconds) {
         onRoot(useUnmergedTree = true).fetchSemanticsNode().children.isNotEmpty()
     }
 }

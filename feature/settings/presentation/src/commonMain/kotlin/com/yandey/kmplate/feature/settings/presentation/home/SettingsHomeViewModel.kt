@@ -10,7 +10,6 @@ import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
-import com.yandey.kmplate.feature.settings.presentation.mapper.toAppearanceChoice
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import org.koin.core.annotation.KoinViewModel
 
@@ -26,7 +25,7 @@ internal class SettingsHomeViewModel(
     SettingsHomeUiState(appVersion = appInfo.version, environment = appInfo.environment),
 ) {
     init {
-        collectIntoState(observeSettings()) { copy(appearance = it.toAppearanceChoice()) }
+        collectIntoState(observeSettings()) { copy(themePreference = it.themePreference, dynamicColor = it.dynamicColor) }
     }
 
     override fun onEvent(event: SettingsHomeUiEvent) = when (event) {

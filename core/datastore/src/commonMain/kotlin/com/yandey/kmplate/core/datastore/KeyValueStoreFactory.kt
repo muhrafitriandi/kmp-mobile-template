@@ -7,11 +7,13 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.asEmptyResult
 import com.yandey.kmplate.core.common.storage.AppDirectories
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
@@ -34,13 +36,31 @@ class KeyValueStoreFactory(
     }
 }
 
-/** The [StateFlow] is shared eagerly in the app scope, so reads are synchronous after startup. */
+/**
+ * The file is read once, eagerly, in the app scope; [data] then follows every write, so reads are synchronous after
+ * startup. [awaitFirstRead] returns only after [data] holds the read value, so a value read once it returns is the stored
+ * one, never the default. A read that fails still releases it: the launch must not wait for a broken file.
+ */
 internal class DataStoreKeyValueStore<T>(
     private val dataStore: DataStore<T>,
     defaultValue: T,
     scope: CoroutineScope,
 ) : KeyValueStore<T> {
-    override val data: StateFlow<T> = dataStore.data.stateIn(scope, SharingStarted.Eagerly, defaultValue)
+    private val state = MutableStateFlow(defaultValue)
+    private val firstRead = CompletableDeferred<Unit>()
+
+    override val data: StateFlow<T> = state.asStateFlow()
+
+    init {
+        scope.launch {
+            dataStore.data.collect {
+                state.value = it
+                firstRead.complete(Unit)
+            }
+        }.invokeOnCompletion { firstRead.complete(Unit) }
+    }
+
+    override suspend fun awaitFirstRead() = firstRead.await()
 
     override suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local> = safeDataStoreCall { dataStore.updateData { transform(it) } }.asEmptyResult()
 }

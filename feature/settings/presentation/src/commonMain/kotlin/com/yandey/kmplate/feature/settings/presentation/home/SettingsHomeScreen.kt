@@ -34,7 +34,6 @@ import com.yandey.kmplate.feature.settings.presentation.generated.resources.sett
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_light
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_system
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_version
-import com.yandey.kmplate.feature.settings.presentation.model.AppearanceChoiceUiModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,30 +54,24 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             SectionHeader(title = stringResource(Res.string.settings_appearance))
-            // Drawn once the stored choice is known (a frame after opening), never from defaults that would then jump.
-            state.appearance?.let { appearance -> AppearanceControls(appearance, onEvent) }
+            val themes = ThemePreference.entries
+            SegmentedControl(
+                options = themes.map { stringResource(it.label) },
+                selected = setOf(themes.indexOf(state.themePreference)),
+                onSelectionChange = { selection -> selection.firstOrNull()?.let { onEvent(SettingsHomeUiEvent.ThemeSelected(themes[it])) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LabeledSwitch(
+                label = stringResource(Res.string.settings_dynamic_color),
+                checked = state.dynamicColor,
+                onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
             SectionHeader(title = stringResource(Res.string.settings_about))
             ListRow(headline = stringResource(Res.string.settings_version), supportingText = state.appVersion)
             ListRow(headline = stringResource(Res.string.settings_environment), supportingText = state.environment)
         }
     }
-}
-
-@Composable
-private fun AppearanceControls(appearance: AppearanceChoiceUiModel, onEvent: (SettingsHomeUiEvent) -> Unit) {
-    val themes = ThemePreference.entries
-    SegmentedControl(
-        options = themes.map { stringResource(it.label) },
-        selected = setOf(themes.indexOf(appearance.themePreference)),
-        onSelectionChange = { selection -> selection.firstOrNull()?.let { onEvent(SettingsHomeUiEvent.ThemeSelected(themes[it])) } },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    LabeledSwitch(
-        label = stringResource(Res.string.settings_dynamic_color),
-        checked = appearance.dynamicColor,
-        onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 private val ThemePreference.label: StringResource
@@ -95,11 +88,7 @@ private val ThemePreference.label: StringResource
 @Composable
 private fun SettingsHomeScreenPreview() {
     SettingsHomeScreen(
-        SettingsHomeUiState(
-            appearance = AppearanceChoiceUiModel(themePreference = ThemePreference.DARK, dynamicColor = true),
-            appVersion = "1.4.0",
-            environment = "qa",
-        ),
+        SettingsHomeUiState(themePreference = ThemePreference.DARK, appVersion = "1.4.0", environment = "qa"),
         onEvent = {},
     )
 }

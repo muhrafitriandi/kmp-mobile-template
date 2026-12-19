@@ -23,3 +23,25 @@ fun <T : Any, E : Error> Result<T?, E>.toLoadState(isEmpty: (T) -> Boolean = { f
  * [LoadState.Loading]: that is the state's default until the first value arrives.
  */
 fun <T : Any> Flow<T?>.asLoadState(isEmpty: (T) -> Boolean = { false }): Flow<LoadState<T>> = map { loadStateOf(it, isEmpty) }
+
+/**
+ * An offline-first list (ADR 0011): the local source answered with [rows]. Rows are content; no rows wait for a running
+ * refresh ([refreshing]) as [LoadState.Loading], keep a refresh's [LoadState.Error], or are [LoadState.Empty].
+ */
+fun <T> LoadState<List<T>>.withLocalRows(rows: List<T>, refreshing: Boolean): LoadState<List<T>> = when {
+    rows.isNotEmpty() -> LoadState.Content(rows)
+    refreshing -> LoadState.Loading
+    this is LoadState.Error -> this
+    else -> LoadState.Empty
+}
+
+/**
+ * An offline-first screen's refresh starts ([busy]: loading unless content is shown) or ends (still loading: nothing
+ * arrived and nothing failed, so empty). Correct only when the refresh ends after the local source has answered once:
+ * its job waits for `Observation.awaitFirstValue()` (kmp-presentation-mvi, "Offline-first lists").
+ */
+fun <T> LoadState<T>.withRefresh(busy: Boolean): LoadState<T> = when {
+    busy && this !is LoadState.Content -> LoadState.Loading
+    !busy && this == LoadState.Loading -> LoadState.Empty
+    else -> this
+}
