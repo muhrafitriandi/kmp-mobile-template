@@ -125,6 +125,7 @@ ktlint, detekt         code style and static analysis (every module)
 
 - **[Project]** This table is the starting point, not a rule: a module adds an opt-in plugin when it starts using the capability, and drops it when it stops. `koin` is applied only to a module that binds something (**kmp-di-koin**).
 - **[Project]** `cmp.library` sets each module's Compose resources package from its path (`:core:presentation` → `<base package>.core.presentation.generated.resources`), so imports never depend on the root project name.
+- **[Project]** `cmp.library` serves each module's `commonMain` Compose resources from a synced copy (`syncComposeResourcesWithLegacyLocales`, `customDirectory`) that adds the old language codes Android still reports: `values-in/` from `values-id/`, `iw` from `he`, `ji` from `yi` (`ComposeResourcesConfig.LEGACY_LOCALE_CODES`). Modules and generators write the new code only.
 
 ---
 

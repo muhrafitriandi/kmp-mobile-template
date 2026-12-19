@@ -76,14 +76,12 @@ read_languages() {
   [ -n "$languages" ] || fail "could not read AppLanguages.supported from $file"
 }
 
-# Android still reports some languages by their old code (Indonesian as "in"); Compose resources need a copy there too.
-legacy_language() { case "$1" in id) echo in ;; he) echo iw ;; yi) echo ji ;; *) echo "" ;; esac; }
-
 # Adds <string> lines (stdin) to a module's strings in every app language: values/ gets them as they are, every other
-# language a copy to translate (LocalizationTest: the same keys in every locale). Creates the files when missing.
+# language a copy to translate (LocalizationTest: the same keys in every locale). Creates the files when missing. The
+# build adds the old language codes Android still reports (values-in from values-id), so they are never written here.
 # Usage: add_strings <composeResources dir> <generator name> <<< '    <string name="a">A</string>'
 add_strings() {
-  local dir="$1" generator="$2" lines file language legacy
+  local dir="$1" generator="$2" lines file language
   lines="$(cat)"
   read_languages
   for language in $languages; do
@@ -99,11 +97,6 @@ add_strings() {
     tmp="$(mktemp)"
     block="$lines" awk '$0 == "</resources>" { print ENVIRON["block"] } { print }' "$file" > "$tmp"
     replace_keeping_ending "$file" "$tmp"
-    legacy="$(legacy_language "$language")"
-    if [ -n "$legacy" ]; then
-      mkdir -p "$dir/values-$legacy"
-      cp "$file" "$dir/values-$legacy/strings.xml"
-    fi
   done
 }
 
