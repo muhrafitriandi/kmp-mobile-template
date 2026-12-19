@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.appearance.AppearanceViewModel
+import com.yandey.kmplate.appearance.SystemBarsFollowTheme
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.NavigationHost
@@ -78,6 +79,7 @@ internal fun AppShell(
     if (!launched) return
     val userMessages = koinInject<UserMessageController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
+    SystemBarsFollowTheme(appearance.appearance.themeMode)
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {

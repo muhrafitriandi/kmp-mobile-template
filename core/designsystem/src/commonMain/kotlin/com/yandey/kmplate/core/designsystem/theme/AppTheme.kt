@@ -13,6 +13,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /** Light or dark: follow the system, or force one. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Whether this mode draws dark, given whether the system is dark: [AppTheme] and the system bars use the same rule. */
+fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
+    ThemeMode.SYSTEM -> systemDark
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
 internal val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
 /**
@@ -26,11 +33,7 @@ fun AppTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val dark = themeMode.isDark(systemDark = isSystemInDarkTheme())
     val colorScheme = (if (dynamicColor) dynamicColorScheme(dark) else null) ?: if (dark) DarkColors else LightColors
     CompositionLocalProvider(LocalExtendedColors provides if (dark) DarkExtendedColors else LightExtendedColors) {
         MaterialExpressiveTheme(
