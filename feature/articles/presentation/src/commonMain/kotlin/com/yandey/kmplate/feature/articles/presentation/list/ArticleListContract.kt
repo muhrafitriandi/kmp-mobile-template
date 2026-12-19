@@ -2,6 +2,8 @@ package com.yandey.kmplate.feature.articles.presentation.list
 
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.contentOrNull
+import com.yandey.kmplate.core.presentation.state.withLocalRows
+import com.yandey.kmplate.core.presentation.state.withRefresh
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 
@@ -22,24 +24,15 @@ internal data class ArticleListUiState(
 
 /** The cached feed arrived: articles replace whatever was shown; an empty feed waits for a running refresh, or keeps its error. */
 internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached: Boolean): ArticleListUiState = copy(
-    articles = when {
-        feed.isNotEmpty() -> LoadState.Content(feed)
-        isRefreshing -> LoadState.Loading
-        articles is LoadState.Error -> articles
-        else -> LoadState.Empty
-    },
+    articles = articles.withLocalRows(feed, refreshing = isRefreshing),
     endReached = endReached,
 )
 
-/** A refresh starts (shimmer unless articles are shown) or ends (nothing arrived and nothing failed: empty). */
+/** A refresh starts (shimmer unless articles are shown) or ends after the cache was read (nothing arrived: empty). */
 internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = copy(
     isRefreshing = busy,
     loadMoreError = loadMoreError.takeUnless { busy },
-    articles = when {
-        busy && articles !is LoadState.Content -> LoadState.Loading
-        !busy && articles == LoadState.Loading -> LoadState.Empty
-        else -> articles
-    },
+    articles = articles.withRefresh(busy),
 )
 
 internal sealed interface ArticleListUiEvent {

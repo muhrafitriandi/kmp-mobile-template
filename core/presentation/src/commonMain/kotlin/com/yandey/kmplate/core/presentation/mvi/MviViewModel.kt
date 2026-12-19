@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.presentation.mvi
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -48,9 +49,19 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /**
      * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:
-     * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`.
+     * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`. A refresh of the same data waits for the
+     * returned [Observation]'s first value before it ends.
      */
-    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Job = flow.onEach { value -> updateState { reduce(value) } }.launchIn(viewModelScope)
+    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Observation {
+        val firstValue = CompletableDeferred<Unit>()
+        val job = flow.onEach { value ->
+            updateState { reduce(value) }
+            firstValue.complete(Unit)
+        }.launchIn(viewModelScope)
+        // A flow that ends (or the ViewModel that is cleared) without a value releases every waiter too.
+        job.invokeOnCompletion { firstValue.complete(Unit) }
+        return Observation(firstValue)
+    }
 
     /**
      * Keeps one declared field in [handle] under [key], so it survives process death (kmp-presentation-mvi, "Process death"):

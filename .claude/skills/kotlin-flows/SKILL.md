@@ -214,8 +214,10 @@ The live code of each layer is in **kmp-data-layer** [Repository (offline-first)
 
 ```kotlin
 // feature/articles — list/ArticleListViewModel.kt (live code)
-        collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
+    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
 ```
+
+It returns an `Observation`: a refresh of the same data calls `awaitFirstValue()` before it ends, so the list never shows empty before the first database read (`kmp-presentation-mvi` [Offline-first lists](../kmp-presentation-mvi/SKILL.md#offline-first-lists)).
 
 This collects for as long as the ViewModel lives, including while its screen is hidden in the back stack, like `Eagerly` in `viewModelScope`. That is the right trade-off for Room and DataStore flows (cheap, idle until a write). For an upstream that costs something while active (location, a socket, a polling loop), don't keep it running for a hidden screen. Either:
 - *depends on use case*: expose it as its own `StateFlow` with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)` and collect it in the `Entry` with `collectAsStateWithLifecycle()` next to `state`; or

@@ -23,8 +23,9 @@ internal class ArticleListViewModel(
     private val loadMoreArticles: LoadMoreArticlesUseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
+    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
+
     init {
-        collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
         refresh(onlyIfStale = true)
     }
 
@@ -57,7 +58,10 @@ internal class ArticleListViewModel(
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            refreshArticles(onlyIfStale).onFailure { error ->
+            val result = refreshArticles(onlyIfStale)
+            // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
+            cachedFeed.awaitFirstValue()
+            result.onFailure { error ->
                 if (state.value.articles is LoadState.Content) {
                     messages.post(UserMessage(error.toMessage()))
                 } else {
