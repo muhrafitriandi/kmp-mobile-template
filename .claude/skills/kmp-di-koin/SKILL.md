@@ -74,9 +74,9 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 @ComponentScan("<base package>.core.network")
 @Configuration
 class CoreNetworkModule {
-    /** The only place BuildKonfig is read for networking. */
+    /** The only place the app's [EnvironmentConfig] is read for networking. */
     @Single
-    fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
+    fun networkConfig(environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
 
     @Single(binds = [HeaderProvider::class])
     fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
@@ -102,7 +102,7 @@ class ArticlesDataModule
 | Stateless class (use case, data source, mapper with deps) | `@Factory` on the class |
 | One instance for the app's lifetime, or anything holding state (repository, store, client, a `Mutex`, a cache) | `@Single` on the class |
 | Implement an interface (`XImpl : X`) | plain `@Single` / `@Factory`: the interface is bound automatically |
-| Construction logic (HttpClient, database, DAO, DataStore file, BuildKonfig values) | a `@Single` / `@Factory` function inside the module class, returning the type consumers ask for |
+| Construction logic (HttpClient, database, DAO, DataStore file, env values) | a `@Single` / `@Factory` function inside the module class, returning the type consumers ask for |
 | A provider function that joins a multibinding | return the **concrete** type with `binds = [Interface::class]`. Two functions returning the interface itself would collide |
 | Platform-specific binding | an annotated class or top-level function in `androidMain` / `iosMain`, inside the scanned package |
 | ViewModel | `@KoinViewModel` on the class; `koinViewModel<T>()` in the screen's `Entry` |
@@ -183,16 +183,19 @@ class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: Corout
 ```kotlin
 // core/observability — androidMain/.../di/PlatformObservabilityBindings.android.kt (live code)
 @Single
-fun appInfo(@Provided context: Context): AppInfo = AppInfo(
+fun appInfo(
+    @Provided context: Context,
+    environment: EnvironmentConfig,
+): AppInfo = AppInfo(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
-    environment = BuildKonfig.ENVIRONMENT,
+    environment = environment.name,
 )
 
 // core/observability — iosMain/.../di/PlatformObservabilityBindings.ios.kt (live code)
 @Single
-fun appInfo(): AppInfo = AppInfo(
+fun appInfo(environment: EnvironmentConfig): AppInfo = AppInfo(
     version = NSBundle.mainBundle.objectForInfoDictionaryKey(BUNDLE_VERSION_KEY) as? String ?: "",
-    environment = BuildKonfig.ENVIRONMENT,
+    environment = environment.name,
 )
 
 // core/database — androidMain/.../di/PlatformDatabaseBindings.android.kt (live code)
@@ -239,11 +242,12 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | Module | Bindings (live code) |
 | --- | --- |
 | `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `@Named(APP_SCOPE) CoroutineScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
-| `core:observability` | `Logger` (min severity per environment from BuildKonfig: Debug / Info / Warn), `CrashReporter`, `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
+| `core:observability` | `Logger` (min severity per environment from `CoreObservabilityEnvironment`: Debug / Info / Warn), `CrashReporter`, `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
 | `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (from the injected `AppInfo`), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `AppDatabase` (platform function, built with `buildAppDatabase`), one `@Single` provider per DAO (`articleDao`) |
 | `core:security` | `SecureStore` (platform class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |
+| `:composeApp` (`AppModule`) | `EnvironmentConfig`: the values of the environment this build was made for (`buildEnvironment`, generated; ADR 0024). Each module's provider reads its own values from it through its generated `<Scope>Environment` |
 | `:composeApp` (`AppModule`) | `SignedOutTokenProvider` → `TokenProvider`: no authentication yet, so no `Authorization` header. An auth feature binds its own `TokenProvider` and deletes this class |
 | `:androidApp` (`NetworkInspectionModule`) | Android-shell bindings only (ADR 0006): Chucker's `Interceptor` in debug builds, nothing in release. Not a `@Configuration` module (`:composeApp` can't see it): `<AppName>Application` adds it with `initKoin { androidContext(…); module<NetworkInspectionModule>() }` |
 

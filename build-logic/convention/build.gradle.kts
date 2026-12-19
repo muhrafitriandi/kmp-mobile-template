@@ -66,6 +66,7 @@ gradlePlugin {
             convention(room, "RoomConventionPlugin")
             convention(koin, "KoinConventionPlugin")
             convention(buildkonfig, "BuildKonfigConventionPlugin")
+            convention(environment, "EnvironmentConventionPlugin")
             convention(ktlint, "KtlintConventionPlugin")
             convention(detekt, "DetektConventionPlugin")
             convention(konsist, "KonsistConventionPlugin")

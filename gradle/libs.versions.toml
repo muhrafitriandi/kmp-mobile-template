@@ -205,6 +205,7 @@ convention-compose-ui-test = { id = "com.yandey.kmplate.convention.compose.ui.te
 convention-room ={ id = "com.yandey.kmplate.convention.room", version = "unspecified" }
 convention-koin = { id = "com.yandey.kmplate.convention.koin", version = "unspecified" }
 convention-buildkonfig = { id = "com.yandey.kmplate.convention.buildkonfig", version = "unspecified" }
+convention-environment = { id = "com.yandey.kmplate.convention.environment", version = "unspecified" }
 convention-ktlint = { id = "com.yandey.kmplate.convention.ktlint", version = "unspecified" }
 convention-detekt = { id = "com.yandey.kmplate.convention.detekt", version = "unspecified" }
 convention-konsist = { id = "com.yandey.kmplate.convention.konsist", version = "unspecified" }

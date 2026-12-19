@@ -7,7 +7,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0001](0001-feature-layered-modularization.md) | Feature-layered modularization with `:composeApp` + `:androidApp` | Accepted |
 | [0002](0002-single-source-of-truth-for-stack-and-conventions.md) | Single source of truth for stack and conventions | Accepted |
 | [0003](0003-result-type-and-implementation-naming.md) | `Result` type and `…Impl` implementation naming | Accepted |
-| [0004](0004-network-config-and-storage-patterns.md) | Network, configuration, storage and UI patterns | Accepted |
+| [0004](0004-network-config-and-storage-patterns.md) | Network, configuration, storage and UI patterns | Accepted (environments: amended by 0024) |
 | [0005](0005-koin-annotations-including-networking.md) | Koin annotations stay, including for networking | Accepted |
 | [0006](0006-android-only-libraries-in-the-android-shell.md) | Android-only libraries in the Android shell | Accepted |
 | [0007](0007-android-test-libraries-in-test-code.md) | Android-only test libraries in test code | Proposed |
@@ -27,6 +27,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0021](0021-core-background-dependencies.md) | `core:background` may use `core:observability` and `core:datastore` | Proposed |
 | [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
 | [0023](0023-preload-what-the-first-frame-shows.md) | Preload what the first frame shows | Proposed |
+| [0024](0024-environment-values-at-runtime.md) | Environment values reach the shared code at runtime | Proposed |
 
 ## Writing an ADR
 

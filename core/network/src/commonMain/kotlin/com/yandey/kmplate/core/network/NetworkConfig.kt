@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.network
 
 import io.ktor.client.plugins.logging.LogLevel
 
-/** Everything the HTTP client needs per environment. Built from BuildKonfig once, in the DI provider (`CoreNetworkModule`). */
+/** Everything the HTTP client needs per environment. Built from the app's environment once, in the DI provider (`CoreNetworkModule`). */
 data class NetworkConfig(
     /** Absolute, ending with `/`; endpoint paths are relative. */
     val baseUrl: String,
@@ -13,16 +13,16 @@ data class NetworkConfig(
     /** SHA-256 SPKI pins (`sha256/…`) for the base URL host. Empty means no pinning; ship at least two when enabled. */
     val certificatePins: List<String> = emptyList(),
 ) {
-    /** Lets `CoreNetworkModule` add a factory that reads BuildKonfig. */
+    /** Lets `CoreNetworkModule` add a factory that reads the environment. */
     companion object
 }
 
-/** The only place that reads BuildKonfig (`<ENV>_CORE_NETWORK_*` keys in env.properties or env vars). */
-internal fun NetworkConfig.Companion.fromBuildKonfig(): NetworkConfig = NetworkConfig(
-    baseUrl = BuildKonfig.BASE_URL,
-    clientId = BuildKonfig.CLIENT_ID,
-    logLevel = parseLogLevel(BuildKonfig.HTTP_LOG_LEVEL),
-    certificatePins = parseCertificatePins(BuildKonfig.CERT_PINS),
+/** The only place that reads this module's env values (`<ENV>_CORE_NETWORK_*` keys in env.properties or env vars). */
+internal fun NetworkConfig.Companion.from(environment: CoreNetworkEnvironment): NetworkConfig = NetworkConfig(
+    baseUrl = environment.baseUrl,
+    clientId = environment.clientId,
+    logLevel = parseLogLevel(environment.httpLogLevel),
+    certificatePins = parseCertificatePins(environment.certPins),
 )
 
 internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNull { it.name == value }
