@@ -32,7 +32,7 @@ internal class SettingsHomeViewModel(
 
     // Only the newest value of a setting matters: a tap while the previous one is saving replaces it (launchLatest).
     private fun save(setting: Setting, command: suspend () -> EmptyResult<SettingsError>) {
-        launchLatest(setting) { command().onFailure { messages.post(UserMessage(it.toMessage())) } }
+        launchLatest(setting) { command().onFailure { messages.post(it.toMessage()) } }
     }
 
     private enum class Setting { THEME, DYNAMIC_COLOR }

@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.presentation.message
 
+import com.yandey.kmplate.core.presentation.text.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,11 @@ class UserMessageController {
     /** Queues [message] and returns at once: for a message whose action nobody waits for. */
     fun post(message: UserMessage) {
         enqueue(message)
+    }
+
+    /** Queues [text] as a plain [UserMessage] (no action, short) and returns at once: the common case, a failure or a confirmation. */
+    fun post(text: UiText) {
+        enqueue(UserMessage(text))
     }
 
     /**

@@ -60,7 +60,7 @@ internal class BackgroundTasksHomeViewModel(
 
     /** A refusal the user can fix in the system settings (iOS: Background App Refresh) offers to open them. */
     private suspend fun report(error: BackgroundTasksError) {
-        if (!error.isFixedInSettings()) return messages.post(UserMessage(error.toMessage()))
+        if (!error.isFixedInSettings()) return messages.post(error.toMessage())
         val result = messages.show(UserMessage(error.toMessage(), actionLabel = UiText.Resource(Res.string.backgroundtasks_open_settings)))
         // Opening the settings can only fail on a device without a settings app: nothing more to tell the user then.
         if (result == MessageResult.ActionPerformed) externalActions.openAppSettings()

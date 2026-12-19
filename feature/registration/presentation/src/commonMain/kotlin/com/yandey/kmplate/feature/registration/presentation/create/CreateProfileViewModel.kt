@@ -78,7 +78,7 @@ internal class CreateProfileViewModel(
             RegistrationError.UsernameTaken -> showOnField(RegistrationField.USERNAME, error)
             is RegistrationError.InvalidInput -> showOnField(error.input.toField(), error.error)
             is RegistrationError.Rejected -> showServerErrors(error)
-            is RegistrationError.Data -> messages.post(UserMessage(error.error.toMessage()))
+            is RegistrationError.Data -> messages.post(error.error.toMessage())
         }
     }
 
@@ -87,7 +87,7 @@ internal class CreateProfileViewModel(
         val result = state.value.form.withServerFieldErrors(error.fieldErrors, RegistrationApiFields::toField)
         updateState { copy(form = result.state) }
         result.firstField?.let { sendEffect(CreateProfileUiEffect.Focus(it)) }
-        result.unmatchedMessage?.let { messages.post(UserMessage(it)) }
+        result.unmatchedMessage?.let { messages.post(it) }
     }
 
     private fun showOnField(field: RegistrationField, error: Error) {

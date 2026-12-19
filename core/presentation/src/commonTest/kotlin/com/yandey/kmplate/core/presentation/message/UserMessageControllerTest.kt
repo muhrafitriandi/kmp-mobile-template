@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.yandey.kmplate.core.presentation.text.UiText
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -34,12 +35,19 @@ class UserMessageControllerTest {
             controller.post(offline)
             awaitItem() shouldBe offline
             controller.post(offline)
-            controller.post(UserMessage(UiText.Dynamic("Offline")))
+            controller.post(UiText.Dynamic("Offline"))
 
             controller.onResult(offline, MessageResult.Dismissed)
 
             awaitItem() shouldBe null
         }
+    }
+
+    @Test
+    fun aText_isPostedAsAPlainMessage() = runTest {
+        controller.post(UiText.Dynamic("Saved"))
+
+        controller.current.first() shouldBe UserMessage(UiText.Dynamic("Saved"), actionLabel = null, duration = MessageDuration.Short)
     }
 
     @Test
