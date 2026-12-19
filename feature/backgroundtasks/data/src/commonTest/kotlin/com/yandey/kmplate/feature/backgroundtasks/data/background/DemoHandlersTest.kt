@@ -1,12 +1,20 @@
 package com.yandey.kmplate.feature.backgroundtasks.data.background
 
 import com.yandey.kmplate.core.background.NoPayload
+import com.yandey.kmplate.core.background.RetryPolicy
 import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.testing.time.TestClock
-import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskEventLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTimerRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Cancelled
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Failed
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Pruned
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Retrying
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Started
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Succeeded
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,37 +28,46 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class DemoHandlersTest {
-    private val log = FakeTaskRunLocalDataSource()
+    private val log = FakeTaskEventLocalDataSource()
     private fun attempt(n: Int) = TaskContext(attempt = n, runId = "run-$n")
 
     @Test
     fun theOneTimeHandlerRecordsTheTaskItsPayloadNames() = runTest {
         OneTimeDemoHandler(log).run(DemoPayload("Unique"), attempt(1)) shouldBe TaskOutcome.Success
 
-        log.recorded() shouldContainExactly listOf(Triple("Unique", 1, "succeeded"))
+        log.kinds(DemoTask.Unique) shouldContainExactly listOf(Started(1), Succeeded(1))
     }
 
     @Test
     fun anUnknownPayloadFailsWithoutARow() = runTest {
         OneTimeDemoHandler(log).run(DemoPayload("Gone"), attempt(1)) shouldBe TaskOutcome.Failure("unknown task Gone")
 
-        log.recorded() shouldBe emptyList()
+        log.rows.value shouldBe emptyList()
     }
 
     @Test
-    fun theFlakyTaskRetriesTwiceThenSucceeds() = runTest {
+    fun theFlakyTaskRetriesTwiceThenSucceeds_sayingWhenTheNextAttemptCanStart() = runTest {
         val handler = FlakyDemoHandler(log)
 
         (1..3).map { handler.run(NoPayload, attempt(it)) } shouldContainExactly
             listOf(TaskOutcome.Retry("flaky on purpose"), TaskOutcome.Retry("flaky on purpose"), TaskOutcome.Success)
-        log.recorded().map { it.third } shouldContainExactly listOf("retried", "retried", "succeeded")
+        log.kinds(DemoTask.Flaky) shouldContainExactly
+            listOf(Started(1), Retrying(1, nextIn = 10.seconds), Started(2), Retrying(2, nextIn = 20.seconds), Started(3), Succeeded(3))
+    }
+
+    @Test
+    fun aRetryOnTheLastAttemptIsRecordedAsGivingUp() = runTest {
+        // The runner turns this retry into a failure: attempt 2 is the policy's last.
+        log.tracing(DemoTask.Flaky, RetryPolicy(maxAttempts = 2), attempt(2)) { TaskOutcome.Retry("again") }
+
+        log.kinds(DemoTask.Flaky) shouldContainExactly listOf(Started(2), Failed(2, gaveUp = true))
     }
 
     @Test
     fun theBrokenTaskFailsForGood() = runTest {
         BrokenDemoHandler(log).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Failure("broken on purpose")
 
-        log.recorded() shouldContainExactly listOf(Triple("Broken", 1, "failed"))
+        log.kinds(DemoTask.Broken) shouldContainExactly listOf(Started(1), Failed(1))
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,7 +98,7 @@ class DemoHandlersTest {
         testScheduler.currentTime shouldBe 1.minutes.inWholeMilliseconds
         timer.row.value!!.elapsedSeconds shouldBe 60
         timer.row.value!!.ended shouldBe "finished"
-        log.recorded() shouldContainExactly listOf(Triple("Timer", 1, "succeeded"))
+        log.kinds(DemoTask.Timer) shouldContainExactly listOf(Started(1), Succeeded(1))
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -97,7 +114,7 @@ class DemoHandlersTest {
 
         timer.row.value!!.elapsedSeconds shouldBe 30
         timer.row.value!!.ended shouldBe "cancelled"
-        log.recorded() shouldContainExactly listOf(Triple("Timer", 2, "cancelled"))
+        log.kinds(DemoTask.Timer) shouldContainExactly listOf(Started(2), Cancelled(2))
     }
 
     @Test
@@ -107,17 +124,25 @@ class DemoHandlersTest {
         TimerDemoHandler(log, timer).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Retry("timer not saved: DISK_FULL")
 
         testScheduler.currentTime shouldBe 0
-        log.recorded() shouldContainExactly listOf(Triple("Timer", 1, "retried"))
+        log.kinds(DemoTask.Timer) shouldContainExactly listOf(Started(1), Retrying(1, nextIn = 30.seconds))
     }
 
     @Test
-    fun theCleanupKeepsAWeek() = runTest {
+    fun theCleanupKeepsAWeek_andSaysHowManyEventsWent() = runTest {
         val clock = TestClock()
+        log.prunedCount = 4
 
         CleanupDemoHandler(log, clock).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Success
 
         log.prunedBefore shouldBe clock.now() - 7.days
-        log.recorded() shouldContainExactly listOf(Triple("Cleanup", 1, "succeeded"))
+        log.kinds(DemoTask.Cleanup) shouldContainExactly listOf(Started(1), Pruned(1, count = 4), Succeeded(1))
+    }
+
+    @Test
+    fun aCleanupThatCantPrune_isRetried() = runTest {
+        log.failure = DataError.Local.DISK_FULL
+
+        CleanupDemoHandler(log, TestClock()).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Retry("events not pruned: DISK_FULL")
     }
 
     @Test

@@ -46,7 +46,7 @@ class AppDatabaseMigrationIntegrationTest {
     }
 
     @Test
-    fun version2To3_keepsTheArticles_andAddsAnEmptyRunLog() = runTest {
+    fun version2To3_keepsTheArticles() = runTest {
         val path = testDatabasePath("migration_2_3.db")
         BundledSQLiteDriver().open(path).run {
             execSQL(SchemaV1.CREATE_ARTICLES)
@@ -64,19 +64,22 @@ class AppDatabaseMigrationIntegrationTest {
         try {
             db.articleDao().observeAll().first().map { it.id } shouldBe listOf(7L)
             db.articleDao().pageState()?.nextOffset shouldBe 10
-            db.taskRunLogDao().observeLatest(limit = 10).first() shouldBe emptyList()
         } finally {
             db.close()
         }
     }
 
     @Test
-    fun version3To4_keepsTheRunLog_andAddsNoTimer() = runTest {
+    fun version3To4_replacesTheRunLogWithAnEmptyEventLog_andAddsNoTimer() = runTest {
         val path = testDatabasePath("migration_3_4.db")
         BundledSQLiteDriver().open(path).run {
             execSQL(SchemaV1.CREATE_ARTICLES)
             execSQL(SchemaV2.CREATE_ARTICLE_PAGE_STATE)
             execSQL(SchemaV3.CREATE_TASK_RUN_LOG)
+            execSQL(
+                "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position) " +
+                    "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0)",
+            )
             execSQL("INSERT INTO task_run_log (id, task, attempt, outcome, finished_at_millis) VALUES (1, 'Flaky', 2, 'retried', 1700000000000)")
             execSQL("PRAGMA user_version = 3")
             close()
@@ -84,7 +87,8 @@ class AppDatabaseMigrationIntegrationTest {
 
         val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            db.taskRunLogDao().observeLatest(limit = 10).first().map { it.task to it.outcome } shouldBe listOf("Flaky" to "retried")
+            db.articleDao().observeAll().first().map { it.id } shouldBe listOf(7L)
+            db.taskEventDao().observeLatest("Flaky", limit = 10).first() shouldBe emptyList()
             db.timerRunDao().observe().first().shouldBeNull()
         } finally {
             db.close()

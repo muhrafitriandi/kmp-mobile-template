@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "ae3262c802d750d0968beba6804c7451",
+    "identityHash": "f546cfc99d7fece4f4afe7d4dbc54d09",
     "entities": [
       {
         "tableName": "articles",
@@ -93,8 +93,8 @@
         }
       },
       {
-        "tableName": "task_run_log",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `task` TEXT NOT NULL, `attempt` INTEGER NOT NULL, `outcome` TEXT NOT NULL, `finished_at_millis` INTEGER NOT NULL)",
+        "tableName": "task_event",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `task` TEXT NOT NULL, `kind` TEXT NOT NULL, `attempt` INTEGER, `amount` INTEGER, `detail` TEXT, `at_millis` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -109,20 +109,29 @@
             "notNull": true
           },
           {
-            "fieldPath": "attempt",
-            "columnName": "attempt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "outcome",
-            "columnName": "outcome",
+            "fieldPath": "kind",
+            "columnName": "kind",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "finishedAtMillis",
-            "columnName": "finished_at_millis",
+            "fieldPath": "attempt",
+            "columnName": "attempt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "detail",
+            "columnName": "detail",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "atMillis",
+            "columnName": "at_millis",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -196,7 +205,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ae3262c802d750d0968beba6804c7451')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f546cfc99d7fece4f4afe7d4dbc54d09')"
     ]
   }
 }

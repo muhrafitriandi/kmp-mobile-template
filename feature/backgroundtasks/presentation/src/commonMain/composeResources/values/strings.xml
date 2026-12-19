@@ -5,10 +5,6 @@
     <string name="backgroundtasks_platform_note_title">When tasks run</string>
     <string name="backgroundtasks_platform_note">Android runs them within seconds once their conditions are met. iOS runs them only in the background, when the system decides, so they stay Pending while the app is open, and never after the app is force-quit.</string>
     <string name="backgroundtasks_tasks_title">Tasks</string>
-    <string name="backgroundtasks_log_title">Run log</string>
-    <string name="backgroundtasks_log_empty_title">No runs yet</string>
-    <string name="backgroundtasks_log_empty_body">Each attempt of a task shows up here.</string>
-    <string name="backgroundtasks_log_entry">Attempt %1$d · %2$s</string>
     <string name="backgroundtasks_action_run">Run</string>
     <string name="backgroundtasks_action_keep">Run (keep)</string>
     <string name="backgroundtasks_action_replace">Run (replace)</string>
@@ -27,17 +23,13 @@
     <string name="backgroundtasks_task_timer_title">Timer</string>
     <string name="backgroundtasks_task_timer_body">Counts to a minute and saves every second: watch it run, cancel it, or leave the app and come back to see how far it got.</string>
     <string name="backgroundtasks_task_cleanup_title">Daily cleanup</string>
-    <string name="backgroundtasks_task_cleanup_body">A periodic task that keeps a week of runs. Cancelled, it comes back at the next launch.</string>
+    <string name="backgroundtasks_task_cleanup_body">A periodic task that removes events older than a week. Cancelled, it comes back at the next launch.</string>
     <string name="backgroundtasks_status_idle">Idle</string>
     <string name="backgroundtasks_status_pending">Pending</string>
     <string name="backgroundtasks_status_running">Running</string>
     <string name="backgroundtasks_status_succeeded">Succeeded</string>
     <string name="backgroundtasks_status_failed">Failed</string>
     <string name="backgroundtasks_status_cancelled">Cancelled</string>
-    <string name="backgroundtasks_outcome_succeeded">Succeeded</string>
-    <string name="backgroundtasks_outcome_retried">Retry</string>
-    <string name="backgroundtasks_outcome_failed">Failed</string>
-    <string name="backgroundtasks_outcome_cancelled">Cancelled</string>
     <string name="backgroundtasks_error_not_permitted">Background App Refresh is off for this app.</string>
     <string name="backgroundtasks_error_unavailable">Background tasks aren\'t available here.</string>
     <string name="backgroundtasks_error_too_many">Too many tasks are waiting. Try again later.</string>
@@ -51,4 +43,20 @@
     <string name="backgroundtasks_timer_seconds">%1$d / %2$d s</string>
     <string name="backgroundtasks_timer_times">Attempt %1$d · started %2$s · last second %3$s</string>
     <string name="backgroundtasks_timer_paused">The system paused the app for %1$d s while it counted.</string>
+    <string name="backgroundtasks_event_scheduled_now">Scheduled: can start now</string>
+    <string name="backgroundtasks_event_scheduled">Scheduled: can start in %1$d s</string>
+    <string name="backgroundtasks_event_scheduled_online">Scheduled: can start in %1$d s, once online</string>
+    <string name="backgroundtasks_event_kept">Tapped again: kept the waiting one, nothing new scheduled</string>
+    <string name="backgroundtasks_event_replaced">Tapped again: replaced the waiting one, starts over in %1$d s</string>
+    <string name="backgroundtasks_event_cancel_requested">Cancel tapped</string>
+    <string name="backgroundtasks_event_started">Attempt %1$d started</string>
+    <string name="backgroundtasks_event_succeeded">Attempt %1$d succeeded</string>
+    <string name="backgroundtasks_event_retrying">Attempt %1$d asked for a retry: attempt %2$d in %3$d s at the earliest</string>
+    <string name="backgroundtasks_event_failed">Attempt %1$d failed: no retry</string>
+    <string name="backgroundtasks_event_gave_up">Attempt %1$d asked for a retry, but it was the last one: failed</string>
+    <string name="backgroundtasks_event_cancelled">Attempt %1$d was stopped while it ran</string>
+    <plurals name="backgroundtasks_event_pruned">
+        <item quantity="one">Removed %1$d event older than a week</item>
+        <item quantity="other">Removed %1$d events older than a week</item>
+    </plurals>
 </resources>

@@ -2,13 +2,14 @@ package com.yandey.kmplate.feature.backgroundtasks.data.background
 
 import com.yandey.kmplate.core.background.BackgroundTaskHandler
 import com.yandey.kmplate.core.background.NoPayload
+import com.yandey.kmplate.core.background.RetryPolicy
 import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
 import com.yandey.kmplate.core.common.result.fold
-import com.yandey.kmplate.feature.backgroundtasks.data.local.TaskRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.data.local.TaskEventLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.local.TimerRunLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
-import com.yandey.kmplate.feature.backgroundtasks.domain.model.RunOutcome
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TimerEnd
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -21,20 +22,20 @@ import kotlin.time.Duration.Companion.seconds
 
 /** Runs once, unique and when online: the payload says which. */
 @Factory
-internal class OneTimeDemoHandler(private val log: TaskRunLocalDataSource) : BackgroundTaskHandler<DemoPayload> {
+internal class OneTimeDemoHandler(private val events: TaskEventLocalDataSource) : BackgroundTaskHandler<DemoPayload> {
     override val definition = DemoTasks.OneTime
 
     override suspend fun run(payload: DemoPayload, context: TaskContext): TaskOutcome {
         val task = DemoTask.entries.find { it.name == payload.task } ?: return TaskOutcome.Failure("unknown task ${payload.task}")
-        return log.recording(task, context) { TaskOutcome.Success }
+        return events.tracing(task, definition.retry, context) { TaskOutcome.Success }
     }
 }
 
 @Factory
-internal class FlakyDemoHandler(private val log: TaskRunLocalDataSource) : BackgroundTaskHandler<NoPayload> {
+internal class FlakyDemoHandler(private val events: TaskEventLocalDataSource) : BackgroundTaskHandler<NoPayload> {
     override val definition = DemoTasks.Flaky
 
-    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = log.recording(DemoTask.Flaky, context) {
+    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = events.tracing(DemoTask.Flaky, definition.retry, context) {
         if (context.attempt < SUCCEEDS_ON_ATTEMPT) TaskOutcome.Retry("flaky on purpose") else TaskOutcome.Success
     }
 
@@ -44,10 +45,10 @@ internal class FlakyDemoHandler(private val log: TaskRunLocalDataSource) : Backg
 }
 
 @Factory
-internal class BrokenDemoHandler(private val log: TaskRunLocalDataSource) : BackgroundTaskHandler<NoPayload> {
+internal class BrokenDemoHandler(private val events: TaskEventLocalDataSource) : BackgroundTaskHandler<NoPayload> {
     override val definition = DemoTasks.Broken
 
-    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = log.recording(DemoTask.Broken, context) {
+    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = events.tracing(DemoTask.Broken, definition.retry, context) {
         TaskOutcome.Failure("broken on purpose")
     }
 }
@@ -58,12 +59,12 @@ internal class BrokenDemoHandler(private val log: TaskRunLocalDataSource) : Back
  */
 @Factory
 internal class TimerDemoHandler(
-    private val log: TaskRunLocalDataSource,
+    private val events: TaskEventLocalDataSource,
     private val timer: TimerRunLocalDataSource,
 ) : BackgroundTaskHandler<NoPayload> {
     override val definition = DemoTasks.Timer
 
-    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = log.recording(DemoTask.Timer, context) {
+    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = events.tracing(DemoTask.Timer, definition.retry, context) {
         timer.start(context.runId, context.attempt, DemoTasks.TIMER_SECONDS).fold(
             onSuccess = { count(context.runId) },
             onFailure = { TaskOutcome.Retry("timer not saved: $it") },
@@ -85,40 +86,59 @@ internal class TimerDemoHandler(
     }
 }
 
-/** Keeps a week of runs. */
+/** Keeps a week of events, and says how many it removed. */
 @Factory
 internal class CleanupDemoHandler(
-    private val log: TaskRunLocalDataSource,
+    private val events: TaskEventLocalDataSource,
     private val clock: Clock,
 ) : BackgroundTaskHandler<NoPayload> {
     override val definition = DemoTasks.Cleanup
 
-    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = log.recording(DemoTask.Cleanup, context) {
-        log.prune(olderThan = clock.now() - 7.days)
-        TaskOutcome.Success
+    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = events.tracing(DemoTask.Cleanup, definition.retry, context) {
+        events.prune(olderThan = clock.now() - KEEP_FOR).fold(
+            onSuccess = { removed ->
+                events.record(DemoTask.Cleanup, TaskEventKind.Pruned(context.attempt, removed))
+                TaskOutcome.Success
+            },
+            onFailure = { TaskOutcome.Retry("events not pruned: $it") },
+        )
+    }
+
+    private companion object {
+        val KEEP_FOR = 7.days
     }
 }
 
 /**
- * Runs [block] and records its outcome as one row of the log. A cancelled run is recorded as cancelled and the
- * cancellation goes on: the platform stopped it.
+ * Runs [block] between two events: [TaskEventKind.Started], then how it ended. A retry names when the next attempt can
+ * start ([retry]), or that it gave up on the last attempt, as the runner will. A cancelled run is recorded as cancelled
+ * and the cancellation goes on: the platform stopped it. A failed write only leaves a gap in the timeline: the task runs.
  */
-internal suspend fun TaskRunLocalDataSource.recording(
+internal suspend fun TaskEventLocalDataSource.tracing(
     task: DemoTask,
+    retry: RetryPolicy,
     context: TaskContext,
     block: suspend () -> TaskOutcome,
 ): TaskOutcome {
+    record(task, TaskEventKind.Started(context.attempt))
     val outcome = try {
         block()
     } catch (e: CancellationException) {
-        withContext(NonCancellable) { record(task, context.attempt, RunOutcome.Cancelled) }
+        withContext(NonCancellable) { record(task, TaskEventKind.Cancelled(context.attempt)) }
         throw e
     }
-    val recorded = when (outcome) {
-        TaskOutcome.Success -> RunOutcome.Succeeded
-        is TaskOutcome.Retry -> RunOutcome.Retried
-        is TaskOutcome.Failure -> RunOutcome.Failed
-    }
-    record(task, context.attempt, recorded)
+    record(task, outcome.toEvent(context.attempt, retry))
     return outcome
+}
+
+private fun TaskOutcome.toEvent(attempt: Int, retry: RetryPolicy): TaskEventKind = when (this) {
+    TaskOutcome.Success -> TaskEventKind.Succeeded(attempt)
+
+    is TaskOutcome.Failure -> TaskEventKind.Failed(attempt)
+
+    is TaskOutcome.Retry -> if (attempt < retry.maxAttempts) {
+        TaskEventKind.Retrying(attempt, nextIn = retry.delayBefore(attempt + 1))
+    } else {
+        TaskEventKind.Failed(attempt, gaveUp = true)
+    }
 }

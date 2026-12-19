@@ -8,21 +8,22 @@ import androidx.room3.RoomDatabaseConstructor
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.articles.ArticleEntity
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
-import com.yandey.kmplate.core.database.backgroundtasks.TaskRunLogDao
-import com.yandey.kmplate.core.database.backgroundtasks.TaskRunLogEntity
+import com.yandey.kmplate.core.database.backgroundtasks.BackgroundTasksV3ToV4
+import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
+import com.yandey.kmplate.core.database.backgroundtasks.TaskEventEntity
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunEntity
 
 /**
  * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
- * v1: articles. v2: article_page_state. v3: task_run_log, v4: timer_run (the background-tasks sample). // sample:articles
+ * v1: articles. v2: article_page_state. v3: task_run_log, v4: task_event in its place and timer_run (the background-tasks sample). // sample:articles
  */
 @Database(
     // sample:start articles backgroundtasks
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskRunLogEntity::class, TimerRunEntity::class],
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class],
     version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class)],
     // sample:end
     // shell:articles entities = [PlaceholderEntity::class],
     // shell:articles version = 1,
@@ -36,8 +37,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     // sample:start backgroundtasks
 
-    /** The background-tasks sample's DAO. */
-    abstract fun taskRunLogDao(): TaskRunLogDao
+    /** The background-tasks sample's event DAO. */
+    abstract fun taskEventDao(): TaskEventDao
 
     /** The background-tasks sample's timer DAO. */
     abstract fun timerRunDao(): TimerRunDao

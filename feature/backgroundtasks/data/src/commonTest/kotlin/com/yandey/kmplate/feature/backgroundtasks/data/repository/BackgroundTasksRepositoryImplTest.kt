@@ -11,7 +11,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.time.TestClock
-import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskEventLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTimerRunLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.background.BrokenDemoHandler
 import com.yandey.kmplate.feature.backgroundtasks.data.background.CleanupDemoHandler
@@ -21,9 +21,12 @@ import com.yandey.kmplate.feature.backgroundtasks.data.background.FlakyDemoHandl
 import com.yandey.kmplate.feature.backgroundtasks.data.background.OneTimeDemoHandler
 import com.yandey.kmplate.feature.backgroundtasks.data.background.TimerDemoHandler
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksError
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksError.Refusal
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
-import com.yandey.kmplate.feature.backgroundtasks.domain.model.RunOutcome
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Started
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Succeeded
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TimerEnd
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import io.kotest.matchers.collections.shouldContainExactly
@@ -35,7 +38,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** The repository on the real runner and the handlers, with the platform replaced by `FakeBackgroundScheduler`. */
 class BackgroundTasksRepositoryImplTest {
-    private val log = FakeTaskRunLocalDataSource()
+    private val log = FakeTaskEventLocalDataSource()
     private val timer = FakeTimerRunLocalDataSource()
     private val runner = createTaskRunner(
         handlers = listOf(OneTimeDemoHandler(log), FlakyDemoHandler(log), BrokenDemoHandler(log), TimerDemoHandler(log, timer), CleanupDemoHandler(log, TestClock())),
@@ -72,43 +75,76 @@ class BackgroundTasksRepositoryImplTest {
     }
 
     @Test
+    fun schedulingIsRecorded_withWhenItCanStartAndWhatItWaitsFor() = runTest {
+        repository.run(DemoTask.Once)
+        repository.run(DemoTask.Unique)
+        repository.run(DemoTask.WhenOnline)
+
+        log.kinds(DemoTask.Once) shouldContainExactly listOf(TaskEventKind.Scheduled(0.seconds))
+        log.kinds(DemoTask.Unique) shouldContainExactly listOf(TaskEventKind.Scheduled(20.seconds))
+        log.kinds(DemoTask.WhenOnline) shouldContainExactly listOf(TaskEventKind.Scheduled(30.seconds, needsNetwork = true))
+    }
+
+    @Test
     fun theUniqueTaskKeepsOrReplaces() = runTest {
         repository.run(DemoTask.Unique, UniquePolicy.Keep)
         repository.run(DemoTask.Unique, UniquePolicy.Keep)
         repository.run(DemoTask.Unique, UniquePolicy.Replace)
 
         scheduler.enqueued.map { it.policy } shouldContainExactly listOf(ExistingTaskPolicy.Keep, ExistingTaskPolicy.Replace)
+        log.kinds(DemoTask.Unique) shouldContainExactly
+            listOf(TaskEventKind.Scheduled(20.seconds), TaskEventKind.KeptExisting, TaskEventKind.Replaced(20.seconds))
     }
 
     @Test
-    fun runsAndStatusesComeFromTheHandlersAndTheScheduler() = runTest {
+    fun uniqueWorkTappedAfterItRan_isScheduledAgain_notKept() = runTest {
+        repository.run(DemoTask.Unique)
+        scheduler.runPending()
+
+        repository.run(DemoTask.Unique, UniquePolicy.Keep)
+
+        log.kinds(DemoTask.Unique).last() shouldBe TaskEventKind.Scheduled(20.seconds)
+    }
+
+    @Test
+    fun eventsAndStatusesComeFromTheRepositoryTheHandlersAndTheScheduler() = runTest {
         repository.run(DemoTask.Flaky)
         repository.observeStatus(DemoTask.Flaky).first() shouldBe DemoTaskStatus.Pending
 
         repeat(3) { scheduler.runPending() }
 
         repository.observeStatus(DemoTask.Flaky).first() shouldBe DemoTaskStatus.Succeeded
-        repository.observeRuns().first().map { it.attempt to it.outcome } shouldContainExactly
-            listOf(3 to RunOutcome.Succeeded, 2 to RunOutcome.Retried, 1 to RunOutcome.Retried)
+        repository.observeEvents(DemoTask.Flaky).first().map { it.kind } shouldContainExactly listOf(
+            Succeeded(3),
+            Started(3),
+            TaskEventKind.Retrying(2, nextIn = 20.seconds),
+            Started(2),
+            TaskEventKind.Retrying(1, nextIn = 10.seconds),
+            Started(1),
+            TaskEventKind.Scheduled(0.seconds),
+        )
+        repository.observeEvents(DemoTask.Once).first() shouldBe emptyList()
         repository.observeStatus(DemoTask.Once).first() shouldBe DemoTaskStatus.Idle
     }
 
     @Test
-    fun cancelReachesTheScheduler() = runTest {
+    fun cancelReachesTheScheduler_andIsRecorded() = runTest {
         repository.run(DemoTask.Timer)
 
         repository.cancel(DemoTask.Timer) shouldBe Result.Success(Unit)
 
         repository.observeStatus(DemoTask.Timer).first() shouldBe DemoTaskStatus.Cancelled
+        log.kinds(DemoTask.Timer) shouldContainExactly listOf(TaskEventKind.Scheduled(0.seconds), TaskEventKind.CancelRequested)
     }
 
     @Test
     fun aRefusalIsNotScheduled() = runTest {
         scheduler.failWith = ScheduleError.NotPermitted
-        repository.run(DemoTask.Once) shouldBe Result.Failure(BackgroundTasksError.NotScheduled(BackgroundTasksError.Refusal.NotPermitted))
+        repository.run(DemoTask.Once) shouldBe Result.Failure(BackgroundTasksError.NotScheduled(Refusal.NotPermitted))
+        log.kinds(DemoTask.Once) shouldContainExactly listOf(TaskEventKind.Refused(Refusal.NotPermitted))
 
         scheduler.failWith = ScheduleError.Platform("boom")
-        repository.cancel(DemoTask.Once) shouldBe Result.Failure(BackgroundTasksError.NotScheduled(BackgroundTasksError.Refusal.Other))
+        repository.cancel(DemoTask.Once) shouldBe Result.Failure(BackgroundTasksError.NotScheduled(Refusal.Other))
     }
 
     @Test
@@ -125,15 +161,15 @@ class BackgroundTasksRepositoryImplTest {
     }
 
     @Test
-    fun clearingTheLogEmptiesItAndAFailureIsADataError() = runTest {
-        log.record(DemoTask.Once, 1, RunOutcome.Succeeded)
+    fun clearingTheHistoryForgetsTheEventsAndTheTimer_andAFailureIsADataError() = runTest {
+        log.record(DemoTask.Once, Started(1))
         timer.start("run-1", attempt = 1, totalSeconds = 60)
-        repository.clearRuns() shouldBe Result.Success(Unit)
-        repository.observeRuns().first() shouldBe emptyList()
+        repository.clearHistory() shouldBe Result.Success(Unit)
+        repository.observeEvents(DemoTask.Once).first() shouldBe emptyList()
         repository.observeTimer().first() shouldBe null
 
         log.failure = DataError.Local.DISK_FULL
-        repository.clearRuns() shouldBe Result.Failure(BackgroundTasksError.Data(DataError.Local.DISK_FULL))
+        repository.clearHistory() shouldBe Result.Failure(BackgroundTasksError.Data(DataError.Local.DISK_FULL))
     }
 
     private object NoCrashes : CrashReporter {

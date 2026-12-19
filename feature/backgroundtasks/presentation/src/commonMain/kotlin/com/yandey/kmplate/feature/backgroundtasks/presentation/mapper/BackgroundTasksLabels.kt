@@ -6,16 +6,11 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksError
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
-import com.yandey.kmplate.feature.backgroundtasks.domain.model.RunOutcome
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_not_permitted
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_other
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_too_many
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_unavailable
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_outcome_cancelled
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_outcome_failed
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_outcome_retried
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_outcome_succeeded
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_status_cancelled
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_status_failed
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_status_idle
@@ -100,34 +95,18 @@ internal val TimerPhase.tone: StatusTone
         TimerPhase.Stopped -> StatusTone.Warning
     }
 
-internal val RunOutcome.label: StringResource
-    get() = when (this) {
-        RunOutcome.Succeeded -> Res.string.backgroundtasks_outcome_succeeded
-        RunOutcome.Retried -> Res.string.backgroundtasks_outcome_retried
-        RunOutcome.Failed -> Res.string.backgroundtasks_outcome_failed
-        RunOutcome.Cancelled -> Res.string.backgroundtasks_outcome_cancelled
-    }
-
-internal val RunOutcome.tone: StatusTone
-    get() = when (this) {
-        RunOutcome.Succeeded -> StatusTone.Success
-        RunOutcome.Retried -> StatusTone.Warning
-        RunOutcome.Failed -> StatusTone.Error
-        RunOutcome.Cancelled -> StatusTone.Neutral
-    }
-
 internal fun BackgroundTasksError.toMessage(): UiText = when (this) {
     is BackgroundTasksError.Data -> error.toMessage()
-
-    is BackgroundTasksError.NotScheduled -> UiText.Resource(
-        when (reason) {
-            BackgroundTasksError.Refusal.NotPermitted -> Res.string.backgroundtasks_error_not_permitted
-            BackgroundTasksError.Refusal.Unavailable -> Res.string.backgroundtasks_error_unavailable
-            BackgroundTasksError.Refusal.TooManyPending -> Res.string.backgroundtasks_error_too_many
-            BackgroundTasksError.Refusal.Other -> Res.string.backgroundtasks_error_other
-        },
-    )
+    is BackgroundTasksError.NotScheduled -> UiText.Resource(reason.message)
 }
+
+internal val BackgroundTasksError.Refusal.message: StringResource
+    get() = when (this) {
+        BackgroundTasksError.Refusal.NotPermitted -> Res.string.backgroundtasks_error_not_permitted
+        BackgroundTasksError.Refusal.Unavailable -> Res.string.backgroundtasks_error_unavailable
+        BackgroundTasksError.Refusal.TooManyPending -> Res.string.backgroundtasks_error_too_many
+        BackgroundTasksError.Refusal.Other -> Res.string.backgroundtasks_error_other
+    }
 
 /** The user can fix it: Background App Refresh is a switch in the system settings. */
 internal fun BackgroundTasksError.isFixedInSettings(): Boolean = this is BackgroundTasksError.NotScheduled && reason == BackgroundTasksError.Refusal.NotPermitted

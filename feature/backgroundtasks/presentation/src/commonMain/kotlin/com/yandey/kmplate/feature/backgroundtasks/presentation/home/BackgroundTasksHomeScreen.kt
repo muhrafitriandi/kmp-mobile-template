@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,8 +19,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.component.ButtonStyle
-import com.yandey.kmplate.core.designsystem.component.EmptyState
 import com.yandey.kmplate.core.designsystem.component.InlineBanner
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.PillButton
@@ -29,15 +28,17 @@ import com.yandey.kmplate.core.designsystem.component.ProgressBar
 import com.yandey.kmplate.core.designsystem.component.SectionHeader
 import com.yandey.kmplate.core.designsystem.component.StatusTag
 import com.yandey.kmplate.core.designsystem.component.StatusTone
+import com.yandey.kmplate.core.designsystem.component.Timeline
+import com.yandey.kmplate.core.designsystem.component.TimelineEvent
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.Spacing
-import com.yandey.kmplate.core.presentation.state.LoadState
+import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.presentation.text.asString
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
-import com.yandey.kmplate.feature.backgroundtasks.domain.model.RunOutcome
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_cancel
@@ -46,11 +47,10 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resourc
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_replace
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_run
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_back
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_retrying
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_scheduled_now
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_started
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_home_title
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_log_empty_body
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_log_empty_title
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_log_entry
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_log_title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_platform_note
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_platform_note_title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_tasks_title
@@ -62,12 +62,12 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.body
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.label
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.tone
-import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskRunUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskEventUiModel
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerUiModel
 import org.jetbrains.compose.resources.stringResource
 
-/** The tasks with their status and actions, then the run log. One list, so the log scrolls under the tasks. */
+/** The tasks, each with its status, its actions and, under them, its timeline: what happened after each tap. */
 @Composable
 internal fun BackgroundTasksHomeScreen(state: BackgroundTasksHomeUiState, onEvent: (BackgroundTasksHomeUiEvent) -> Unit) {
     Scaffold(
@@ -89,19 +89,18 @@ internal fun BackgroundTasksHomeScreen(state: BackgroundTasksHomeUiState, onEven
                     modifier = Modifier.padding(Spacing.L),
                 )
             }
-            item(key = "tasks") { SectionHeader(title = stringResource(Res.string.backgroundtasks_tasks_title)) }
+            item(key = "tasks") {
+                SectionHeader(
+                    title = stringResource(Res.string.backgroundtasks_tasks_title),
+                    actionLabel = stringResource(Res.string.backgroundtasks_action_clear),
+                    onActionClick = { onEvent(BackgroundTasksHomeUiEvent.ClearHistory) },
+                )
+            }
             items(DemoTask.entries, key = { it.name }) { task ->
                 TaskRow(task, state.statuses.getValue(task), onEvent)
                 if (task == DemoTask.Timer) state.timer?.let { TimerPanel(it) }
+                state.timelines[task]?.takeIf { it.isNotEmpty() }?.let { TaskTimeline(it) }
             }
-            item(key = "log") {
-                SectionHeader(
-                    title = stringResource(Res.string.backgroundtasks_log_title),
-                    actionLabel = stringResource(Res.string.backgroundtasks_action_clear),
-                    onActionClick = { onEvent(BackgroundTasksHomeUiEvent.ClearRuns) },
-                )
-            }
-            runLog(state.runs)
         }
     }
 }
@@ -148,6 +147,19 @@ private fun TaskActions(task: DemoTask, onEvent: (BackgroundTasksHomeUiEvent) ->
     }
 }
 
+/** What happened to a task, oldest first: the newest line is where it is now. */
+@Composable
+private fun TaskTimeline(events: List<TaskEventUiModel>) {
+    Timeline(
+        events = events.map { TimelineEvent(title = it.text.asString(), time = it.time) },
+        currentIndex = events.lastIndex,
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, bottom = Spacing.L),
+        markerSize = TimelineMarkerSize,
+    )
+}
+
+private val TimelineMarkerSize = 12.dp
+
 /** The timer's latest attempt: how far it counted, when, and why it stopped if it didn't finish. */
 @Composable
 private fun TimerPanel(timer: TimerUiModel) {
@@ -174,28 +186,6 @@ private fun TimerNote(text: String) {
     Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private fun LazyListScope.runLog(runs: LoadState<List<TaskRunUiModel>>) {
-    when (runs) {
-        is LoadState.Content -> items(runs.value, key = { it.id }) { run ->
-            ListRow(
-                headline = stringResource(run.task.title),
-                supportingText = stringResource(Res.string.backgroundtasks_log_entry, run.attempt, run.time),
-                trailingContent = { StatusTag(text = stringResource(run.outcome.label), tone = run.outcome.tone) },
-                showDivider = true,
-            )
-        }
-
-        // The log is local: it is never loading for long and never fails, so anything else reads as "no runs yet".
-        else -> item(key = "empty") {
-            EmptyState(
-                title = stringResource(Res.string.backgroundtasks_log_empty_title),
-                body = stringResource(Res.string.backgroundtasks_log_empty_body),
-                modifier = Modifier.fillMaxWidth().padding(Spacing.L),
-            )
-        }
-    }
-}
-
 private val previewTimer = TimerUiModel(
     phase = TimerPhase.Counting,
     attempt = 1,
@@ -206,9 +196,11 @@ private val previewTimer = TimerUiModel(
     pausedSeconds = 137,
 )
 
-private val previewRuns = listOf(
-    TaskRunUiModel(2, DemoTask.Flaky, attempt = 2, outcome = RunOutcome.Retried, time = "09:41:10"),
-    TaskRunUiModel(1, DemoTask.Flaky, attempt = 1, outcome = RunOutcome.Retried, time = "09:41:00"),
+private val previewFlakyTimeline = listOf(
+    TaskEventUiModel(1, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_scheduled_now)),
+    TaskEventUiModel(2, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_started, 1)),
+    TaskEventUiModel(3, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_retrying, 1, 2, 10)),
+    TaskEventUiModel(4, "09:41:10", UiText.Resource(Res.string.backgroundtasks_event_started, 2)),
 )
 
 @PreviewFontScale
@@ -221,8 +213,8 @@ private fun BackgroundTasksHomeContentPreview() {
         BackgroundTasksHomeUiState(
             statuses = DemoTask.entries.associateWith { DemoTaskStatus.Idle } + (DemoTask.Flaky to DemoTaskStatus.Pending) +
                 (DemoTask.Timer to DemoTaskStatus.Running),
+            timelines = mapOf(DemoTask.Flaky to previewFlakyTimeline),
             timer = previewTimer,
-            runs = LoadState.Content(previewRuns),
         ),
         onEvent = {},
     )
@@ -231,6 +223,6 @@ private fun BackgroundTasksHomeContentPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BackgroundTasksHomeEmptyPreview() {
-    BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(runs = LoadState.Empty), onEvent = {})
+private fun BackgroundTasksHomeNeverRunPreview() {
+    BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(), onEvent = {})
 }

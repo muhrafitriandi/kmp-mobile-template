@@ -10,9 +10,9 @@ Detail for **kmp-data-layer** [The database and its builders](../SKILL.md#the-da
  */
 @Database(
     // sample:start articles backgroundtasks
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskRunLogEntity::class, TimerRunEntity::class],
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class],
     version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class)],
     // sample:end
     // shell:articles entities = [PlaceholderEntity::class],
     // shell:articles version = 1,
@@ -24,7 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     // sample:end
 
     // sample:start backgroundtasks
-    abstract fun taskRunLogDao(): TaskRunLogDao
+    abstract fun taskEventDao(): TaskEventDao
 
     abstract fun timerRunDao(): TimerRunDao
     // sample:end

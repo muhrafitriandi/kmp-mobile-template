@@ -1136,7 +1136,7 @@ Tasks (tickets KMP-3401 to 3406, see the plan §11):
   - cancel, live status, and a periodic task switched on and off
   - the platform's "eventually, maybe" behavior, explained on the screen (iOS runs nothing while the app is in the foreground)
 - [x] Generator (`new-feature.sh --with-background-task`), the `kmp-background-work` skill and updates to related skills and docs (KMP-3408, #159)
-- [ ] **Added on the owner's request (2026-12-19):** a Timer task in the sample that saves each second it counts, so the screen shows a running task as it runs, and after a pause or a stop how far it got (KMP-3411, #168)
+- [ ] **Added on the owner's request (2026-12-19):** every sample task shows what happens after a tap, as a timeline under its row, and a Timer task saves each second it counts, so the screen shows a running task as it runs, and after a pause or a stop how far it got (KMP-3411, #168)
 
 **Verify:**
 - `check` and `allTests` pass, with the Kover floor kept. The device and simulator contract tests pass.
@@ -1181,6 +1181,11 @@ Done here:
   - `TimerDemoHandler` counts to 60, one second at a time, and saves each second to a one-row `timer_run` table (schema v4, auto-migration 3→4, with a migration test). Each write names its run id, so a late write from a replaced attempt changes nothing.
   - The screen shows the count and a progress bar under the task, with the attempt, the start time and the last counted second. It also says when the system paused the app mid-count (clock time the count didn't advance), and when the process ended before the count did.
   - No new `core:background` API: progress lives in the feature's own table, the same on both platforms, and it survives the process. `kmp-background-work` now names this as the way to show how far a task got.
+- **A timeline per task** (KMP-3411, #168, on the owner's request: "I want to be able to see what actually happens when I click each button").
+  - The run log (`task_run_log`, one row per finished attempt, in one list under the tasks) became an event log: `task_event`, one row per thing that happened, shown under its own task with the design system's `Timeline`, oldest first.
+  - The repository writes what was asked and what the platform said: scheduled (when it can start, and "once online" for When online), kept or replaced (unique work tapped again while one waits), refused (with the reason), cancel tapped.
+  - The handlers write what each attempt did: started, succeeded, asked for a retry (with when the next attempt can start, from the task's `RetryPolicy`), failed or gave up on the last attempt, stopped while running. The daily cleanup also says how many week-old events it removed.
+  - Still one schema bump: v4 drops `task_run_log` (`@DeleteTable`, its rows were demo runs) and adds `task_event` and `timer_run`. The migration test checks the articles survive.
 - **Verify:**
   - `check` passes on each PR. `allTests` runs on CI (host there, the iOS simulator in the `ios` workflow), and the Kover floors are kept: presentation 92.3%, data 85.6%, core 89.6% at #158.
   - Retry with backoff and `maxAttempts`: `TaskRunnerTest.aRetry_staysARetry_untilTheLastAttempt_thenIsAFailure`, the device test `aRetryRunsAgainWithTheNextAttempt` and `TaskQueueSchedulerTest.aRetryWaitsForItsBackoffWithTheNextAttempt`.

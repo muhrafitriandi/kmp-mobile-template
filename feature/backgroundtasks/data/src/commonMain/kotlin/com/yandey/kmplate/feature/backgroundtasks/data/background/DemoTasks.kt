@@ -34,7 +34,7 @@ internal object DemoTasks {
     /** Counts to [TIMER_SECONDS]: more than the 30 s of an iOS refresh window, so a processing window. Cancellable while it counts. */
     val Timer: TaskDefinition<NoPayload> = TaskDefinition(TaskType("demo.timer"), serializer<NoPayload>(), budget = TaskBudget.Long)
 
-    /** Prunes the run log. */
+    /** Prunes week-old events. */
     val Cleanup: TaskDefinition<NoPayload> = TaskDefinition(TaskType("demo.cleanup"), serializer<NoPayload>())
 
     val CLEANUP_EVERY = 1.days

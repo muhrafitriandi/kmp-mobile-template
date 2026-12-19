@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 How to read its examples:
 - **`(live code)`** marks code in `core:background`, which every project keeps.
-- **`articles`** examples come from the reference feature's periodic refresh. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The `backgroundtasks` sample shows every other kind of task (one-time, unique, network, retry, failure, cancel, and a timer that saves each second it counts) and goes with the other samples.
+- **`articles`** examples come from the reference feature's periodic refresh. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The `backgroundtasks` sample shows every other kind of task (one-time, unique, network, retry, failure, cancel, and a timer that saves each second it counts). Under each task it shows what happened after a tap: scheduled (with its delay and constraint), kept or replaced, refused, each attempt started, retried (with when the next can start), failed, cancelled. It goes with the other samples.
 - Every other name (`OrderTasks`, `UploadOrderHandler`, `OrderPayload`) is **illustrative**.
 
 | API | Artifact (`source set`) | Added by |
