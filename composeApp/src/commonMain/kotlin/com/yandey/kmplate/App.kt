@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.appearance.AppearanceViewModel
+import com.yandey.kmplate.appearance.SystemBarsFollowTheme
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.NavigationHost
@@ -33,6 +34,7 @@ import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntri
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
+import com.yandey.kmplate.startup.LaunchGate
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 import org.koin.compose.koinInject
@@ -60,8 +62,9 @@ fun App() = AppShell(
 
 /**
  * The app's frame, the same for every app: the theme (through `AppearanceSource`, so no feature is needed), the message
- * host and the navigation host with refused-route logging, crash breadcrumbs and deep links. It draws from the first
- * frame. [App] fills it in; the shell tests fill it with the fake feature from `core:testing` ([routeSerializers]).
+ * host and the navigation host with refused-route logging, crash breadcrumbs and deep links. It draws once the
+ * [LaunchGate] is open, so its first frame has every preloaded value (ADR 0023). [App] fills it in; the shell tests fill
+ * it with the fake feature from `core:testing` ([routeSerializers]).
  */
 @Composable
 internal fun AppShell(
@@ -70,8 +73,13 @@ internal fun AppShell(
     routeSerializers: SerializersModule = EmptySerializersModule(),
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
+    // Nothing is drawn, and no ViewModel is created, until the preloaded stores are read (ADR 0023): a ViewModel that
+    // collects one in its init then starts from the stored value. Android keeps its splash screen until then.
+    val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
+    if (!launched) return
     val userMessages = koinInject<UserMessageController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
+    SystemBarsFollowTheme(appearance.appearance.themeMode)
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {

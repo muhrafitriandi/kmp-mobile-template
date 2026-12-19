@@ -3,9 +3,8 @@ package com.yandey.kmplate
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
+import com.yandey.kmplate.core.testing.storage.testAppDirectories
 import com.yandey.kmplate.di.startKoinGraph
-import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
-import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import org.koin.core.context.loadKoinModules
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -25,8 +24,6 @@ private val deviceBoundaryModule = module {
     single { AppInfo(version = "1.0.0", environment = "test") }
     // The Android implementation starts activities from the Context; a test must not leave the app anyway.
     single<ExternalActions> { FakeExternalActions() }
-    // sample:start settings
-    // The settings sample is the app's AppearanceSource; its real store is a DataStore file, which needs a Context.
-    single<SettingsRepository> { FakeSettingsRepository() }
-    // sample:end
+    // The Android directory comes from the Context: the app's stores run on real files in a fresh temporary one instead.
+    single { testAppDirectories() }
 }

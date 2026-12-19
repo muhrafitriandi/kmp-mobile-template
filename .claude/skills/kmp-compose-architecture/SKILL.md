@@ -244,7 +244,7 @@ Back handling inside a screen (unsaved changes) and system back: **kmp-navigatio
 
 ### CompositionLocal
 
-**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The two sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalDensity`, …) is fine.
+**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live), `LocalHostViewController` (`:composeApp` iosMain, `internal`, live: the view controller `MainViewController` shows the app in, so the status bar follows the app's theme only in the app, never in a UI test, which has none) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalDensity`, …) is fine.
 
 ---
 

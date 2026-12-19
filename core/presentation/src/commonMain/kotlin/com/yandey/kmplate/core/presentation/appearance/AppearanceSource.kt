@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.presentation.appearance
 
 import androidx.compose.runtime.Immutable
 import com.yandey.kmplate.core.designsystem.theme.ThemeMode
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 
 /**
  * How the whole app looks: what `App()` passes to `AppTheme`. The defaults follow the system (ADR 0013).
@@ -18,10 +18,10 @@ data class Appearance(
 
 /**
  * Where the app's [Appearance] comes from, so the shell never depends on a feature (ADR 0013, review F-3). At most one feature
- * binds it (live: the settings sample, from the stored choice); with none, the app follows the system. The value is there
- * from the first frame: the shell renders at once and never waits for a store.
+ * binds it (live: the settings sample, from the stored choice); with none, the app follows the system. The store behind it
+ * is preloaded (ADR 0023), so once the shell draws, [appearance] gives the stored value at once to a new collector.
  */
 interface AppearanceSource {
-    /** The current appearance, with a value from the first frame. */
-    val appearance: StateFlow<Appearance>
+    /** The appearance, then every change. Built on the store's flow with no dispatcher switch, so its first value is immediate. */
+    val appearance: Flow<Appearance>
 }

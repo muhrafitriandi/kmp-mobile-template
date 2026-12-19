@@ -37,10 +37,13 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
             // shell:articles implementation(libs.compose.components.resources) // the shell screen's strings
         }
+        androidMain.dependencies {
+            // LocalActivity: the system bars follow the app's theme (SystemBarsFollowTheme).
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             implementation(projects.core.testing)
             implementation(projects.feature.articles.testing)
-            implementation(projects.feature.settings.testing)
             implementation(projects.feature.registration.testing)
         }
         getByName("androidDeviceTest").dependencies {

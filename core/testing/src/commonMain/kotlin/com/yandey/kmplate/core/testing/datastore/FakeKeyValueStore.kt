@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.update
 class FakeKeyValueStore<T>(initial: T) : KeyValueStore<T> {
     override val data = MutableStateFlow(initial)
 
+    /** In memory, so there is nothing to read: [data] already holds the value. */
+    override suspend fun awaitFirstRead() = Unit
+
     /** When set, every update fails with it and changes nothing. */
     var failure: DataError.Local? = null
 

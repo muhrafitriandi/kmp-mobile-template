@@ -5,7 +5,7 @@ import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import org.koin.core.annotation.KoinViewModel
 
-/** The theme of the whole app. Never empty: the source's current value, or the system's look when no feature binds one. */
+/** The theme of the whole app: the source's stored value, or the system's look when no feature binds one. */
 data class AppearanceUiState(val appearance: Appearance = Appearance())
 
 /**
@@ -16,10 +16,9 @@ data class AppearanceUiState(val appearance: Appearance = Appearance())
 class AppearanceViewModel(sources: List<AppearanceSource>) : MviViewModel<AppearanceUiState, Nothing, Nothing>(AppearanceUiState()) {
     init {
         require(sources.size <= 1) { "At most one AppearanceSource, found ${sources.size}: ${sources.map { it::class.simpleName }}" }
-        sources.singleOrNull()?.let { source ->
-            updateState { copy(appearance = source.appearance.value) }
-            collectIntoState(source.appearance) { copy(appearance = it) }
-        }
+        // Created once the launch gate is open, so the store is read and this first collect sets the stored value before
+        // the first frame (ADR 0023).
+        sources.singleOrNull()?.let { source -> collectIntoState(source.appearance) { copy(appearance = it) } }
     }
 
     override fun onEvent(event: Nothing) = Unit

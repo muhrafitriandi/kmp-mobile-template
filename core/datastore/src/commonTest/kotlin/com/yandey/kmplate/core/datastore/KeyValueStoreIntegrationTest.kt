@@ -51,6 +51,28 @@ class KeyValueStoreIntegrationTest {
     }
 
     @Test
+    fun afterTheFirstRead_theValueIsTheStoredOne_withoutWaitingForAnEmission() = runTest {
+        FileSystem.SYSTEM.write(file) { writeUtf8("""{"themeMode":"DARK","launchCount":7}""") }
+        val store = factory().create(FILE_NAME, TestSettingsSerializer)
+
+        store.preload(FILE_NAME).await()
+
+        store.data.value shouldBe TestSettings(themeMode = "DARK", launchCount = 7)
+    }
+
+    @Test
+    fun aMissingFile_andACorruptOne_finishTheFirstReadWithTheDefault() = runTest {
+        val missing = factory().create(FILE_NAME, TestSettingsSerializer)
+        missing.awaitFirstRead()
+        missing.data.value shouldBe TestSettings()
+
+        FileSystem.SYSTEM.write(directory / OTHER_FILE) { writeUtf8("{ corrupt") }
+        val corrupt = factory().create(OTHER_FILE, TestSettingsSerializer)
+        corrupt.awaitFirstRead()
+        corrupt.data.value shouldBe TestSettings()
+    }
+
+    @Test
     fun aCorruptFile_readsAsTheDefault_andTheNextUpdateRewritesIt() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("{ corrupt") }
         val store = factory().create(FILE_NAME, TestSettingsSerializer)
@@ -72,5 +94,6 @@ class KeyValueStoreIntegrationTest {
 
     private companion object {
         const val FILE_NAME = "test_settings.json"
+        const val OTHER_FILE = "test_other.json"
     }
 }

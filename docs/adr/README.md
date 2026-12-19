@@ -16,7 +16,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0010](0010-use-cases-are-plain-classes.md) | Use cases are plain classes | Accepted |
 | [0011](0011-screen-state-load-state-plus-flags.md) | Screen state: `LoadState` for the main content, flags for secondary work | Accepted |
 | [0012](0012-validation-architecture.md) | Validation architecture: typed rules, a form schema, pure reducers | Accepted |
-| [0013](0013-sample-features.md) | Sample features: references in the app, removable in one step | Accepted |
+| [0013](0013-sample-features.md) | Sample features: references in the app, removable in one step | Accepted (3, last bullet: see 0023) |
 | [0014](0014-design-system-scope.md) | Design-system scope: a foundation kit, and a compiled optional catalog | Superseded by 0019 |
 | [0015](0015-module-boundaries.md) | Module boundaries: three trade-offs kept, each fenced in | Accepted |
 | [0016](0016-type-safe-requests-with-ktor-resources.md) | Type-safe requests with Ktor Resources | Accepted |
@@ -26,6 +26,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0020](0020-no-remote-build-cache.md) | No remote Gradle build cache: the CI cache is not the bottleneck | Proposed |
 | [0021](0021-core-background-dependencies.md) | `core:background` may use `core:observability` and `core:datastore` | Proposed |
 | [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
+| [0023](0023-preload-what-the-first-frame-shows.md) | Preload what the first frame shows | Proposed |
 
 ## Writing an ADR
 

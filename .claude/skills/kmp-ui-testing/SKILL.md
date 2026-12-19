@@ -354,7 +354,7 @@ class LoginScreenUiTest {
 
 ## E2E
 
-**[Project]** An E2E test runs the **whole app on the real Koin graph** and replaces only the device boundary, with `loadKoinModules`. This is this project's `AppUiTest`:
+**[Project]** An E2E test runs the **whole app on the real Koin graph** and replaces only the device boundary, with `loadKoinModules`. It sets the content with `setShellContent` (`:composeApp` commonTest), not `setContent`: `AppShell` draws nothing until the `LaunchGate` opens (ADR 0023), and the preloaded files it waits for are read off the test's clock, so idling alone doesn't wait for them. The app's preferences stores stay real, on files in a fresh `testAppDirectories()` (`core:testing`) that `startAppTestKoin` binds in place of the app's directory. This is this project's `AppUiTest`:
 
 ```kotlin
 // composeApp — AppUiTest (live code)
@@ -374,7 +374,7 @@ class AppUiTest {
 
     @Test
     fun app_startsOnTheArticleList_andOpensAnArticle() = runComposeUiTest {
-        setContent { App() }
+        setShellContent { App() }
 
         onNodeWithText("Starship clears its 12th flight").assertIsDisplayed().performClick()
 

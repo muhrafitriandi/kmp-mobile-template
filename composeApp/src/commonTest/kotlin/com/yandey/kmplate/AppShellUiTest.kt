@@ -40,7 +40,7 @@ class AppShellUiTest {
     @Test
     fun theShell_showsTheStartRoute() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { FakeApp() }
+        setShellContent { FakeApp() }
 
         onNodeWithText("Fake home").assertIsDisplayed()
     }
@@ -48,7 +48,7 @@ class AppShellUiTest {
     @Test
     fun theShell_opensAScreen() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { FakeApp() }
+        setShellContent { FakeApp() }
 
         onNodeWithText("Open detail 1").performClick()
 
@@ -59,7 +59,7 @@ class AppShellUiTest {
     fun aScreenOpenedByTheNavigator_closesWithBack() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         lateinit var navigator: Navigator
-        setContent { FakeApp { navigator = it } }
+        setShellContent { FakeApp { navigator = it } }
 
         runOnIdle { navigator.goTo(FakeRoute.Detail(id = 2)) }
         onNodeWithText("Fake detail 2").assertIsDisplayed()
@@ -73,7 +73,7 @@ class AppShellUiTest {
         enablePlatformAccessibilityChecks()
         // Before the first frame, like a link that cold-starts the app (Android MainActivity / iOS onOpenURL → openDeepLink).
         KoinPlatform.getKoin().get<DeepLinkInbox>().open(fakeDetailLink(id = 7))
-        setContent { FakeApp() }
+        setShellContent { FakeApp() }
 
         onNodeWithText("Fake detail 7").assertIsDisplayed()
         onNodeWithText("Back").performClick()
@@ -83,7 +83,7 @@ class AppShellUiTest {
     @Test
     fun aUserMessage_isShownOverTheScreens() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { FakeApp() }
+        setShellContent { FakeApp() }
 
         KoinPlatform.getKoin().get<UserMessageController>().post(UserMessage(UiText.Dynamic("Saved"), duration = MessageDuration.Long))
 

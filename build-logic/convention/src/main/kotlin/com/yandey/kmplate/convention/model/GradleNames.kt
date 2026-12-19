@@ -114,7 +114,7 @@ object CoverageConfig {
             listOf("""com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""", """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?"""),
         ),
         // UI glue: design-system tokens and helpers, the app's wiring. Its composables run only in device UI tests.
-        CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di)(\..*)?)?""")),
+        CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di|startup)(\..*)?)?""")),
         // Every other core module (common, observability, and new ones from new-core-module.sh).
         CoverageLayer("core", 85, listOf("""com\.yandey\.kmplate\.core\.[^.]+(\..*)?""")),
     )
