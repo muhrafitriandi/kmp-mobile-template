@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). The next cycle waits for the owner's approval.
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) was approved on 2026-12-19: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change).
 
 ---
 
@@ -426,7 +426,7 @@ Placement rules:
 | 33 | [CI efficiency](#phase-33-ci-efficiency) | 21, 31 | ✅ 2026-12-15 (owner steps open) |
 | 34 | [Background work foundation (WorkManager / BGTaskScheduler)](#phase-34-background-work-foundation-workmanager--bgtaskscheduler) | 27, 30, 31 | ✅ 2026-12-15 (owner steps open) |
 | 35 | [Platform services (owner gate per item)](#phase-35-platform-services-owner-gate-per-item) | 27, 28 | ✅ 2026-12-15 (owner steps open) |
-| later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09) |
+| later | [Template lifecycle & engineering handbook](#later-template-lifecycle--engineering-handbook) | 30, 31 | postponed (owner, 2026-12-09 and 2026-12-19) |
 ---
 
 ## Phase 24: Land and stabilize v2 ✅
@@ -1269,11 +1269,74 @@ Owner steps:
 
 ---
 
+## Cycle 4 (Phases 36–39): code that stays easy to change
+
+Proposed 2026-12-19 after a code audit, with two items added by the owner the same day, **approved by the owner on 2026-12-19**. The phases run in order.
+
+**What this cycle is for.** The owner postponed the handbook cycle again (2026-12-19) "to continue improving the codebase … clean, scalable, reusable, maintainable, and readable code". Cycle 4 fixes what the audit and the owner found: CI results that can't be trusted, UI that flickers on launch, code a feature repeats, and database changes that take too many steps. Cycle 3's rules and review checklist still apply to every PR.
+
+**Order and why.** CI comes first, so the tests the later phases add give results that can be trusted (an iOS UI test that times out at random hides a real failure). The UI fixes come next: users see them. Then the code each feature writes (38), and the database workflow (39).
+
+| # | Phase | Depends on | Status |
+| --- | --- | --- | --- |
+| 36 | [CI you can trust](#phase-36-ci-you-can-trust) | 33 | 🔄 in progress |
+| 37 | [No flicker, and a visible switch](#phase-37-no-flicker-and-a-visible-switch) | 36 | ⏳ |
+| 38 | [Less code per feature](#phase-38-less-code-per-feature) | 36 | ⏳ |
+| 39 | [Database changes in fewer steps](#phase-39-database-changes-in-fewer-steps) | 36 | ⏳ |
+
+## Phase 36: CI you can trust
+
+Goal: a red CI run means a real failure, and a green one means the code was checked. No retries added to hide a failure (ADR 0008).
+
+- [ ] KMP-3601: this cycle in the roadmap
+- [ ] KMP-3602: the iOS UI test that fails with `UncompletedCoroutinesError` ("did not run to completion" after 1 min). It was seen four times, each time in the first test of its class (`AppShellUiTest`, `OrdersCreateUiTest`, `BackgroundTasksHomeUiTest`, `CreateProfileUiTest`). The first step measures where the minute goes (per-test timings printed in every run); the fix follows the cause.
+- [ ] KMP-3603: the Android device test that fails before any test runs, in AGP's `packageAndroidDeviceTest` (`IncrementalSplitterRunnable`, no cause printed). Print the cause, then fix it.
+- [ ] KMP-3604: GitHub Actions still on the deprecated Node 20 runtime (`checkout`, `setup-java`, `upload-artifact`, `setup-gradle`, `cache` at v4) move to releases on Node 24.
+- [ ] KMP-3605: Renovate has never opened a PR. Find out why (config or the app's installation) and fix what the repository can; an owner step is listed if the app has to be installed.
+- [ ] KMP-3606: the device nightlies failed 2026-12-15 to 12-18 on `twoRowsTappedInOneFrame` before its fix (#160) merged; confirm on the nightlies since.
+- [ ] KMP-36xx: close-out
+
+**Verify:** the iOS and device workflows pass on every PR of the phase without a manual re-run caused by these failures, and two nightlies of each pass. The timings show the cause of KMP-3602 before and after its fix.
+
+## Phase 37: No flicker, and a visible switch
+
+Added by the owner (2026-12-19). Goal: the app shows no state it isn't in: no empty list before the cached one, no light theme before the chosen dark one, and the `LabeledSwitch` stays visible. Each fix goes where every feature gets it, not into one screen.
+
+- [ ] The article list shows "empty" for a moment before the cached articles. Cause: the list's refresh check and its first database read start together, and when the check ends first the screen turns "loading" into "empty" (`refreshing(false)` in `ArticleListContract.kt`). Fix: "not read yet" is a state of its own. A list stays loading until its local source has answered once, through one shared, tested rule in `core:presentation` that the articles list and the generator use. A separate `isPreLoaded` flag would be a second source of truth next to `LoadState` (ADR 0011). A test reproduces the ordering.
+- [ ] The app launches in the light theme before the chosen dark one. Cause: until the stored choice is read, the appearance is the fresh-install default (`SettingsAppearanceSource`), and the Android window theme is always light. Fix: `AppearanceSource` says when the choice is known. Android keeps its splash screen until then (`core-splashscreen`, in the stack), with a time limit, and iOS draws the first frame with the choice. The window theme follows day/night.
+- [ ] The same kind of bug elsewhere: the settings screen starts from defaults before it reads the store (its switch can jump), and the system bar icons may follow the system instead of the app's theme (checked first).
+- [ ] `LabeledSwitch` turns invisible when the theme changes with wallpaper colors on (Android 12+). The code review (`LabeledSwitch`, `AppTheme`, the dynamic scheme, Material 3's `Switch`) found no cause yet. First a device test on the API 34 emulator that changes the theme with dynamic color and checks the switch is drawn; the fix follows the cause, in the design system, without a workaround. If the cause is in Material 3, the smallest fix that keeps the design-system architecture, with the upstream report.
+- [ ] Skills and docs; close-out
+
+**Verify:** tests reproduce each bug before its fix and pass after it, on the host and on the device or simulator where the bug is platform-specific. Manual QA on Android 12+ with wallpaper colors, and on iOS.
+
+## Phase 38: Less code per feature
+
+Goal: a feature writes only what is its own.
+
+- [ ] An ADR on use cases that only pass a call to the repository (14 of 15 today): a ViewModel may use the repository interface when there is no logic, enforced by Konsist, and the generator follows it
+- [ ] One shared "Back" content description instead of one per feature (articles, backgroundtasks, registration, settings, the generator)
+- [ ] `values-in` generated from `values-id` (6 modules keep two identical copies today)
+- [ ] `UserMessageController.post(UiText)` for the 6 call sites that wrap a text in a `UserMessage`
+- [ ] `LocaleFormat.time`: times in the user's 12- or 24-hour format
+- [ ] Skills and docs; close-out
+
+## Phase 39: Database changes in fewer steps
+
+Goal: adding a table or a column is one generator run and a test, not a checklist.
+
+- [ ] `scripts/new-table.sh`: entity, DAO, the `AppDatabase` entries with the version bump, the DI binding and the tests
+- [ ] Migration tests read the old schema's SQL from the exported JSON, instead of a copy in the test
+- [ ] The `kmp-data-layer` excerpt of `AppDatabase` quotes only lines that rarely change, so a new table doesn't break `check-skills`
+- [ ] Skills and docs; close-out
+
+---
+
 ## Later: Template lifecycle & engineering handbook
 
 Goal: apps made from the template can take its later improvements, and a new engineer is productive from the docs alone.
 
-**Postponed by the owner on 2026-12-09** to keep Cycle 3 on code maintainability. It is planned for the next cycle, after Phases 30–31, because it versions and documents their result. Kept here so the plan isn't lost.
+**Postponed by the owner on 2026-12-09** to keep Cycle 3 on code maintainability, **and again on 2026-12-19** for Cycle 4. It is planned for the next cycle, after Phases 30–31, because it versions and documents their result. Kept here so the plan isn't lost.
 
 - [ ] Template version and a `TEMPLATE_CHANGELOG.md` (what changed for apps made from the template, with the steps to apply), generated from Conventional Commits scoped to the template
 - [ ] `docs/UPGRADING.md`: how an app made from the template pulls changes (a `template` git remote plus cherry-pick by tag, or a patch per release). Tried in CI on a renamed copy made from the previous tag
