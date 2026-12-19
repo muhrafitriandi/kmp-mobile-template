@@ -6,6 +6,7 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksEr
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskRun
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TimerRun
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.domain.repository.BackgroundTasksRepository
 import kotlinx.coroutines.flow.Flow
@@ -13,11 +14,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * In-memory [BackgroundTasksRepository]. Set [runs] and [statuses] to drive observers and [nextResult] to fail commands.
- * Records every command in [calls], e.g. `run Unique Replace`, `cancel Long`, `clearRuns`.
+ * In-memory [BackgroundTasksRepository]. Set [runs], [timer] and [statuses] to drive observers and [nextResult] to fail
+ * commands. Records every command in [calls], e.g. `run Unique Replace`, `cancel Timer`, `clearRuns`.
  */
 class FakeBackgroundTasksRepository(initialRuns: List<TaskRun> = emptyList()) : BackgroundTasksRepository {
     val runs = MutableStateFlow(initialRuns)
+    val timer = MutableStateFlow<TimerRun?>(null)
     val statuses = MutableStateFlow(DemoTask.entries.associateWith { DemoTaskStatus.Idle })
     var nextResult: EmptyResult<BackgroundTasksError> = Result.Success(Unit)
     val calls = mutableListOf<String>()
@@ -25,6 +27,8 @@ class FakeBackgroundTasksRepository(initialRuns: List<TaskRun> = emptyList()) : 
     override fun observeRuns(): Flow<List<TaskRun>> = runs
 
     override fun observeStatus(task: DemoTask): Flow<DemoTaskStatus> = statuses.map { it.getValue(task) }
+
+    override fun observeTimer(): Flow<TimerRun?> = timer
 
     override suspend fun run(task: DemoTask, policy: UniquePolicy) = command("run $task $policy")
 

@@ -24,8 +24,8 @@
     <string name="backgroundtasks_task_flaky_body">Asks for a retry twice, 10 s apart, then succeeds.</string>
     <string name="backgroundtasks_task_broken_title">Broken task</string>
     <string name="backgroundtasks_task_broken_body">Fails for good: no retry.</string>
-    <string name="backgroundtasks_task_long_title">Long task</string>
-    <string name="backgroundtasks_task_long_body">Runs for a minute. Cancel it while it runs.</string>
+    <string name="backgroundtasks_task_timer_title">Timer</string>
+    <string name="backgroundtasks_task_timer_body">Counts to a minute and saves every second: watch it run, cancel it, or leave the app and come back to see how far it got.</string>
     <string name="backgroundtasks_task_cleanup_title">Daily cleanup</string>
     <string name="backgroundtasks_task_cleanup_body">A periodic task that keeps a week of runs. Cancelled, it comes back at the next launch.</string>
     <string name="backgroundtasks_status_idle">Idle</string>
@@ -43,4 +43,12 @@
     <string name="backgroundtasks_error_too_many">Too many tasks are waiting. Try again later.</string>
     <string name="backgroundtasks_error_other">The task couldn\'t be scheduled.</string>
     <string name="backgroundtasks_open_settings">Settings</string>
+    <string name="backgroundtasks_timer_counting">Counting</string>
+    <string name="backgroundtasks_timer_finished">Finished</string>
+    <string name="backgroundtasks_timer_cancelled">Cancelled</string>
+    <string name="backgroundtasks_timer_stopped">Stopped</string>
+    <string name="backgroundtasks_timer_stopped_reason">The app\'s process ended before the count did. It starts again from zero on the next attempt.</string>
+    <string name="backgroundtasks_timer_seconds">%1$d / %2$d s</string>
+    <string name="backgroundtasks_timer_times">Attempt %1$d · started %2$s · last second %3$s</string>
+    <string name="backgroundtasks_timer_paused">The system paused the app for %1$d s while it counted.</string>
 </resources>

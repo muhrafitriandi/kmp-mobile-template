@@ -18,8 +18,8 @@ import kotlin.test.Test
 /**
  * Each migration of `AppDatabase`, on a device and the iOS simulator: a database is written as the old version would have
  * written it ([SchemaV1], checked against the exported `1.json` by `ExportedSchemaTest`), then opened by the current
- * `AppDatabase`, which must migrate it without losing rows. Copy one test per version bump. The 2 → 3 test lives here
- * too: background-tasks and articles samples are removed together.
+ * `AppDatabase`, which must migrate it without losing rows. Copy one test per version bump. The 2 → 3 and 3 → 4 tests
+ * live here too: background-tasks and articles samples are removed together.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppDatabaseMigrationIntegrationTest {
@@ -69,6 +69,27 @@ class AppDatabaseMigrationIntegrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun version3To4_keepsTheRunLog_andAddsNoTimer() = runTest {
+        val path = testDatabasePath("migration_3_4.db")
+        BundledSQLiteDriver().open(path).run {
+            execSQL(SchemaV1.CREATE_ARTICLES)
+            execSQL(SchemaV2.CREATE_ARTICLE_PAGE_STATE)
+            execSQL(SchemaV3.CREATE_TASK_RUN_LOG)
+            execSQL("INSERT INTO task_run_log (id, task, attempt, outcome, finished_at_millis) VALUES (1, 'Flaky', 2, 'retried', 1700000000000)")
+            execSQL("PRAGMA user_version = 3")
+            close()
+        }
+
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            db.taskRunLogDao().observeLatest(limit = 10).first().map { it.task to it.outcome } shouldBe listOf("Flaky" to "retried")
+            db.timerRunDao().observe().first().shouldBeNull()
+        } finally {
+            db.close()
+        }
+    }
 }
 
 /** The v1 schema as `1.json` exports it (Room's `${TABLE_NAME}` placeholder filled in). */
@@ -82,4 +103,10 @@ internal object SchemaV1 {
 internal object SchemaV2 {
     const val CREATE_ARTICLE_PAGE_STATE = "CREATE TABLE IF NOT EXISTS `article_page_state` (`id` INTEGER NOT NULL, " +
         "`next_offset` INTEGER, `refreshed_at_millis` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+}
+
+/** The table v3 added, as `3.json` exports it. */
+internal object SchemaV3 {
+    const val CREATE_TASK_RUN_LOG = "CREATE TABLE IF NOT EXISTS `task_run_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`task` TEXT NOT NULL, `attempt` INTEGER NOT NULL, `outcome` TEXT NOT NULL, `finished_at_millis` INTEGER NOT NULL)"
 }

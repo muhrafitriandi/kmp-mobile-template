@@ -31,13 +31,15 @@ internal object DemoTasks {
 
     val Broken: TaskDefinition<NoPayload> = TaskDefinition(TaskType("demo.broken"), serializer<NoPayload>())
 
-    /** A minute of work: an iOS processing window, cancellable while it runs. */
-    val Long: TaskDefinition<NoPayload> = TaskDefinition(TaskType("demo.long"), serializer<NoPayload>(), budget = TaskBudget.Long)
+    /** Counts to [TIMER_SECONDS]: more than the 30 s of an iOS refresh window, so a processing window. Cancellable while it counts. */
+    val Timer: TaskDefinition<NoPayload> = TaskDefinition(TaskType("demo.timer"), serializer<NoPayload>(), budget = TaskBudget.Long)
 
     /** Prunes the run log. */
     val Cleanup: TaskDefinition<NoPayload> = TaskDefinition(TaskType("demo.cleanup"), serializer<NoPayload>())
 
     val CLEANUP_EVERY = 1.days
+
+    const val TIMER_SECONDS = 60
 }
 
 /** The sample's periodic task, declared like any feature's (`BackgroundWork.start()` schedules it at launch). */

@@ -16,12 +16,14 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.CancelDemoTaskU
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ClearTaskRunsUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveDemoTaskStatusesUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTaskRunsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTimerRunUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.RunDemoTaskUseCase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_open_settings
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.isFixedInSettings
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.toUiModel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
@@ -33,6 +35,7 @@ import org.koin.core.annotation.KoinViewModel
 internal class BackgroundTasksHomeViewModel(
     observeStatuses: ObserveDemoTaskStatusesUseCase,
     observeRuns: ObserveTaskRunsUseCase,
+    observeTimer: ObserveTimerRunUseCase,
     private val runTask: RunDemoTaskUseCase,
     private val cancelTask: CancelDemoTaskUseCase,
     private val clearRuns: ClearTaskRunsUseCase,
@@ -40,7 +43,10 @@ internal class BackgroundTasksHomeViewModel(
     private val externalActions: ExternalActions,
 ) : MviViewModel<BackgroundTasksHomeUiState, BackgroundTasksHomeUiEvent, BackgroundTasksHomeUiEffect>(BackgroundTasksHomeUiState()) {
     init {
-        collectIntoState(observeStatuses()) { copy(statuses = it) }
+        // One collector, so the timer's phase always reads the status it was mapped with.
+        collectIntoState(combine(observeStatuses(), observeTimer()) { statuses, timer -> statuses to timer }) { (statuses, timer) ->
+            copy(statuses = statuses, timer = timer?.toUiModel(statuses.getValue(DemoTask.Timer)))
+        }
         collectIntoState(observeRuns()) { runs -> copy(runs = loadStateOf(runs.map { it.toUiModel() }, isEmpty = { it.isEmpty() })) }
     }
 

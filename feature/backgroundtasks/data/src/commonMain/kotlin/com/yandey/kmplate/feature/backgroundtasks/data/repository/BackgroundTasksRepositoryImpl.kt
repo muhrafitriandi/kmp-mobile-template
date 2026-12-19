@@ -8,10 +8,12 @@ import com.yandey.kmplate.core.background.ScheduleError
 import com.yandey.kmplate.core.background.TaskConstraints
 import com.yandey.kmplate.core.background.TaskType
 import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.flatMap
 import com.yandey.kmplate.core.common.result.mapError
 import com.yandey.kmplate.feature.backgroundtasks.data.background.DemoPayload
 import com.yandey.kmplate.feature.backgroundtasks.data.background.DemoTasks
 import com.yandey.kmplate.feature.backgroundtasks.data.local.TaskRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.data.local.TimerRunLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.mapper.toBackgroundTasksError
 import com.yandey.kmplate.feature.backgroundtasks.data.mapper.toDemoStatus
 import com.yandey.kmplate.feature.backgroundtasks.data.mapper.toDomain
@@ -19,6 +21,7 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksEr
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskRun
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TimerRun
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.domain.repository.BackgroundTasksRepository
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +34,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class BackgroundTasksRepositoryImpl(
     private val scheduler: BackgroundScheduler,
     private val log: TaskRunLocalDataSource,
+    private val timer: TimerRunLocalDataSource,
 ) : BackgroundTasksRepository {
     override fun observeRuns(): Flow<List<TaskRun>> = log.observeLatest().map { rows -> rows.mapNotNull { it.toDomain() } }
 
@@ -39,6 +43,8 @@ internal class BackgroundTasksRepositoryImpl(
         return scheduler.observe(type, key).map { it.toDemoStatus() }
     }
 
+    override fun observeTimer(): Flow<TimerRun?> = timer.observe().map { it?.toDomain() }
+
     override suspend fun run(task: DemoTask, policy: UniquePolicy): EmptyResult<BackgroundTasksError> = task.enqueue(policy).mapError { it.toBackgroundTasksError() }
 
     override suspend fun cancel(task: DemoTask): EmptyResult<BackgroundTasksError> {
@@ -46,7 +52,7 @@ internal class BackgroundTasksRepositoryImpl(
         return scheduler.cancel(type, key).mapError { it.toBackgroundTasksError() }
     }
 
-    override suspend fun clearRuns(): EmptyResult<BackgroundTasksError> = log.clear().mapError { BackgroundTasksError.Data(it) }
+    override suspend fun clearRuns(): EmptyResult<BackgroundTasksError> = log.clear().flatMap { timer.clear() }.mapError { BackgroundTasksError.Data(it) }
 
     private suspend fun DemoTask.enqueue(policy: UniquePolicy): EmptyResult<ScheduleError> = when (this) {
         DemoTask.Once -> scheduler.enqueue(oneTime(this))
@@ -59,7 +65,7 @@ internal class BackgroundTasksRepositoryImpl(
 
         DemoTask.Broken -> scheduler.enqueue(OneTimeTask(DemoTasks.Broken, NoPayload))
 
-        DemoTask.Long -> scheduler.enqueue(OneTimeTask(DemoTasks.Long, NoPayload))
+        DemoTask.Timer -> scheduler.enqueue(OneTimeTask(DemoTasks.Timer, NoPayload))
 
         // A run now, next to the periodic one (a different name, so the periodic one keeps its schedule).
         DemoTask.Cleanup -> scheduler.enqueue(OneTimeTask(DemoTasks.Cleanup, NoPayload, uniqueKey = CLEANUP_NOW_KEY))
@@ -84,7 +90,7 @@ internal class BackgroundTasksRepositoryImpl(
         DemoTask.Once, DemoTask.Unique, DemoTask.WhenOnline -> DemoTasks.OneTime.type to name.lowercase()
         DemoTask.Flaky -> DemoTasks.Flaky.type to null
         DemoTask.Broken -> DemoTasks.Broken.type to null
-        DemoTask.Long -> DemoTasks.Long.type to null
+        DemoTask.Timer -> DemoTasks.Timer.type to null
         DemoTask.Cleanup -> DemoTasks.Cleanup.type to null
     }
 

@@ -3,8 +3,10 @@ package com.yandey.kmplate.feature.backgroundtasks.data.background
 import com.yandey.kmplate.core.background.NoPayload
 import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.data.FakeTimerRunLocalDataSource
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,20 +55,59 @@ class DemoHandlersTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun theLongTaskRecordsACancellation() = runTest {
-        val run = async { LongDemoHandler(log).run(NoPayload, attempt(2)) }
-        advanceTimeBy(30.seconds)
-        run.cancel()
+    fun theTimerSavesEachSecondAsItCounts() = runTest {
+        val timer = FakeTimerRunLocalDataSource { testScheduler.currentTime }
+        val run = async { TimerDemoHandler(log, timer).run(NoPayload, attempt(1)) }
+
+        advanceTimeBy(10.seconds)
         runCurrent()
 
-        log.recorded() shouldContainExactly listOf(Triple("Long", 2, "cancelled"))
+        timer.row.value!!.run {
+            runId shouldBe "run-1"
+            elapsedSeconds shouldBe 10
+            totalSeconds shouldBe 60
+            lastBeatAtMillis - startedAtMillis shouldBe 10.seconds.inWholeMilliseconds
+            ended shouldBe null
+        }
+        run.cancel()
     }
 
     @Test
-    fun theLongTaskSucceedsAfterAMinute() = runTest {
-        LongDemoHandler(log).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Success
+    fun theTimerCountsToAMinute_thenFinishes() = runTest {
+        val timer = FakeTimerRunLocalDataSource { testScheduler.currentTime }
+
+        TimerDemoHandler(log, timer).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Success
 
         testScheduler.currentTime shouldBe 1.minutes.inWholeMilliseconds
+        timer.row.value!!.elapsedSeconds shouldBe 60
+        timer.row.value!!.ended shouldBe "finished"
+        log.recorded() shouldContainExactly listOf(Triple("Timer", 1, "succeeded"))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aCancelledTimerStopsWhereItWas_andSaysSo() = runTest {
+        val timer = FakeTimerRunLocalDataSource { testScheduler.currentTime }
+        val run = async { TimerDemoHandler(log, timer).run(NoPayload, attempt(2)) }
+        advanceTimeBy(30.seconds)
+        runCurrent()
+
+        run.cancel()
+        runCurrent()
+
+        timer.row.value!!.elapsedSeconds shouldBe 30
+        timer.row.value!!.ended shouldBe "cancelled"
+        log.recorded() shouldContainExactly listOf(Triple("Timer", 2, "cancelled"))
+    }
+
+    @Test
+    fun aTimerThatCantBeSaved_isRetried_withoutCounting() = runTest {
+        val timer = FakeTimerRunLocalDataSource().apply { failure = DataError.Local.DISK_FULL }
+
+        TimerDemoHandler(log, timer).run(NoPayload, attempt(1)) shouldBe TaskOutcome.Retry("timer not saved: DISK_FULL")
+
+        testScheduler.currentTime shouldBe 0
+        log.recorded() shouldContainExactly listOf(Triple("Timer", 1, "retried"))
     }
 
     @Test

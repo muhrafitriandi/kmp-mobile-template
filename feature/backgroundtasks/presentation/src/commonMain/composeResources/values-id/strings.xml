@@ -24,8 +24,8 @@
     <string name="backgroundtasks_task_flaky_body">Meminta coba lagi dua kali, berjarak 10 dtk, lalu berhasil.</string>
     <string name="backgroundtasks_task_broken_title">Tugas rusak</string>
     <string name="backgroundtasks_task_broken_body">Gagal permanen: tanpa coba lagi.</string>
-    <string name="backgroundtasks_task_long_title">Tugas panjang</string>
-    <string name="backgroundtasks_task_long_body">Berjalan selama satu menit. Batalkan saat sedang berjalan.</string>
+    <string name="backgroundtasks_task_timer_title">Pengatur waktu</string>
+    <string name="backgroundtasks_task_timer_body">Menghitung sampai satu menit dan menyimpan setiap detik: lihat saat berjalan, batalkan, atau keluar dari aplikasi lalu kembali untuk melihat sejauh mana hitungannya.</string>
     <string name="backgroundtasks_task_cleanup_title">Pembersihan harian</string>
     <string name="backgroundtasks_task_cleanup_body">Tugas berkala yang menyimpan eksekusi seminggu. Jika dibatalkan, tugas kembali saat aplikasi dibuka lagi.</string>
     <string name="backgroundtasks_status_idle">Diam</string>
@@ -43,4 +43,12 @@
     <string name="backgroundtasks_error_too_many">Terlalu banyak tugas yang menunggu. Coba lagi nanti.</string>
     <string name="backgroundtasks_error_other">Tugas tidak dapat dijadwalkan.</string>
     <string name="backgroundtasks_open_settings">Pengaturan</string>
+    <string name="backgroundtasks_timer_counting">Menghitung</string>
+    <string name="backgroundtasks_timer_finished">Selesai</string>
+    <string name="backgroundtasks_timer_cancelled">Dibatalkan</string>
+    <string name="backgroundtasks_timer_stopped">Berhenti</string>
+    <string name="backgroundtasks_timer_stopped_reason">Proses aplikasi berakhir sebelum hitungan selesai. Hitungan mulai lagi dari nol pada percobaan berikutnya.</string>
+    <string name="backgroundtasks_timer_seconds">%1$d / %2$d dtk</string>
+    <string name="backgroundtasks_timer_times">Percobaan %1$d · mulai %2$s · detik terakhir %3$s</string>
+    <string name="backgroundtasks_timer_paused">Sistem menjeda aplikasi selama %1$d dtk saat menghitung.</string>
 </resources>

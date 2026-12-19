@@ -28,14 +28,19 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resourc
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_cleanup_title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_flaky_body
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_flaky_title
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_long_body
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_long_title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_once_body
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_once_title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_online_body
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_online_title
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_timer_body
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_timer_title
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_unique_body
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_unique_title
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_cancelled
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_counting
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_finished
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_stopped
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import org.jetbrains.compose.resources.StringResource
 
 internal val DemoTask.title: StringResource
@@ -45,7 +50,7 @@ internal val DemoTask.title: StringResource
         DemoTask.WhenOnline -> Res.string.backgroundtasks_task_online_title
         DemoTask.Flaky -> Res.string.backgroundtasks_task_flaky_title
         DemoTask.Broken -> Res.string.backgroundtasks_task_broken_title
-        DemoTask.Long -> Res.string.backgroundtasks_task_long_title
+        DemoTask.Timer -> Res.string.backgroundtasks_task_timer_title
         DemoTask.Cleanup -> Res.string.backgroundtasks_task_cleanup_title
     }
 
@@ -56,7 +61,7 @@ internal val DemoTask.body: StringResource
         DemoTask.WhenOnline -> Res.string.backgroundtasks_task_online_body
         DemoTask.Flaky -> Res.string.backgroundtasks_task_flaky_body
         DemoTask.Broken -> Res.string.backgroundtasks_task_broken_body
-        DemoTask.Long -> Res.string.backgroundtasks_task_long_body
+        DemoTask.Timer -> Res.string.backgroundtasks_task_timer_body
         DemoTask.Cleanup -> Res.string.backgroundtasks_task_cleanup_body
     }
 
@@ -77,6 +82,22 @@ internal val DemoTaskStatus.tone: StatusTone
         DemoTaskStatus.Running -> StatusTone.Info
         DemoTaskStatus.Succeeded -> StatusTone.Success
         DemoTaskStatus.Failed -> StatusTone.Error
+    }
+
+internal val TimerPhase.label: StringResource
+    get() = when (this) {
+        TimerPhase.Counting -> Res.string.backgroundtasks_timer_counting
+        TimerPhase.Finished -> Res.string.backgroundtasks_timer_finished
+        TimerPhase.Cancelled -> Res.string.backgroundtasks_timer_cancelled
+        TimerPhase.Stopped -> Res.string.backgroundtasks_timer_stopped
+    }
+
+internal val TimerPhase.tone: StatusTone
+    get() = when (this) {
+        TimerPhase.Counting -> StatusTone.Info
+        TimerPhase.Finished -> StatusTone.Success
+        TimerPhase.Cancelled -> StatusTone.Neutral
+        TimerPhase.Stopped -> StatusTone.Warning
     }
 
 internal val RunOutcome.label: StringResource

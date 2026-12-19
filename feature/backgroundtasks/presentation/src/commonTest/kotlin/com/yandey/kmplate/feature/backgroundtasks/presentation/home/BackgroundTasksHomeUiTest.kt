@@ -23,7 +23,13 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resourc
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_log_entry
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_status_pending
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_task_once_title
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_paused
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_seconds
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_stopped_reason
+import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_timer_times
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskRunUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerUiModel
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -59,6 +65,31 @@ class BackgroundTasksHomeUiTest {
 
         onNode(list).performScrollToNode(hasText(getString(Res.string.backgroundtasks_log_empty_title)))
         onNodeWithText(getString(Res.string.backgroundtasks_log_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theTimerShowsHowFarItCounted_andWhyItStopped() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val timer = TimerUiModel(
+            phase = TimerPhase.Stopped,
+            attempt = 1,
+            elapsedSeconds = 23,
+            totalSeconds = 60,
+            startedAt = "09:41:00",
+            lastBeatAt = "09:43:40",
+            pausedSeconds = 137,
+        )
+        setContent { AppTheme(dynamicColor = false) { BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(timer = timer), onEvent = {}) } }
+
+        listOf(
+            getString(Res.string.backgroundtasks_timer_seconds, 23, 60),
+            getString(Res.string.backgroundtasks_timer_times, 1, "09:41:00", "09:43:40"),
+            getString(Res.string.backgroundtasks_timer_paused, 137),
+            getString(Res.string.backgroundtasks_timer_stopped_reason),
+        ).forEach { text ->
+            onNode(list).performScrollToNode(hasText(text))
+            onNodeWithText(text).assertIsDisplayed()
+        }
     }
 
     @Test

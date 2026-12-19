@@ -40,7 +40,7 @@ The template ships four reference features. `articles` is the start route; the o
 - **`articles`**: offline-first network + Room, paging, detail, deep links.
 - **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
 - **`registration`**: the form validation sample (ADR 0012): domain rules checked again by the use case, a `FormSchema` with an async username check, submit with focus, and a confirmation. It stores the profile in DataStore and has no backend.
-- **`backgroundtasks`**: background work through `core:background` (one-time, unique, network, retry, failure, cancel, periodic), with a run log in Room. `articles` also declares a real periodic refresh.
+- **`backgroundtasks`**: background work through `core:background` (one-time, unique, network, retry, failure, cancel, periodic, and a timer that saves each second it counts), with a run log in Room. `articles` also declares a real periodic refresh.
 
 Keep them while they help as examples, or remove them in one step. `scripts/rename-template.sh` asks; later, run it yourself on a clean tree:
 

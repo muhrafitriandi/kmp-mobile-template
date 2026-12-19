@@ -17,8 +17,8 @@ enum class DemoTask {
     /** Fails for good: no retry. */
     Broken,
 
-    /** Runs for a minute, so it can be cancelled while it runs. */
-    Long,
+    /** Counts to a minute, a second at a time, and saves each second: what a running task does, and where it got to. */
+    Timer,
 
     /** The declared periodic task: prunes the run log once a day. */
     Cleanup,

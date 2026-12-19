@@ -5,6 +5,7 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.testing.FakeBackgroundTasksRepository
 import com.yandey.kmplate.feature.backgroundtasks.testing.aTaskRun
+import com.yandey.kmplate.feature.backgroundtasks.testing.aTimerRun
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
@@ -33,12 +34,21 @@ class BackgroundTasksUseCasesTest {
     }
 
     @Test
+    fun theTimerIsTheRepositorysTimer() = runTest {
+        ObserveTimerRunUseCase(repository)().first() shouldBe null
+
+        repository.timer.value = aTimerRun(elapsedSeconds = 12)
+
+        ObserveTimerRunUseCase(repository)().first()?.elapsedSeconds shouldBe 12
+    }
+
+    @Test
     fun commandsReachTheRepository() = runTest {
         RunDemoTaskUseCase(repository)(DemoTask.Once)
         RunDemoTaskUseCase(repository)(DemoTask.Unique, UniquePolicy.Replace)
-        CancelDemoTaskUseCase(repository)(DemoTask.Long)
+        CancelDemoTaskUseCase(repository)(DemoTask.Timer)
         ClearTaskRunsUseCase(repository)()
 
-        repository.calls shouldContainExactly listOf("run Once Keep", "run Unique Replace", "cancel Long", "clearRuns")
+        repository.calls shouldContainExactly listOf("run Once Keep", "run Unique Replace", "cancel Timer", "clearRuns")
     }
 }

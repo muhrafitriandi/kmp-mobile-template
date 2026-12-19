@@ -5,10 +5,12 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskRunUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerUiModel
 
-/** Every task with its status, and the run log (the main content, ADR 0011). */
+/** Every task with its status, the timer's latest attempt (null before the first), and the run log (the main content, ADR 0011). */
 internal data class BackgroundTasksHomeUiState(
     val statuses: Map<DemoTask, DemoTaskStatus> = DemoTask.entries.associateWith { DemoTaskStatus.Idle },
+    val timer: TimerUiModel? = null,
     val runs: LoadState<List<TaskRunUiModel>> = LoadState.Loading,
 )
 

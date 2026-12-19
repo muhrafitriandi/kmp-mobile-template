@@ -18,14 +18,17 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.CancelDemoTaskU
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ClearTaskRunsUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveDemoTaskStatusesUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTaskRunsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTimerRunUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.RunDemoTaskUseCase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_not_permitted
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_too_many
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_open_settings
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.toUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import com.yandey.kmplate.feature.backgroundtasks.testing.FakeBackgroundTasksRepository
 import com.yandey.kmplate.feature.backgroundtasks.testing.aTaskRun
+import com.yandey.kmplate.feature.backgroundtasks.testing.aTimerRun
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
@@ -41,6 +44,7 @@ class BackgroundTasksHomeViewModelTest {
     private fun viewModel() = BackgroundTasksHomeViewModel(
         ObserveDemoTaskStatusesUseCase(repository),
         ObserveTaskRunsUseCase(repository),
+        ObserveTimerRunUseCase(repository),
         RunDemoTaskUseCase(repository),
         CancelDemoTaskUseCase(repository),
         ClearTaskRunsUseCase(repository),
@@ -64,6 +68,25 @@ class BackgroundTasksHomeViewModelTest {
     }
 
     @Test
+    fun theTimerIsShownWithItsTasksStatus_asItCounts() = runViewModelTest {
+        val vm = viewModel()
+        vm.state.value.timer shouldBe null
+
+        repository.setStatus(DemoTask.Timer, DemoTaskStatus.Running)
+        repository.timer.value = aTimerRun(attempt = 2, elapsedSeconds = 23)
+
+        vm.state.value.timer!!.let {
+            it.phase shouldBe TimerPhase.Counting
+            it.attempt shouldBe 2
+            it.elapsedSeconds shouldBe 23
+        }
+
+        repository.setStatus(DemoTask.Timer, DemoTaskStatus.Pending)
+
+        vm.state.value.timer!!.phase shouldBe TimerPhase.Stopped
+    }
+
+    @Test
     fun everyTapIsACommand_evenTheSameOneTwice() = runViewModelTest {
         val vm = viewModel()
 
@@ -71,7 +94,7 @@ class BackgroundTasksHomeViewModelTest {
         vm.onEvent(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Keep))
         vm.onEvent(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Keep))
         vm.onEvent(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Replace))
-        vm.onEvent(BackgroundTasksHomeUiEvent.Cancel(DemoTask.Long))
+        vm.onEvent(BackgroundTasksHomeUiEvent.Cancel(DemoTask.Timer))
         vm.onEvent(BackgroundTasksHomeUiEvent.ClearRuns)
 
         repository.calls shouldContainExactly listOf(
@@ -79,7 +102,7 @@ class BackgroundTasksHomeViewModelTest {
             "run Unique Keep",
             "run Unique Keep",
             "run Unique Replace",
-            "cancel Long",
+            "cancel Timer",
             "clearRuns",
         )
     }
