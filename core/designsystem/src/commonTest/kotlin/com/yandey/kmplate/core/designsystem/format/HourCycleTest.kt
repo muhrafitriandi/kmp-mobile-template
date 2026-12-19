@@ -1,0 +1,31 @@
+package com.yandey.kmplate.core.designsystem.format
+
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+class HourCycleTest {
+    @Test
+    fun a12HourPattern_becomes24Hours_withoutItsDayPeriod() {
+        "h:mm:ss\u202Fa".withHourCycle(HourCycle.H24) shouldBe "HH:mm:ss"
+        "a h:mm:ss".withHourCycle(HourCycle.H24) shouldBe "HH:mm:ss"
+        "K:mm:ss a".withHourCycle(HourCycle.H24) shouldBe "HH:mm:ss"
+    }
+
+    @Test
+    fun a24HourPattern_becomes12Hours_withADayPeriod() {
+        "HH.mm.ss".withHourCycle(HourCycle.H12) shouldBe "h.mm.ss a"
+        "H:mm:ss".withHourCycle(HourCycle.H12) shouldBe "h:mm:ss a"
+    }
+
+    @Test
+    fun aPatternAlreadyInTheCycle_keepsItsShape() {
+        "h:mm:ss\u202Fa".withHourCycle(HourCycle.H12) shouldBe "h:mm:ss\u202Fa"
+        "HH:mm:ss".withHourCycle(HourCycle.H24) shouldBe "HH:mm:ss"
+    }
+
+    @Test
+    fun quotedText_isNeverChanged() {
+        "HH 'h' mm".withHourCycle(HourCycle.H12) shouldBe "h 'h' mm a"
+        "h 'a' mm a".withHourCycle(HourCycle.H24) shouldBe "HH 'a' mm"
+    }
+}

@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.designsystem.format
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.number
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
@@ -24,8 +25,8 @@ actual fun currentLocaleTag(): String = NSLocale.currentLocale.localeIdentifier.
 
 internal actual fun platformMediumDate(date: LocalDate, localeTag: String): String {
     // The date is a calendar day, not an instant: build it at midnight UTC and format it in UTC, so no zone shifts the day.
-    val utc = checkNotNull(NSTimeZone.timeZoneWithName("UTC"))
-    val gregorian = checkNotNull(NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)).apply { timeZone = utc }
+    val utc = utcTimeZone()
+    val gregorian = utcGregorian()
     val components = NSDateComponents().apply {
         year = date.year.toLong()
         month = date.month.number.toLong()
@@ -38,6 +39,33 @@ internal actual fun platformMediumDate(date: LocalDate, localeTag: String): Stri
         locale = nsLocale(localeTag)
         calendar = gregorian
         timeZone = utc
+    }.stringFromDate(nsDate)
+}
+
+internal actual fun platformTime(
+    time: LocalTime,
+    hourCycle: HourCycle,
+    localeTag: String,
+): String {
+    // A wall-clock time, not an instant: build it on a fixed day in UTC and format it in UTC, so no zone shifts the hour.
+    val gregorian = utcGregorian()
+    val components = NSDateComponents().apply {
+        year = 2000
+        month = 1
+        day = 1
+        hour = time.hour.toLong()
+        minute = time.minute.toLong()
+        second = time.second.toLong()
+    }
+    val nsDate = checkNotNull(gregorian.dateFromComponents(components)) { "No NSDate for $time" }
+    val locale = nsLocale(localeTag)
+    // The skeleton names the cycle (H: 0–23, h: 1–12); the locale adds its separators and day period.
+    val template = if (hourCycle == HourCycle.H24) "HHmmss" else "hmmss"
+    return NSDateFormatter().apply {
+        dateFormat = checkNotNull(NSDateFormatter.dateFormatFromTemplate(template, 0u, locale)) { "No pattern for $template" }
+        this.locale = locale
+        calendar = gregorian
+        timeZone = utcTimeZone()
     }.stringFromDate(nsDate)
 }
 
@@ -57,3 +85,6 @@ internal actual fun platformDecimal(
 }
 
 private fun nsLocale(localeTag: String) = NSLocale(localeIdentifier = localeTag.replace('-', '_'))
+private fun utcTimeZone() = checkNotNull(NSTimeZone.timeZoneWithName("UTC"))
+
+private fun utcGregorian() = checkNotNull(NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)).apply { timeZone = utcTimeZone() }

@@ -10,6 +10,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
+import com.yandey.kmplate.core.designsystem.format.HourCycle
+import com.yandey.kmplate.core.designsystem.format.LocaleFormat
+import com.yandey.kmplate.core.designsystem.format.deviceHourCycle
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
@@ -31,6 +34,7 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskEventUi
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerUiModel
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -66,15 +70,21 @@ class BackgroundTasksHomeUiTest {
             attempt = 1,
             elapsedSeconds = 23,
             totalSeconds = 60,
-            startedAt = "09:41:00",
-            lastBeatAt = "09:43:40",
+            startedAt = LocalTime(9, 41, 0),
+            lastBeatAt = LocalTime(9, 43, 40),
             pausedSeconds = 137,
         )
-        setContent { AppTheme(dynamicColor = false) { BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(timer = timer), onEvent = {}) } }
+        var hourCycle = HourCycle.H24
+        setContent {
+            hourCycle = deviceHourCycle()
+            AppTheme(dynamicColor = false) { BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(timer = timer), onEvent = {}) }
+        }
+        waitForIdle()
 
         listOf(
             getString(Res.string.backgroundtasks_timer_seconds, 23, 60),
-            getString(Res.string.backgroundtasks_timer_times, 1, "09:41:00", "09:43:40"),
+            // In the device's own 12- or 24-hour clock.
+            getString(Res.string.backgroundtasks_timer_times, 1, LocaleFormat.time(timer.startedAt, hourCycle), LocaleFormat.time(timer.lastBeatAt, hourCycle)),
             getString(Res.string.backgroundtasks_timer_paused, 137),
             getString(Res.string.backgroundtasks_timer_stopped_reason),
         ).forEach { text ->
@@ -88,17 +98,22 @@ class BackgroundTasksHomeUiTest {
         enablePlatformAccessibilityChecks()
         val timelines = mapOf(
             DemoTask.Flaky to listOf(
-                TaskEventUiModel(1, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_started, 1)),
-                TaskEventUiModel(2, "09:41:01", UiText.Resource(Res.string.backgroundtasks_event_retrying, 1, 2, 10)),
+                TaskEventUiModel(1, LocalTime(9, 41, 0), UiText.Resource(Res.string.backgroundtasks_event_started, 1)),
+                TaskEventUiModel(2, LocalTime(9, 41, 1), UiText.Resource(Res.string.backgroundtasks_event_retrying, 1, 2, 10)),
             ),
-            DemoTask.Cleanup to listOf(TaskEventUiModel(3, "09:42:00", UiText.Plural(Res.plurals.backgroundtasks_event_pruned, 4, 4))),
+            DemoTask.Cleanup to listOf(TaskEventUiModel(3, LocalTime(9, 42, 0), UiText.Plural(Res.plurals.backgroundtasks_event_pruned, 4, 4))),
         )
-        setContent { AppTheme(dynamicColor = false) { BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(timelines = timelines), onEvent = {}) } }
+        var hourCycle = HourCycle.H24
+        setContent {
+            hourCycle = deviceHourCycle()
+            AppTheme(dynamicColor = false) { BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(timelines = timelines), onEvent = {}) }
+        }
+        waitForIdle()
 
         listOf(
             getString(Res.string.backgroundtasks_event_started, 1),
             getString(Res.string.backgroundtasks_event_retrying, 1, 2, 10),
-            "09:41:01",
+            LocaleFormat.time(LocalTime(9, 41, 1), hourCycle),
             getPluralString(Res.plurals.backgroundtasks_event_pruned, 4, 4),
         ).forEach { text ->
             onNode(list).performScrollToNode(hasText(text))

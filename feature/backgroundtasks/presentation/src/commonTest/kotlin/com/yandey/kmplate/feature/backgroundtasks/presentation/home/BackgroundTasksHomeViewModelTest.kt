@@ -30,6 +30,7 @@ import com.yandey.kmplate.feature.backgroundtasks.testing.aTimerRun
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
@@ -163,6 +164,6 @@ class BackgroundTasksHomeViewModelTest {
     fun anEventsTimeIsInTheGivenZone() {
         val event = aTaskEvent(at = Instant.parse("2026-01-01T09:05:07Z"))
 
-        event.toUiModel(TimeZone.UTC).time shouldBe "09:05:07"
+        event.toUiModel(TimeZone.UTC).time shouldBe LocalTime(9, 5, 7)
     }
 }
