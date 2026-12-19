@@ -51,21 +51,13 @@ class LocalizationTest {
     }
 
     @Test
-    fun legacyLocaleCodes_areExactCopies() {
-        val problems = defaultFiles.flatMap { default ->
-            LEGACY_CODES.mapNotNull { (locale, legacy) ->
-                val file = File(default.parentFile.parentFile, "$DEFAULT_VALUES-$locale/$STRINGS_FILE")
-                val copy = File(default.parentFile.parentFile, "$DEFAULT_VALUES-$legacy/$STRINGS_FILE")
-                val where = copy.relativeTo(repoRoot).invariantSeparatorsPath
-                when {
-                    !copy.exists() -> "$where is missing (copy of $DEFAULT_VALUES-$locale)"
-                    file.exists() && copy.readText() != file.readText() -> "$where differs from $DEFAULT_VALUES-$locale: copy it again"
-                    else -> null
-                }
-            }
+    fun legacyLocaleCodes_areLeftToTheBuild() {
+        // The CMP convention plugin builds `values-in/` from `values-id/`; a hand-written copy would only drift from it.
+        val handWritten = defaultFiles.flatMap { default ->
+            LEGACY_CODES.values.map { legacy -> File(default.parentFile.parentFile, "$DEFAULT_VALUES-$legacy") }.filter { it.exists() }
         }
 
-        problems.shouldBeEmpty()
+        handWritten.map { it.relativeTo(repoRoot).invariantSeparatorsPath }.shouldBeEmpty()
     }
 
     @Test
@@ -146,9 +138,10 @@ class LocalizationTest {
 
         /**
          * Android's `java.util.Locale` reports some languages by their old ISO code (Indonesian as `in`), and Compose
-         * resources match that code as is; iOS uses the new one. So `values-in` is an exact copy of `values-id`.
+         * resources match that code as is; iOS uses the new one. The build adds those folders
+         * (`ComposeResourcesConfig.LEGACY_LOCALE_CODES` in build-logic), so a module never writes one.
          */
-        val LEGACY_CODES = mapOf("id" to "in")
+        val LEGACY_CODES = mapOf("id" to "in", "he" to "iw", "yi" to "ji")
         const val STRINGS_FILE = "strings.xml"
         const val DEFAULT_VALUES = "values"
         const val COMPOSE_RESOURCES = "composeResources"

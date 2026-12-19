@@ -31,6 +31,18 @@ object KotlinCompilerFlags {
 object ComposeResourcesConfig {
     /** Appended to the module package: `:core:presentation` → `com.yandey.kmplate.core.presentation.generated.resources`. */
     const val RES_CLASS_PACKAGE_SUFFIX = ".generated.resources"
+
+    const val COMMON_MAIN = "commonMain"
+    const val COMMON_MAIN_RESOURCES = "src/commonMain/composeResources"
+    const val VALUES = "values"
+
+    /**
+     * New language code to the old one Android's `java.util.Locale` still reports: `values-in/` is built from `values-id/`
+     * (Indonesian), and so on. Only a module that has the new code's folder gets the copy.
+     */
+    val LEGACY_LOCALE_CODES = mapOf("id" to "in", "he" to "iw", "yi" to "ji")
+    const val LEGACY_LOCALES_TASK = "syncComposeResourcesWithLegacyLocales"
+    const val LEGACY_LOCALES_OUTPUT = "generated/composeResourcesWithLegacyLocales/commonMain"
 }
 
 object RoomConfig {

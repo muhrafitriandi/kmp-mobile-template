@@ -133,7 +133,7 @@ private fun ShellHomeScreenPreview() {
 }
 EOF
 
-for locale in values values-id values-in; do
+for locale in values values-id; do
   case "$locale" in
     values) title="Your app starts here" body="Add your first feature with scripts/new-feature.sh." ;;
     *) title="Aplikasi Anda dimulai di sini" body="Tambahkan fitur pertama Anda dengan scripts/new-feature.sh." ;;
