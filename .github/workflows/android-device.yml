@@ -77,6 +77,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Every device test APK merges its dex and packages in the Gradle daemon, in parallel: the 4 GB of gradle.properties
+      # ran out (OutOfMemoryError in D8, packageAndroidDeviceTest failing without a cause). This runner has 16 GB, the
+      # emulator takes about 4. The user gradle.properties wins over the project's, so both Gradle steps share one daemon.
+      - name: Gradle memory for this runner
+        if: steps.affected.outputs.connected != ''
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
       # Compile everything before the emulator starts, so its boot timeout doesn't include the build.
       - name: Build the device tests
         if: steps.affected.outputs.connected != ''
