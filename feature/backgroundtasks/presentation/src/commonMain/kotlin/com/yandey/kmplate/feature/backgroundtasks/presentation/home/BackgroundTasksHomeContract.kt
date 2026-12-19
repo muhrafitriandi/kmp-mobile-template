@@ -1,15 +1,20 @@
 package com.yandey.kmplate.feature.backgroundtasks.presentation.home
 
-import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
-import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskRunUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskEventUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerUiModel
 
-/** Every task with its status, and the run log (the main content, ADR 0011). */
+/**
+ * Every task with its status and its timeline (oldest first; a task without events has none), and the timer's latest
+ * attempt (null before the first). All of it is local and always there, so no LoadState (ADR 0011): an empty timeline is
+ * a task never run.
+ */
 internal data class BackgroundTasksHomeUiState(
     val statuses: Map<DemoTask, DemoTaskStatus> = DemoTask.entries.associateWith { DemoTaskStatus.Idle },
-    val runs: LoadState<List<TaskRunUiModel>> = LoadState.Loading,
+    val timelines: Map<DemoTask, List<TaskEventUiModel>> = emptyMap(),
+    val timer: TimerUiModel? = null,
 )
 
 internal sealed interface BackgroundTasksHomeUiEvent {
@@ -21,7 +26,7 @@ internal sealed interface BackgroundTasksHomeUiEvent {
 
     data class Cancel(val task: DemoTask) : BackgroundTasksHomeUiEvent
 
-    data object ClearRuns : BackgroundTasksHomeUiEvent
+    data object ClearHistory : BackgroundTasksHomeUiEvent
 }
 
 internal sealed interface BackgroundTasksHomeUiEffect {

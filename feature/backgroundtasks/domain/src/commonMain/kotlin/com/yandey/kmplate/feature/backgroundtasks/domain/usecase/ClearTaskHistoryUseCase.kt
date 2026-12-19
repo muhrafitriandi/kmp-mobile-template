@@ -6,6 +6,6 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.repository.BackgroundTa
 import org.koin.core.annotation.Factory
 
 @Factory
-class ClearTaskRunsUseCase(private val repository: BackgroundTasksRepository) {
-    suspend operator fun invoke(): EmptyResult<BackgroundTasksError> = repository.clearRuns()
+class ClearTaskHistoryUseCase(private val repository: BackgroundTasksRepository) {
+    suspend operator fun invoke(): EmptyResult<BackgroundTasksError> = repository.clearHistory()
 }

@@ -20,7 +20,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 
 How to read its examples:
 - **`(live code)`** marks code in `core:background`, which every project keeps.
-- **`articles`** examples come from the reference feature's periodic refresh. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The `backgroundtasks` sample shows every other kind of task (one-time, unique, network, retry, failure, cancel) and goes with the other samples.
+- **`articles`** examples come from the reference feature's periodic refresh. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The `backgroundtasks` sample shows every other kind of task (one-time, unique, network, retry, failure, cancel, and a timer that saves each second it counts). Under each task it shows what happened after a tap: scheduled (with its delay and constraint), kept or replaced, refused, each attempt started, retried (with when the next can start), failed, cancelled. It goes with the other samples.
 - Every other name (`OrderTasks`, `UploadOrderHandler`, `OrderPayload`) is **illustrative**.
 
 | API | Artifact (`source set`) | Added by |
@@ -49,7 +49,7 @@ How to read its examples:
 | Work the user is waiting for (a submit, a save) | A command from the ViewModel through a use case |
 | Finish a request after the user leaves the screen | The injected app scope (kotlin-coroutines) |
 | Run at an exact time, or from a push | Not supported: alarms and silent push are different platform APIs and need an ADR |
-| Long user-started jobs with progress (large uploads) | Not in v1: expedited work, foreground services and iOS continued processing need an ADR |
+| Long user-started jobs with progress (large uploads) | Not in v1: expedited work, foreground services and iOS continued processing need an ADR. To show how far a task got, its handler saves progress to the feature's own table and the screen observes it (the sample's `TimerDemoHandler`): the same on both platforms, and it survives the process |
 | Guaranteed delivery of offline writes (an outbox) | Not adopted. A one-time task per write is the building block an app's own outbox would use |
 
 ---
@@ -204,7 +204,7 @@ override suspend fun submit(order: Order): EmptyResult<OrdersError> =
 
 A real OS launch can't be automated. Check once per release that touches background work:
 - **Android:** run the app, then force the job: `adb shell cmd jobscheduler run -f <applicationId> <job-id>` (`adb shell dumpsys jobscheduler` lists the ids). WorkManager's own diagnostics: `adb shell am broadcast -a "androidx.work.diagnostics.REQUEST_DIAGNOSTICS" -p <applicationId>`.
-- **iOS (a device, not the simulator):** enqueue a task, send the app to the background, pause in the debugger, then run `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"<bundle id>.background.refresh"]` and continue. `_simulateExpirationForTaskWithIdentifier:` checks that expiration cancels the run.
+- **iOS (a device, not the simulator):** enqueue a task, send the app to the background, pause in the debugger, then run `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"<bundle id>.background.refresh"]` and continue. `_simulateExpirationForTaskWithIdentifier:` checks that expiration cancels the run. A `TaskBudget.Long` task (the sample's Timer) runs in `<bundle id>.background.processing`; reopen the app to see how far it counted.
 
 ---
 

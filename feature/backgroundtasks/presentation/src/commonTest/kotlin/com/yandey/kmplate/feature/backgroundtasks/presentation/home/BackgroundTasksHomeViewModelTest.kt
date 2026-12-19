@@ -3,8 +3,6 @@ package com.yandey.kmplate.feature.backgroundtasks.presentation.home
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.presentation.message.MessageResult
 import com.yandey.kmplate.core.presentation.message.UserMessageController
-import com.yandey.kmplate.core.presentation.state.LoadState
-import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
@@ -12,25 +10,29 @@ import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksError
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
-import com.yandey.kmplate.feature.backgroundtasks.domain.model.RunOutcome
+import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.CancelDemoTaskUseCase
-import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ClearTaskRunsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ClearTaskHistoryUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveDemoTaskStatusesUseCase
-import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTaskRunsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTaskEventsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTimerRunUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.RunDemoTaskUseCase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_not_permitted
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_too_many
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_open_settings
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.toUiModel
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import com.yandey.kmplate.feature.backgroundtasks.testing.FakeBackgroundTasksRepository
-import com.yandey.kmplate.feature.backgroundtasks.testing.aTaskRun
+import com.yandey.kmplate.feature.backgroundtasks.testing.aTaskEvent
+import com.yandey.kmplate.feature.backgroundtasks.testing.aTimerRun
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class BackgroundTasksHomeViewModelTest {
@@ -40,27 +42,50 @@ class BackgroundTasksHomeViewModelTest {
 
     private fun viewModel() = BackgroundTasksHomeViewModel(
         ObserveDemoTaskStatusesUseCase(repository),
-        ObserveTaskRunsUseCase(repository),
+        ObserveTaskEventsUseCase(repository),
+        ObserveTimerRunUseCase(repository),
         RunDemoTaskUseCase(repository),
         CancelDemoTaskUseCase(repository),
-        ClearTaskRunsUseCase(repository),
+        ClearTaskHistoryUseCase(repository),
         messages,
         externalActions,
     )
 
     @Test
-    fun statusesAndRunsAreShown_andAnEmptyLogIsEmpty() = runViewModelTest {
+    fun statusesAndTimelinesAreShown_eachTimelineOldestFirst() = runViewModelTest {
         val vm = viewModel()
-        vm.state.value.runs shouldBe LoadState.Empty
+        vm.state.value.timelines.values.flatten() shouldBe emptyList()
 
         repository.setStatus(DemoTask.Flaky, DemoTaskStatus.Running)
-        repository.runs.value = listOf(aTaskRun(id = 1, task = DemoTask.Flaky, attempt = 2, outcome = RunOutcome.Retried))
+        repository.events.value = mapOf(
+            DemoTask.Flaky to listOf(
+                aTaskEvent(id = 2, task = DemoTask.Flaky, kind = TaskEventKind.Started(1)),
+                aTaskEvent(id = 1, task = DemoTask.Flaky, kind = TaskEventKind.Scheduled(0.seconds)),
+            ),
+        )
 
         vm.state.value.statuses.getValue(DemoTask.Flaky) shouldBe DemoTaskStatus.Running
-        vm.state.value.runs.contentOrNull()!!.single().let {
+        vm.state.value.timelines.getValue(DemoTask.Flaky).map { it.id } shouldContainExactly listOf(1L, 2L)
+        vm.state.value.timelines.getValue(DemoTask.Once) shouldBe emptyList()
+    }
+
+    @Test
+    fun theTimerIsShownWithItsTasksStatus_asItCounts() = runViewModelTest {
+        val vm = viewModel()
+        vm.state.value.timer shouldBe null
+
+        repository.setStatus(DemoTask.Timer, DemoTaskStatus.Running)
+        repository.timer.value = aTimerRun(attempt = 2, elapsedSeconds = 23)
+
+        vm.state.value.timer!!.let {
+            it.phase shouldBe TimerPhase.Counting
             it.attempt shouldBe 2
-            it.outcome shouldBe RunOutcome.Retried
+            it.elapsedSeconds shouldBe 23
         }
+
+        repository.setStatus(DemoTask.Timer, DemoTaskStatus.Pending)
+
+        vm.state.value.timer!!.phase shouldBe TimerPhase.Stopped
     }
 
     @Test
@@ -71,16 +96,16 @@ class BackgroundTasksHomeViewModelTest {
         vm.onEvent(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Keep))
         vm.onEvent(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Keep))
         vm.onEvent(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Replace))
-        vm.onEvent(BackgroundTasksHomeUiEvent.Cancel(DemoTask.Long))
-        vm.onEvent(BackgroundTasksHomeUiEvent.ClearRuns)
+        vm.onEvent(BackgroundTasksHomeUiEvent.Cancel(DemoTask.Timer))
+        vm.onEvent(BackgroundTasksHomeUiEvent.ClearHistory)
 
         repository.calls shouldContainExactly listOf(
             "run Once Keep",
             "run Unique Keep",
             "run Unique Keep",
             "run Unique Replace",
-            "cancel Long",
-            "clearRuns",
+            "cancel Timer",
+            "clearHistory",
         )
     }
 
@@ -135,9 +160,9 @@ class BackgroundTasksHomeViewModelTest {
     }
 
     @Test
-    fun aRunsTimeIsInTheGivenZone() {
-        val run = aTaskRun(finishedAt = Instant.parse("2026-01-01T09:05:07Z"))
+    fun anEventsTimeIsInTheGivenZone() {
+        val event = aTaskEvent(at = Instant.parse("2026-01-01T09:05:07Z"))
 
-        run.toUiModel(TimeZone.UTC).time shouldBe "09:05:07"
+        event.toUiModel(TimeZone.UTC).time shouldBe "09:05:07"
     }
 }

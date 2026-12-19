@@ -2,7 +2,8 @@ package com.yandey.kmplate.core.database.di
 
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.articles.ArticleDao
-import com.yandey.kmplate.core.database.backgroundtasks.TaskRunLogDao
+import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
+import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
@@ -23,6 +24,10 @@ class CoreDatabaseModule {
 
     /** The background-tasks sample's DAO. */
     @Single
-    fun taskRunLogDao(database: AppDatabase): TaskRunLogDao = database.taskRunLogDao()
+    fun taskEventDao(database: AppDatabase): TaskEventDao = database.taskEventDao()
+
+    /** The background-tasks sample's timer DAO. */
+    @Single
+    fun timerRunDao(database: AppDatabase): TimerRunDao = database.timerRunDao()
     // sample:end
 }

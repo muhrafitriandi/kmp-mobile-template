@@ -6,7 +6,7 @@ import com.yandey.kmplate.core.presentation.error.toMessage
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksError
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
-import com.yandey.kmplate.feature.backgroundtasks.domain.model.RunOutcome
+import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -19,9 +19,9 @@ class BackgroundTasksLabelsTest {
     }
 
     @Test
-    fun everyStatusAndOutcomeHasItsOwnLabel() {
+    fun everyStatusAndPhaseHasItsOwnLabel() {
         DemoTaskStatus.entries.map { it.label }.shouldBeUnique()
-        RunOutcome.entries.map { it.label }.shouldBeUnique()
+        TimerPhase.entries.map { it.label }.shouldBeUnique()
     }
 
     @Test
@@ -34,11 +34,11 @@ class BackgroundTasksLabelsTest {
             DemoTaskStatus.Failed to StatusTone.Error,
             DemoTaskStatus.Cancelled to StatusTone.Neutral,
         )
-        RunOutcome.entries.associateWith { it.tone } shouldBe mapOf(
-            RunOutcome.Succeeded to StatusTone.Success,
-            RunOutcome.Retried to StatusTone.Warning,
-            RunOutcome.Failed to StatusTone.Error,
-            RunOutcome.Cancelled to StatusTone.Neutral,
+        TimerPhase.entries.associateWith { it.tone } shouldBe mapOf(
+            TimerPhase.Counting to StatusTone.Info,
+            TimerPhase.Finished to StatusTone.Success,
+            TimerPhase.Cancelled to StatusTone.Neutral,
+            TimerPhase.Stopped to StatusTone.Warning,
         )
     }
 
