@@ -18,6 +18,7 @@ import io.ktor.client.engine.HttpClientEngine
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
+import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 
 /**
@@ -30,7 +31,7 @@ import org.koin.core.annotation.Single
 class CoreNetworkModule {
     /** The only place the app's [EnvironmentConfig] is read for networking. */
     @Single
-    fun networkConfig(environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
+    fun networkConfig(@Provided environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
 
     /** Sends the client id from [NetworkConfig] on every request. */
     @Single(binds = [HeaderProvider::class])

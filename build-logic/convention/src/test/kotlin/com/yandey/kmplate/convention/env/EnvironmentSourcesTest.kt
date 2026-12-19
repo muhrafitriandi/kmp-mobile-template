@@ -46,6 +46,7 @@ class EnvironmentSourcesTest {
     fun `values are sorted and escaped as Kotlin string literals`() {
         val source = EnvironmentSources.valuesSource(
             packageName = "com.example",
+            propertyName = "buildEnvironment",
             environment = "qa",
             values = mapOf("B_KEY" to "a\"b\\c\$d\ne", "A_KEY" to "plain"),
         )
@@ -57,7 +58,8 @@ class EnvironmentSourcesTest {
 
     @Test
     fun `no values gives an empty map`() {
-        val source = EnvironmentSources.valuesSource(packageName = "com.example", environment = "dev", values = emptyMap())
+        val source = EnvironmentSources.valuesSource(packageName = "com.example", propertyName = "testEnvironment", environment = "dev", values = emptyMap())
+        assertTrue("internal val testEnvironment: EnvironmentConfig" in source)
         assertTrue("    values = emptyMap()," in source)
     }
 

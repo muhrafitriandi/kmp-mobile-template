@@ -12,6 +12,7 @@ import com.yandey.kmplate.convention.pathToPackageName
 import com.yandey.kmplate.convention.version
 import org.gradle.api.DefaultTask
 import org.gradle.api.Project
+import org.gradle.api.Task
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
@@ -51,11 +52,17 @@ abstract class GenerateEnvironmentAccessorTask : DefaultTask() {
     }
 }
 
-/** Writes [EnvironmentSources.valuesSource]: the app's `EnvironmentConfig` for the active environment. */
+/** Writes [EnvironmentSources.valuesSource]: an `EnvironmentConfig` for one environment, as [propertyName] in [fileName]. */
 @CacheableTask
 abstract class GenerateEnvironmentValuesTask : DefaultTask() {
     @get:Input
     abstract val packageName: Property<String>
+
+    @get:Input
+    abstract val propertyName: Property<String>
+
+    @get:Input
+    abstract val fileName: Property<String>
 
     @get:Input
     abstract val environment: Property<String>
@@ -68,8 +75,8 @@ abstract class GenerateEnvironmentValuesTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        val source = EnvironmentSources.valuesSource(packageName.get(), environment.get(), values.get())
-        writeSource(outputDirectory, packageName.get(), EnvironmentCode.VALUES_FILE, source)
+        val source = EnvironmentSources.valuesSource(packageName.get(), propertyName.get(), environment.get(), values.get())
+        writeSource(outputDirectory, packageName.get(), fileName.get(), source)
     }
 }
 
@@ -91,25 +98,44 @@ internal fun Project.registerEnvironmentAccessor() {
 }
 
 /**
- * The app gets `buildEnvironment`: every module's values for the active environment, which it hands to Koin. A key is
- * validated with the scope it belongs to; a scope that no module claims fails here, as in the module it would belong to.
+ * `generate<name>EnvironmentValues`: [environment]'s values as `internal val <property>` in the app's package. The caller
+ * picks the output: a variant's generated sources (`:androidApp`) or a source set's directory (`:composeApp`).
  */
-internal fun Project.registerEnvironmentValues() {
+internal fun Project.registerEnvironmentValues(
+    name: String,
+    environment: AppEnvironment,
+    property: String,
+    file: String,
+): TaskProvider<GenerateEnvironmentValuesTask> = tasks.register<GenerateEnvironmentValuesTask>(
+    EnvironmentCode.VALUES_TASK_PREFIX + name.replaceFirstChar(Char::uppercase) + EnvironmentCode.VALUES_TASK_SUFFIX,
+) {
+    description = "Writes $property, the ${environment.key} environment's EnvironmentConfig."
+    packageName.set(libs.version(CatalogAliases.Versions.NAMESPACE))
+    propertyName.set(property)
+    fileName.set(file)
+    this.environment.set(environment.key)
+    values.set(environmentValues(environment))
+}
+
+/**
+ * `:composeApp`'s values, for the environment of the property: `buildEnvironment` in `iosMain`, which the iOS app starts
+ * Koin with (the Xcode scheme passes its environment), and `testEnvironment` in `commonTest`. Android's are per flavor,
+ * in `:androidApp`, so no Android build carries these.
+ */
+internal fun Project.registerSharedEnvironmentValues() {
     val environment = AppEnvironment.of(this)
-    val knownScopes = moduleScopes()
-    val fileValues = envFileValues()
-    val scopes = EnvironmentConfigResolver(knownScopes).scopesOf(fileValues.keys + knownScopes.flatMap { envVarValues(it).keys })
-    val values = scopes.flatMap { scope ->
-        resolveEnvironment(scope, environment, knownScopes, fileValues).map { EnvironmentSources.runtimeKey(scope, it.name) to it.value }
-    }.toMap()
-    val generate = tasks.register<GenerateEnvironmentValuesTask>(EnvironmentCode.VALUES_TASK) {
-        description = "Writes the app's EnvironmentConfig for the ${environment.key} environment."
-        packageName.set(libs.version(CatalogAliases.Versions.NAMESPACE))
-        this.environment.set(environment.key)
-        this.values.set(values)
-        outputDirectory.set(layout.buildDirectory.dir(EnvironmentCode.VALUES_OUTPUT))
+    val ios = registerEnvironmentValues(IOS_MAIN, environment, EnvironmentCode.APP_VALUES_PROPERTY, EnvironmentCode.APP_VALUES_FILE)
+    val test = registerEnvironmentValues(COMMON_TEST, environment, EnvironmentCode.TEST_VALUES_PROPERTY, EnvironmentCode.TEST_VALUES_FILE)
+    mapOf(IOS_MAIN to ios, COMMON_TEST to test).forEach { (sourceSet, generate) ->
+        generate.configure { outputDirectory.set(layout.buildDirectory.dir("${EnvironmentCode.VALUES_OUTPUT}/$sourceSet/kotlin")) }
+        kotlinMultiplatform {
+            sourceSets.matching { it.name == sourceSet }.configureEach { kotlin.srcDir(generate.flatMap { it.outputDirectory }) }
+        }
     }
-    addToCommonMain(generate.flatMap { it.outputDirectory }, generate)
+    // Android Lint also reads the test sources (see addToCommonMain).
+    tasks.configureEach {
+        if (isAndroidLint()) dependsOn(test)
+    }
 }
 
 private fun Project.addToCommonMain(directory: Any, generate: TaskProvider<out DefaultTask>) {
@@ -118,9 +144,11 @@ private fun Project.addToCommonMain(directory: Any, generate: TaskProvider<out D
     }
     // Android Lint reads the sources as plain paths and loses the task dependency the source directory carries.
     tasks.configureEach {
-        if (name.startsWith(AndroidLint.TASK_PREFIX) || name.endsWith(AndroidLint.MODEL_TASK_SUFFIX)) dependsOn(generate)
+        if (isAndroidLint()) dependsOn(generate)
     }
 }
+
+private fun Task.isAndroidLint(): Boolean = name.startsWith(AndroidLint.TASK_PREFIX) || name.endsWith(AndroidLint.MODEL_TASK_SUFFIX)
 
 private fun writeSource(
     outputDirectory: DirectoryProperty,
@@ -136,3 +164,5 @@ private fun writeSource(
 }
 
 private const val FIELD_SEPARATOR = ":"
+private const val IOS_MAIN = "iosMain"
+private const val COMMON_TEST = "commonTest"

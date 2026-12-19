@@ -5,7 +5,7 @@ import ComposeApp
 struct iOSApp: App {
     // Koin starts once per process, before the first view (kmp-di-koin).
     init() {
-        InitKoinKt.doInitKoin(config: nil)
+        InitKoin_iosKt.doInitKoin()
     }
 
     var body: some Scene {
