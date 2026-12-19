@@ -1355,14 +1355,29 @@ Result (2026-12-19):
 Owner steps:
 - [ ] Delete the Phase 38 branches (`KMP-3801`…`KMP-3805`, and this close-out once merged)
 
-## Phase 39: Database changes in fewer steps
+## Phase 39: Database changes in fewer steps ✅
 
 Goal: adding a table or a column is one generator run and a test, not a checklist.
 
-- [ ] `scripts/new-table.sh`: entity, DAO, the `AppDatabase` entries with the version bump, the DI binding and the tests
-- [ ] Migration tests read the old schema's SQL from the exported JSON, instead of a copy in the test
-- [ ] The `kmp-data-layer` excerpt of `AppDatabase` quotes only lines that rarely change, so a new table doesn't break `check-skills`
-- [ ] Skills and docs; close-out
+- [x] `scripts/new-table.sh`: entity, DAO, the `AppDatabase` entries with the version bump, the DI binding and the tests (KMP-3901, #187: `new-table.sh <feature> <Model> [--table <name>]` writes the entity, the DAO, the `AppDatabase` entries, a `@Single` provider in `CoreDatabaseModule` and `<Model>DaoIntegrationTest`. On the empty shell the first table takes `PlaceholderEntity`'s place at version 1; every later table bumps the version with an auto-migration, logs it in the KDoc and gets `<Model>MigrationIntegrationTest`, and the script stops when the previous version's schema isn't committed. Next to the samples it prints that `remove-samples.sh` would reset the lists. `ci-scaffold.sh` runs both cases. `lib/scaffold.sh` gained `add_to_class_body`, which gives a class a body when ktlint removed the empty one. Room `@Entity` classes joined the coverage exclusions next to Koin `@Module`: a new table's entity has no host caller yet, and pulled the scaffold's data layer to 73.7%, under its 75% floor.)
+- [x] Migration tests read the old schema's SQL from the exported JSON, instead of a copy in the test (KMP-3902, #186: the `room` plugin writes the committed `schemas/<database>/<version>.json` as `exportedSchemas` into a generated `commonTest` directory (`generateExportedSchemas`, `ExportedSchemas` in build-logic `room/`, unit-tested), and `createExportedSchema<AppDatabase>(version = n)` builds that version on the emulator and the simulator. The hand-copied `SchemaV1..V3` constants and `ExportedSchemaTest` are gone. Android Lint's tasks depend on the generator explicitly, because Lint reads the sources as plain paths.)
+- [x] The `kmp-data-layer` excerpt of `AppDatabase` quotes only lines that rarely change, so a new table doesn't break `check-skills` (KMP-3903, #185: the live excerpt quotes the `@Database` / class shape with `// …` for the lists, and an illustrative block shows them. With a table added by hand, the new excerpt passes and the old one failed.)
+- [x] Skills and docs; close-out (each PR updated its skills: `kmp-data-layer` for #185, #186 and #187; `kmp-integration-testing` and `kmp-build-logic` for #186; `kmp-module-structure` and `kmp-kover-setup` for #187, which also updated `NEW_PROJECT.md`, `ARCHITECTURE.md` and `CLAUDE.md`.)
+
+Result (2026-12-19):
+- **The goal, honestly:** a table is one generator run. A column is still a hand edit (the entity field, a version bump with `AutoMigration`), but its migration test no longer copies SQL: it builds the old version with `createExportedSchema` (`kmp-integration-testing` "Migration tests"). No generator for columns was planned in this phase.
+- **Tests:**
+  - #186: `ExportedSchemasTest` (build-logic: statement order, placeholders, views, setup, Kotlin escaping, an empty map); `AppDatabaseMigrationIntegrationTest` 1 → 2, 2 → 3, 3 → 4 on the new helper, green on the emulator and the simulator. The generated v1 SQL is the same string as the removed `SchemaV1`.
+  - #187: the scaffolded app's `OrderDaoIntegrationTest`, `OrderLineDaoIntegrationTest` and `OrderLineMigrationIntegrationTest` (1 → 2) compile and pass `check` (`Scaffold`); a local run next to the samples (4 → 5) passed `:core:database:check`.
+- **CI (last run of each PR):**
+  - `CI`: #185 50497367028, #186 50497436264, #187 50499069462.
+  - `Scaffold`: #185 50497366896, #186 50497436367, #187 50499069465.
+  - `Android device` (emulator): #186 50497436615, #187 50499069677. #185 is docs only.
+  - `iOS` (simulator): #186 50497437442, #187 50499070104.
+  - `main` after the merges (5b97a81): `CI` 50505545950 and `Scaffold` 50505545939 pass.
+
+Owner steps:
+- [ ] Delete the Phase 39 branches (`KMP-3901`…`KMP-3903`, and this close-out once merged)
 
 ---
 
