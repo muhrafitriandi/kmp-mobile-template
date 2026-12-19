@@ -7,7 +7,7 @@
 
 Phase 33 asks whether a remote Gradle build cache (a cache node or Develocity that every CI job and developer machine reads and writes) would make CI faster. A remote cache costs a server to run and secure, a credential for every writer, and a decision about who may write. It is worth that only if the jobs spend their time on work that another job already did and could not reuse.
 
-CI already shares outputs through GitHub's cache: `gradle/actions/setup-gradle` saves the Gradle user home (dependencies, transforms, the local build cache, configuration-cache inputs) from `main`, and every PR job restores it read-only. `ios.yml` also caches `~/.konan` (the Kotlin/Native toolchain).
+CI already shares outputs through GitHub's cache: `gradle/actions/setup-gradle` (its MIT `basic` cache provider, a wrapper over `actions/cache`) saves the Gradle user home (dependencies, transforms, the local build cache, configuration-cache inputs) from `main`, and every PR job restores it read-only. `ios.yml` also caches `~/.konan` (the Kotlin/Native toolchain).
 
 ## Measurements (2026-12-14)
 
