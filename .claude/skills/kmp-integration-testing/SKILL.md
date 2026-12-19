@@ -190,12 +190,11 @@ class ArticleDaoIntegrationTest {
 fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
     val path = testDatabasePath("migration_1_2.db")
     BundledSQLiteDriver().open(path).run {
-        execSQL(SchemaV1.CREATE_ARTICLES)
+        createExportedSchema<AppDatabase>(version = 1)
         execSQL(
             "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position) " +
                 "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0)",
         )
-        execSQL("PRAGMA user_version = 1")
         close()
     }
 
@@ -209,8 +208,8 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 }
 ```
 
-- Keep the old SQL as a constant (`SchemaV1`, the `createSql` from `schemas/…/1.json`) and check it against the exported JSON in a host test (`ExportedSchemaTest` in `core/database/src/androidHostTest` reads `core/database/schemas/`), so a typo in the constant can't make the migration test pass against the wrong schema.
-- One test per version bump: copy the test, add `SchemaV<n>`.
+- **[Project]** The old version comes from the schema Room exported, never from hand-copied SQL: `createExportedSchema<AppDatabase>(version = n)` (`core:database` `commonTest`) runs that version's tables, indices, views and Room's setup, then sets `user_version`. The `room` convention plugin writes every committed `schemas/<database>/<version>.json` into the generated `exportedSchemas` (`generateExportedSchemas`, in the build directory), so the device and the simulator have it without reading files.
+- One test per version bump: `scripts/new-table.sh` writes it for a new table (`<Model>MigrationIntegrationTest`); for another change, copy one with `version = <old>`. Room exports the new version's JSON when the database compiles; commit it, because the next bump's test builds from it.
 - `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
 
 ---
@@ -527,7 +526,7 @@ Run on demand, only when asked.
 | Test that needs a device (Room, DataStore, Keystore) | `<Class>IntegrationTest`: kept off the host by `HOST_EXCLUDED_TEST_PATTERNS` | `ArticleDaoIntegrationTest` |
 | Host-safe boundary test (`TestServer`) | `<Class>Test` | `ArticleRemoteDataSourceImplTest`, `SafeApiCallTest` |
 | Platform contract | abstract `<Interface>ContractTest` in `commonTest`, `<Interface>Test` per platform | `SecureStoreContractTest`, `SecureStoreTest` |
-| Old schema SQL | `SchemaV<n>` | `SchemaV1.CREATE_ARTICLES` |
+| Old schema in a migration test | `createExportedSchema<Database>(version = n)` | `createExportedSchema<AppDatabase>(version = 1)` |
 | Migration test | `version<From>To<To>_<what survives>` | `version1To2_keepsTheArticles_andAddsAnEmptyPageState` |
 
 ---

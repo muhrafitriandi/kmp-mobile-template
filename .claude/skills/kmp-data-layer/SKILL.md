@@ -16,7 +16,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 |---|---|
 | **[Kotlin]** | General Kotlin / data-layer practice: true in any codebase |
 | **[KMP]** | What changes because the code must run on Android **and** iOS |
-| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`, the Koin compiler plugin and `KoinGraphTest`, the `room` convention plugin, `ExportedSchemaTest` and the migration tests), otherwise checked in review |
+| **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`, the Koin compiler plugin and `KoinGraphTest`, the `room` convention plugin and the migration tests), otherwise checked in review |
 
 How to read its examples:
 - **`(live code)`** marks code in `core:database`, `core:datastore`, `core:security` and `core:network`, which every project keeps. **Abridged** blocks drop lines marked `// …`. In code, `<base package>` stands for your project's root package.
@@ -248,11 +248,13 @@ interface ArticleDao {
 
 ### Adding an entity (or a table to an existing feature)
 
+**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> [--table <name>]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` / `deleteAll`, its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. By hand, the steps are:
+
 1. Entity and DAO in `core/database/src/commonMain/…/core/database/<feature>/`.
 2. Add the entity to `@Database(entities = …)` and an `abstract fun <noun>Dao()` to `AppDatabase`.
 3. Bump `version`, add `AutoMigration(from = n, to = n + 1)` (or a manual `Migration`), and append the version to the KDoc log (`vN: …`).
 4. Add `@Single fun <noun>Dao(database: AppDatabase)` to `CoreDatabaseModule`.
-5. Build once so the new schema JSON is exported to `core/database/schemas/<AppDatabase FQN>/<version>.json`, and commit it. Migration tests write old versions from hand-written SQL; `ExportedSchemaTest` (`androidHostTest`) checks that SQL against the exported JSON, so add a check there for every old version you write by hand.
+5. Build once so the new schema JSON is exported to `core/database/schemas/<AppDatabase FQN>/<version>.json`, and commit it. Migration tests build the old version from these files (`createExportedSchema<AppDatabase>(version = n)`), so no SQL is copied by hand.
 6. Tests: a DAO integration test and a migration test (**kmp-integration-testing** [DAO + in-memory Room](../kmp-integration-testing/SKILL.md#dao--in-memory-room), [Migration tests](../kmp-integration-testing/SKILL.md#migration-tests)).
 
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.

@@ -47,6 +47,14 @@ object ComposeResourcesConfig {
 
 object RoomConfig {
     const val SCHEMA_DIRECTORY = "schemas"
+    const val SCHEMA_FILES = "*/*.json"
+    const val EXPORTED_SCHEMAS_TASK = "generateExportedSchemas"
+    const val EXPORTED_SCHEMAS_OUTPUT = "generated/exportedSchemas/commonTest/kotlin"
+    const val EXPORTED_SCHEMAS_FILE = "ExportedSchemas.kt"
+
+    /** Android Lint's tasks (`lintAnalyzeAndroidHostTest`, `generateAndroidHostTestLintModel`, …), which read the generated sources. */
+    const val LINT_TASK_PREFIX = "lint"
+    const val LINT_MODEL_TASK_SUFFIX = "LintModel"
 }
 
 object QualityConfig {
@@ -188,11 +196,15 @@ object CoverageConfig {
         "com.yandey.kmplate.feature.*.testing",
     )
 
-    /** Composables run only in device UI tests, previews never run, Koin modules are wiring checked at compile time. */
+    /**
+     * Composables run only in device UI tests, previews never run, Koin modules are wiring checked at compile time, and Room
+     * entities are rows without logic that only Room reads and writes: the DAO integration tests run them on a device.
+     */
     val EXCLUDED_ANNOTATIONS = listOf(
         "androidx.compose.runtime.Composable",
         "androidx.compose.ui.tooling.preview.Preview",
         "org.koin.core.annotation.Module",
+        "androidx.room3.Entity",
     )
 }
 
