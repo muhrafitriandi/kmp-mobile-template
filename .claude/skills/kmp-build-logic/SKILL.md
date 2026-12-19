@@ -208,6 +208,7 @@ kotlin {
 - **[KMP]** Device tests use `withDeviceTestBuilder { sourceSetTreeName = "test" }`, so `commonTest` gets compiled into them.
 - **[Project]** Host JVM test tasks filter out `*UiTest` and `*IntegrationTest` classes, because those need a device or simulator (the testing skills explain why).
 - **[KMP]** `room` also runs KSP on every test compilation (`kspAndroidDeviceTest`, `kspIosSimulatorArm64Test`, …), so a test-only `@Database` in `commonTest` works.
+- **[Project]** `room` also writes the committed `schemas/<database>/<version>.json` as Kotlin into a generated `commonTest` directory (`generateExportedSchemas`, `ExportedSchemas` in `room/`, unit-tested in build-logic), so migration tests build an old version from what Room exported (**kmp-integration-testing** [Migration tests](../kmp-integration-testing/SKILL.md#migration-tests)).
 
 ---
 

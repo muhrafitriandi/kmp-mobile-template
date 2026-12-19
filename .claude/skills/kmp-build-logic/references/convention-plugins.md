@@ -34,8 +34,9 @@ build-logic/
     │   │   ├── ModuleKind.kt      # module kind parsed from its path, CoreModules sets
     │   │   └── GradleNames.kt     # configuration names, Android resources/testing, compiler flags, Room/Detekt paths, coverage,
     │   │                          # iOS configs, documentation (DocumentationConfig), core project paths
-    │   └── plugin/                # one class per plugin: <Name>ConventionPlugin
-    └── src/test/kotlin/…/        # EnvironmentConfigResolverTest, DependencyRulesTest, ModuleGraphTest, IosEnvironmentConfigsTest
+    │   ├── plugin/                # one class per plugin: <Name>ConventionPlugin
+    │   └── room/                  # ExportedSchemas (pure: schema JSON → SQL → Kotlin) + generateExportedSchemas
+    └── src/test/kotlin/…/        # EnvironmentConfigResolverTest, DependencyRulesTest, ModuleGraphTest, IosEnvironmentConfigsTest, ExportedSchemasTest
 ```
 
 ## Plugin → what it does
@@ -55,7 +56,7 @@ build-logic/
 | `cmp.application` | `cmp.library` | static iOS framework named after the module (`:composeApp` → `ComposeApp`) |
 | `android.application` | android-application, `ktlint`, `detekt` | `checkModuleDependencies`, namespace/app id from the catalog, `applicationIdSuffix` + `app_name` from `AppEnvironment`, SDKs, JVM target, build types from `AppBuildType`, R8 for release, env-var signing |
 | `android.application.compose` | `android.application`, compose-compiler | `buildFeatures.compose`, activity-compose, ui-tooling-preview, `debugImplementation` ui-tooling |
-| `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests) |
+| `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests), `generateExportedSchemas` (the committed schemas as `exportedSchemas` in a generated `commonTest` directory) |
 | `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations (`commonMain` in a KMP module, `implementation` in `:androidApp`) |
 | `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)) |
 | `ktlint` | org.jlleitschuh.gradle.ktlint | ktlint version from the catalog, generated sources excluded |

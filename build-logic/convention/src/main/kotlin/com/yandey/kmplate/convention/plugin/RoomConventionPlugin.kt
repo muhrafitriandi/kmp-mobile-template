@@ -10,13 +10,17 @@ import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
 import com.yandey.kmplate.convention.model.GradleConfigurations
 import com.yandey.kmplate.convention.model.KotlinCompilerFlags
 import com.yandey.kmplate.convention.model.RoomConfig
+import com.yandey.kmplate.convention.room.registerExportedSchemas
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
-/** Room 3 + KSP2 + bundled SQLite. Apply after `kmp.library` (only `core:database`). */
+/**
+ * Room 3 + KSP2 + bundled SQLite. Apply after `kmp.library` (only `core:database`). The exported schemas are also
+ * written as Kotlin into `commonTest` (`exportedSchemas`), so migration tests build an old version from them.
+ */
 class RoomConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         applyPlugins(
@@ -49,5 +53,7 @@ class RoomConventionPlugin : Plugin<Project> {
                 }
             }
         }
+
+        registerExportedSchemas()
     }
 }

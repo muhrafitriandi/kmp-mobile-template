@@ -47,6 +47,14 @@ object ComposeResourcesConfig {
 
 object RoomConfig {
     const val SCHEMA_DIRECTORY = "schemas"
+    const val SCHEMA_FILES = "*/*.json"
+    const val EXPORTED_SCHEMAS_TASK = "generateExportedSchemas"
+    const val EXPORTED_SCHEMAS_OUTPUT = "generated/exportedSchemas/commonTest/kotlin"
+    const val EXPORTED_SCHEMAS_FILE = "ExportedSchemas.kt"
+
+    /** Android Lint's tasks (`lintAnalyzeAndroidHostTest`, `generateAndroidHostTestLintModel`, …), which read the generated sources. */
+    const val LINT_TASK_PREFIX = "lint"
+    const val LINT_MODEL_TASK_SUFFIX = "LintModel"
 }
 
 object QualityConfig {
