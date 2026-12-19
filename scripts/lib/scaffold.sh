@@ -1,4 +1,4 @@
-# Shared helpers of the generators (new-feature.sh, new-screen.sh, new-core-module.sh). Source it; it needs no arguments.
+# Shared helpers of the generators (new-feature.sh, new-screen.sh, new-core-module.sh, new-table.sh). Source it; it needs no arguments.
 # Every helper fails loudly: a silent miss would leave generated code unwired.
 
 fail() { echo "error: $*" >&2; exit 1; }
@@ -58,6 +58,27 @@ insert_before_closing_brace() {
   grep -qx '}' "$file" || fail "$file has no closing \"}\" line to add to"
   tmp="$(mktemp)"
   block="$(cat)" awk '{ lines[NR] = $0 } $0 == "}" { last = NR } END { for (i = 1; i <= NR; i++) { if (i == last) print ENVIRON["block"]; print lines[i] } }' "$file" > "$tmp"
+  replace_keeping_ending "$file" "$tmp"
+}
+
+# Adds lines (stdin) at the end of a class's body, and gives the class a body when it has none (ktlint removes an empty
+# one, as in the shell's AppDatabase). The class header is one line: "[modifiers] class <Name>[ : …][ {]".
+add_to_class_body() {
+  local file="$1" class="$2" tmp
+  grep -qE "^[a-z ]*class $class([^A-Za-z0-9_]|\$)" "$file" || fail "$file has no class $class to add to"
+  tmp="$(mktemp)"
+  # Blank lines inside the body wait until a member follows; an empty body gets the block without its leading blank line.
+  block="$(cat)" class="$class" awk '
+    function body(   b) { b = ENVIRON["block"]; if (!members) sub(/^\n+/, "", b); return b }
+    !found && $0 ~ ("^[a-z ]*class " ENVIRON["class"] "([^A-Za-z0-9_]|$)") {
+      found = 1
+      if ($0 ~ /\{[[:space:]]*$/) { inside = 1; print; next }
+      print $0 " {"; print body(); print "}"; next
+    }
+    inside && $0 == "}" { print body(); print; inside = 0; next }
+    inside && $0 == "" { blanks++; next }
+    inside { for (; blanks > 0; blanks--) print ""; members = 1 }
+    { print }' "$file" > "$tmp"
   replace_keeping_ending "$file" "$tmp"
 }
 

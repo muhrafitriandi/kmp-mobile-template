@@ -248,6 +248,8 @@ interface ArticleDao {
 
 ### Adding an entity (or a table to an existing feature)
 
+**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> [--table <name>]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` / `deleteAll`, its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. By hand, the steps are:
+
 1. Entity and DAO in `core/database/src/commonMain/…/core/database/<feature>/`.
 2. Add the entity to `@Database(entities = …)` and an `abstract fun <noun>Dao()` to `AppDatabase`.
 3. Bump `version`, add `AutoMigration(from = n, to = n + 1)` (or a manual `Migration`), and append the version to the KDoc log (`vN: …`).

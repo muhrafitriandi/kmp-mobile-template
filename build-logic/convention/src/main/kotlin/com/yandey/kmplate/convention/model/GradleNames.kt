@@ -196,11 +196,15 @@ object CoverageConfig {
         "com.yandey.kmplate.feature.*.testing",
     )
 
-    /** Composables run only in device UI tests, previews never run, Koin modules are wiring checked at compile time. */
+    /**
+     * Composables run only in device UI tests, previews never run, Koin modules are wiring checked at compile time, and Room
+     * entities are rows without logic that only Room reads and writes: the DAO integration tests run them on a device.
+     */
     val EXCLUDED_ANNOTATIONS = listOf(
         "androidx.compose.runtime.Composable",
         "androidx.compose.ui.tooling.preview.Preview",
         "org.koin.core.annotation.Module",
+        "androidx.room3.Entity",
     )
 }
 
