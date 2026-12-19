@@ -65,7 +65,7 @@ How it knows what to remove: shared files mark sample code with `// sample:<name
 Then build your first feature:
 
 1. Generate it: `bash scripts/new-feature.sh <name> [--with-form] [--with-background-task] [--remote v1/<path>/] [--model <Model>]`, then `./gradlew check` (the untouched output passes). It writes the four modules in the reference shape and wires them into `App()`, `settings.gradle.kts`, `core:navigation` and `:coverage`:
-   - `domain`: the model (`orders` → `Order`, or `--model`), `<Name>Error`, the repository interface (observe + refresh) and its two use cases, with tests;
+   - `domain`: the model (`orders` → `Order`, or `--model`), `<Name>Error`, the repository interface (observe + refresh), which the ViewModel calls directly (ADR 0024);
    - `data`: an in-memory repository, so the feature runs from the first build (`--remote` adds the serialization plugin, `core:network` and the first typed request, ADR 0016);
    - `testing`: `Fake<Model>Repository` and an `a<Model>()` builder;
    - `presentation`: a list screen on `LoadState` (`StatefulContent`, pull to refresh, `collectIntoState`, failures as user messages), its strings in every app language, a ViewModel test and a UI test;

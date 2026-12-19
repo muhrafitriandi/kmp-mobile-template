@@ -168,13 +168,13 @@ The full module list and the allowed-dependency matrix are in `kmp-module-struct
 ## Layers inside a feature
 
 ```text
-UI ──event──▶ ViewModel ──▶ UseCase ──▶ Repository (interface, domain)
- ▲                                          │ implemented in data
+UI ──event──▶ ViewModel ──▶ [UseCase] ──▶ Repository (interface, domain)
+ ▲                                            │ implemented in data
  └──state◀── ViewModel ◀── Flow ◀── Room (source of truth) ◀── refresh ◀── Ktor
 ```
 
 - **Presentation** (MVI): `UiState` / `UiEvent` / `UiEffect`, a ViewModel built on `MviViewModel`, a stateful `Entry` and a stateless `Screen`.
-- **Domain**: pure Kotlin models, repository interfaces, use cases and typed errors.
+- **Domain**: pure Kotlin models, repository interfaces, typed errors, and use cases where there is logic to hold. A ViewModel that only passes a call on uses the repository interface ([ADR 0024](adr/0024-use-cases-only-for-logic.md)).
 - **Data**: offline-first repositories over data sources. Room is the single source of truth, the network only fills it, and data source implementations turn exceptions into `DataError` (`safeApiCall`, `safeDbCall`).
 
 Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `kmp-network`, `kmp-error-handling`.
