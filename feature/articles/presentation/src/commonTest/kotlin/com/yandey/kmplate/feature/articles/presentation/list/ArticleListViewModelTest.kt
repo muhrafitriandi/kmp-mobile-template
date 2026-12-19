@@ -70,6 +70,33 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun aStalenessCheckThatEndsBeforeTheCacheIsRead_staysLoading_untilTheCachedArticlesArrive() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.readGate = CompletableDeferred()
+        val vm = viewModel()
+
+        // The check is done, the cache hasn't answered: not empty, which flashed before the articles (KMP-3701).
+        vm.state.value.articles shouldBe LoadState.Loading
+        repository.readGate?.complete(Unit)
+
+        vm.ids shouldBe listOf(1L)
+        vm.state.value.isRefreshing shouldBe false
+    }
+
+    @Test
+    fun aFailedCheckBeforeTheCacheIsRead_isAMessage_overTheCachedArticles() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.readGate = CompletableDeferred()
+        repository.nextResult = Result.Failure(noInternet)
+        val vm = viewModel()
+
+        repository.readGate?.complete(Unit)
+
+        vm.ids shouldBe listOf(1L)
+        messages.current.first() shouldBe UserMessage(DataError.Network.NO_INTERNET.toMessage())
+    }
+
+    @Test
     fun aFailureWithNothingCached_fillsTheScreen_andRetryClearsIt() = runViewModelTest {
         repository.nextResult = Result.Failure(noInternet)
         val vm = viewModel()

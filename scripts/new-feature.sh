@@ -381,6 +381,8 @@ import $pkg.domain.repository.${model}Repository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 /**
  * In-memory [${model}Repository]. Set [${name}] to drive observers and [nextResult] to fail commands. [gate] (when set)
@@ -390,9 +392,15 @@ class Fake${model}Repository(initial: List<${model}> = emptyList()) : ${model}Re
     val ${name} = MutableStateFlow(initial)
     var nextResult: EmptyResult<${Name}Error> = Result.Success(Unit)
     var gate: CompletableDeferred<Unit>? = null
+
+    /** When set, every read of [${name}] waits until it is completed: the local source answers after a fast refresh. */
+    var readGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
-    override fun observe${Name}(): Flow<List<${model}>> = ${name}
+    override fun observe${Name}(): Flow<List<${model}>> = flow {
+        readGate?.await()
+        emitAll(${name})
+    }
 
     override suspend fun refresh() = command(REFRESH)
 
@@ -644,6 +652,8 @@ write "$P/home/${Name}HomeContract.kt" <<EOF
 package $screen
 
 import $base.core.presentation.state.LoadState
+import $base.core.presentation.state.withLocalRows
+import $base.core.presentation.state.withRefresh
 import $pkg.presentation.model.${model}UiModel
 
 /** The list is the main content (ADR 0011); a refresh is a flag over it, never a state of its own. */
@@ -653,24 +663,11 @@ internal data class ${Name}HomeUiState(
 )
 
 /** The local list arrived: rows replace whatever was shown; no rows wait for a running refresh, or keep its error. */
-internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState = copy(
-    ${name} = when {
-        rows.isNotEmpty() -> LoadState.Content(rows)
-        isRefreshing -> LoadState.Loading
-        ${name} is LoadState.Error -> ${name}
-        else -> LoadState.Empty
-    },
-)
+internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState =
+    copy(${name} = ${name}.withLocalRows(rows, refreshing = isRefreshing))
 
-/** A refresh starts (shimmer unless rows are shown) or ends (nothing arrived and nothing failed: empty). */
-internal fun ${Name}HomeUiState.refreshing(busy: Boolean): ${Name}HomeUiState = copy(
-    isRefreshing = busy,
-    ${name} = when {
-        busy && ${name} !is LoadState.Content -> LoadState.Loading
-        !busy && ${name} == LoadState.Loading -> LoadState.Empty
-        else -> ${name}
-    },
-)
+/** A refresh starts (shimmer unless rows are shown) or ends after the local list was read (nothing arrived: empty). */
+internal fun ${Name}HomeUiState.refreshing(busy: Boolean): ${Name}HomeUiState = copy(isRefreshing = busy, ${name} = ${name}.withRefresh(busy))
 
 internal sealed interface ${Name}HomeUiEvent {
     data object Refresh : ${Name}HomeUiEvent${add_event}
@@ -702,8 +699,9 @@ internal class ${Name}HomeViewModel(
     private val refresh${Name}: Refresh${Name}UseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<${Name}HomeUiState, ${Name}HomeUiEvent, ${Name}HomeUiEffect>(${Name}HomeUiState()) {
+    private val localRows = collectIntoState(observe${Name}()) { rows -> with${Name}(rows.map { it.toUiModel() }) }
+
     init {
-        collectIntoState(observe${Name}()) { rows -> with${Name}(rows.map { it.toUiModel() }) }
         refresh()
     }
 
@@ -714,7 +712,10 @@ internal class ${Name}HomeViewModel(
     // A second Refresh while one runs is ignored (launchSingle); the flag only shows progress.
     private fun refresh() {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            refresh${Name}().onFailure { error ->
+            val result = refresh${Name}()
+            // Until the local list has answered once, "nothing listed" isn't known: a fast refresh would show empty.
+            localRows.awaitFirstValue()
+            result.onFailure { error ->
                 if (state.value.${name} is LoadState.Content) {
                     messages.post(UserMessage(error.toMessage()))
                 } else {
@@ -897,6 +898,7 @@ import $pkg.domain.usecase.Refresh${Name}UseCase
 import $pkg.testing.Fake${model}Repository
 import $pkg.testing.${an}${model}
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 
@@ -920,6 +922,18 @@ class ${Name}HomeViewModelTest {
     @Test
     fun nothingListed_isEmpty_onceTheRefreshEnds() = runViewModelTest {
         viewModel().state.value.${name} shouldBe LoadState.Empty
+    }
+
+    @Test
+    fun aRefreshThatEndsBeforeTheLocalRead_staysLoading_untilTheRowsArrive() = runViewModelTest {
+        repository.${name}.value = listOf(${an}${model}(id = 1))
+        repository.readGate = CompletableDeferred()
+        val vm = viewModel()
+
+        vm.state.value.${name} shouldBe LoadState.Loading
+        repository.readGate?.complete(Unit)
+
+        vm.state.value.${name}.contentOrNull()?.size shouldBe 1
     }
 
     @Test

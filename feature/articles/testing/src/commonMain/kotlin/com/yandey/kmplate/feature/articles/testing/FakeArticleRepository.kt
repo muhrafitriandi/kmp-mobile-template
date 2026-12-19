@@ -8,6 +8,8 @@ import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /**
@@ -21,9 +23,15 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     var nextResult: EmptyResult<ArticlesError> = Result.Success(Unit)
     var nextPage: List<Article> = emptyList()
     var gate: CompletableDeferred<Unit>? = null
+
+    /** When set, every read of [articles] waits until it is completed: the cache answers after a fast staleness check. */
+    var readGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
-    override fun observeArticles(): Flow<List<Article>> = articles
+    override fun observeArticles(): Flow<List<Article>> = flow {
+        readGate?.await()
+        emitAll(articles)
+    }
 
     override fun observeArticle(id: Long): Flow<Article?> = articles.map { list -> list.firstOrNull { it.id == id } }
 

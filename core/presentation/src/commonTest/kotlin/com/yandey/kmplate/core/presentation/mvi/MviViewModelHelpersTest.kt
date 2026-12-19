@@ -6,7 +6,9 @@ import com.yandey.kmplate.core.testing.viewmodel.test
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.test.Test
 
 class MviViewModelHelpersTest {
@@ -31,8 +33,9 @@ class MviViewModelHelpersTest {
 
         var gate = CompletableDeferred<Unit>()
 
+        val numbersInState = collectIntoState(numbers) { copy(total = total + it) }
+
         init {
-            collectIntoState(numbers) { copy(total = total + it) }
             saveInHandle(handle, KEY_DRAFT, field = { it.draft }, restore = { copy(draft = it) })
         }
 
@@ -64,6 +67,37 @@ class MviViewModelHelpersTest {
         numbers.emit(3)
 
         vm.state.value.total shouldBe 5
+    }
+
+    @Test
+    fun awaitFirstValue_suspendsUntilTheFirstValueIsInTheState() = runViewModelTest {
+        val vm = viewModel()
+        val totalSeen = async {
+            vm.numbersInState.awaitFirstValue()
+            vm.state.value.total
+        }
+
+        totalSeen.isCompleted shouldBe false
+        numbers.emit(4)
+
+        totalSeen.await() shouldBe 4
+        // After the first value it returns at once.
+        vm.numbersInState.awaitFirstValue()
+    }
+
+    @Test
+    fun awaitFirstValue_returns_whenTheFlowEndsWithoutAValue() = runViewModelTest {
+        val vm = EmptyFlowViewModel()
+
+        vm.observed.awaitFirstValue()
+
+        vm.state.value.total shouldBe 0
+    }
+
+    private class EmptyFlowViewModel : MviViewModel<State, Unit, Nothing>(State()) {
+        val observed = collectIntoState(emptyFlow<Int>()) { copy(total = it) }
+
+        override fun onEvent(event: Unit) = Unit
     }
 
     @Test

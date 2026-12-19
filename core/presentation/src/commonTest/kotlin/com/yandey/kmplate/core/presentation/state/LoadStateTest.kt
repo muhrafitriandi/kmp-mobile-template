@@ -52,4 +52,27 @@ class LoadStateTest {
         LoadState.Empty.contentOrNull().shouldBeNull()
         LoadState.Error(UiText.Dynamic("x")).contentOrNull().shouldBeNull()
     }
+
+    @Test
+    fun localRows_areContent_orWaitForARunningRefresh_orKeepItsError_orAreEmpty() {
+        val error = LoadState.Error(UiText.Dynamic("offline"))
+
+        LoadState.Loading.withLocalRows(listOf(1), refreshing = true) shouldBe LoadState.Content(listOf(1))
+        error.withLocalRows(listOf(1), refreshing = false) shouldBe LoadState.Content(listOf(1))
+        LoadState.Loading.withLocalRows(emptyList<Int>(), refreshing = true) shouldBe LoadState.Loading
+        error.withLocalRows(emptyList<Int>(), refreshing = false) shouldBe error
+        LoadState.Content(listOf(1)).withLocalRows(emptyList(), refreshing = false) shouldBe LoadState.Empty
+    }
+
+    @Test
+    fun aRefresh_showsLoadingUnlessContentIsShown_andEndsInEmptyWhenNothingArrived() {
+        val error = LoadState.Error(UiText.Dynamic("offline"))
+
+        LoadState.Empty.withRefresh(busy = true) shouldBe LoadState.Loading
+        error.withRefresh(busy = true) shouldBe LoadState.Loading
+        LoadState.Content(1).withRefresh(busy = true) shouldBe LoadState.Content(1)
+        LoadState.Loading.withRefresh(busy = false) shouldBe LoadState.Empty
+        error.withRefresh(busy = false) shouldBe error
+        LoadState.Content(1).withRefresh(busy = false) shouldBe LoadState.Content(1)
+    }
 }
