@@ -3,7 +3,6 @@ package com.yandey.kmplate.feature.registration.domain.validation
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.validation.AsyncValidation
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
-import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.testing.FakeProfileRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
@@ -11,7 +10,7 @@ import kotlin.test.Test
 
 class UsernameAvailabilityTest {
     private val repository = FakeProfileRepository(takenUsernames = setOf("astronaut"))
-    private val availability = UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))
+    private val availability = UsernameAvailability(repository)
 
     @Test
     fun aFreeName_isValid_andATakenOne_isInvalid() = runTest {

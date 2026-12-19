@@ -9,7 +9,7 @@ import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.core.presentation.state.asLoadState
 import com.yandey.kmplate.core.presentation.state.contentOrNull
-import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleUseCase
+import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
@@ -24,12 +24,12 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 internal class ArticleDetailViewModel(
     @InjectedParam articleId: Long,
-    observeArticle: ObserveArticleUseCase,
+    repository: ArticleRepository,
     private val externalActions: ExternalActions,
     private val messages: UserMessageController,
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {
     init {
-        collectIntoState(observeArticle(articleId).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }
+        collectIntoState(repository.observeArticle(articleId).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }
     }
 
     override fun onEvent(event: ArticleDetailUiEvent) = when (event) {

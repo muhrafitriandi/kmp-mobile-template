@@ -36,7 +36,7 @@ How to read its examples:
 - **[Background] Background work is "eventually, maybe".** A successful `enqueue` means the platform **accepted** the request, not that it ran. Every task runs **at least once, possibly more**. Nothing is exactly-once.
 - **[Background] Keep the foreground path.** A screen still refreshes on start and on pull-to-refresh. Background work only makes data fresher when the user comes back. Nothing the user waits for runs in the background.
 - **[Project] A feature writes three things, all in `data/background/`:** a `<Feature>Tasks` object with its `TaskDefinition`s, one handler per definition, and optionally a `@Single` `PeriodicTask`. Konsist (`BackgroundWorkTest`) checks where each lives.
-- **[Project] Only `feature:*:data` and `:composeApp` depend on `core:background`.** Domain stays pure. A ViewModel asks a use case, the use case calls the repository, and the repository schedules (`checkModuleDependencies`).
+- **[Project] Only `feature:*:data` and `:composeApp` depend on `core:background`.** Domain stays pure. A ViewModel calls the repository interface (through a use case when there is logic, ADR 0024), and the repository schedules (`checkModuleDependencies`).
 - **[KMP] Write to the weaker platform.** iOS runs less, later and never after a force-quit ([Platform support](#platform-support)). A feature that works on iOS works on Android too.
 
 ---
@@ -46,7 +46,7 @@ How to read its examples:
 | You want | Use instead |
 |---|---|
 | Fresh data when a screen opens | The repository's `refreshIfStale()` from the screen (kmp-data-layer) |
-| Work the user is waiting for (a submit, a save) | A command from the ViewModel through a use case |
+| Work the user is waiting for (a submit, a save) | A command from the ViewModel to the repository (through a use case when there is logic) |
 | Finish a request after the user leaves the screen | The injected app scope (kotlin-coroutines) |
 | Run at an exact time, or from a push | Not supported: alarms and silent push are different platform APIs and need an ADR |
 | Long user-started jobs with progress (large uploads) | Not in v1: expedited work, foreground services and iOS continued processing need an ADR. To show how far a task got, its handler saves progress to the feature's own table and the screen observes it (the sample's `TimerDemoHandler`): the same on both platforms, and it survives the process |

@@ -264,8 +264,7 @@ class ArticleListViewModelTest {
 
     private fun viewModel() = ArticleListViewModel(
         ObserveArticleFeedUseCase(repository),
-        RefreshArticlesUseCase(repository),
-        LoadMoreArticlesUseCase(repository),
+        repository,
         messages,
     )
 
@@ -277,7 +276,7 @@ class ArticleListViewModelTest {
 - `FakeArticleRepository` comes from `:feature:articles:testing`. The use cases are the real ones: they are pure logic, so faking them would only hide bugs. `UserMessageController` is the real one too: it is a plain queue, and the test reads it.
 - **[Project] Every ViewModel test runs in `runViewModelTest { }`** (`core:testing`, live): it replaces `Dispatchers.Main` with an `UnconfinedTestDispatcher` on the test's scheduler for the length of the test, resets it after, and passes `TestAppDispatchers` on the same scheduler (`runViewModelTest { dispatchers -> … }`) for collaborators that switch threads. No `@BeforeTest setMain` / `@AfterTest resetMain` boilerplate.
 - **[Kotlin]** `UnconfinedTestDispatcher` as Main runs `viewModelScope` work eagerly, so after `onEvent(...)` returns, everything that didn't suspend on a collaborator has already happened. No `advanceUntilIdle()` after every event. Virtual time is shared with the test.
-- **[Kotlin]** Use `StandardTestDispatcher` (plus `runCurrent()`/`advanceTimeBy()`) only when the waiting happens **inside the class under test**: a `delay`, a `debounce`, a retry backoff (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)). Inside `runViewModelTest`, `Dispatchers.setMain(StandardTestDispatcher(testScheduler))` switches for one test, and the harness still resets Main (live: `refreshTwiceInOneTick_callsTheUseCaseOnce`). To see a state *between* a command's start and its result, gate the fake instead ([Intermediate states](#intermediate-states-loading-before-the-result)).
+- **[Kotlin]** Use `StandardTestDispatcher` (plus `runCurrent()`/`advanceTimeBy()`) only when the waiting happens **inside the class under test**: a `delay`, a `debounce`, a retry backoff (`kotlin-flows` [Testing](../kotlin-flows/SKILL.md#testing)). Inside `runViewModelTest`, `Dispatchers.setMain(StandardTestDispatcher(testScheduler))` switches for one test, and the harness still resets Main (live: `refreshTwiceInOneTick_refreshesOnce`). To see a state *between* a command's start and its result, gate the fake instead ([Intermediate states](#intermediate-states-loading-before-the-result)).
 - **[Kotlin]** Classes that are not ViewModels receive `TestAppDispatchers(StandardTestDispatcher(testScheduler))` ([Dispatchers and time](#dispatchers-and-time)).
 - **[KMP]** `kotlin.test` and the coroutines test APIs work on iOS too, so this setup runs unchanged on both platforms.
 

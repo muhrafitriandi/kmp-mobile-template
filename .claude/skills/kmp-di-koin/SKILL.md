@@ -143,7 +143,7 @@ internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : Art
 
 // feature/articles/domain (live code, abridged)
 @Factory
-class RefreshArticlesUseCase(private val repository: ArticleRepository) {
+class ObserveArticleFeedUseCase(private val repository: ArticleRepository) {
     // …
 }
 
@@ -151,7 +151,7 @@ class RefreshArticlesUseCase(private val repository: ArticleRepository) {
 @KoinViewModel
 internal class ArticleDetailViewModel(
     @InjectedParam articleId: Long,
-    observeArticle: ObserveArticleUseCase,
+    repository: ArticleRepository,
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {
     // …
 }

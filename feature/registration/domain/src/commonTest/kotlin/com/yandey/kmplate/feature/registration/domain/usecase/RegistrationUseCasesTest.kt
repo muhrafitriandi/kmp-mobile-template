@@ -11,7 +11,6 @@ import com.yandey.kmplate.feature.registration.domain.validation.ProfileRuleErro
 import com.yandey.kmplate.feature.registration.testing.FakeProfileRepository
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -21,11 +20,11 @@ class RegistrationUseCasesTest {
     private val valid = NewProfile(username = "ada_lovelace", email = "ada@example.com", age = 36, password = "analytical1")
 
     @Test
-    fun aValidProfile_isSaved_withoutItsPassword_andObserved() = runTest {
+    fun aValidProfile_isSaved_withoutItsPassword() = runTest {
         val expected = Profile(username = "ada_lovelace", email = "ada@example.com", age = 36)
 
         createProfile(valid) shouldBe Result.Success(expected)
-        ObserveProfileUseCase(repository)().first() shouldBe expected
+        repository.saved shouldBe listOf(expected)
     }
 
     @Test
@@ -57,11 +56,5 @@ class RegistrationUseCasesTest {
 
         repository.saveFailure = RegistrationError.Data(DataError.Local.DISK_FULL)
         createProfile(valid) shouldBe Result.Failure(RegistrationError.Data(DataError.Local.DISK_FULL))
-    }
-
-    @Test
-    fun theAvailabilityCheck_passesTheNameThrough() = runTest {
-        CheckUsernameAvailabilityUseCase(repository)("astronaut") shouldBe Result.Success(false)
-        CheckUsernameAvailabilityUseCase(repository)("ada_lovelace") shouldBe Result.Success(true)
     }
 }

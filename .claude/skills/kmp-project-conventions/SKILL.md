@@ -51,7 +51,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
    - [ ] `model/param/`: `<Action>Params` for inputs with three or more fields.
    - [ ] `model/<Name>Error.kt`: `sealed interface <Name>Error : Error` with a `Data(DataError)` case and one case per business failure (including known backend codes).
    - [ ] `repository/<Name>Repository.kt`: `observe*(): Flow<…>` plus suspend commands returning `Result`.
-   - [ ] `usecase/`: one `@Factory class <Verb><Noun>UseCase` per action, with `operator fun invoke`.
+   - [ ] `usecase/`: one `@Factory class <Verb><Noun>UseCase` per action **that has logic**, with `operator fun invoke`. A call that only forwards to the repository has no use case: the ViewModel injects the repository interface (ADR 0024).
    - [ ] `validation/`: per-field error enums + `<Form>Validator`, if the feature has a form (`kmp-form-validation`).
    - [ ] `di/<Name>DomainModule.kt`: generated.
 2. **Testing support** (`feature/<name>/testing`)
@@ -90,7 +90,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 | Domain model | noun | `Article`, `ArticleFeed` |
 | Repository | `<Noun>Repository` / `<Noun>RepositoryImpl` | `ArticleRepository` |
 | Any implementation | `<Interface>Impl`, never a library name | `ArticleRepositoryImpl`, not `OfflineFirstArticleRepository` |
-| Use case / input | `<Verb><Noun>UseCase` / `<Action>Params` | `LoadMoreArticlesUseCase`, `SignInParams` |
+| Use case / input | `<Verb><Noun>UseCase` / `<Action>Params` | `ObserveArticleFeedUseCase`, `SignInParams` |
 | Remote source | `<Noun>RemoteDataSource` / `<Noun>RemoteDataSourceImpl` | `ArticleRemoteDataSourceImpl`, not `KtorArticleRemoteDataSource` |
 | Local source / store | `<Noun>LocalDataSource(Impl)` / a `KeyValueStore<<Noun>Preferences>` binding | `ArticleLocalDataSourceImpl`, `KeyValueStore<AppSettingsPreferences>` |
 | Network models | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest`, `ArticlePageResponse`, `AuthorDto` |
@@ -116,6 +116,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 - Write `try`/`catch` outside a data source implementation, or use `runCatching` around suspend calls.
 - Name a class after the library it uses (`Ktor…`, `Room…`, `Retrofit…`) or give an implementation any suffix other than `Impl`.
 - Call the network from a ViewModel, or put caching logic in a use case.
+- Write a use case that only forwards a call to the repository (Konsist fails it, ADR 0024).
 - Store lists in DataStore, store secrets anywhere except `SecureStore`, or put domain models in routes.
 - Show a raw exception message to users, or a backend message without a feature mapper opting in.
 - Retry non-idempotent requests (POST/PATCH), or block a request because the connectivity observer says "offline".

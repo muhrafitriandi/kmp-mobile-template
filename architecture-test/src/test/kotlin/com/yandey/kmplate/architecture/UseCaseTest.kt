@@ -1,11 +1,12 @@
 package com.yandey.kmplate.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
+import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.repoPath
 import kotlin.test.Test
 
-/** Use cases are plain classes with one shape, kept uniform by these rules instead of a base type (ADR 0010). */
+/** Use cases are plain classes with one shape, kept uniform by these rules instead of a base type (ADR 0010), and exist only for logic (ADR 0024). */
 class UseCaseTest {
     private val useCases: List<KoClassDeclaration> by lazy { AppSources.productionClasses.filter { it.name.endsWith(USE_CASE) } }
 
@@ -34,6 +35,16 @@ class UseCaseTest {
             publicFunctions.size == 1 &&
                 publicFunctions.single().let { it.name == INVOKE && it.hasOperatorModifier } &&
                 publicProperties.isEmpty()
+        }
+    }
+
+    @Test
+    fun aUseCase_hasLogic_insteadOfOnlyForwardingToARepository() {
+        // A call with nothing to add goes from the ViewModel to the repository interface (ADR 0024).
+        useCases.assertFalse(additionalMessage = "Only forwards its call: inject the repository interface instead (ADR 0024)") { useCase ->
+            val invoke = useCase.functions(includeNested = false).firstOrNull { it.name == INVOKE } ?: return@assertFalse false
+            val dependencies = useCase.primaryConstructor?.parameters.orEmpty().map { it.name }
+            PassThrough.forwards(invoke.text, dependencies, invoke.parameters.map { it.name })
         }
     }
 

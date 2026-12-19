@@ -127,11 +127,11 @@ interface ArticleRepository {
 
 - **[Project]** One class per business action: `<Verb><Noun>UseCase` exposing `operator fun invoke(...)`, annotated `@Factory`.
 - **[Project] No base type** ([ADR 0010](../../../docs/adr/0010-use-cases-are-plain-classes.md)): no `UseCase<P, R>`, `SuspendUseCase`, `FlowUseCase` or `BaseUseCase`. `operator fun invoke` is the contract. The reasons:
-  - a base type needs a family of four to six interfaces (sync, suspend, flow, with and without parameters) and a `Params` class for every use case, and it loses named and default arguments (`RefreshArticlesUseCase(onlyIfStale = true)`);
+  - a base type needs a family of four to six interfaces (sync, suspend, flow, with and without parameters) and a `Params` class for every use case, and it loses named and default arguments (an illustrative `invoke(onlyIfStale = true)` would need a `Params` class);
   - the hook a base class would offer is not needed here: repositories already own dispatchers, the data layer maps errors, and use cases are never mocked (tests use fakes of the repository);
   - the uniform shape comes from `UseCaseTest` (Konsist) instead: in a domain module, `@Factory`, no supertype, exactly one public member (`operator fun invoke`), and no repository implementation or `.data.` import. Breaking one fails `check`.
   - If a real cross-cutting concern appears (timing every use case, for example), the fallback is one abstract class for that one concern, through a new ADR.
-- **[Project] Add a use case when there is logic**: combining repositories, validation, filtering, business rules. A ViewModel may call a trivial pass-through use case (live: `LoadMoreArticlesUseCase`), but it **never** calls a repository implementation directly.
+- **[Project] A use case only for logic** ([ADR 0024](../../../docs/adr/0024-use-cases-only-for-logic.md)): combining or filtering what it reads, validating before it writes, a branch, more than one repository. A call with nothing to add goes from the ViewModel straight to the repository **interface** in domain (live: `ArticleListViewModel` observes `ObserveArticleFeedUseCase`, which filters, and refreshes through `ArticleRepository`). It **never** reaches a repository implementation: presentation can't depend on data. `UseCaseTest.aUseCase_hasLogic_insteadOfOnlyForwardingToARepository` fails for a use case whose `invoke` only forwards its parameters to one dependency; when a use case loses its logic, delete it and move its callers to the repository.
 - **[Architecture]** Use cases are stateless and never cache. Caching belongs in the repository.
 - **[Project]** Use cases pass `Result` through and may add business errors (illustrative: `CommentsError.SubscriptionRequired`).
 - **[Project]** Inputs with three or more fields are one `<Action>Params` data class in `model/param/` (illustrative: `SignInParams`), mapped to a request by data (`toRequest()`).
@@ -197,7 +197,8 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 | `BaseUseCase<P, R>`, `UseCase<P, R>`, `Interactor` | A plain `@Factory` class with `operator fun invoke` |
 | `Flow<Result<T>>`, `Resource<T>`, `NetworkBoundResource` | Observe `Flow<T>` from Room + a `suspend` command returning `Result` |
 | A domain model annotated `@Serializable` or `@Entity` | Separate `XxxDto`, `XxxEntity` and domain `Xxx`, mapped in data |
-| ViewModel → repository implementation | ViewModel → use case → repository interface |
+| ViewModel → repository implementation | ViewModel → use case (logic) or repository interface (no logic) |
+| A use case that only forwards to the repository | The repository interface, injected where it's needed (ADR 0024) |
 | `try/catch` in a ViewModel, use case or repository | Only the data source implementation catches (**kmp-error-handling**) |
 | `java.time`, `java.util.UUID` in shared code | `kotlin.time`, kotlinx-datetime, `kotlin.uuid.Uuid` |
 | Feature A importing feature B | A shared `domain:<name>` / `data:<name>` module |
@@ -208,7 +209,7 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 
 | Thing | Pattern | Example |
 | --- | --- | --- |
-| Use case | `<Verb><Noun>UseCase` | `ObserveArticleFeedUseCase`, `RefreshArticlesUseCase` |
+| Use case | `<Verb><Noun>UseCase` | `ObserveArticleFeedUseCase`, `CreateProfileUseCase` |
 | Use case input | `<Action>Params` in `model/param/` | `SignInParams` (illustrative) |
 | Repository | `<Noun>Repository` (domain) / `<Noun>RepositoryImpl` (data) | `ArticleRepository` |
 | Feature error | `<Feature>Error`, a sealed interface with `Data(DataError)` | `ArticlesError` |
@@ -232,7 +233,7 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 - [ ] Domain imports no framework, storage, network, UI or `java.*` type ([Layer responsibilities](#layer-responsibilities)).
 - [ ] The repository interface is in domain; `<Noun>RepositoryImpl` is in data and depends only on interfaces ([Repositories: observe vs command](#repositories-observe-vs-command)).
 - [ ] Observe functions return `Flow<T>`; commands are `suspend` and return `Result` / `EmptyResult` with the feature's error.
-- [ ] Any logic (combining, filtering, validation, rules) is in a `<Verb><Noun>UseCase`; ViewModels never touch a repository implementation ([Use cases](#use-cases)).
+- [ ] Any logic (combining, filtering, validation, rules) is in a `<Verb><Noun>UseCase`, and no use case only forwards a call; ViewModels reach the repository interface, never an implementation ([Use cases](#use-cases)).
 - [ ] DTO, entity, domain and UI models are separate, mapped by `to<Target>()` functions in `mapper/` ([Models](#models-three-types-two-mapping-points)).
 - [ ] `<Feature>Error` has `Data(DataError)` plus a case per business failure; presentation maps it to `UiText` ([Errors across layers](#errors-across-layers)).
 - [ ] No feature imports another; shared concepts live in `domain:` / `data:` modules ([Shared domain / data modules](#shared-domain--data-modules)).

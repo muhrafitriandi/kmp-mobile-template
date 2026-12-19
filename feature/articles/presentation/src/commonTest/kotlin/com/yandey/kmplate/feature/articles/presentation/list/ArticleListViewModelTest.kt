@@ -10,9 +10,7 @@ import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
-import com.yandey.kmplate.feature.articles.domain.usecase.LoadMoreArticlesUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleFeedUseCase
-import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticlesUseCase
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.LOAD_NEXT_PAGE
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.REFRESH
@@ -39,8 +37,7 @@ class ArticleListViewModelTest {
 
     private fun viewModel() = ArticleListViewModel(
         ObserveArticleFeedUseCase(repository),
-        RefreshArticlesUseCase(repository),
-        LoadMoreArticlesUseCase(repository),
+        repository,
         messages,
     )
 
@@ -211,7 +208,7 @@ class ArticleListViewModelTest {
     }
 
     @Test
-    fun refreshTwiceInOneTick_callsTheUseCaseOnce() = runViewModelTest {
+    fun refreshTwiceInOneTick_refreshesOnce() = runViewModelTest {
         // Queued, not run: both events arrive before the first job starts.
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         repository.articles.value = listOf(anArticle(id = 1))
