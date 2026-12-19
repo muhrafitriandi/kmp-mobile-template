@@ -33,7 +33,7 @@ Option 3. It lands in steps (Phase 40):
 - **Where the values come from:**
   - KMP-4002: `:composeApp` generates `buildEnvironment` for the environment of the `buildkonfig.flavor` property, for both platforms. Nothing changes for the person running the app yet.
   - KMP-4003: Android gets product flavors `dev`, `qa` and `prod` in `:androidApp`, each generating its own values (`generate<Variant>EnvironmentValues`, resolved only when that variant is built); the `.run/` Gradle configurations and `runDebug` are removed. iOS keeps passing the environment of the Xcode scheme to Gradle: `:composeApp` generates its values in `iosMain` only, so no Android build carries them, and `testEnvironment` in `commonTest` for the app tests. `:androidApp` runs host tests on `dev` only, and the baseline profile is generated from the dev APK and merged into `src/main`, so CI still needs only dev's values.
-  - KMP-4004: BuildKonfig leaves the project.
+  - KMP-4004: BuildKonfig leaves the project, with its catalog entries and the `buildkonfig` convention plugin. The property that picks the environment of an iOS build and of the app tests is renamed from `buildkonfig.flavor` to `app.environment`. The `ENVIRONMENT` key name is no longer reserved: it was BuildKonfig's generated field, and `EnvironmentConfig.name` replaces it.
 - **`AppEnvironment` in build-logic stays the only definition of the environments**, for the app ids, the names, the Xcode configurations and the values.
 
 ## Consequences

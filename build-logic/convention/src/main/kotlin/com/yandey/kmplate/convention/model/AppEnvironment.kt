@@ -25,7 +25,7 @@ enum class AppEnvironment(
 
     companion object {
         /** The environment of an iOS build, the app tests and the env-key checks. Android builds use their flavor. */
-        const val GRADLE_PROPERTY = "buildkonfig.flavor"
+        const val GRADLE_PROPERTY = "app.environment"
 
         /** `:androidApp`'s flavor dimension: one flavor per environment. */
         const val FLAVOR_DIMENSION = "environment"

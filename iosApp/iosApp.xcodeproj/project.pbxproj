@@ -152,7 +152,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$KMPLATE_ENVIRONMENT\" ]; then\n  echo \"error: KMPLATE_ENVIRONMENT is not set. Build with a Debug-<Env>/Release-<Env> configuration (scheme KMPlate Dev, QA or Prod).\"\n  exit 1\nfi\ncd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode -Pbuildkonfig.flavor=\"$KMPLATE_ENVIRONMENT\"\n";
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$KMPLATE_ENVIRONMENT\" ]; then\n  echo \"error: KMPLATE_ENVIRONMENT is not set. Build with a Debug-<Env>/Release-<Env> configuration (scheme KMPlate Dev, QA or Prod).\"\n  exit 1\nfi\ncd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode -Papp.environment=\"$KMPLATE_ENVIRONMENT\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

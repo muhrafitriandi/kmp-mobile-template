@@ -166,10 +166,9 @@ object CoverageConfig {
     /** Where `verifyLayerCoverage` writes the per-layer numbers, under `:coverage`'s build directory. */
     const val LAYER_SUMMARY = "reports/kover/layers.txt"
 
-    /** Generated code: Compose resources, BuildKonfig, Room `_Impl`, Compose lambda singletons. */
+    /** Generated code: Compose resources, Room `_Impl`, Compose lambda singletons. */
     val GENERATED_CLASSES = listOf(
         "*.generated.resources.*",
-        "*.BuildKonfig",
         "*_Impl",
         "*_Impl$*",
         "*ComposableSingletons*",
