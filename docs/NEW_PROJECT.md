@@ -27,7 +27,7 @@ Create your local, git-ignored `env.properties` (the keys are listed in README [
 git status
 ./gradlew ktlintFormat generateModuleGraph   # the new package name changes the import order
 ./gradlew -p build-logic ktlintFormat            # build-logic is an included build, formatted on its own
-./gradlew :androidApp:assembleDebug check
+./gradlew :androidApp:assembleDevDebug check
 git add -A && git commit -m "chore: rename template to Acme Shop"
 ```
 
@@ -90,7 +90,7 @@ Mentions of the samples in comments and docs (design-system components, skills, 
 
 ```bash
 ./gradlew generateModuleGraph   # the graph in docs/ARCHITECTURE.md follows the new modules
-./gradlew :androidApp:assembleDebug check
+./gradlew :androidApp:assembleDevDebug check
 ./gradlew connectedAndroidDeviceTest   # emulator or device
 ```
 

@@ -10,12 +10,12 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Starts the app's real Koin graph for an app UI test, with only what needs a `Context` or leaves the device replaced
+ * Starts the app's real Koin graph for an app UI test, with the build's `testEnvironment` (ADR 0024) and only what needs a `Context` or leaves the device replaced
  * (background work isn't started: the test bundle has no BGTaskScheduler identifiers),
  * then [overrides] (loaded last, so they win). Stop it with `stopKoin()` after the test.
  */
 internal fun startAppTestKoin(vararg overrides: Module) {
-    startKoinGraph()
+    startKoinGraph(testEnvironment)
     loadKoinModules(listOf(deviceBoundaryModule) + overrides)
 }
 

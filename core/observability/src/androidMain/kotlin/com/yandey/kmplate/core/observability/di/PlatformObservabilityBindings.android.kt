@@ -8,7 +8,7 @@ import org.koin.core.annotation.Single
 
 /** The app's version name and environment, for crash reports and analytics. */
 @Single
-fun appInfo(@Provided context: Context, environment: EnvironmentConfig): AppInfo = AppInfo(
+fun appInfo(@Provided context: Context, @Provided environment: EnvironmentConfig): AppInfo = AppInfo(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
     environment = environment.name,
 )

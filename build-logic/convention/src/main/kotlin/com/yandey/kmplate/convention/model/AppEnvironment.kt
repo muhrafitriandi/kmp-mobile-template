@@ -4,9 +4,10 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 
 /**
- * The build environments, defined only here. One Gradle property ([GRADLE_PROPERTY]) selects the environment for
- * BuildKonfig (every module), the Android app identity and, through the generated `iosApp/Configuration/<xcodeName>.xcconfig`,
- * the iOS app identity, so none of them can drift apart.
+ * The build environments, defined only here (ADR 0024), so the platforms can't drift apart:
+ * - Android: one product flavor each in `:androidApp` ([key] is the flavor name), with its app identity and its values.
+ * - iOS: the Xcode configurations (`iosApp/Configuration/<xcodeName>.xcconfig`, generated) pass [key] to Gradle as
+ *   [GRADLE_PROPERTY], which picks the values of the framework and, with the default [DEFAULT], of the app tests.
  */
 enum class AppEnvironment(
     val key: String,
@@ -23,20 +24,26 @@ enum class AppEnvironment(
     val keyPrefix: String get() = "${key.uppercase()}$KEY_SEPARATOR"
 
     companion object {
-        /** The same property BuildKonfig reads natively. */
+        /** The environment of an iOS build, the app tests and the env-key checks. Android builds use their flavor. */
         const val GRADLE_PROPERTY = "buildkonfig.flavor"
+
+        /** `:androidApp`'s flavor dimension: one flavor per environment. */
+        const val FLAVOR_DIMENSION = "environment"
         private const val KEY_SEPARATOR = "_"
         val DEFAULT = DEV
 
         fun of(project: Project): AppEnvironment = parse(project.providers.gradleProperty(GRADLE_PROPERTY).orNull)
+
+        /** The environment of an Android variant, by its flavor. */
+        fun ofFlavor(flavorName: String?): AppEnvironment = entries.first { it.key == flavorName }
 
         /** `null` (property not set) is the default; anything else must be an exact key, or the build stops. */
         fun parse(value: String?): AppEnvironment {
             if (value == null) return DEFAULT
             return entries.firstOrNull { it.key == value } ?: throw GradleException(
                 "Unknown environment $GRADLE_PROPERTY='$value'. Use one of: ${entries.joinToString { it.key }} (lowercase).\n" +
-                    "Set it in gradle.properties (default), with -P$GRADLE_PROPERTY=<env> (terminal, CI, the .run/ configurations), " +
-                    "or through the Xcode configuration (iosApp/Configuration/<Env>.xcconfig).",
+                    "Set it in gradle.properties (default), with -P$GRADLE_PROPERTY=<env> (terminal, CI), " +
+                    "or through the Xcode configuration (iosApp/Configuration/<Env>.xcconfig). Android builds pick a flavor instead.",
             )
         }
     }

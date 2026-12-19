@@ -390,18 +390,18 @@ private fun fakeRepositoriesModule(articles: ArticleRepository, profiles: Profil
 
 // composeApp — AppTestKoin.kt (live code)
 internal fun startAppTestKoin(vararg overrides: Module) {
-    startKoinGraph()
+    startKoinGraph(testEnvironment)
     loadKoinModules(listOf(deviceBoundaryModule) + overrides)
 }
 ```
 
-- `startAppTestKoin(…)` calls `startKoinGraph()`, the graph the apps start in `initKoin()` without the background work (which leaves the process: **kmp-background-work**), then loads the device-boundary fakes every app test needs (`AppInfo`, the settings repository behind the `AppearanceSource`) and the test's own overrides, so the test exercises the real DI graph, navigation, Entries, ViewModels and theme.
+- `startAppTestKoin(…)` calls `startKoinGraph(testEnvironment)` (the build's env values for the app tests, ADR 0024), the graph the apps start in `initKoin(…)` without the background work (which leaves the process: **kmp-background-work**), then loads the device-boundary fakes every app test needs (`AppInfo`, the settings repository behind the `AppearanceSource`) and the test's own overrides, so the test exercises the real DI graph, navigation, Entries, ViewModels and theme.
 - **[Project]** A `commonTest` can't call `androidContext(…)` (Android-only), so on Android this graph has **no `Context`**. Every binding that needs one (the file-based `AppDatabase`, DataStore, `SecureStore`, `AppInfo` and the `DeviceInfo` header behind `HttpClient`, …) fails as soon as something resolves it. That is why `AppUiTest` replaces the **repositories** (articles and registration; settings is in `startAppTestKoin`, whose DataStore files need the `Context`): nothing below them is ever built, and nothing leaves the device. A new feature whose screens `App()` can reach adds its fake here.
-- A module loaded after `startKoinGraph()` **overrides** the app's binding of the same type. `stopKoin()` in `@AfterTest` is mandatory: the next test starts Koin again.
+- A module loaded after `startKoinGraph(…)` **overrides** the app's binding of the same type. `stopKoin()` in `@AfterTest` is mandatory: the next test starts Koin again.
 - The shell itself (theme, message host, navigation, deep links) has its own E2E test on the fake feature from `core:testing`, `AppShellUiTest`, which keeps running when the samples are removed (**kmp-navigation** [Testing the shell](../kmp-navigation/SKILL.md#testing-the-shell-the-fake-feature)).
 - E2E tests live in `:composeApp`, because only it sees every feature and `App()`. Its `commonTest` already depends on `core:testing` and the features' `:testing` modules.
 
-**Deeper E2E: real repository, fake network and storage.** To cover the data layer too, replace the boundary bindings instead of the repository: the `HttpClientEngine` with a `MockEngine` (the app's `HttpClient`, with its plugins, headers and JSON, stays real) and `AppDatabase` with an in-memory one. The real network stack needs the Android `Context` (see above), so on Android this test lives in **`composeApp/src/androidDeviceTest`** and starts Koin the way the app does, as the live `KoinGraphTest` there does. On iOS no `Context` is involved, so the same body should work in `iosTest` with a plain `initKoin()` (not yet run: needs a Mac).
+**Deeper E2E: real repository, fake network and storage.** To cover the data layer too, replace the boundary bindings instead of the repository: the `HttpClientEngine` with a `MockEngine` (the app's `HttpClient`, with its plugins, headers and JSON, stays real) and `AppDatabase` with an in-memory one. The real network stack needs the Android `Context` (see above), so on Android this test lives in **`composeApp/src/androidDeviceTest`** and starts Koin the way the app does, as the live `KoinGraphTest` there does. On iOS no `Context` is involved, so the same body should work in `iosTest` with `initKoin(testEnvironment)` (not yet run: needs a Mac).
 
 ```kotlin
 // composeApp/src/androidDeviceTest: verified on the Android emulator (list from MockEngine → in-memory Room → detail)
@@ -551,7 +551,7 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | A UI test class not ending in `UiTest`, or a backticked name with spaces | `*UiTest` keeps it off the host run; `thing_doesSomething_whenCondition` runs on devices. |
 | `createAndroidComposeRule`, `@get:Rule`, `ComponentActivity`, `R.string` in `commonTest` | Android/JUnit4-only: use `runComposeUiTest`, `kotlin.test`, and `Res.string`. |
 | The deprecated v1 `androidx.compose.ui.test.runComposeUiTest` | `androidx.compose.ui.test.v2.runComposeUiTest`. |
-| Starting Koin in an E2E test and not stopping it | `stopKoin()` in `@AfterTest`; replace bindings with `loadKoinModules` after `startKoinGraph()` (`startAppTestKoin`). |
+| Starting Koin in an E2E test and not stopping it | `stopKoin()` in `@AfterTest`; replace bindings with `loadKoinModules` after `startKoinGraph(…)` (`startAppTestKoin`). |
 | A `commonTest` E2E that replaces only the `HttpClientEngine` / `AppDatabase` | On Android it fails with `NoDefinitionFoundException: android.content.Context` (the network stack needs it). In `commonTest`, replace the repository; for the real data layer, use `androidDeviceTest` with `initKoin { androidContext(…) }`. |
 | Content without `AppTheme(dynamicColor = false)` | Wrap it: real theme, fixed colors. |
 | Only running UI tests on Android, or trusting CI for them | Run `connectedAndroidDeviceTest` and `iosSimulatorArm64Test` (Mac) yourself: CI runs neither, and text input, insets, and back navigation behave differently on iOS. |

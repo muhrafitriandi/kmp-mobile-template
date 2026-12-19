@@ -7,8 +7,9 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // api: initKoin takes its EnvironmentConfig, which :androidApp passes (ADR 0024).
+            api(projects.core.common)
             // Every module that contributes Koin definitions: the graph is checked here, where Koin starts.
-            implementation(projects.core.common)
             implementation(projects.core.observability)
             implementation(projects.core.network)
             implementation(projects.core.security)

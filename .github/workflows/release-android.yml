@@ -82,15 +82,16 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
       - name: Build the signed AAB
-        run: ./gradlew :androidApp:bundleRelease -Pbuildkonfig.flavor="$FLAVOR"
+        # The environment is the flavor: bundleProdRelease (bundleDevRelease on a dry run).
+        run: ./gradlew ":androidApp:bundle${FLAVOR^}Release"
       - name: Check the signature and collect the files
         run: |
-          aab=androidApp/build/outputs/bundle/release/androidApp-release.aab
-          mapping=androidApp/build/outputs/mapping/release/mapping.txt
+          aab="androidApp/build/outputs/bundle/${FLAVOR}Release/androidApp-$FLAVOR-release.aab"
+          mapping="androidApp/build/outputs/mapping/${FLAVOR}Release/mapping.txt"
           jarsigner -verify "$aab" | tee verify.log
           grep -q "jar verified" verify.log
           test -s "$mapping"
-          read -r name code < <(./gradlew -q :androidApp:printAppVersion -Pbuildkonfig.flavor="$FLAVOR")
+          read -r name code < <(./gradlew -q :androidApp:printAppVersion)
           mkdir -p release
           cp "$aab" "release/kmplate-$name-$code.aab"
           cp "$mapping" "release/kmplate-$name-$code-mapping.txt"
