@@ -354,7 +354,7 @@ class LoginScreenUiTest {
 
 ## E2E
 
-**[Project]** An E2E test runs the **whole app on the real Koin graph** and replaces only the device boundary, with `loadKoinModules`. This is this project's `AppUiTest`:
+**[Project]** An E2E test runs the **whole app on the real Koin graph** and replaces only the device boundary, with `loadKoinModules`. It sets the content with `setShellContent` (`:composeApp` commonTest), not `setContent`: `AppShell` draws nothing until the stored theme is known (ADR 0023), which comes from the app scope, off the test's clock, so idling alone doesn't wait for it. This is this project's `AppUiTest`:
 
 ```kotlin
 // composeApp — AppUiTest (live code)
@@ -374,7 +374,7 @@ class AppUiTest {
 
     @Test
     fun app_startsOnTheArticleList_andOpensAnArticle() = runComposeUiTest {
-        setContent { App() }
+        setShellContent { App() }
 
         onNodeWithText("Starship clears its 12th flight").assertIsDisplayed().performClick()
 
