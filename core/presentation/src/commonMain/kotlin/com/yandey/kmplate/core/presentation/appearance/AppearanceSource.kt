@@ -18,10 +18,11 @@ data class Appearance(
 
 /**
  * Where the app's [Appearance] comes from, so the shell never depends on a feature (ADR 0013, review F-3). At most one feature
- * binds it (live: the settings sample, from the stored choice); with none, the app follows the system. The value is there
- * from the first frame: the shell renders at once and never waits for a store.
+ * binds it (live: the settings sample, from the stored choice); with none, the app follows the system. Until the stored
+ * choice is read the value is null, and the app draws its first frame only once it is known, with a time limit (ADR 0023):
+ * a user who chose dark never sees the light theme first.
  */
 interface AppearanceSource {
-    /** The current appearance, with a value from the first frame. */
-    val appearance: StateFlow<Appearance>
+    /** The current appearance, or null until it is known (the store isn't read yet). */
+    val appearance: StateFlow<Appearance?>
 }

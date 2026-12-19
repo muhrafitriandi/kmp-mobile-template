@@ -7,6 +7,7 @@ import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,11 +31,11 @@ class SettingsAppearanceSourceTest {
     }
 
     @Test
-    fun beforeTheStoreIsRead_theAppFollowsTheSystem() = runTest {
+    fun beforeTheStoreIsRead_theChoiceIsNotKnown_insteadOfAFreshInstallsLook() = runTest {
         val neverRead = object : SettingsRepository by FakeSettingsRepository() {
             override fun observeSettings() = emptyFlow<AppSettings>()
         }
 
-        SettingsAppearanceSource(ObserveAppSettingsUseCase(neverRead), backgroundScope).appearance.value shouldBe Appearance()
+        SettingsAppearanceSource(ObserveAppSettingsUseCase(neverRead), backgroundScope).appearance.value.shouldBeNull()
     }
 }

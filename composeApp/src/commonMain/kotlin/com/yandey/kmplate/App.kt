@@ -60,8 +60,8 @@ fun App() = AppShell(
 
 /**
  * The app's frame, the same for every app: the theme (through `AppearanceSource`, so no feature is needed), the message
- * host and the navigation host with refused-route logging, crash breadcrumbs and deep links. It draws from the first
- * frame. [App] fills it in; the shell tests fill it with the fake feature from `core:testing` ([routeSerializers]).
+ * host and the navigation host with refused-route logging, crash breadcrumbs and deep links. It draws once the theme is
+ * known, so its first frame already has the user's choice. [App] fills it in; the shell tests fill it with the fake feature from `core:testing` ([routeSerializers]).
  */
 @Composable
 internal fun AppShell(
@@ -71,8 +71,10 @@ internal fun AppShell(
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val userMessages = koinInject<UserMessageController>()
-    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
-    AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
+    val appearanceState by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
+    // Nothing is drawn until the stored theme is known, at most APPEARANCE_WAIT_LIMIT (ADR 0023); Android keeps its splash.
+    val appearance = appearanceState.appearance ?: return
+    AppTheme(themeMode = appearance.themeMode, dynamicColor = appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
             AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)

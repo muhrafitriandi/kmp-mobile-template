@@ -15,16 +15,16 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
 /**
- * The user's stored choice as the app's [Appearance] (ADR 0013): the settings sample is the one [AppearanceSource]. Until
- * the store is read, a fresh install's defaults, which follow the system.
+ * The user's stored choice as the app's [Appearance] (ADR 0013): the settings sample is the one [AppearanceSource]. Null
+ * until the store is read, so the app waits for the choice instead of drawing a fresh install's look first (ADR 0023).
  */
 @Single
 internal class SettingsAppearanceSource(
     observeSettings: ObserveAppSettingsUseCase,
     @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
 ) : AppearanceSource {
-    override val appearance: StateFlow<Appearance> =
-        observeSettings().map { it.toAppearance() }.stateIn(appScope, SharingStarted.Eagerly, AppSettings().toAppearance())
+    override val appearance: StateFlow<Appearance?> =
+        observeSettings().map<AppSettings, Appearance?> { it.toAppearance() }.stateIn(appScope, SharingStarted.Eagerly, null)
 }
 
 internal fun AppSettings.toAppearance(): Appearance = Appearance(themeMode = themePreference.toThemeMode(), dynamicColor = dynamicColor)

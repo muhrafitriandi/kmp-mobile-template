@@ -7,6 +7,6 @@
         <item name="postSplashScreenTheme">@style/Theme.App</item>
     </style>
 
-    <!-- Compose draws everything; the window theme only matters until the first frame. -->
+    <!-- Compose draws everything; the window theme only matters until the first frame, and follows day/night (values-night). -->
     <style name="Theme.App" parent="@android:style/Theme.Material.Light.NoActionBar" />
 </resources>
