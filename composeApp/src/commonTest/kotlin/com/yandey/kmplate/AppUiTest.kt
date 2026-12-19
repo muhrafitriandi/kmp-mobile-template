@@ -43,7 +43,7 @@ class AppUiTest {
     @Test
     fun app_startsOnTheArticleList_andOpensAnArticle() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { App() }
+        setShellContent { App() }
 
         onNodeWithText("Starship clears its 12th flight").assertIsDisplayed().performClick()
 
@@ -54,7 +54,7 @@ class AppUiTest {
     @Test
     fun theSettingsAction_opensAnotherFeature_andBackReturns() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { App() }
+        setShellContent { App() }
 
         onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Settings").performClick()
@@ -67,7 +67,7 @@ class AppUiTest {
     @Test
     fun theFormSampleAction_opensTheRegistrationForm_andBackReturns() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { App() }
+        setShellContent { App() }
 
         onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Form validation sample").performClick()
@@ -80,7 +80,7 @@ class AppUiTest {
     @Test
     fun twoRowsTappedInOneFrame_openOneDetailScreen() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { App() }
+        setShellContent { App() }
         onNodeWithText("Europa Clipper sends first images").assertIsDisplayed()
 
         // No frame between the taps: both rows are still on screen for the second tap. The accessibility checks would
