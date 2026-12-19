@@ -31,6 +31,7 @@ import com.yandey.kmplate.core.designsystem.component.StatusTone
 import com.yandey.kmplate.core.designsystem.component.Timeline
 import com.yandey.kmplate.core.designsystem.component.TimelineEvent
 import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
@@ -46,7 +47,6 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resourc
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_keep
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_replace
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_run
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_back
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_retrying
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_scheduled_now
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_started
@@ -76,7 +76,7 @@ internal fun BackgroundTasksHomeScreen(state: BackgroundTasksHomeUiState, onEven
                 title = stringResource(Res.string.backgroundtasks_home_title),
                 navigationIcon = AppIcons.ArrowBack,
                 onNavigationClick = { onEvent(BackgroundTasksHomeUiEvent.Back) },
-                navigationContentDescription = stringResource(Res.string.backgroundtasks_back),
+                navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
     ) { padding ->

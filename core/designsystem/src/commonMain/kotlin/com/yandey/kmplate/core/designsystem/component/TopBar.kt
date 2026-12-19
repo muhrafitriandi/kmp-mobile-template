@@ -32,10 +32,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.yandey.kmplate.core.designsystem.generated.resources.Res
+import com.yandey.kmplate.core.designsystem.generated.resources.cd_back
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import org.jetbrains.compose.resources.StringResource
 
 /** Small and CenterAligned are one line; Medium and Large show a bigger title that collapses on scroll. */
 enum class TopBarType { Small, CenterAligned, Medium, Large }
@@ -56,6 +59,13 @@ data class TopBarColors(
 
 /** Default values for [TopBar]. */
 object TopBarDefaults {
+    /**
+     * What screen readers say for a back arrow ("Back", in the app's language), shared by every screen:
+     * `navigationContentDescription = stringResource(TopBarDefaults.backContentDescription)`. Tests find the button with
+     * `getString(TopBarDefaults.backContentDescription)`.
+     */
+    val backContentDescription: StringResource = Res.string.cd_back
+
     /** [TopBarColors] with the given overrides; slots left `Color.Unspecified` keep the theme roles. */
     fun colors(
         containerColor: Color = Color.Unspecified,

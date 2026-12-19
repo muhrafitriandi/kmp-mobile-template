@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="registration_create_title">Create profile</string>
-    <string name="registration_create_back">Back</string>
     <string name="registration_create_username">Username</string>
     <string name="registration_create_username_helper">%1$d to %2$d characters: a–z, 0–9, _ and .</string>
     <string name="registration_create_email">Email</string>

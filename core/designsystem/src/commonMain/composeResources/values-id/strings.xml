@@ -11,6 +11,7 @@
     <string name="cd_rate_value">Beri nilai %1$d dari %2$d</string>
     <string name="cd_rating_value">%1$s dari %2$d</string>
     <string name="cd_dismiss">Tutup</string>
+    <string name="cd_back">Kembali</string>
     <string name="cd_loading">Memuat</string>
     <string name="cd_increase_by">Tambah %1$d</string>
     <string name="cd_decrease_by">Kurangi %1$d</string>

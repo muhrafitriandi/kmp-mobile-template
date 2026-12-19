@@ -405,12 +405,14 @@ String names follow one pattern, so a key tells you where it's used:
 
 | Kind | Pattern | Example |
 | --- | --- | --- |
-| Screen text | `<feature>_<screen>_<purpose>` | `articles_list_empty_title`, `articles_detail_back` |
+| Screen text | `<feature>_<screen>_<purpose>` | `articles_list_empty_title`, `articles_detail_not_found_back` |
 | Text shared by a feature's screens | `<feature>_<purpose>` | `articles_source_and_date` |
 | Validation message | `<feature>_validation_<field>_<rule>` | `auth_validation_username_too_short` (illustrative) |
 | Feature error | `<feature>_error_<case>` | `articles_error_subscription` (illustrative) |
 | Shared (in `core:presentation` / `core:designsystem`) | `common_<purpose>`, `error_<case>` | `common_retry`, `common_character_counter`, `error_no_internet` |
 | Content description | `cd_<purpose>` | `cd_loading`, `cd_clear_search` |
+
+- **[Project] The back arrow says one shared word.** A `TopBar` with `AppIcons.ArrowBack` passes `navigationContentDescription = stringResource(TopBarDefaults.backContentDescription)` (`cd_back` in `core:designsystem`); a feature never adds its own "Back" content description. Tests find the button with `getString(TopBarDefaults.backContentDescription)`. Visible text that happens to say "Back" (an empty state's button) is the screen's own copy, `<feature>_<screen>_<purpose>` (live: `articles_detail_not_found_back`).
 
 ---
 
