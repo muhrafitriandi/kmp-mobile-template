@@ -1,10 +1,14 @@
 package com.yandey.kmplate.core.designsystem.format
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
 import java.math.RoundingMode
 import java.text.NumberFormat
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -24,3 +28,13 @@ internal actual fun platformDecimal(
     maximumFractionDigits = fractionDigits
     roundingMode = RoundingMode.HALF_UP
 }.format(value)
+internal actual fun platformTime(
+    time: LocalTime,
+    hourCycle: HourCycle,
+    localeTag: String,
+): String {
+    // The locale's medium time pattern ("h:mm:ss a", "HH.mm.ss"), with its hours changed to the user's cycle.
+    val locale = Locale.forLanguageTag(localeTag)
+    val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.MEDIUM, IsoChronology.INSTANCE, locale)
+    return DateTimeFormatter.ofPattern(pattern.withHourCycle(hourCycle), locale).format(time.toJavaLocalTime())
+}

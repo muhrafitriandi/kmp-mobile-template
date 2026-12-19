@@ -5,6 +5,7 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.TimerEnd
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import com.yandey.kmplate.feature.backgroundtasks.testing.aTimerRun
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
@@ -34,8 +35,8 @@ class TimerUiMapperTest {
     fun timesAreInTheGivenZone_andProgressIsTheShareCounted() {
         val ui = aTimerRun(elapsedSeconds = 15, startedAt = start).toUiModel(DemoTaskStatus.Running, TimeZone.UTC)
 
-        ui.startedAt shouldBe "09:41:00"
-        ui.lastBeatAt shouldBe "09:41:15"
+        ui.startedAt shouldBe LocalTime(9, 41, 0)
+        ui.lastBeatAt shouldBe LocalTime(9, 41, 15)
         ui.progress shouldBe 0.25f
     }
 

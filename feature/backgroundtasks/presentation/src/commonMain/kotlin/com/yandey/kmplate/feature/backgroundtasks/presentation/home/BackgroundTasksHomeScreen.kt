@@ -32,6 +32,8 @@ import com.yandey.kmplate.core.designsystem.component.Timeline
 import com.yandey.kmplate.core.designsystem.component.TimelineEvent
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
+import com.yandey.kmplate.core.designsystem.format.LocaleFormat
+import com.yandey.kmplate.core.designsystem.format.deviceHourCycle
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
@@ -65,6 +67,7 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.tone
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TaskEventUiModel
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerPhase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.model.TimerUiModel
+import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
 /** The tasks, each with its status, its actions and, under them, its timeline: what happened after each tap. */
@@ -150,8 +153,9 @@ private fun TaskActions(task: DemoTask, onEvent: (BackgroundTasksHomeUiEvent) ->
 /** What happened to a task, oldest first: the newest line is where it is now. */
 @Composable
 private fun TaskTimeline(events: List<TaskEventUiModel>) {
+    val hourCycle = deviceHourCycle()
     Timeline(
-        events = events.map { TimelineEvent(title = it.text.asString(), time = it.time) },
+        events = events.map { TimelineEvent(title = it.text.asString(), time = LocaleFormat.time(it.time, hourCycle)) },
         currentIndex = events.lastIndex,
         modifier = Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, bottom = Spacing.L),
         markerSize = TimelineMarkerSize,
@@ -175,7 +179,15 @@ private fun TimerPanel(timer: TimerUiModel) {
             )
         }
         ProgressBar(modifier = Modifier.fillMaxWidth(), progress = timer.progress)
-        TimerNote(stringResource(Res.string.backgroundtasks_timer_times, timer.attempt, timer.startedAt, timer.lastBeatAt))
+        val hourCycle = deviceHourCycle()
+        TimerNote(
+            stringResource(
+                Res.string.backgroundtasks_timer_times,
+                timer.attempt,
+                LocaleFormat.time(timer.startedAt, hourCycle),
+                LocaleFormat.time(timer.lastBeatAt, hourCycle),
+            ),
+        )
         timer.pausedSeconds?.let { TimerNote(stringResource(Res.string.backgroundtasks_timer_paused, it)) }
         if (timer.phase == TimerPhase.Stopped) TimerNote(stringResource(Res.string.backgroundtasks_timer_stopped_reason))
     }
@@ -191,16 +203,16 @@ private val previewTimer = TimerUiModel(
     attempt = 1,
     elapsedSeconds = 23,
     totalSeconds = 60,
-    startedAt = "09:41:00",
-    lastBeatAt = "09:43:40",
+    startedAt = LocalTime(9, 41, 0),
+    lastBeatAt = LocalTime(9, 43, 40),
     pausedSeconds = 137,
 )
 
 private val previewFlakyTimeline = listOf(
-    TaskEventUiModel(1, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_scheduled_now)),
-    TaskEventUiModel(2, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_started, 1)),
-    TaskEventUiModel(3, "09:41:00", UiText.Resource(Res.string.backgroundtasks_event_retrying, 1, 2, 10)),
-    TaskEventUiModel(4, "09:41:10", UiText.Resource(Res.string.backgroundtasks_event_started, 2)),
+    TaskEventUiModel(1, LocalTime(9, 41, 0), UiText.Resource(Res.string.backgroundtasks_event_scheduled_now)),
+    TaskEventUiModel(2, LocalTime(9, 41, 0), UiText.Resource(Res.string.backgroundtasks_event_started, 1)),
+    TaskEventUiModel(3, LocalTime(9, 41, 0), UiText.Resource(Res.string.backgroundtasks_event_retrying, 1, 2, 10)),
+    TaskEventUiModel(4, LocalTime(9, 41, 10), UiText.Resource(Res.string.backgroundtasks_event_started, 2)),
 )
 
 @PreviewFontScale

@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.designsystem.format
 
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -19,6 +20,24 @@ class LocaleFormatTest {
     fun mediumDate_keepsTheCalendarDay_atTheEdgesOfTheYear() {
         LocaleFormat.mediumDate(LocalDate(2026, 1, 1), "id-ID") shouldBe "1 Jan 2026"
         LocaleFormat.mediumDate(LocalDate(2026, 12, 31), "en-US") shouldBe "Dec 31, 2026"
+    }
+
+    @Test
+    fun time_followsTheHourCycle_andTheLocaleSeparators() {
+        val afternoon = LocalTime(14, 5, 9)
+
+        LocaleFormat.time(afternoon, HourCycle.H12, "en-US").spaced() shouldBe "2:05:09 PM"
+        LocaleFormat.time(afternoon, HourCycle.H24, "en-US") shouldBe "14:05:09"
+        LocaleFormat.time(afternoon, HourCycle.H12, "id-ID").spaced() shouldBe "2.05.09 PM"
+        LocaleFormat.time(afternoon, HourCycle.H24, "id-ID") shouldBe "14.05.09"
+    }
+
+    @Test
+    fun time_atMidnightAndNoon() {
+        LocaleFormat.time(LocalTime(0, 0, 0), HourCycle.H12, "en-US").spaced() shouldBe "12:00:00 AM"
+        LocaleFormat.time(LocalTime(0, 0, 0), HourCycle.H24, "en-US") shouldBe "00:00:00"
+        LocaleFormat.time(LocalTime(12, 0, 0), HourCycle.H12, "en-US").spaced() shouldBe "12:00:00 PM"
+        LocaleFormat.time(LocalTime(23, 59, 59), HourCycle.H24, "id-ID") shouldBe "23.59.59"
     }
 
     @Test
@@ -46,4 +65,7 @@ class LocaleFormatTest {
         tag.isNotBlank() shouldBe true
         tag.contains('_') shouldBe false
     }
+
+    // CLDR puts a narrow no-break space before AM/PM on both platforms; compare the words, not the space.
+    private fun String.spaced() = replace('\u202F', ' ').replace('\u00A0', ' ')
 }
