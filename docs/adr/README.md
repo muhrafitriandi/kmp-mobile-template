@@ -26,7 +26,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0020](0020-no-remote-build-cache.md) | No remote Gradle build cache: the CI cache is not the bottleneck | Proposed |
 | [0021](0021-core-background-dependencies.md) | `core:background` may use `core:observability` and `core:datastore` | Proposed |
 | [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
-| [0023](0023-wait-for-the-stored-theme.md) | The app waits for the stored theme before its first frame, with a time limit | Proposed |
+| [0023](0023-preload-what-the-first-frame-shows.md) | Preload what the first frame shows | Proposed |
 
 ## Writing an ADR
 

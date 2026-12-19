@@ -308,8 +308,9 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 | API | What it does |
 | --- | --- |
-| `KeyValueStore<T>` | one file: `val data: StateFlow<T>` and `suspend fun update(transform): EmptyResult<DataError.Local>` |
-| `KeyValueStoreFactory.create(fileName, serializer)` | a `@Single` in `core:datastore`: builds the store in `AppDirectories` on `dispatchers.io`, shares `data` eagerly in the app scope; a corrupt file resets to the default |
+| `KeyValueStore<T>` | one file: `val data: StateFlow<T>`, `suspend fun awaitFirstRead()` and `suspend fun update(transform): EmptyResult<DataError.Local>` |
+| `KeyValueStore.preload(fileName)` | the file as a `Preload` (`core:common`), read before the first frame ([Preloaded stores](#preloaded-stores)) |
+| `KeyValueStoreFactory.create(fileName, serializer)` | a `@Single` in `core:datastore`: builds the store in `AppDirectories` on `dispatchers.io` and reads the file eagerly in the app scope; a corrupt file resets to the default |
 | `JsonDataStoreSerializer<T>(defaultValue, serializer)` | JSON with `ignoreUnknownKeys` + `encodeDefaults`; an unreadable file throws `CorruptionException` |
 | `DataStoreFiles.EXTENSION` | `".json"` |
 | `safeDataStoreCall { }` | the error boundary: `IOException` → `DataError.Local` (`KeyValueStore.update` already uses it) |
@@ -345,8 +346,27 @@ internal class SettingsRepositoryImpl(@Named(SettingsFiles.APP_SETTINGS) private
 - **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (Android `filesDir`, not the cache directory; iOS Documents, the one Documents lookup). The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
 - **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (passed on through `createDataStore` to `DataStoreFactory.create`), with an integration test.
-- **[Kotlin]** `data` (`stateIn(appScope, Eagerly)` inside the store) gives synchronous reads after startup without a preload registry; it holds the default until the file is read. When the first frame depends on a value (theme), `:composeApp` should wait for the first value read from the file behind the splash screen instead of flashing the default.
+- **[Kotlin]** `data` gives synchronous reads after startup: the file is read eagerly in the app scope, and `data` follows every write. Until that read it holds the **default**, so a value the first frame shows would flash the default first: preload its file ([Preloaded stores](#preloaded-stores)).
 - **[Project]** `safeDataStoreCall` follows the same contract as `safeDbCall` (**kmp-error-handling** [The boundary contract](../kmp-error-handling/SKILL.md#the-boundary-contract)): `okio.IOException` becomes `DataError.Local` (`DISK_FULL` for a full disk, otherwise `UNKNOWN`), and a bug in the update lambda crashes. A corrupt file never reaches it: the serializer turns it into a `CorruptionException`, and the handler resets the file to defaults.
+
+
+### Preloaded stores
+
+**[Project]** A value the **first frame** shows (the theme, wallpaper colors, a stored flag that adds a button or an icon) must never start at its default and then jump. Mark its **file** as preloaded with one more binding next to the store. The app holds its first frame until every preloaded file is read (ADR 0023):
+
+```kotlin
+// feature/settings/data — di/SettingsDataModule.kt (live code)
+@Single
+@Named(SettingsFiles.APP_SETTINGS)
+internal fun appSettingsPreload(@Named(SettingsFiles.APP_SETTINGS) store: KeyValueStore<AppSettingsPreferences>): Preload = store.preload(SettingsFiles.APP_SETTINGS)
+```
+
+- **[Project] Nothing else changes.** The repository, the use cases and the ViewModels read the store as before, with no null, no `isLoaded` flag and no wait of their own. `LaunchGate` (`:composeApp`) collects every `Preload` and keeps Android's splash screen up until all are done; `AppShell` draws nothing and creates no ViewModel until then. A ViewModel then starts its collection in `init` on `Dispatchers.Main.immediate`, and a store-backed flow delivers the stored value synchronously, so its first state is the stored one.
+- **[Project] Decide per file, not per key.** A DataStore file is read whole. Put the values the first frame shows in a small preloaded file, and everything else (any number of settings) in files that aren't preloaded. Those are still read eagerly at startup, long before a screen that shows them opens. The splash screen waits for the slowest preload, at most `LaunchGate.LIMIT` (1 s, then the app opens anyway and logs the late ones by name).
+- **[Project] Name the `Preload` binding by its file**, like the store: every `Preload` is the same class, and unnamed bindings replace each other.
+- **[Kotlin] Keep flows built on a preloaded store plain:** `map`, `combine`, `distinctUntilChanged`, no `flowOn` and no `stateIn` into another scope. A copy shared in another scope catches up a moment later, which brings the flash back (live: `AppearanceSource.appearance` is a `Flow`, not a `StateFlow`).
+- **[Project]** Other startup reads can be a `Preload` too (`Preload(name) { … }`, `core:common`), for example a flag in `SecureStore`: declare it the same way. Never block the main thread to get a value early instead.
+- **[Project] Tests:** a unit test uses `FakeKeyValueStore`, which has its value at once. The app UI tests run the real stores on files in a fresh `testAppDirectories()` (`core:testing`) and set their content with `setShellContent`, which waits for the shell to draw (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)).
 
 ---
 

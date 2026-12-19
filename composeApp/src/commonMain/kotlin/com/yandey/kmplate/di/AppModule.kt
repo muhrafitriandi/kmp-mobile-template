@@ -11,7 +11,7 @@ import org.koin.core.annotation.Single
  * the app-wide `AppearanceViewModel` (the theme, through `AppearanceSource`), and the one `UserMessageController` that `App` shows.
  */
 @Module
-@ComponentScan("com.yandey.kmplate.di", "com.yandey.kmplate.appearance")
+@ComponentScan("com.yandey.kmplate.di", "com.yandey.kmplate.appearance", "com.yandey.kmplate.startup")
 @Configuration
 class AppModule {
     /** One queue for the whole app: a message outlives the screen that sent it. */

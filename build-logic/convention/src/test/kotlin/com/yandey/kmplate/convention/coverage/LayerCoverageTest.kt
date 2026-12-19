@@ -73,6 +73,7 @@ class LayerCoverageTest {
             "$base.core.designsystem.theme" to "ui glue",
             "$base" to "ui glue",
             "$base.di" to "ui glue",
+            "$base.startup" to "ui glue",
             "$base.core.common.result" to "core",
             "$base.core.analytics" to "core",
         )

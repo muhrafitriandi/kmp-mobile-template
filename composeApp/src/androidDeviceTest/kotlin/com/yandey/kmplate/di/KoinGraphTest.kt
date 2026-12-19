@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.background.PeriodicTask
 import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.di.KoinQualifiers
+import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.network.TokenProvider
@@ -20,6 +21,8 @@ import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
+import com.yandey.kmplate.startup.LaunchGate
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
@@ -86,7 +89,17 @@ class KoinGraphTest {
     fun theSettingsSample_isTheOneAppearanceSource() {
         GlobalContext.get().getAll<AppearanceSource>().size shouldBe 1
     }
+
+    @Test
+    fun theSettingsFile_isReadBeforeTheFirstFrame() {
+        GlobalContext.get().getAll<Preload>().map { it.name } shouldContain "settings_app.json"
+    }
     // sample:end
+
+    @Test
+    fun theLaunchGate_resolves() {
+        GlobalContext.get().get<LaunchGate>()
+    }
 
     @Test
     fun backgroundWork_resolves_andEveryPeriodicTaskHasAHandler() {

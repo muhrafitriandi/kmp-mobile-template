@@ -36,8 +36,12 @@ abstract class JsonDataStoreSerializer<T>(
 interface KeyValueStore<T> {
     val data: StateFlow<T>
 
+    suspend fun awaitFirstRead()
+
     suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local>
 }
+
+fun KeyValueStore<*>.preload(name: String): Preload = Preload(name) { awaitFirstRead() }
 
 @Single
 class KeyValueStoreFactory(
@@ -58,7 +62,21 @@ internal class DataStoreKeyValueStore<T>(
     defaultValue: T,
     scope: CoroutineScope,
 ) : KeyValueStore<T> {
-    override val data: StateFlow<T> = dataStore.data.stateIn(scope, SharingStarted.Eagerly, defaultValue)
+    private val state = MutableStateFlow(defaultValue)
+    private val firstRead = CompletableDeferred<Unit>()
+
+    override val data: StateFlow<T> = state.asStateFlow()
+
+    init {
+        scope.launch {
+            dataStore.data.collect {
+                state.value = it
+                firstRead.complete(Unit)
+            }
+        }.invokeOnCompletion { firstRead.complete(Unit) }
+    }
+
+    override suspend fun awaitFirstRead() = firstRead.await()
 
     override suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local> = safeDataStoreCall { dataStore.updateData { transform(it) } }.asEmptyResult()
 }
