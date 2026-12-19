@@ -1280,7 +1280,7 @@ Proposed 2026-12-19 after a code audit, with two items added by the owner the sa
 | # | Phase | Depends on | Status |
 | --- | --- | --- | --- |
 | 36 | [CI you can trust](#phase-36-ci-you-can-trust) | 33 | 🔄 in progress |
-| 37 | [No flicker, and a visible switch](#phase-37-no-flicker-and-a-visible-switch) | 36 | ⏳ |
+| 37 | [No flicker, and a visible switch](#phase-37-no-flicker-and-a-visible-switch) | 36 | ✅ 2026-12-19 (owner steps open) |
 | 38 | [Less code per feature](#phase-38-less-code-per-feature) | 36 | ⏳ |
 | 39 | [Database changes in fewer steps](#phase-39-database-changes-in-fewer-steps) | 36 | ⏳ |
 
@@ -1299,17 +1299,34 @@ Goal: a red CI run means a real failure, and a green one means the code was chec
 
 **Verify:** the iOS and device workflows pass on every PR of the phase without a manual re-run caused by these failures, and two nightlies of each pass. The timings show the cause of KMP-3602 before and after its fix.
 
-## Phase 37: No flicker, and a visible switch
+## Phase 37: No flicker, and a visible switch ✅
 
 Added by the owner (2026-12-19). Goal: the app shows no state it isn't in: no empty list before the cached one, no light theme before the chosen dark one, and the `LabeledSwitch` stays visible. Each fix goes where every feature gets it, not into one screen.
 
-- [ ] The article list shows "empty" for a moment before the cached articles. Cause: the list's refresh check and its first database read start together, and when the check ends first the screen turns "loading" into "empty" (`refreshing(false)` in `ArticleListContract.kt`). Fix: "not read yet" is a state of its own. A list stays loading until its local source has answered once, through one shared, tested rule in `core:presentation` that the articles list and the generator use. A separate `isPreLoaded` flag would be a second source of truth next to `LoadState` (ADR 0011). A test reproduces the ordering.
-- [ ] The app launches in the light theme before the chosen dark one. Cause: until the stored choice is read, the appearance is the fresh-install default (`SettingsAppearanceSource`), and the Android window theme is always light. Fix: `AppearanceSource` says when the choice is known. Android keeps its splash screen until then (`core-splashscreen`, in the stack), with a time limit, and iOS draws the first frame with the choice. The window theme follows day/night.
-- [ ] The same kind of bug elsewhere: the settings screen starts from defaults before it reads the store (its switch can jump), and the system bar icons may follow the system instead of the app's theme (checked first).
-- [ ] `LabeledSwitch` turns invisible when the theme changes with wallpaper colors on (Android 12+). The code review (`LabeledSwitch`, `AppTheme`, the dynamic scheme, Material 3's `Switch`) found no cause yet. First a device test on the API 34 emulator that changes the theme with dynamic color and checks the switch is drawn; the fix follows the cause, in the design system, without a workaround. If the cause is in Material 3, the smallest fix that keeps the design-system architecture, with the upstream report.
-- [ ] Skills and docs; close-out
+- [x] The article list shows "empty" for a moment before the cached articles. Cause: the list's refresh check and its first database read start together, and when the check ends first the screen turns "loading" into "empty" (`refreshing(false)` in `ArticleListContract.kt`). Fix: "not read yet" is a state of its own. A list stays loading until its local source has answered once, through one shared, tested rule in `core:presentation` that the articles list and the generator use. A separate `isPreLoaded` flag would be a second source of truth next to `LoadState` (ADR 0011). A test reproduces the ordering. (KMP-3701, #173: `Observation.awaitFirstValue` lets the refresh wait for the first local read, and `withLocalRows` / `withRefresh` in `LoadStateMappers` keep a list loading until its rows have answered; the articles list and `new-feature.sh` use them, and a ViewModel test ends the refresh before the first read.)
+- [x] The app launches in the light theme before the chosen dark one. Cause: until the stored choice is read, the appearance is the fresh-install default (`SettingsAppearanceSource`), and the Android window theme is always light. Fix: `AppearanceSource` says when the choice is known. Android keeps its splash screen until then (`core-splashscreen`, in the stack), with a time limit, and iOS draws the first frame with the choice. The window theme follows day/night. (KMP-3702, #174, reworked with the owner: one rule for every store instead of a "known" flag per value, [ADR 0023](adr/0023-preload-what-the-first-frame-shows.md), proposed. A store the first frame reads is bound as a `@Named` `Preload` (`KeyValueStore<*>.preload(name)`, `awaitFirstRead()`); `LaunchGate` in `:composeApp` runs every preload side by side and opens after all have read once or after `LIMIT` (1 s), logging the late ones. The Android splash stays until the gate opens, and `AppShell` creates no ViewModel before it, so a ViewModel's first state is the stored value. The settings file is the first preload; Konsist checks that every `Preload` binding is named.)
+- [x] The same kind of bug elsewhere: the settings screen starts from defaults before it reads the store (its switch can jump), and the system bar icons may follow the system instead of the app's theme (checked first). (The settings screen reads the preloaded file, so it starts from the stored values: #174. The system bar icons did follow the system: KMP-3703, #175, `SystemBarsFollowTheme(themeMode)` sets them from the app's theme, with `enableEdgeToEdge` on Android and the host view controller's style on iOS, and `ThemeMode.isDark(systemDark)` in the design system.)
+- [x] `LabeledSwitch` turns invisible when the theme changes with wallpaper colors on (Android 12+). The code review (`LabeledSwitch`, `AppTheme`, the dynamic scheme, Material 3's `Switch`) found no cause yet. First a device test on the API 34 emulator that changes the theme with dynamic color and checks the switch is drawn; the fix follows the cause, in the design system, without a workaround. If the cause is in Material 3, the smallest fix that keeps the design-system architecture, with the upstream report. (KMP-3704, #176. Cause: in the design system, not Material 3. `LabeledSwitch` passed its `Color.Unspecified` slots to `SwitchDefaults.colors(...)`, whose parameters default to token values, so an unspecified slot became the color and drew nothing. Fix: `SwitchDefaults.colors().copy(...)`, which keeps the theme's color for an unspecified slot. `LabeledSwitchUiTest` (shared, runs on the emulator and the simulator) counts the track and thumb pixels, checked and unchecked, with and without dynamic color, across light, dark and system; it failed before the fix, with no track or thumb pixels. No upstream report: Material 3 works as documented.)
+- [x] Skills and docs; close-out (each PR updated its skills: `kmp-presentation-mvi`, `kmp-unit-testing`, `kotlin-flows` and the generator for #173; `kmp-data-layer` "Preloaded stores", `kmp-di-koin`, `kmp-ui-testing` and `theme.md` for #174; `kmp-compose-architecture` for #175; `kmp-compose-components` "Material 3 First" for #176. `CLAUDE.md` names `Preload` and `LaunchGate` in this close-out.)
 
 **Verify:** tests reproduce each bug before its fix and pass after it, on the host and on the device or simulator where the bug is platform-specific. Manual QA on Android 12+ with wallpaper colors, and on iOS.
+
+Result (2026-12-19):
+- **Tests:**
+  - #173: the articles ViewModel test that ends the refresh before the first local read; the `LoadStateMappers` tests.
+  - #174: `LaunchGateTest` (opens after every preload, opens at the limit, opens with no preload), two `KeyValueStoreIntegrationTest` cases (the first read gives the stored value; a missing or corrupt file ends it with the default), `KoinGraphTest` (the gate resolves, the settings file is a preload) and the Konsist rule for named preloads. The shell UI tests (`AppShellUiTest`, `AppUiTest`) run behind the real gate.
+  - #175: `ThemeModeTest` on the host, `SystemBarsFollowThemeTest` on the simulator.
+  - #176: `LabeledSwitchUiTest`, red before the fix (`Android device` 50457640660 on 96b6347: no track or thumb pixels when checked) and green after it.
+- **CI (last run of each PR):**
+  - `CI`: #173 50455210546, #174 50474270289, #175 50474604144, #176 50459274531.
+  - `Scaffold`: #173 50455210590, #174 50474270269, #175 50474604153, #176 50459274547.
+  - `Android device` (emulator): #173 50455210743, #174 50474270204, #175 50474604154, #176 50459274543.
+  - `iOS` (simulator): #173 50455210809, #174 50474270220, #175 50474604162, #176 50459274588.
+
+Owner steps:
+- [ ] Accept or reject [ADR 0023](adr/0023-preload-what-the-first-frame-shows.md) (preload what the first frame shows)
+- [ ] Manual QA on an Android 12+ device with wallpaper colors on: with dark chosen, a cold start shows no light frame; the settings switches don't jump; the status bar icons follow the app's theme, not the system's; the settings switch stays visible while the theme changes between light, dark and system. On an iPhone: the same cold start and status bar checks.
+- [ ] Delete the merged Phase 37 branches
 
 ## Phase 38: Less code per feature
 
