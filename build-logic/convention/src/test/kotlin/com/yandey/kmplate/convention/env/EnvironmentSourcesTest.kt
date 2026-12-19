@@ -63,13 +63,15 @@ class EnvironmentSourcesTest {
 
     @Test
     fun `scopesOf keeps the longest matching module scope and drops keys without one`() {
-        val resolver = EnvironmentConfigResolver(knownScopes = setOf("CORE_NETWORK", "CORE_NETWORK_MOCK", "CORE_OBSERVABILITY"))
+        val resolver = EnvironmentConfigResolver(knownScopes = setOf("CORE_NETWORK", "CORE_NETWORK_MOCK", "CORE_OBSERVABILITY", "DOCUMENTATION"))
         val scopes = resolver.scopesOf(
             setOf(
                 "DEV_CORE_NETWORK_BASE_URL_STRING",
                 "QA_CORE_NETWORK_MOCK_DELAY_INT",
                 "CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING",
                 "UNKNOWN_THING_STRING",
+                // Exported by Xcode while it builds the framework: a module's scope, but no type suffix.
+                "DOCUMENTATION_FOLDER_PATH",
             ),
         )
         assertEquals(setOf("CORE_NETWORK", "CORE_NETWORK_MOCK", "CORE_OBSERVABILITY"), scopes)
