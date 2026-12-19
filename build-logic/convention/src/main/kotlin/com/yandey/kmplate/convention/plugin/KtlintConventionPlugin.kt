@@ -19,7 +19,7 @@ class KtlintConventionPlugin : Plugin<Project> {
         extensions.configure<KtlintExtension> {
             version.set(libs.version(Versions.KTLINT))
             filter {
-                // Generated sources (Compose resources, BuildKonfig, KSP) are not ours to format.
+                // Generated sources (Compose resources, environment values, KSP) are not ours to format.
                 exclude { it.file.startsWith(buildDirectory) }
             }
         }
