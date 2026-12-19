@@ -44,7 +44,7 @@ Other skills **do not restate the stack**. They link here.
 
 ## 2. Adding a new feature: checklist
 
-Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and more screens with `scripts/new-screen.sh` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated model, the in-memory repository and the placeholder rows:
+Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with-background-task]`, and more screens with `scripts/new-screen.sh` (`kmp-module-structure` checklist). Then work **from the inside out**, replacing the generated model, the in-memory repository and the placeholder rows:
 
 1. **Domain** (`feature/<name>/domain`), following `kmp-clean-architecture`
    - [ ] `model/`: domain models (plain data classes, `kotlin.time.Instant` for time).
@@ -67,6 +67,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form]`, and m
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
    - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns an `OfflineFirstPager` and its `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
    - [ ] `di/<Name>DataModule.kt`: generated; platform providers (a DataStore file) go next to it in `androidMain` / `iosMain`.
+   - [ ] `background/` (only for background, deferred or periodic work): `<Name>Tasks.kt` + one handler per task (`kmp-background-work`).
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
    - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
    - [ ] Each route you add goes into `RouteSerializersTest` (the generator registered the group in `RouteSerializers.kt` and added `Home`).
@@ -181,6 +182,7 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | DI | Koin 4.2 + Koin Compiler Plugin (annotations) |
 | Networking | Ktor Client (Android: OkHttp engine, iOS: Darwin engine), ContentNegotiation + JSON, Auth bearer + `refreshTokens`, `HttpTimeout`, `HttpRequestRetry`, Logging → Kermit, own `CommonHeaders` plugin, own `BaseResponse` envelope, own `ConnectivityObserver` |
 | Persistence | Room 3 + bundled SQLite driver (auto-migrations + migration tests), typed DataStore (`datastore-core-okio` + kotlinx.serialization JSON), local-first repositories |
+| Background work | own `BackgroundScheduler` in `core:background` ([ADR 0017](../../../docs/adr/0017-background-work.md)): AndroidX WorkManager in its `androidMain` only (`work-testing` in its device tests), `BGTaskScheduler` (`platform.BackgroundTasks`) in its `iosMain` |
 | Security | own `SecureStore` (Keychain / Android Keystore), optional certificate pinning through the Ktor engines (OkHttp `CertificatePinner`, Darwin `CertificatePinner`) |
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |
 | Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`; on Android the androidx test libraries, ADR 0007), Kover, Konsist, own Gradle dependency-rule check, `org.gradle.test-retry` (one retry on CI, ADR 0008) |

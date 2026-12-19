@@ -14,7 +14,8 @@ fun createAppLogger(minSeverity: Severity, vararg extraWriters: LogWriter): Logg
 
 /**
  * Log tags, so a filter in Logcat or Console.app finds every line of one area. `core:network` keeps its own tag
- * (`HttpClientDefaults.LOG_TAG`), because a core module may not depend on another (kmp-module-structure).
+ * (`HttpClientDefaults.LOG_TAG`), because a core module may not depend on another (kmp-module-structure); `core:background`
+ * may (ADR 0021).
  */
 object LogTags {
     /** The default tag, for lines no area owns. */
@@ -28,4 +29,7 @@ object LogTags {
 
     /** Analytics events. */
     const val ANALYTICS: String = "Analytics"
+
+    /** Background work: each task run, its attempt and outcome (never its payload). */
+    const val BACKGROUND: String = "Background"
 }

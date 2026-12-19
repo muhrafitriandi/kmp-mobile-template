@@ -15,6 +15,8 @@ dependencies {
     kover(projects.core.datastore)
     kover(projects.core.security)
     kover(projects.core.designsystem)
+    kover(projects.core.background)
+    kover(projects.core.platform)
     kover(projects.feature.articles.domain)
     kover(projects.feature.articles.data)
     kover(projects.feature.articles.presentation)
@@ -24,4 +26,7 @@ dependencies {
     kover(projects.feature.registration.domain)
     kover(projects.feature.registration.data)
     kover(projects.feature.registration.presentation)
+    kover(projects.feature.backgroundtasks.domain)
+    kover(projects.feature.backgroundtasks.data)
+    kover(projects.feature.backgroundtasks.presentation)
 }

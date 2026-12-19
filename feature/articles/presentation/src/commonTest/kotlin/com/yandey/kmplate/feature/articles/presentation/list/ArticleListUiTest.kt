@@ -16,6 +16,7 @@ import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_background_tasks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
@@ -62,6 +63,9 @@ class ArticleListUiTest {
         onNodeWithText(getString(Res.string.articles_list_form_sample)).performClick()
 
         events.last() shouldBe ArticleListUiEvent.FormSampleClicked
+
+        onNodeWithText(getString(Res.string.articles_list_background_tasks)).performClick()
+        events.last() shouldBe ArticleListUiEvent.BackgroundTasksClicked
     }
 
     @Test

@@ -15,6 +15,8 @@ kotlin {
             api(projects.core.datastore)
             api(projects.core.presentation)
             api(projects.core.navigation)
+            api(projects.core.background)
+            api(projects.core.platform)
             api(libs.kotlinx.coroutines.test)
             api(libs.turbine)
             api(libs.kotest.assertions.core)

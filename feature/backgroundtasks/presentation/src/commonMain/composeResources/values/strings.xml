@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backgroundtasks_home_title">Background tasks</string>
+    <string name="backgroundtasks_back">Back</string>
+    <string name="backgroundtasks_platform_note_title">When tasks run</string>
+    <string name="backgroundtasks_platform_note">Android runs them within seconds once their conditions are met. iOS runs them only in the background, when the system decides, so they stay Pending while the app is open, and never after the app is force-quit.</string>
+    <string name="backgroundtasks_tasks_title">Tasks</string>
+    <string name="backgroundtasks_log_title">Run log</string>
+    <string name="backgroundtasks_log_empty_title">No runs yet</string>
+    <string name="backgroundtasks_log_empty_body">Each attempt of a task shows up here.</string>
+    <string name="backgroundtasks_log_entry">Attempt %1$d · %2$s</string>
+    <string name="backgroundtasks_action_run">Run</string>
+    <string name="backgroundtasks_action_keep">Run (keep)</string>
+    <string name="backgroundtasks_action_replace">Run (replace)</string>
+    <string name="backgroundtasks_action_cancel">Cancel</string>
+    <string name="backgroundtasks_action_clear">Clear</string>
+    <string name="backgroundtasks_task_once_title">Run once</string>
+    <string name="backgroundtasks_task_once_body">One-time work: pending, running, succeeded.</string>
+    <string name="backgroundtasks_task_unique_title">Unique task</string>
+    <string name="backgroundtasks_task_unique_body">Starts in 20 s. Tap again: keep leaves the pending one, replace starts over.</string>
+    <string name="backgroundtasks_task_online_title">When online</string>
+    <string name="backgroundtasks_task_online_body">Waits for a network connection and starts 30 s later.</string>
+    <string name="backgroundtasks_task_flaky_title">Flaky task</string>
+    <string name="backgroundtasks_task_flaky_body">Asks for a retry twice, 10 s apart, then succeeds.</string>
+    <string name="backgroundtasks_task_broken_title">Broken task</string>
+    <string name="backgroundtasks_task_broken_body">Fails for good: no retry.</string>
+    <string name="backgroundtasks_task_long_title">Long task</string>
+    <string name="backgroundtasks_task_long_body">Runs for a minute. Cancel it while it runs.</string>
+    <string name="backgroundtasks_task_cleanup_title">Daily cleanup</string>
+    <string name="backgroundtasks_task_cleanup_body">A periodic task that keeps a week of runs. Cancelled, it comes back at the next launch.</string>
+    <string name="backgroundtasks_status_idle">Idle</string>
+    <string name="backgroundtasks_status_pending">Pending</string>
+    <string name="backgroundtasks_status_running">Running</string>
+    <string name="backgroundtasks_status_succeeded">Succeeded</string>
+    <string name="backgroundtasks_status_failed">Failed</string>
+    <string name="backgroundtasks_status_cancelled">Cancelled</string>
+    <string name="backgroundtasks_outcome_succeeded">Succeeded</string>
+    <string name="backgroundtasks_outcome_retried">Retry</string>
+    <string name="backgroundtasks_outcome_failed">Failed</string>
+    <string name="backgroundtasks_outcome_cancelled">Cancelled</string>
+    <string name="backgroundtasks_error_not_permitted">Background App Refresh is off for this app.</string>
+    <string name="backgroundtasks_error_unavailable">Background tasks aren\'t available here.</string>
+    <string name="backgroundtasks_error_too_many">Too many tasks are waiting. Try again later.</string>
+    <string name="backgroundtasks_error_other">The task couldn\'t be scheduled.</string>
+    <string name="backgroundtasks_open_settings">Settings</string>
+</resources>

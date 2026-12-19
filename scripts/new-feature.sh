@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Generates a feature in the reference shape: feature/<name>/{domain,data,presentation,testing}, wired into the app.
-# Usage: scripts/new-feature.sh <name> [--model <Model>] [--remote <path>] [--with-form]
+# Usage: scripts/new-feature.sh <name> [--model <Model>] [--remote <path>] [--with-form] [--with-background-task]
 #   <name>          one lowercase word, the feature and its class prefix: orders -> OrdersRoute, OrdersError
 #   --model Order   the domain model (default: <name> without its plural "s", e.g. orders -> Order)
 #   --remote v1/orders/  also writes the feature's first typed request, data/remote/resource/<Name>.kt (ADR 0016)
 #   --with-form     also adds a "create" screen with a validated form (scripts/new-screen.sh <name> create --with-form)
+#   --with-background-task  also adds a periodic background sync of the repository to data/background (kmp-background-work)
 # Run it from any directory, on a clean git tree. On an app without features (after remove-samples.sh) the feature becomes
 # the start route in place of the empty shell screen. Then build it out (docs/NEW_PROJECT.md, kmp-project-conventions).
 set -euo pipefail
 
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/scaffold.sh
 . "$root/scripts/lib/scaffold.sh"
@@ -18,12 +19,13 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 name="$1"
 shift
 [[ "$name" =~ ^[a-z][a-z0-9]*$ ]] || fail "<name> must be one lowercase word (letters and digits), e.g. orders"
-model="" remote_path="" with_form=0
+model="" remote_path="" with_form=0 with_background=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --model) [ $# -ge 2 ] || usage; model="$2"; shift 2 ;;
     --remote) [ $# -ge 2 ] || usage; remote_path="$2"; shift 2 ;;
     --with-form) with_form=1; shift ;;
+    --with-background-task) with_background=1; shift ;;
     *) usage ;;
   esac
 done
@@ -227,6 +229,17 @@ else
   data_dependencies="            implementation(projects.feature.$name.domain)
             // Add what the repository reads: projects.core.network, projects.core.database, projects.core.datastore."
 fi
+if [ "$with_background" = 1 ]; then
+  # A payload is @Serializable (kmp-background-work), so the data module gets the serialization plugin.
+  case "$data_plugins" in *convention.serialization*) ;; *)
+    data_plugins="    alias(libs.plugins.convention.kmp.library)
+    alias(libs.plugins.convention.serialization)
+    alias(libs.plugins.convention.koin)" ;;
+  esac
+  data_dependencies="$data_dependencies
+            // The background sync (data/background).
+            implementation(projects.core.background)"
+fi
 write "feature/$name/data/build.gradle.kts" <<EOF
 plugins {
 $data_plugins
@@ -394,6 +407,123 @@ class Fake${model}Repository(initial: List<${model}> = emptyList()) : ${model}Re
     }
 }
 EOF
+
+if [ "$with_background" = 1 ]; then
+  write "$(dir data commonMain)/background/${Name}Tasks.kt" <<EOF
+package $pkg.data.background
+
+import $base.core.background.NoPayload
+import $base.core.background.PeriodicTask
+import $base.core.background.TaskConstraints
+import $base.core.background.TaskDefinition
+import $base.core.background.TaskType
+import kotlinx.serialization.serializer
+import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.hours
+
+/** The $name feature's background work. Persisted by type: never rename one after release (kmp-background-work). */
+internal object ${Name}Tasks {
+    /** Loads the $name again, so they are fresh when the user comes back. */
+    val Sync: TaskDefinition<NoPayload> = TaskDefinition(TaskType("$name.sync"), serializer<NoPayload>())
+
+    /** About every 12 hours: a lower bound on both platforms, never a promise. */
+    val SYNC_EVERY = 12.hours
+}
+
+/**
+ * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. For work that
+ * runs once (an upload), delete this and enqueue a OneTimeTask through BackgroundScheduler from the repository.
+ */
+@Single
+internal fun ${name}SyncTask(): PeriodicTask = PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
+EOF
+  write "$(dir data commonMain)/background/${Name}SyncHandler.kt" <<EOF
+package $pkg.data.background
+
+import $base.core.background.BackgroundTaskHandler
+import $base.core.background.NoPayload
+import $base.core.background.TaskContext
+import $base.core.background.TaskOutcome
+import $base.core.background.toTaskOutcome
+import $base.core.common.result.fold
+import $pkg.domain.model.${Name}Error
+import $pkg.domain.repository.${model}Repository
+import org.koin.core.annotation.Factory
+
+/**
+ * Runs [${Name}Tasks.Sync] through the repository, so a background run and the screen share one code path. It may run more
+ * than once: keep the work idempotent. A network failure is retried; anything else is not.
+ */
+@Factory
+internal class ${Name}SyncHandler(private val repository: ${model}Repository) : BackgroundTaskHandler<NoPayload> {
+    override val definition = ${Name}Tasks.Sync
+
+    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = repository.refresh().fold(
+        onSuccess = { TaskOutcome.Success },
+        onFailure = { error ->
+            when (error) {
+                is ${Name}Error.Data -> error.error.toTaskOutcome()
+                is ${Name}Error.InvalidInput -> TaskOutcome.Failure("invalid input")
+            }
+        },
+    )
+}
+EOF
+  write "$(dir data commonTest)/background/${Name}SyncHandlerTest.kt" <<EOF
+package $pkg.data.background
+
+import $base.core.background.NoPayload
+import $base.core.background.TaskConstraints
+import $base.core.background.TaskContext
+import $base.core.background.TaskOutcome
+import $base.core.common.result.DataError
+import $base.core.common.result.Result
+import $pkg.domain.model.${Name}Error
+import $pkg.testing.Fake${model}Repository
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.hours
+
+class ${Name}SyncHandlerTest {
+    private val repository = Fake${model}Repository()
+    private val handler = ${Name}SyncHandler(repository)
+    private val context = TaskContext(attempt = 1, runId = "run")
+
+    @Test
+    fun itRefreshesTheRepository() = runTest {
+        handler.run(NoPayload, context) shouldBe TaskOutcome.Success
+
+        repository.calls shouldContainExactly listOf(Fake${model}Repository.REFRESH)
+    }
+
+    @Test
+    fun noConnectionIsRetried() = runTest {
+        repository.nextResult = Result.Failure(${Name}Error.Data(DataError.Network.NO_INTERNET))
+
+        handler.run(NoPayload, context) shouldBe TaskOutcome.Retry("network NO_INTERNET")
+    }
+
+    @Test
+    fun anApiErrorIsNotRetried() = runTest {
+        repository.nextResult = Result.Failure(${Name}Error.Data(DataError.Api(code = "NOT_FOUND")))
+
+        handler.run(NoPayload, context) shouldBe TaskOutcome.Failure("api NOT_FOUND")
+    }
+
+    @Test
+    fun theDeclarationNeedsANetworkAndRunsAboutEveryTwelveHours() {
+        val task = ${name}SyncTask()
+
+        task.definition shouldBe ${Name}Tasks.Sync
+        task.every shouldBe 12.hours
+        task.constraints shouldBe TaskConstraints.Connected
+        handler.definition.type.value shouldBe "$name.sync"
+    }
+}
+EOF
+fi
 
 # --- presentation ------------------------------------------------------------------------------------------------------
 P="$(dir presentation commonMain)"
@@ -930,13 +1060,16 @@ fi
 
 format_sources
 
+background_note=""
+[ "$with_background" = 1 ] && background_note="
+Its background sync is data/background/${Name}Tasks.kt: a periodic task scheduled at every launch (kmp-background-work)."
 started=""
 [ "$shell" = 1 ] && started="
 It is the start route now, in place of the empty shell screen."
 cat <<EOF
 
 Generated feature/$name ($model) and wired it into settings.gradle.kts, :composeApp (App.kt), core:navigation and :coverage.$started${remote_path:+
-Its first request is data/remote/resource/${Name}.kt (GET $remote_path): call client.get(${Name}()) in a remote data source.}
+Its first request is data/remote/resource/${Name}.kt (GET $remote_path): call client.get(${Name}()) in a remote data source.}$background_note
 Next:
   - Run ./gradlew check
   - Shape ${model} after the API, then replace the in-memory ${model}RepositoryImpl with data sources (kmp-data-layer)

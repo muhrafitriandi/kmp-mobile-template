@@ -67,7 +67,7 @@ class BackStackNavigatorTest {
 
         backStack shouldBe listOf<NavRoute>(root, detail)
         navigator.onPushShown()
-        time += 1.milliseconds
+        time += 300.milliseconds
         navigator.goTo(Route("other"))
         backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
     }
@@ -85,9 +85,29 @@ class BackStackNavigatorTest {
         backStack shouldBe listOf<NavRoute>(root, detail)
         pushes shouldBe 1
         navigator.onPushShown()
+        time += 300.milliseconds
         navigator.goTo(Route("other"))
         backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
         pushes shouldBe 2
+    }
+
+    @Test
+    fun goTo_ignoresATapQueuedBehindASlowFrame_theWindowStartsWhenTheScreenIsShown() {
+        val backStack = mutableListOf<NavRoute>(root)
+        val navigator = navigatorFor(backStack)
+
+        navigator.goTo(detail)
+        time += 1_000.milliseconds // drawing the new screen took longer than the window
+        navigator.onPushShown()
+        navigator.goTo(Route("other")) // the second row's tap, queued behind the first
+
+        backStack shouldBe listOf<NavRoute>(root, detail)
+        time += 299.milliseconds
+        navigator.goTo(Route("other"))
+        backStack shouldBe listOf<NavRoute>(root, detail)
+        time += 1.milliseconds
+        navigator.goTo(Route("other"))
+        backStack shouldBe listOf<NavRoute>(root, detail, Route("other"))
     }
 
     @Test
