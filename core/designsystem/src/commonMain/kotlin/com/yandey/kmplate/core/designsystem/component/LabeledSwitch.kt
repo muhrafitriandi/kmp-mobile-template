@@ -94,7 +94,9 @@ fun LabeledSwitch(
             onCheckedChange = null,
             enabled = enabled,
             thumbContent = thumbIcon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) } },
-            colors = SwitchDefaults.colors(
+            // copy(), not SwitchDefaults.colors(...): unlike the other M3 color functions, that one takes an
+            // Unspecified argument as the color itself, so an override left unset drew no track and no thumb.
+            colors = SwitchDefaults.colors().copy(
                 checkedTrackColor = colors.checkedTrackColor,
                 checkedThumbColor = colors.checkedThumbColor,
                 uncheckedTrackColor = colors.uncheckedTrackColor,
