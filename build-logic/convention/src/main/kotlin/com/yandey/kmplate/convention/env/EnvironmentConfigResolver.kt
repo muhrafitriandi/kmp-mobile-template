@@ -65,6 +65,9 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
         return EnvResolution(fields = fields, problems = emptyList())
     }
 
+    /** The module scopes that [keys] belong to: the modules an app's values come from. Keys without a scope are left out. */
+    fun scopesOf(keys: Set<String>): Set<String> = keys.mapNotNull { parse(it)?.scope }.toSet()
+
     private fun parse(key: String): ParsedKey? {
         val environment = AppEnvironment.entries.firstOrNull { key.startsWith(it.keyPrefix) }
         val withoutEnvironment = environment?.let { key.removePrefix(it.keyPrefix) } ?: key

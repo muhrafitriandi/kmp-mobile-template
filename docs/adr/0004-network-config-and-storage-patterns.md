@@ -53,6 +53,8 @@ Considered and rejected:
 
 ## Addendum (2026-12-02): running an environment
 
+> **Amended by [ADR 0024](0024-environment-values-at-runtime.md) (2026-12-19):** the values reach the shared modules at runtime, so Android product flavors in `:androidApp` become the environment switch for Android, and BuildKonfig goes.
+
 The single `buildkonfig.flavor` switch stays: the AGP KMP library plugin is single-variant, so Android `productFlavors` could never reach the library modules and would only add a second switch that can drift. Instead, the tooling around the switch makes each environment easy to run:
 
 - Android Studio: shared Gradle run configurations in `.run/` (`androidApp DEV|QA|PROD`) run `:androidApp:runDebug -Pbuildkonfig.flavor=<env>` (build, install, launch).

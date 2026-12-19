@@ -8,7 +8,7 @@ description: |
 
 This skill owns **how modules are built**: the `build-logic/` included build with its convention plugins, `gradle/libs.versions.toml`, `settings.gradle.kts`, the environment setup (`env.properties`, `.run/`, `iosApp/Configuration/`), and the style tools (`.editorconfig`, `config/detekt/`, `lefthook.yml`). The targets are `android` plus `iosArm64` and `iosSimulatorArm64`; there is no desktop or web target.
 
-> For which libraries are allowed, see **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack); for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads `BuildKonfig`, **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
+> For which libraries are allowed, see **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack); for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads the env values (`NetworkConfig`), **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
 
 Rules in this skill carry a level, so you know which ones are negotiable:
 
@@ -30,7 +30,7 @@ Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotli
 ## Principles
 
 - **[Project] Module build files stay tiny.** A module applies one base convention plugin plus the opt-in capability plugins it uses, and declares only its own `project(...)` dependencies and the libraries that belong to that module ([Module build files](#module-build-files)).
-- **[Project] Shared only when truly common.** A base plugin (`kmp.library`, `cmp.library`) only contains what *every* module of that kind needs (targets, tests, ktlint, Detekt). Everything else is an opt-in plugin (`serialization`, `android.device.test`, `room`, `koin`, `buildkonfig`) or a dependency the module declares itself. No module gets a plugin, dependency or config value it doesn't use.
+- **[Project] Shared only when truly common.** A base plugin (`kmp.library`, `cmp.library`) only contains what *every* module of that kind needs (targets, tests, ktlint, Detekt). Everything else is an opt-in plugin (`serialization`, `android.device.test`, `room`, `koin`, `environment`) or a dependency the module declares itself. No module gets a plugin, dependency or config value it doesn't use.
 - **[Project] One place for versions.** Every version is declared in `gradle/libs.versions.toml`. Build files and convention plugins never hard-code a version or coordinate (plugins read the catalog through `libs.findLibrary(...)`).
 - **[Project] No hardcoded values in build logic** ([No hardcoded values in build logic](#no-hardcoded-values-in-build-logic)).
 - **[KMP] Android + iOS only.** The targets are `android` plus `iosArm64` and `iosSimulatorArm64`.
@@ -61,7 +61,7 @@ android.device.test    androidDeviceTest compilation + runner (integration / UI 
 compose.ui.test        android.device.test + Compose ui-test in commonTest + ui-test-junit4/manifest/Espresso on the device
 room                   Room 3 + KSP2 + bundled SQLite (only core:database)
 koin                   Koin Compiler Plugin + koin-annotations (modules that declare Koin definitions; KMP modules and :androidApp)
-buildkonfig            BuildKonfig with only this module's keys (see "Environments")
+environment            this module's env keys, validated, as a generated typed <Scope>Environment class (see "Environments")
 spec.parity            parameter names in bytecode + JSON parser for the design-system parity tests (only core:designsystem)
 
 Quality modules (one each):
@@ -107,9 +107,9 @@ ktlint, detekt         code style and static analysis (every module)
 | `:baselineprofile` | `baselineprofile` (`com.android.test` + the baseline-profile producer, `targetProjectPath = :androidApp`, minSdk 28; ADR 0006). `:androidApp` declares `baselineProfile(projects.baselineprofile)` |
 | `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) + `compose.ui.test` (app UI tests, `KoinGraphTest`) |
 | `core:common` | `kmp.library` + `koin` |
-| `core:observability` | `kmp.library` + `koin` + `buildkonfig` (log severity per environment) |
+| `core:observability` | `kmp.library` + `koin` + `environment` (log severity per environment) |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` (Keystore tests need a device) |
-| `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
+| `core:network` | `kmp.library` + `serialization` + `koin` + `environment` |
 | `core:database` | `kmp.library` + `room` + `koin` (`AppDatabase` + DAOs) + `android.device.test` (DAO and migration tests) |
 | `core:datastore` | `kmp.library` + `serialization` + `android.device.test` (real-file tests); no `koin`: features create their stores |
 | `core:navigation` | `cmp.library` + `serialization` (every route) |
@@ -139,7 +139,7 @@ plugins {
     alias(libs.plugins.convention.kmp.library)
     alias(libs.plugins.convention.serialization)
     alias(libs.plugins.convention.koin)
-    alias(libs.plugins.convention.buildkonfig)
+    alias(libs.plugins.convention.environment)
 }
 
 kotlin {
@@ -225,7 +225,8 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
    │  key (dev/qa/prod), Xcode name (Dev/QA/Prod), app id suffix (.dev/.qa/none), name suffix (" Dev"/" QA"/"")
    │
    │  -Pbuildkonfig.flavor=<key>          (default: gradle.properties)
-   ├── each KMP module with `buildkonfig` → BuildKonfig with that module's keys for <key>
+   ├── each KMP module with `environment` → <Scope>Environment: its keys' names and types, validated for <key>
+   ├── :composeApp (cmp.application)      → buildEnvironment: every module's values for <key> → Koin (EnvironmentConfig)
    ├── :androidApp (android.application)  → applicationIdSuffix + app_name
    └── generateIosEnvironmentConfigs      → iosApp/Configuration/{Dev,QA,Prod}.xcconfig (committed)
             └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)
@@ -233,7 +234,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 
 - **[Project]** Every module sees the same value because it's one Gradle build with one property. An unknown or wrongly cased value (`staging`, `QA`) fails configuration with the allowed keys and where to set them (`AppEnvironment.parse`).
 - **[Project]** Same identity on both platforms: `<base package>.dev` / "<App name> Dev", `<base package>.qa` / "<App name> QA", `<base package>` / "<App name>", so dev, qa and prod can be installed side by side. The base id and name come from the catalog (`project-application-id`, `project-app-name`). The iOS xcconfigs are generated from the same values, and `checkIosEnvironmentConfigs` (in `check`) fails if a committed file differs, so iOS can't drift from Android.
-- **[Gradle]** Switching environments is always a full, consistent rebuild: the property is an input of BuildKonfig generation and of the Android app config, so no module keeps stale values.
+- **[Gradle]** Switching environments is always a full, consistent rebuild: the property is an input of the generated values and of the Android app config, so no module keeps stale values.
 
 ### Running an environment
 
@@ -252,18 +253,20 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 
 ### Keys are scoped to one module
 
-**[Project]** A module opts in by applying `convention.buildkonfig`; it then gets **only its own keys, only for the active environment**. Adding a key never exposes it to another module.
+**[Project]** A module opts in by applying `convention.environment`; it then gets **only its own keys**, as a generated `internal class <Scope>Environment(config: EnvironmentConfig)` in its `commonMain` (`CoreNetworkEnvironment`), one typed property per key. Adding a key never exposes it to another module.
+
+**[Project] How the values arrive (ADR 0024):** the values aren't compiled into the module. The app generates `buildEnvironment`, every module's values for the active environment, and binds it in Koin as `EnvironmentConfig` (`core:common`). A module's Koin provider asks for `EnvironmentConfig` and reads its own class: `NetworkConfig.from(CoreNetworkEnvironment(environment))`. Key strings exist only in generated code, so a misspelled property doesn't compile.
 
 | Kind | Format | Example → field |
 | --- | --- | --- |
-| Environment-specific | `<ENV>_<MODULE_SCOPE>_<NAME>_<TYPE>` | `DEV_CORE_NETWORK_BASE_URL_STRING=https://…` → `BuildKonfig.BASE_URL: String` |
-| Global (same in every environment) | `<MODULE_SCOPE>_<NAME>_<TYPE>` | `CORE_NETWORK_DB_VERSION_INT=1` → `BuildKonfig.DB_VERSION: Int` (illustrative) |
+| Environment-specific | `<ENV>_<MODULE_SCOPE>_<NAME>_<TYPE>` | `DEV_CORE_NETWORK_BASE_URL_STRING=https://…` → `CoreNetworkEnvironment.baseUrl: String` |
+| Global (same in every environment) | `<MODULE_SCOPE>_<NAME>_<TYPE>` | `CORE_NETWORK_DB_VERSION_INT=1` → `CoreNetworkEnvironment.dbVersion: Int` (illustrative) |
 
 - **[Project]** `MODULE_SCOPE` = module path in UPPER_SNAKE_CASE (`:core:network` → `CORE_NETWORK`, `:composeApp` → `COMPOSE_APP`). The full path is used, so two `data` modules never collide, and a key goes to the **longest** matching scope (`:core:network` never sees `:core:network:mock` keys).
 - **[Project]** `TYPE` is **required**: `_STRING`, `_BOOLEAN`, `_INT`, `_LONG`. It is removed from the field name. There is no default type and nothing is guessed from the value.
 - **[Project]** A name is either global or environment-specific, never both. If one environment needs a different value, make it environment-specific in all of them.
 - **[Project]** `DEV_`, `QA_`, `PROD_` are reserved, so a module scope can't start with them.
-- **[Project]** Every `BuildKonfig` also gets `ENVIRONMENT` (`dev`, `qa`, `prod`) without a key, so no key may be named `ENVIRONMENT`. It is for display and crash reports (`AppInfo` in `core:observability`, the one place that reads it), never for branching: behavior differs through keys.
+- **[Project]** The environment's name (`dev`, `qa`, `prod`) is `EnvironmentConfig.name`, without a key, and no key may be named `ENVIRONMENT`. It is for display and crash reports (`AppInfo` in `core:observability`, the one place that reads it), never for branching: behavior differs through keys.
 
 ### Where values come from
 
@@ -285,18 +288,18 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | Two keys becoming one field (`X_STRING` + `X_INT`) | error |
 | Invalid field name | error |
 | Key in `env.properties` that matches no module (typo `CORE_NETWROK`, deleted module) | error |
-| Module applies `buildkonfig` but has no keys | error |
+| Module applies `environment` but has no keys | error |
 
 ```text
-> Invalid environment config for :core:network (DEV, env.properties / env vars):
+> Invalid environment config for scope CORE_NETWORK (DEV, env.properties / env vars):
    - 'DEV_CORE_NETWROK_X_STRING' does not start with a module scope. …
    - 'DEV_CORE_NETWORK_BASE_URL_STRING' is blank. …
    - 'CORE_NETWORK_DB_VERSION' has no type suffix. End it with one of: _STRING, _BOOLEAN, _INT, _LONG.
 ```
 
 - **[Project]** Only the active environment is checked for completeness, so a dev build doesn't need prod values on your machine. CI builds only dev, so check prod locally with `:androidApp:assembleRelease -Pbuildkonfig.flavor=prod` before a release.
-- **[Project] Build config is not a secret store.** Anything in `BuildKonfig` ends up in the app binary. Client ids, base URLs and pins are fine. API secrets are not: they belong on a backend.
-- **[Project]** Only Koin provider functions read `BuildKonfig` (for example `NetworkConfig` in `core:network`, **kmp-network**). Feature code never does.
+- **[Project] Build config is not a secret store.** Every env value ends up in the app binary. Client ids, base URLs and pins are fine. API secrets are not: they belong on a backend.
+- **[Project]** Only Koin provider functions read a `<Scope>Environment` (for example `NetworkConfig` in `core:network`, **kmp-network**). Feature code never does.
 
 ### Per-platform app identity
 
@@ -424,7 +427,7 @@ Names follow [Naming](#naming).
 | `android { }` / `LibraryExtension` in a KMP module | `androidLibraryTarget { }` inside the base plugin; nothing in the module |
 | `debugImplementation(ui-tooling)` in a KMP module | `androidRuntimeClasspath` from `cmp.library` ([Compose previews](#compose-previews-in-kmp-modules)) |
 | `productFlavors` for dev/qa/prod | `-Pbuildkonfig.flavor=<env>` ([Environments](#environments-dev--qa--prod)) |
-| `buildConfigField` per flavor | Module-scoped, typed `env.properties` keys → `BuildKonfig` |
+| `buildConfigField` per flavor | Module-scoped, typed `env.properties` keys → a generated `<Scope>Environment` per module |
 | `allprojects {}` / `subprojects {}` config | Convention plugins |
 | ktlint / Detekt wired into `preBuild` | `./gradlew check` + Lefthook |
 | A versions plugin | Renovate |

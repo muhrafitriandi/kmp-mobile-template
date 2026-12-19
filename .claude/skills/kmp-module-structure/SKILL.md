@@ -45,7 +45,7 @@ The `articles` modules are the **reference feature**: `scripts/new-feature.sh` g
 iosApp/                        Xcode project; uses :composeApp as the ComposeApp framework (not a Gradle module)
 
 :core:common                   Result, Error, DataError, validation rules (Validator, Rules…), AppDispatchers, AppInfo, the Clock binding (CoreCommonModule)
-:core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (BuildKonfig), certificate pinning when pins are set
+:core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (from the app's `EnvironmentConfig`), certificate pinning when pins are set
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
 :core:security                 SecureStore (Keychain / Keystore) behind a common interface
@@ -81,15 +81,15 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | Module | Plugins (`libs.plugins.convention.*`) |
 | --- | --- |
 | `feature:<name>:domain` | `kmp.library` + `koin` (use cases are `@Factory`) |
-| `feature:<name>:data` | `kmp.library` + `serialization` + `koin` (+ `buildkonfig` only for a module-scoped env key) |
+| `feature:<name>:data` | `kmp.library` + `serialization` + `koin` (+ `environment` only for a module-scoped env key) |
 | `feature:<name>:presentation` | `cmp.feature` (brings `cmp.library`, `koin`, `compose.ui.test`, and `core:presentation`, `core:designsystem`, `core:navigation`) |
 | `feature:<name>:testing` | `kmp.library` |
 | `core:common` | `kmp.library` + `koin` |
-| `core:network` | `kmp.library` + `serialization` + `koin` + `buildkonfig` |
+| `core:network` | `kmp.library` + `serialization` + `koin` + `environment` |
 | `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
 | `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` |
 | `core:security` | `kmp.library` + `koin` + `android.device.test` |
-| `core:observability` | `kmp.library` + `koin` + `buildkonfig` |
+| `core:observability` | `kmp.library` + `koin` + `environment` |
 | `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
 | `core:platform` | `kmp.library` + `koin` + `android.device.test` (the intent contract) |
 | `core:navigation` | `cmp.library` + `serialization` |

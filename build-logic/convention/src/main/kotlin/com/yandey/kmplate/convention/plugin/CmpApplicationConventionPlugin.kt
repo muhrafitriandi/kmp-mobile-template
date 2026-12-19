@@ -1,6 +1,7 @@
 package com.yandey.kmplate.convention.plugin
 
 import com.yandey.kmplate.convention.applyPlugins
+import com.yandey.kmplate.convention.env.registerEnvironmentValues
 import com.yandey.kmplate.convention.ios.registerIosEnvironmentConfigTasks
 import com.yandey.kmplate.convention.kotlinMultiplatform
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
@@ -28,5 +29,6 @@ class CmpApplicationConventionPlugin : Plugin<Project> {
         }
 
         registerIosEnvironmentConfigTasks()
+        registerEnvironmentValues()
     }
 }

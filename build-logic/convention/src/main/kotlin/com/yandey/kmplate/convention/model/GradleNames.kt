@@ -51,10 +51,25 @@ object RoomConfig {
     const val EXPORTED_SCHEMAS_TASK = "generateExportedSchemas"
     const val EXPORTED_SCHEMAS_OUTPUT = "generated/exportedSchemas/commonTest/kotlin"
     const val EXPORTED_SCHEMAS_FILE = "ExportedSchemas.kt"
+}
 
-    /** Android Lint's tasks (`lintAnalyzeAndroidHostTest`, `generateAndroidHostTestLintModel`, …), which read the generated sources. */
-    const val LINT_TASK_PREFIX = "lint"
-    const val LINT_MODEL_TASK_SUFFIX = "LintModel"
+/** Android Lint's tasks (`lintAnalyzeAndroidHostTest`, `generateAndroidHostTestLintModel`, …), which read generated sources as plain paths. */
+object AndroidLint {
+    const val TASK_PREFIX = "lint"
+    const val MODEL_TASK_SUFFIX = "LintModel"
+}
+
+/** The generated Kotlin that carries env values at runtime (ADR 0024, `env/EnvironmentSources`). */
+object EnvironmentCode {
+    /** The runtime type in `core:common` that the app hands to Koin. */
+    const val CONFIG_CLASS = "com.yandey.kmplate.core.common.environment.EnvironmentConfig"
+    const val ACCESSOR_SUFFIX = "Environment"
+    const val ACCESSOR_TASK = "generateEnvironmentAccessor"
+    const val ACCESSOR_OUTPUT = "generated/environment/accessor/commonMain/kotlin"
+    const val VALUES_PROPERTY = "buildEnvironment"
+    const val VALUES_FILE = "BuildEnvironment.kt"
+    const val VALUES_TASK = "generateEnvironmentValues"
+    const val VALUES_OUTPUT = "generated/environment/values/commonMain/kotlin"
 }
 
 object QualityConfig {

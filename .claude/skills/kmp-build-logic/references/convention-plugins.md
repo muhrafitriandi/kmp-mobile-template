@@ -58,7 +58,8 @@ build-logic/
 | `android.application.compose` | `android.application`, compose-compiler | `buildFeatures.compose`, activity-compose, ui-tooling-preview, `debugImplementation` ui-tooling |
 | `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests), `generateExportedSchemas` (the committed schemas as `exportedSchemas` in a generated `commonTest` directory) |
 | `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations (`commonMain` in a KMP module, `implementation` in `:androidApp`) |
-| `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)) |
+| `environment` | (build-logic only) | This module's env keys, validated by `EnvironmentConfigResolver`, as a generated typed `<Scope>Environment` read from the app's `EnvironmentConfig` (ADR 0024, SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)). `cmp.application` generates the app's values (`buildEnvironment`) |
+| `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver`. No module applies it since ADR 0024; it goes with BuildKonfig in KMP-4004 |
 | `ktlint` | org.jlleitschuh.gradle.ktlint | ktlint version from the catalog, generated sources excluded |
 | `detekt` | dev.detekt | default config + `config/detekt/detekt.yml`, `src/` as source, optional `detekt-baseline.xml`, HTML + SARIF |
 
