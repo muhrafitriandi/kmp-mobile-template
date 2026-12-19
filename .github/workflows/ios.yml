@@ -111,7 +111,12 @@ jobs:
         run: |
           set -o pipefail
           # shellcheck disable=SC2086 # one word per task
-          ./gradlew $TASKS -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
+          scripts/ios-simulator-tests.sh "$SIMULATOR_UDID" $TASKS 2>&1 | tee gradle.log
+      # When each test class ran and the slowest tests, in the log and the job summary: a test that timed out reads as slow
+      # or as stuck from it, without the report artifact.
+      - name: Test timings
+        if: always() && matrix.tasks != ''
+        run: node scripts/test-timings.mjs
       # Once per run, on the first shard.
       - name: Xcode build (KMPlate Dev)
         if: matrix.shard == 1
@@ -177,9 +182,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :feature:orders:domain:iosSimulatorArm64Test :feature:orders:data:iosSimulatorArm64Test \
-            :feature:orders:presentation:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test \
-            -Pios.simulator.device="$SIMULATOR_UDID" --continue 2>&1 | tee gradle.log
+          scripts/ios-simulator-tests.sh "$SIMULATOR_UDID" :feature:orders:domain:iosSimulatorArm64Test \
+            :feature:orders:data:iosSimulatorArm64Test :feature:orders:presentation:iosSimulatorArm64Test \
+            :composeApp:iosSimulatorArm64Test 2>&1 | tee gradle.log
       - name: Xcode build (Acme Shop Dev)
         shell: bash
         run: |
