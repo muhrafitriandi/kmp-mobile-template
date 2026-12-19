@@ -6,12 +6,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
-import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_back
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getString
@@ -31,7 +31,7 @@ class SettingsHomeUiTest {
         onNodeWithText("qa").assertIsDisplayed()
         onNodeWithText(getString(Res.string.settings_theme_dark)).performClick()
         onNodeWithText(getString(Res.string.settings_dynamic_color)).performClick()
-        onNodeWithContentDescription(getString(Res.string.settings_home_back)).performClick()
+        onNodeWithContentDescription(getString(TopBarDefaults.backContentDescription)).performClick()
 
         events shouldBe listOf(
             SettingsHomeUiEvent.ThemeSelected(ThemePreference.DARK),

@@ -18,6 +18,7 @@ import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.SectionHeader
 import com.yandey.kmplate.core.designsystem.component.SegmentedControl
 import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
@@ -28,7 +29,6 @@ import com.yandey.kmplate.feature.settings.presentation.generated.resources.sett
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_appearance
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_environment
-import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_back
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_title
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_light
@@ -45,7 +45,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
                 title = stringResource(Res.string.settings_home_title),
                 navigationIcon = AppIcons.ArrowBack,
                 onNavigationClick = { onEvent(SettingsHomeUiEvent.Back) },
-                navigationContentDescription = stringResource(Res.string.settings_home_back),
+                navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
     ) { padding ->

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
@@ -17,7 +18,6 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_action_replace
-import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_back
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_pruned
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_retrying
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_event_started
@@ -53,7 +53,7 @@ class BackgroundTasksHomeUiTest {
         onNodeWithText(getString(Res.string.backgroundtasks_status_pending)).assertIsDisplayed()
         onNode(list).performScrollToNode(hasText(getString(Res.string.backgroundtasks_action_replace)))
         onNodeWithText(getString(Res.string.backgroundtasks_action_replace)).performClick()
-        onNodeWithContentDescription(getString(Res.string.backgroundtasks_back)).performClick()
+        onNodeWithContentDescription(getString(TopBarDefaults.backContentDescription)).performClick()
 
         events shouldBe listOf(BackgroundTasksHomeUiEvent.RunUnique(UniquePolicy.Replace), BackgroundTasksHomeUiEvent.Back)
     }

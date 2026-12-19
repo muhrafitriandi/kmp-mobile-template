@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="registration_create_title">Buat profil</string>
-    <string name="registration_create_back">Kembali</string>
     <string name="registration_create_username">Nama pengguna</string>
     <string name="registration_create_username_helper">%1$d sampai %2$d karakter: a–z, 0–9, _ dan .</string>
     <string name="registration_create_email">Email</string>

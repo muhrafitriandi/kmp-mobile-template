@@ -27,6 +27,7 @@ import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
@@ -37,7 +38,7 @@ import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_back
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_read_on_site
@@ -51,14 +52,13 @@ private const val IMAGE_ASPECT_RATIO = 16f / 9f
 
 @Composable
 internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleDetailUiEvent) -> Unit) {
-    val back = stringResource(Res.string.articles_detail_back)
     Scaffold(
         topBar = {
             TopBar(
                 title = state.article.contentOrNull()?.siteName.orEmpty(),
                 navigationIcon = AppIcons.ArrowBack,
                 onNavigationClick = { onEvent(ArticleDetailUiEvent.Back) },
-                navigationContentDescription = back,
+                navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
                 actions = {
                     // Only an article that is shown can be shared.
                     if (state.article is LoadState.Content) {
@@ -77,7 +77,7 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
             emptyTitle = stringResource(Res.string.articles_detail_not_found_title),
             emptyBody = stringResource(Res.string.articles_detail_not_found_body),
             emptyIcon = AppIcons.Info,
-            emptyActionLabel = back,
+            emptyActionLabel = stringResource(Res.string.articles_detail_not_found_back),
             onEmptyAction = { onEvent(ArticleDetailUiEvent.Back) },
             modifier = Modifier.fillMaxSize().padding(padding),
             // Loading from the local cache takes a frame: nothing to show yet.

@@ -6,11 +6,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_back
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_back
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_share
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
@@ -32,7 +33,7 @@ class ArticleDetailUiTest {
         onNodeWithText("The booster was caught again.").assertIsDisplayed()
         onNodeWithText("Read on SpaceNews").performClick()
         onNodeWithContentDescription(getString(Res.string.articles_detail_share)).performClick()
-        onNodeWithContentDescription(getString(Res.string.articles_detail_back)).performClick()
+        onNodeWithContentDescription(getString(TopBarDefaults.backContentDescription)).performClick()
 
         events shouldBe listOf(ArticleDetailUiEvent.ReadOnSite, ArticleDetailUiEvent.Share, ArticleDetailUiEvent.Back)
     }
@@ -45,7 +46,7 @@ class ArticleDetailUiTest {
 
         onNodeWithText(getString(Res.string.articles_detail_not_found_title)).assertIsDisplayed()
         onNodeWithContentDescription(getString(Res.string.articles_detail_share)).assertDoesNotExist()
-        onNodeWithText(getString(Res.string.articles_detail_back)).performClick()
+        onNodeWithText(getString(Res.string.articles_detail_not_found_back)).performClick()
 
         events shouldBe listOf(ArticleDetailUiEvent.Back)
     }

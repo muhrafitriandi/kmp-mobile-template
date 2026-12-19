@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backgroundtasks_home_title">Background tasks</string>
-    <string name="backgroundtasks_back">Back</string>
     <string name="backgroundtasks_platform_note_title">When tasks run</string>
     <string name="backgroundtasks_platform_note">Android runs them within seconds once their conditions are met. iOS runs them only in the background, when the system decides, so they stay Pending while the app is open, and never after the app is force-quit.</string>
     <string name="backgroundtasks_tasks_title">Tasks</string>

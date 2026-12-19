@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backgroundtasks_home_title">Tugas latar belakang</string>
-    <string name="backgroundtasks_back">Kembali</string>
     <string name="backgroundtasks_platform_note_title">Kapan tugas berjalan</string>
     <string name="backgroundtasks_platform_note">Android menjalankannya dalam hitungan detik setelah syaratnya terpenuhi. iOS menjalankannya hanya di latar belakang, saat sistem memutuskan, jadi tugas tetap Menunggu selama aplikasi terbuka, dan tidak pernah berjalan setelah aplikasi ditutup paksa.</string>
     <string name="backgroundtasks_tasks_title">Tugas</string>

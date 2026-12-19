@@ -20,6 +20,7 @@ import com.yandey.kmplate.core.designsystem.component.EmptyState
 import com.yandey.kmplate.core.designsystem.component.LoadingOverlay
 import com.yandey.kmplate.core.designsystem.component.PillButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
@@ -35,7 +36,6 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_age
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_back
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_confirm_password
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_email
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_password
@@ -64,7 +64,7 @@ internal fun CreateProfileScreen(
                 title = stringResource(Res.string.registration_create_title),
                 navigationIcon = AppIcons.ArrowBack,
                 onNavigationClick = { onEvent(CreateProfileUiEvent.Back) },
-                navigationContentDescription = stringResource(Res.string.registration_create_back),
+                navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
     ) { padding ->
