@@ -1294,6 +1294,7 @@ Goal: a red CI run means a real failure, and a green one means the code was chec
 - [ ] KMP-3604: GitHub Actions still on the deprecated Node 20 runtime (`checkout`, `setup-java`, `upload-artifact`, `setup-gradle`, `cache` at v4) move to releases on Node 24.
 - [ ] KMP-3605: Renovate has never opened a PR. Find out why (config or the app's installation) and fix what the repository can; an owner step is listed if the app has to be installed.
 - [ ] KMP-3606: the device nightlies failed 2026-12-15 to 12-18 on `twoRowsTappedInOneFrame` before its fix (#160) merged; confirm on the nightlies since.
+- [ ] KMP-3607: after KMP-3602 the first UI test of a binary still stalled once on its own machine (`ButtonsUiTest.pillButton_click_callsOnClick`, 135 s with no compile beside it; main 50454135475 and #174 50456171595, both shard 2). A failed iOS shard prints the simulator's errors and faults of the test window, so the next stall names its cause; the fix follows it.
 - [ ] KMP-36xx: close-out
 
 **Verify:** the iOS and device workflows pass on every PR of the phase without a manual re-run caused by these failures, and two nightlies of each pass. The timings show the cause of KMP-3602 before and after its fix.
