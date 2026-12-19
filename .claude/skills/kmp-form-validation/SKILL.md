@@ -338,7 +338,7 @@ A backend can reject input the client accepted (a username taken by now, a passw
            val result = state.value.form.withServerFieldErrors(error.fieldErrors, RegistrationApiFields::toField)
            updateState { copy(form = result.state) }
            result.firstField?.let { sendEffect(CreateProfileUiEffect.Focus(it)) }
-           result.unmatchedMessage?.let { messages.post(UserMessage(it)) }
+           result.unmatchedMessage?.let { messages.post(it) }
        }
    ```
 

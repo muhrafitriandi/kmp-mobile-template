@@ -41,6 +41,6 @@ internal class ArticleDetailViewModel(
     // Both actions need the article: before it loads (or once it's gone) their buttons aren't shown, so nothing happens.
     private fun withArticle(action: (ArticleUiModel) -> EmptyResult<ExternalActionError>) {
         val article = state.value.article.contentOrNull() ?: return
-        action(article).onFailure { messages.post(UserMessage(it.toMessage())) }
+        action(article).onFailure { messages.post(it.toMessage()) }
     }
 }

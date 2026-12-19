@@ -63,7 +63,7 @@ internal class ArticleListViewModel(
             cachedFeed.awaitFirstValue()
             result.onFailure { error ->
                 if (state.value.articles is LoadState.Content) {
-                    messages.post(UserMessage(error.toMessage()))
+                    messages.post(error.toMessage())
                 } else {
                     updateState { copy(articles = LoadState.Error(error.toMessage())) }
                 }

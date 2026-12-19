@@ -27,6 +27,12 @@ class ScreenStateTest {
     }
 
     @Test
+    fun aPlainMessage_isPostedAsItsText() {
+        // `post(text)` is `post(UserMessage(text))`: the wrapper is only for an action or a duration.
+        AppSources.production.assertFalse { WRAPPED_TEXT.containsMatchIn(it.code()) }
+    }
+
+    @Test
     fun viewModels_collectIntoState_neverLaunchIn() {
         viewModels.assertFalse { LAUNCH_IN in it.code() }
     }
@@ -67,6 +73,9 @@ class ScreenStateTest {
         const val VIEW_MODEL = "ViewModel"
         const val MVI_VIEW_MODEL = "MviViewModel"
         const val CONTRACT = "Contract"
+
+        /** `post(UserMessage(<one argument>))`: one level of nested calls inside, no second argument. */
+        val WRAPPED_TEXT = Regex("""\.post\(\s*UserMessage\(([^(),]|\([^()]*\))*\)\s*\)""")
         const val FEATURES = "/feature/"
         const val PRESENTATION = "/presentation/"
         const val LAUNCH_IN = ".launchIn(viewModelScope)"

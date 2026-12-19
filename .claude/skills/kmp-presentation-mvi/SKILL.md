@@ -193,7 +193,7 @@ internal class ArticleListViewModel(
             cachedFeed.awaitFirstValue()
             result.onFailure { error ->
                 if (state.value.articles is LoadState.Content) {
-                    messages.post(UserMessage(error.toMessage()))
+                    messages.post(error.toMessage())
                 } else {
                     updateState { copy(articles = LoadState.Error(error.toMessage())) }
                 }
@@ -465,14 +465,15 @@ The test makes the local read answer after the refresh (`readGate` in the featur
 
 ```kotlin
 // feature/settings — home/SettingsHomeViewModel.kt (live code)
-        launchLatest(setting) { command().onFailure { messages.post(UserMessage(it.toMessage())) } }
+        launchLatest(setting) { command().onFailure { messages.post(it.toMessage()) } }
 ```
 
 - `UserMessage(text, actionLabel = null, duration)` is `@Immutable`; the duration defaults to Short, or Long with an action.
+- `post(text)` posts a plain message (no action, short): the usual call, a failure or a confirmation. Build a `UserMessage` only for an action or another duration: `post(UserMessage(text, actionLabel = …))` (Konsist: `ScreenStateTest.aPlainMessage_isPostedAsItsText`).
 - `post(message)` returns at once. `show(message)` suspends until the message is dismissed or its action tapped and returns `MessageResult` (`ActionPerformed` → retry the command). A cancelled caller leaves the message on screen.
 - **A message survives navigation**: the queue outlives every screen, so "Saved" sent just before `NavigateBack` appears on the previous screen (`UserMessageHostUiTest`).
 - **Duplicates collapse**: a message equal to one already queued or on screen is shown once, and every caller gets its result. Ten failed refreshes are one "No internet".
-- The ViewModel injects the controller like a use case and tests build a real one: `messages.current.first() shouldBe UserMessage(...)` (`kmp-unit-testing`).
+- The ViewModel injects the controller like any dependency and tests build a real one: `messages.current.first() shouldBe UserMessage(...)` (`kmp-unit-testing`).
 - No Screen has a `SnackbarHostState` or a `snackbarHost` slot, and no effect carries a `UiText` message (Konsist: `ScreenStateTest.screens_neverOwnASnackbarHost_messagesGoToTheUserMessageController`, `effects_neverCarryAMessage`).
 
 ---

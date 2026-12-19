@@ -456,7 +456,6 @@ import $base.core.presentation.form.attemptSubmit
 import $base.core.presentation.form.onBlur
 import $base.core.presentation.form.onChange
 import $base.core.presentation.form.withFieldErrors
-import $base.core.presentation.message.UserMessage
 import $base.core.presentation.message.UserMessageController
 import $base.core.presentation.mvi.MviViewModel
 import $base.core.presentation.text.UiText
@@ -504,7 +503,7 @@ internal class ${prefix}ViewModel(
         launchSingle(Work.SAVE, busy = { copy(form = form.copy(submitting = it)) }) {
             ${command}(title).fold(
                 onSuccess = {
-                    messages.post(UserMessage(UiText.Resource(Res.string.${name}_${screen_name}_saved)))
+                    messages.post(UiText.Resource(Res.string.${name}_${screen_name}_saved))
                     sendEffect(${prefix}UiEffect.NavigateBack)
                 },
                 onFailure = ::showFailure,
@@ -518,7 +517,7 @@ internal class ${prefix}ViewModel(
             updateState { copy(form = form.withFieldErrors(mapOf(${Field}.TITLE to schema.messageFor(error.error)))) }
             sendEffect(${prefix}UiEffect.Focus(${Field}.TITLE))
         } else {
-            messages.post(UserMessage(error.toMessage()))
+            messages.post(error.toMessage())
         }
     }
 

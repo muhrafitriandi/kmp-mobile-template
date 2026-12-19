@@ -679,7 +679,6 @@ write "$P/home/${Name}HomeViewModel.kt" <<EOF
 package $screen
 
 import $base.core.common.result.onFailure
-import $base.core.presentation.message.UserMessage
 import $base.core.presentation.message.UserMessageController
 import $base.core.presentation.mvi.MviViewModel
 import $base.core.presentation.state.LoadState
@@ -717,7 +716,7 @@ internal class ${Name}HomeViewModel(
             localRows.awaitFirstValue()
             result.onFailure { error ->
                 if (state.value.${name} is LoadState.Content) {
-                    messages.post(UserMessage(error.toMessage()))
+                    messages.post(error.toMessage())
                 } else {
                     updateState { copy(${name} = LoadState.Error(error.toMessage())) }
                 }
