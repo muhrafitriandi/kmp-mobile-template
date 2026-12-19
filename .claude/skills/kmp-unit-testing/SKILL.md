@@ -378,9 +378,13 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     var nextResult: EmptyResult<ArticlesError> = Result.Success(Unit)
     var nextPage: List<Article> = emptyList()
     var gate: CompletableDeferred<Unit>? = null
+    var readGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
-    override fun observeArticles(): Flow<List<Article>> = articles
+    override fun observeArticles(): Flow<List<Article>> = flow {
+        readGate?.await()
+        emitAll(articles)
+    }
     // …
     override suspend fun refresh() = command(REFRESH)
     // …

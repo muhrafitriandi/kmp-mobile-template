@@ -86,24 +86,15 @@ internal data class ArticleListUiState(
 
 /** The cached feed arrived: articles replace whatever was shown; an empty feed waits for a running refresh, or keeps its error. */
 internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached: Boolean): ArticleListUiState = copy(
-    articles = when {
-        feed.isNotEmpty() -> LoadState.Content(feed)
-        isRefreshing -> LoadState.Loading
-        articles is LoadState.Error -> articles
-        else -> LoadState.Empty
-    },
+    articles = articles.withLocalRows(feed, refreshing = isRefreshing),
     endReached = endReached,
 )
 
-/** A refresh starts (shimmer unless articles are shown) or ends (nothing arrived and nothing failed: empty). */
+/** A refresh starts (shimmer unless articles are shown) or ends after the cache was read (nothing arrived: empty). */
 internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = copy(
     isRefreshing = busy,
     loadMoreError = loadMoreError.takeUnless { busy },
-    articles = when {
-        busy && articles !is LoadState.Content -> LoadState.Loading
-        !busy && articles == LoadState.Loading -> LoadState.Empty
-        else -> articles
-    },
+    articles = articles.withRefresh(busy),
 )
 
 internal sealed interface ArticleListUiEvent {
@@ -156,7 +147,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     val effects: Flow<F>                             // Channel(BUFFERED).receiveAsFlow()
     abstract fun onEvent(event: E)
     protected fun updateState(reduce: S.() -> S)     // MutableStateFlow.update: atomic read-modify-write
-    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Job  // observed data into state, while the ViewModel lives
+    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Observation  // observed data into state, while the ViewModel lives; awaitFirstValue()
     protected fun sendEffect(effect: F)              // viewModelScope.launch { channel.send(effect) }
     protected fun launchSingle(key: Any, block: suspend CoroutineScope.() -> Unit): Job?  // ignored while `key` runs
     protected fun launchSingle(key: Any, busy: S.(Boolean) -> S, block: suspend CoroutineScope.() -> Unit): Job?  // + a busy flag, reset in finally
@@ -178,8 +169,9 @@ internal class ArticleListViewModel(
     private val loadMoreArticles: LoadMoreArticlesUseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
+    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
+
     init {
-        collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
         refresh(onlyIfStale = true)
     }
 
@@ -196,7 +188,10 @@ internal class ArticleListViewModel(
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            refreshArticles(onlyIfStale).onFailure { error ->
+            val result = refreshArticles(onlyIfStale)
+            // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
+            cachedFeed.awaitFirstValue()
+            result.onFailure { error ->
                 if (state.value.articles is LoadState.Content) {
                     messages.post(UserMessage(error.toMessage()))
                 } else {
@@ -225,7 +220,7 @@ Rules:
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
 - **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests run in `runViewModelTest`, which replaces Main (`kmp-unit-testing`).
 - **[Project]** Ignore events that make no sense now. A second `Refresh` while one runs, or a `LoadMore` while one runs, is handled by `launchSingle` ([Duplicate and concurrent events](#duplicate-and-concurrent-events)); a condition on the *content* (`hasMore`: nothing listed, end reached) is a derived state property the ViewModel checks first. Never guard with a busy flag (`if (state.value.isRefreshing) return`): two events in one frame both pass it (Konsist: `CodingRulesTest.viewModels_guardWithLaunchSingle_neverWithABusyFlag`).
-- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init`, never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState`, map the flow first: `collectIntoState(observeArticle(id).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }` (live: `ArticleDetailViewModel`).
+- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init` (or a property initializer, when a refresh waits for it: [Offline-first lists](#offline-first-lists)), never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState`, map the flow first: `collectIntoState(observeArticle(id).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }` (live: `ArticleDetailViewModel`).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
 
 ### Duplicate and concurrent events
@@ -452,6 +447,15 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 - When several requests can run at once, add one derived property instead of storing a combined flag: `val isBusy get() = isSubmitting || isDeleting`.
 - `LoadingOverlay` and `LoadingMode` (`Blocking`, `Inline`) live in `core:designsystem` (`kmp-compose-components`).
 - Blocking overlays are only for commands. Never block the screen for a background refresh.
+
+### Offline-first lists
+
+**[Project]** A list read from the local source and refreshed from the network starts as `Loading` and must not say `Empty` before the local source has answered once: a staleness check that ends before the first database read would otherwise flash the empty screen before the cached rows (KMP-3701). Two pieces in `core:presentation` keep it right; the articles list and `new-feature.sh` use both:
+
+- The reducers are `LoadState<List<T>>.withLocalRows(rows, refreshing)` (rows are content; no rows wait for a running refresh, keep its error, or are empty) and `LoadState<T>.withRefresh(busy)` (loading unless content is shown; a refresh that ends still loading is empty). Don't hand-write them per screen, and never add an `isPreLoaded`-style flag next to the `LoadState` (ADR 0011).
+- `withRefresh(false)` is correct only after the local source has answered, so the refresh waits for it: keep the `Observation` that `collectIntoState` returns and call `awaitFirstValue()` after the network call, before judging its result (`state.value.articles is LoadState.Content`). It returns at once after the first value, and also when the flow ends without one.
+
+The test makes the local read answer after the refresh (`readGate` in the feature's fake repository) and checks the state stays `Loading` until the rows arrive (live: `ArticleListViewModelTest.aStalenessCheckThatEndsBeforeTheCacheIsRead_staysLoading_untilTheCachedArticlesArrive`).
 
 ---
 
