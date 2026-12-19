@@ -23,6 +23,7 @@ import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
+import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
@@ -44,7 +45,7 @@ import kotlin.test.Test
 class CreateProfileUiTest {
     private val repository = FakeProfileRepository(takenUsernames = setOf("astronaut"))
     private val viewModel = CreateProfileViewModel(
-        registration = RegistrationForm(UsernameAvailability(repository)),
+        registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
         messages = UserMessageController(),
     )

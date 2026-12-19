@@ -43,7 +43,7 @@ Versions in use when this skill was last checked: JetBrains Lifecycle 2.11.0, Ko
 ## Principles
 
 - **[MVI] One immutable state, events in, one-off effects out** ([Contract](#contract)).
-- **[Project] Every decision is in the ViewModel,** including navigation; the ViewModel depends on domain only (a use case where there is logic, the repository interface where there is none) and never catches ([ViewModel](#viewmodel)).
+- **[Project] Every decision is in the ViewModel,** including navigation; the ViewModel depends on use cases only and never catches ([ViewModel](#viewmodel)).
 - **[Project] The Entry holds the ViewModel and the `Navigator`; the Screen is `(state, onEvent)`,** stateless and previewable ([Entry and Screen](#entry-stateful-and-screen-stateless)).
 - **[Project] Text travels as `UiText`** and is resolved in the UI, never in the ViewModel ([UiText](#uitext-corepresentation)).
 
@@ -56,7 +56,7 @@ Each screen gets its own package containing:
 | File | Responsibility |
 | --- | --- |
 | `<Screen>Contract.kt` | `internal`: `data class <Screen>UiState`, `sealed interface <Screen>UiEvent`, `sealed interface <Screen>UiEffect` |
-| `<Screen>ViewModel.kt` | `internal`, `@KoinViewModel`, extends `MviViewModel`, depends on **domain only**: use cases, or the repository interface for a call with no logic (ADR 0024), plus app services such as `UserMessageController`, and its `<Form>Form` |
+| `<Screen>ViewModel.kt` | `internal`, `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** (plus app services such as `UserMessageController`, and its `<Form>Form`) |
 | `<Screen>Entry.kt` | `internal`; the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
 | `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable. Its previews are at the bottom of the same file |
 | `<Form>Form.kt` (screens with a form only) | the `<Form>Field` enum and the `<Form>Form` (its `FormSchema` and `Field` handles), **kmp-form-validation**; live: `create/RegistrationForm.kt` |
@@ -165,7 +165,8 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 @KoinViewModel
 internal class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
-    private val repository: ArticleRepository,
+    private val refreshArticles: RefreshArticlesUseCase,
+    private val loadMoreArticles: LoadMoreArticlesUseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
     private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
@@ -187,7 +188,7 @@ internal class ArticleListViewModel(
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            val result = if (onlyIfStale) repository.refreshIfStale() else repository.refresh()
+            val result = refreshArticles(onlyIfStale)
             // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
             cachedFeed.awaitFirstValue()
             result.onFailure { error ->
@@ -205,7 +206,7 @@ internal class ArticleListViewModel(
         if (isRunning(Work.REFRESH) || !state.value.hasMore) return
         launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) {
             updateState { copy(loadMoreError = null) }
-            repository.loadNextPage().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
+            loadMoreArticles().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
         }
     }
 
@@ -215,11 +216,11 @@ internal class ArticleListViewModel(
 
 Rules:
 - **[Project]** ViewModels extend `MviViewModel` and are named `<Screen>ViewModel` (Konsist: `NamingTest.viewModels_extendMviViewModel_andSayViewModel`).
-- **[Project]** ViewModels depend on **domain**: a use case when the call has logic, the repository *interface* when it only forwards ([ADR 0024](../../../docs/adr/0024-use-cases-only-for-logic.md); live: `ArticleListViewModel` uses `ObserveArticleFeedUseCase` and `ArticleRepository`). Never on a repository implementation, data source, `HttpClient` or DAO: the presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam articleId: Long, repository: ArticleRepository)`, created with `koinViewModel { parametersOf(route.articleId) }`).
+- **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam articleId: Long, observeArticle: ObserveArticleUseCase)`, created with `koinViewModel { parametersOf(route.articleId) }`).
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
 - **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests run in `runViewModelTest`, which replaces Main (`kmp-unit-testing`).
 - **[Project]** Ignore events that make no sense now. A second `Refresh` while one runs, or a `LoadMore` while one runs, is handled by `launchSingle` ([Duplicate and concurrent events](#duplicate-and-concurrent-events)); a condition on the *content* (`hasMore`: nothing listed, end reached) is a derived state property the ViewModel checks first. Never guard with a busy flag (`if (state.value.isRefreshing) return`): two events in one frame both pass it (Konsist: `CodingRulesTest.viewModels_guardWithLaunchSingle_neverWithABusyFlag`).
-- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init` (or a property initializer, when a refresh waits for it: [Offline-first lists](#offline-first-lists)), never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState`, map the flow first: `collectIntoState(repository.observeArticle(articleId).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }` (live: `ArticleDetailViewModel`).
+- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init` (or a property initializer, when a refresh waits for it: [Offline-first lists](#offline-first-lists)), never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState`, map the flow first: `collectIntoState(observeArticle(id).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }` (live: `ArticleDetailViewModel`).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
 
 ### Duplicate and concurrent events
@@ -528,7 +529,7 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 | `NoteUi`, `TodoItemUi` | `NoteUiModel`, `TodoItemUiModel` in `model/` |
 | `private val _state = MutableStateFlow(…)`, `_state.update { it.copy(…) }`, a hand-made `Channel` | `MviViewModel<S, E, F>(initialState)`, `updateState { copy(…) }`, `sendEffect(…)` |
 | "No events? Drop the `Channel` and `events` Flow" | The effect type is `Nothing`; the Entry has no `ObserveEffects` |
-| A repository implementation injected into the ViewModel, or a use case that only forwards to the repository | The repository interface for a plain call, a use case for logic (`kmp-clean-architecture`, ADR 0024); the data layer isn't visible from presentation |
+| A repository injected into the ViewModel | A use case (`kmp-clean-architecture`); the data layer isn't visible from presentation |
 | A navigation lambda (`onNoteClick`) passed to the Screen for plain clicks | An event → an effect → `Navigator` in the Entry ([When to use an effect](#when-to-use-an-effect-and-when-not)) |
 | `UiText.DynamicString`, `Resource(id, args: Array<Any>)`, `asString()` as members | `UiText.Dynamic`, `Resource(res, args: List<Any>)`, `asString()` / `asStringAsync()` as extensions |
 | `DataError.toUiText()` for errors | `toMessage()` for errors; `toUiText()` only for form field errors |
@@ -556,7 +557,7 @@ Many KMP guides (and older versions of this skill) use different names and wirin
 - [ ] State has complete defaults and derived flags (content conditions like `hasMore`; in-flight guards are `launchSingle`, not flags); events are intentions; effects are one-off only ([When to use an effect](#when-to-use-an-effect-and-when-not)); dialogs and sheets are state.
 - [ ] Content that loads is a `LoadState<T>` drawn by `StatefulContent`; refresh, load more and submit are flags set with `launchSingle(key, busy = …)`; a paged list is a `PagedLazyColumn` ([Loading](#loading)).
 - [ ] Observed data goes in with `collectIntoState`; messages go to `UserMessageController`, never a `ShowMessage` effect ([User messages](#user-messages)).
-- [ ] The ViewModel extends `MviViewModel`, is `@KoinViewModel`, uses only domain types: use cases for logic, the repository interface otherwise (route arguments as `@InjectedParam`), catches no exceptions and names no `Dispatchers` (Konsist checks the naming, the layer and the dispatchers).
+- [ ] The ViewModel extends `MviViewModel`, is `@KoinViewModel`, uses only use cases (route arguments as `@InjectedParam`), catches no exceptions and names no `Dispatchers` (Konsist checks the naming, the layer and the dispatchers).
 - [ ] The Entry is the only place that knows the ViewModel and Navigator; it uses `collectAsStateWithLifecycle` and `ObserveEffects`.
 - [ ] The Screen is stateless and has a `@Preview` with `@PreviewWrapper(AppPreviewWrapper::class)` for each meaningful state; the content state also gets `@PreviewScreenSizes` + `@PreviewFontScale` + `@PreviewLightDark`.
 - [ ] UI models (`@Immutable`, `<Model>UiModel`) and `toMessage()` (returning `UiText`) live in `model/` and `mapper/`; all strings are resources; dates via kotlinx-datetime with an injectable `TimeZone`.

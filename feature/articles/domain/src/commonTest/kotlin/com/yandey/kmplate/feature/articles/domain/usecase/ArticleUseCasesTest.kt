@@ -31,4 +31,16 @@ class ArticleUseCasesTest {
             expectNoEvents()
         }
     }
+
+    @Test
+    fun refresh_reloadsAlways_orOnlyWhenStale() = runTest {
+        val repository = FakeArticleRepository()
+        val refresh = RefreshArticlesUseCase(repository)
+
+        refresh()
+        refresh(onlyIfStale = true)
+        LoadMoreArticlesUseCase(repository)()
+
+        repository.calls shouldBe listOf(FakeArticleRepository.REFRESH, FakeArticleRepository.REFRESH_IF_STALE, FakeArticleRepository.LOAD_NEXT_PAGE)
+    }
 }

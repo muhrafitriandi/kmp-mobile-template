@@ -157,8 +157,63 @@ interface ${model}Repository {
     suspend fun refresh(): EmptyResult<${Name}Error>
 }
 EOF
-# No use case: observe and refresh only forward to the repository, so the ViewModel calls it (ADR 0024). A use case
-# comes with the first logic (combining, filtering, validating, more than one repository).
+write "$D/usecase/Observe${Name}UseCase.kt" <<EOF
+package $pkg.domain.usecase
+
+import $pkg.domain.model.${model}
+import $pkg.domain.repository.${model}Repository
+import kotlinx.coroutines.flow.Flow
+import org.koin.core.annotation.Factory
+
+@Factory
+class Observe${Name}UseCase(private val repository: ${model}Repository) {
+    operator fun invoke(): Flow<List<${model}>> = repository.observe${Name}()
+}
+EOF
+write "$D/usecase/Refresh${Name}UseCase.kt" <<EOF
+package $pkg.domain.usecase
+
+import $base.core.common.result.EmptyResult
+import $pkg.domain.model.${Name}Error
+import $pkg.domain.repository.${model}Repository
+import org.koin.core.annotation.Factory
+
+@Factory
+class Refresh${Name}UseCase(private val repository: ${model}Repository) {
+    suspend operator fun invoke(): EmptyResult<${Name}Error> = repository.refresh()
+}
+EOF
+write "$(dir domain commonTest)/usecase/${model}UseCasesTest.kt" <<EOF
+package $pkg.domain.usecase
+
+import $base.core.common.result.DataError
+import $base.core.common.result.Result
+import $pkg.domain.model.${Name}Error
+import $pkg.testing.Fake${model}Repository
+import $pkg.testing.${an}${model}
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+
+class ${model}UseCasesTest {
+    private val repository = Fake${model}Repository(listOf(${an}${model}(id = 1)))
+
+    @Test
+    fun observe_readsTheRepository() = runTest {
+        Observe${Name}UseCase(repository)().first() shouldBe listOf(${an}${model}(id = 1))
+    }
+
+    @Test
+    fun refresh_returnsTheRepositorysResult() = runTest {
+        val failure = Result.Failure(${Name}Error.Data(DataError.Network.NO_INTERNET))
+        repository.nextResult = failure
+
+        Refresh${Name}UseCase(repository)() shouldBe failure
+        repository.calls shouldBe listOf(Fake${model}Repository.REFRESH)
+    }
+}
+EOF
 
 # --- data --------------------------------------------------------------------------------------------------------------
 if [ -n "$remote_path" ]; then
@@ -627,7 +682,8 @@ import $base.core.common.result.onFailure
 import $base.core.presentation.message.UserMessageController
 import $base.core.presentation.mvi.MviViewModel
 import $base.core.presentation.state.LoadState
-import $pkg.domain.repository.${model}Repository
+import $pkg.domain.usecase.Observe${Name}UseCase
+import $pkg.domain.usecase.Refresh${Name}UseCase
 import $pkg.presentation.mapper.toMessage
 import $pkg.presentation.mapper.toUiModel
 import org.koin.core.annotation.KoinViewModel
@@ -638,10 +694,11 @@ import org.koin.core.annotation.KoinViewModel
  */
 @KoinViewModel
 internal class ${Name}HomeViewModel(
-    private val repository: ${model}Repository,
+    observe${Name}: Observe${Name}UseCase,
+    private val refresh${Name}: Refresh${Name}UseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<${Name}HomeUiState, ${Name}HomeUiEvent, ${Name}HomeUiEffect>(${Name}HomeUiState()) {
-    private val localRows = collectIntoState(repository.observe${Name}()) { rows -> with${Name}(rows.map { it.toUiModel() }) }
+    private val localRows = collectIntoState(observe${Name}()) { rows -> with${Name}(rows.map { it.toUiModel() }) }
 
     init {
         refresh()
@@ -654,7 +711,7 @@ internal class ${Name}HomeViewModel(
     // A second Refresh while one runs is ignored (launchSingle); the flag only shows progress.
     private fun refresh() {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            val result = repository.refresh()
+            val result = refresh${Name}()
             // Until the local list has answered once, "nothing listed" isn't known: a fast refresh would show empty.
             localRows.awaitFirstValue()
             result.onFailure { error ->
@@ -835,6 +892,8 @@ import $base.core.presentation.state.LoadState
 import $base.core.presentation.state.contentOrNull
 import $base.core.testing.viewmodel.runViewModelTest
 ${add_test_imports}import $pkg.domain.model.${Name}Error
+import $pkg.domain.usecase.Observe${Name}UseCase
+import $pkg.domain.usecase.Refresh${Name}UseCase
 import $pkg.testing.Fake${model}Repository
 import $pkg.testing.${an}${model}
 import io.kotest.matchers.shouldBe
@@ -847,7 +906,7 @@ class ${Name}HomeViewModelTest {
     private val messages = UserMessageController()
     private val noInternet = ${Name}Error.Data(DataError.Network.NO_INTERNET)
 
-    private fun viewModel() = ${Name}HomeViewModel(repository, messages)
+    private fun viewModel() = ${Name}HomeViewModel(Observe${Name}UseCase(repository), Refresh${Name}UseCase(repository), messages)
 
     @Test
     fun opening_showsTheLocalRows_andRefreshes() = runViewModelTest {

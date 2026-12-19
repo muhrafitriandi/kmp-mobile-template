@@ -10,6 +10,7 @@ import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
+import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
@@ -32,7 +33,7 @@ class CreateProfileViewModelTest {
     private val messages = UserMessageController()
 
     private fun viewModel() = CreateProfileViewModel(
-        registration = RegistrationForm(UsernameAvailability(repository)),
+        registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
         messages = messages,
     )

@@ -549,7 +549,7 @@ interface ConnectivityObserver {
 - **[Project]** Each is a separate `@Single ConnectivityObserverImpl` class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters) and `.distinctUntilChanged()`, and become a `StateFlow` with `stateIn(@Named(KoinQualifiers.APP_SCOPE) appScope, SharingStarted.Eagerly, UNKNOWN)`.
 - **[Project] Use it for UI and scheduling only:** an offline banner, or triggering a refresh when the status goes back to `AVAILABLE`.
 - **[Project] Never gate a request on it.** The status lags behind reality, and "connected" doesn't mean the API is reachable (captive portals, VPNs). The request itself is the only reliable check, and `safeApiCall` reports `NO_INTERNET` correctly.
-- **[Project]** ViewModels reach it through domain, never directly: presentation may not depend on `core:network`. Nothing uses it yet; the first feature that needs it adds a domain interface in a shared `domain:<name>` module (a use case only if it adds logic, ADR 0024), with the `ConnectivityObserver` adapter in a shared `data:<name>` module (**kmp-module-structure**).
+- **[Project]** ViewModels reach it through a use case, never directly: presentation may not depend on `core:network`. Nothing uses it yet; the first feature that needs it adds an `ObserveConnectivityUseCase` in a shared `domain:<name>` module, with the `ConnectivityObserver` adapter in a shared `data:<name>` module (**kmp-module-structure**).
 
 ---
 

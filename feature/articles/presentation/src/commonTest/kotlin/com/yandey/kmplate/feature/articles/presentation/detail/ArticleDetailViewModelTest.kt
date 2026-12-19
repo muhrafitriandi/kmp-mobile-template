@@ -10,6 +10,7 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
+import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleUseCase
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_link_unsupported
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_no_app
@@ -34,7 +35,7 @@ class ArticleDetailViewModelTest {
     private val externalActions = FakeExternalActions()
     private val messages = UserMessageController()
 
-    private fun viewModel(id: Long) = ArticleDetailViewModel(id, repository, externalActions, messages)
+    private fun viewModel(id: Long) = ArticleDetailViewModel(id, ObserveArticleUseCase(repository), externalActions, messages)
 
     @Test
     fun aCachedArticle_isShown_andFollowsUpdates() = runViewModelTest {

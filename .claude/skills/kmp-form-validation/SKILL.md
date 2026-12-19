@@ -229,8 +229,8 @@ The validator wraps a use case and turns a failed lookup into `Unavailable`:
 ```kotlin
 // feature/registration/domain — validation/UsernameAvailability.kt (live code, abridged: KDoc)
 @Factory
-class UsernameAvailability(private val repository: ProfileRepository) : AsyncValidator<String, RegistrationError> {
-    override suspend fun validate(input: String): AsyncValidation<RegistrationError> = repository.isUsernameAvailable(input).fold(
+class UsernameAvailability(private val checkAvailability: CheckUsernameAvailabilityUseCase) : AsyncValidator<String, RegistrationError> {
+    override suspend fun validate(input: String): AsyncValidation<RegistrationError> = checkAvailability(input).fold(
         onSuccess = { available -> if (available) AsyncValidation.Valid else AsyncValidation.Invalid(RegistrationError.UsernameTaken) },
         onFailure = { error -> AsyncValidation.Unavailable(error) },
     )

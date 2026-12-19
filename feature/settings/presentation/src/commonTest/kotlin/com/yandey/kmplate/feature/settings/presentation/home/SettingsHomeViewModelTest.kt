@@ -10,6 +10,9 @@ import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
+import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
+import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
+import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import io.kotest.matchers.shouldBe
@@ -31,7 +34,9 @@ class SettingsHomeViewModelTest {
     private val messages = UserMessageController()
 
     private fun viewModel() = SettingsHomeViewModel(
-        repository = repository,
+        observeSettings = ObserveAppSettingsUseCase(repository),
+        setThemePreference = SetThemePreferenceUseCase(repository),
+        setDynamicColor = SetDynamicColorUseCase(repository),
         appInfo = AppInfo(version = "2.0.1", environment = "qa"),
         messages = messages,
     )

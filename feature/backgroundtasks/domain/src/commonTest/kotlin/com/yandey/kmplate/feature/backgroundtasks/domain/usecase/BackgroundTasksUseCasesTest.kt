@@ -36,4 +36,23 @@ class BackgroundTasksUseCasesTest {
         events.getValue(DemoTask.Broken).map { it.id } shouldContainExactly listOf(2L, 1L)
         events.getValue(DemoTask.Once) shouldBe emptyList()
     }
+
+    @Test
+    fun theTimerIsTheRepositorysTimer() = runTest {
+        ObserveTimerRunUseCase(repository)().first() shouldBe null
+
+        repository.timer.value = aTimerRun(elapsedSeconds = 12)
+
+        ObserveTimerRunUseCase(repository)().first()?.elapsedSeconds shouldBe 12
+    }
+
+    @Test
+    fun commandsReachTheRepository() = runTest {
+        RunDemoTaskUseCase(repository)(DemoTask.Once)
+        RunDemoTaskUseCase(repository)(DemoTask.Unique, UniquePolicy.Replace)
+        CancelDemoTaskUseCase(repository)(DemoTask.Timer)
+        ClearTaskHistoryUseCase(repository)()
+
+        repository.calls shouldContainExactly listOf("run Once Keep", "run Unique Replace", "cancel Timer", "clearHistory")
+    }
 }

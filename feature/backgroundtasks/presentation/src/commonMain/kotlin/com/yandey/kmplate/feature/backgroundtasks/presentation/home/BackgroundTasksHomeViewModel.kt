@@ -11,9 +11,12 @@ import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.BackgroundTasksError
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
-import com.yandey.kmplate.feature.backgroundtasks.domain.repository.BackgroundTasksRepository
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.CancelDemoTaskUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ClearTaskHistoryUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveDemoTaskStatusesUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTaskEventsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTimerRunUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.RunDemoTaskUseCase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_open_settings
 import com.yandey.kmplate.feature.backgroundtasks.presentation.mapper.isFixedInSettings
@@ -33,13 +36,16 @@ import org.koin.core.annotation.KoinViewModel
 internal class BackgroundTasksHomeViewModel(
     observeStatuses: ObserveDemoTaskStatusesUseCase,
     observeEvents: ObserveTaskEventsUseCase,
-    private val repository: BackgroundTasksRepository,
+    observeTimer: ObserveTimerRunUseCase,
+    private val runTask: RunDemoTaskUseCase,
+    private val cancelTask: CancelDemoTaskUseCase,
+    private val clearHistory: ClearTaskHistoryUseCase,
     private val messages: UserMessageController,
     private val externalActions: ExternalActions,
 ) : MviViewModel<BackgroundTasksHomeUiState, BackgroundTasksHomeUiEvent, BackgroundTasksHomeUiEffect>(BackgroundTasksHomeUiState()) {
     init {
         // One collector, so the timer's phase always reads the status it was mapped with.
-        collectIntoState(combine(observeStatuses(), repository.observeTimer()) { statuses, timer -> statuses to timer }) { (statuses, timer) ->
+        collectIntoState(combine(observeStatuses(), observeTimer()) { statuses, timer -> statuses to timer }) { (statuses, timer) ->
             copy(statuses = statuses, timer = timer?.toUiModel(statuses.getValue(DemoTask.Timer)))
         }
         collectIntoState(observeEvents()) { events -> copy(timelines = events.mapValues { (_, taskEvents) -> taskEvents.toTimeline() }) }
@@ -47,10 +53,10 @@ internal class BackgroundTasksHomeViewModel(
 
     override fun onEvent(event: BackgroundTasksHomeUiEvent) = when (event) {
         BackgroundTasksHomeUiEvent.Back -> sendEffect(BackgroundTasksHomeUiEffect.NavigateBack)
-        is BackgroundTasksHomeUiEvent.Run -> command { repository.run(event.task) }
-        is BackgroundTasksHomeUiEvent.RunUnique -> command { repository.run(DemoTask.Unique, event.policy) }
-        is BackgroundTasksHomeUiEvent.Cancel -> command { repository.cancel(event.task) }
-        BackgroundTasksHomeUiEvent.ClearHistory -> command { repository.clearHistory() }
+        is BackgroundTasksHomeUiEvent.Run -> command { runTask(event.task) }
+        is BackgroundTasksHomeUiEvent.RunUnique -> command { runTask(DemoTask.Unique, event.policy) }
+        is BackgroundTasksHomeUiEvent.Cancel -> command { cancelTask(event.task) }
+        BackgroundTasksHomeUiEvent.ClearHistory -> command { clearHistory() }
     }
 
     // Every tap is its own command (tapping Keep twice is the point), so no launchSingle here.

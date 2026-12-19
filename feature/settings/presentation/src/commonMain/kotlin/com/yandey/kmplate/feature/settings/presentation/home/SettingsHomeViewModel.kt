@@ -7,27 +7,31 @@ import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
-import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
+import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
+import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
+import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import org.koin.core.annotation.KoinViewModel
 
 /** The screen shows the stored settings, never its own copy: a change is saved first and then observed back. */
 @KoinViewModel
 internal class SettingsHomeViewModel(
-    private val repository: SettingsRepository,
+    observeSettings: ObserveAppSettingsUseCase,
+    private val setThemePreference: SetThemePreferenceUseCase,
+    private val setDynamicColor: SetDynamicColorUseCase,
     appInfo: AppInfo,
     private val messages: UserMessageController,
 ) : MviViewModel<SettingsHomeUiState, SettingsHomeUiEvent, SettingsHomeUiEffect>(
     SettingsHomeUiState(appVersion = appInfo.version, environment = appInfo.environment),
 ) {
     init {
-        collectIntoState(repository.observeSettings()) { copy(themePreference = it.themePreference, dynamicColor = it.dynamicColor) }
+        collectIntoState(observeSettings()) { copy(themePreference = it.themePreference, dynamicColor = it.dynamicColor) }
     }
 
     override fun onEvent(event: SettingsHomeUiEvent) = when (event) {
         SettingsHomeUiEvent.Back -> sendEffect(SettingsHomeUiEffect.NavigateBack)
-        is SettingsHomeUiEvent.ThemeSelected -> save(Setting.THEME) { repository.setThemePreference(event.preference) }
-        is SettingsHomeUiEvent.DynamicColorChanged -> save(Setting.DYNAMIC_COLOR) { repository.setDynamicColor(event.enabled) }
+        is SettingsHomeUiEvent.ThemeSelected -> save(Setting.THEME) { setThemePreference(event.preference) }
+        is SettingsHomeUiEvent.DynamicColorChanged -> save(Setting.DYNAMIC_COLOR) { setDynamicColor(event.enabled) }
     }
 
     // Only the newest value of a setting matters: a tap while the previous one is saving replaces it (launchLatest).

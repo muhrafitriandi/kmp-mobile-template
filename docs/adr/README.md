@@ -13,7 +13,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0007](0007-android-test-libraries-in-test-code.md) | Android-only test libraries in test code | Proposed |
 | [0008](0008-flaky-tests-retry-on-ci-and-quarantine.md) | Flaky tests: one retry on CI, quarantine with an issue | Proposed |
 | [0009](0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md) | Koin compiler plugin on an unverified Kotlin patch release | Proposed |
-| [0010](0010-use-cases-are-plain-classes.md) | Use cases are plain classes | Accepted (2: see 0024) |
+| [0010](0010-use-cases-are-plain-classes.md) | Use cases are plain classes | Accepted |
 | [0011](0011-screen-state-load-state-plus-flags.md) | Screen state: `LoadState` for the main content, flags for secondary work | Accepted |
 | [0012](0012-validation-architecture.md) | Validation architecture: typed rules, a form schema, pure reducers | Accepted |
 | [0013](0013-sample-features.md) | Sample features: references in the app, removable in one step | Accepted (3, last bullet: see 0023) |
@@ -27,7 +27,6 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0021](0021-core-background-dependencies.md) | `core:background` may use `core:observability` and `core:datastore` | Proposed |
 | [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
 | [0023](0023-preload-what-the-first-frame-shows.md) | Preload what the first frame shows | Proposed |
-| [0024](0024-use-cases-only-for-logic.md) | Use cases only for logic | Proposed |
 
 ## Writing an ADR
 

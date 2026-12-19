@@ -141,7 +141,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `LayerTest.domain_importsNoFrameworkAndNoOtherLayer` | `domain` imports no framework (Ktor, Room, Compose, Android…) and no `data` / `presentation` package |
 | `LayerTest.presentation_neverSeesData` | a feature's `presentation` never imports a `.data.` package |
 | `LayerTest.networkModels_areInternalToTheirDataModule` | DTOs stay `internal` to their `data` module |
-| `UseCaseTest.*` | a `…UseCase` lives in a domain module, is `@Factory`, extends nothing, exposes only `operator fun invoke`, imports no `…Impl` or `.data.` (ADR 0010), and does more than forward one call to a dependency (ADR 0024) |
+| `UseCaseTest.*` | a `…UseCase` lives in a domain module, is `@Factory`, extends nothing, exposes only `operator fun invoke`, and imports no `…Impl` or `.data.` (ADR 0010) |
 | `PackageTest.everyFile_isInThePackageOfItsModule` | the package mirrors the module path |
 | `NamingTest.*` | `…Impl` implements the interface it's named after, no class named after a library, ViewModels extend `MviViewModel`, use cases live in `usecase` packages and end in `UseCase` |
 | `PlacementTest.*` | `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, and has no platform source sets; `core:designsystem` imports no lifecycle, Flow, Navigation 3, `core:presentation` or `core:navigation` types |

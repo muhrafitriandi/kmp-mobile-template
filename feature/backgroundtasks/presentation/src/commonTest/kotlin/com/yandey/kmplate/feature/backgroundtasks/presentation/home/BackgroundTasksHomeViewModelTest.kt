@@ -12,8 +12,12 @@ import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.UniquePolicy
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.CancelDemoTaskUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ClearTaskHistoryUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveDemoTaskStatusesUseCase
 import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTaskEventsUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.ObserveTimerRunUseCase
+import com.yandey.kmplate.feature.backgroundtasks.domain.usecase.RunDemoTaskUseCase
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_not_permitted
 import com.yandey.kmplate.feature.backgroundtasks.presentation.generated.resources.backgroundtasks_error_too_many
@@ -39,7 +43,10 @@ class BackgroundTasksHomeViewModelTest {
     private fun viewModel() = BackgroundTasksHomeViewModel(
         ObserveDemoTaskStatusesUseCase(repository),
         ObserveTaskEventsUseCase(repository),
-        repository,
+        ObserveTimerRunUseCase(repository),
+        RunDemoTaskUseCase(repository),
+        CancelDemoTaskUseCase(repository),
+        ClearTaskHistoryUseCase(repository),
         messages,
         externalActions,
     )

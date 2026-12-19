@@ -5,8 +5,9 @@ import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.core.presentation.state.LoadState
-import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
+import com.yandey.kmplate.feature.articles.domain.usecase.LoadMoreArticlesUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleFeedUseCase
+import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticlesUseCase
 import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
 import org.koin.core.annotation.KoinViewModel
@@ -18,7 +19,8 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 internal class ArticleListViewModel(
     observeFeed: ObserveArticleFeedUseCase,
-    private val repository: ArticleRepository,
+    private val refreshArticles: RefreshArticlesUseCase,
+    private val loadMoreArticles: LoadMoreArticlesUseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
     private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
@@ -56,7 +58,7 @@ internal class ArticleListViewModel(
     // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            val result = if (onlyIfStale) repository.refreshIfStale() else repository.refresh()
+            val result = refreshArticles(onlyIfStale)
             // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
             cachedFeed.awaitFirstValue()
             result.onFailure { error ->
@@ -74,7 +76,7 @@ internal class ArticleListViewModel(
         if (isRunning(Work.REFRESH) || !state.value.hasMore) return
         launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) {
             updateState { copy(loadMoreError = null) }
-            repository.loadNextPage().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
+            loadMoreArticles().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
         }
     }
 
