@@ -119,6 +119,18 @@ jobs:
       - name: Test timings
         if: always() && matrix.tasks != ''
         run: node scripts/test-timings.mjs
+      # A UI test that stalls for minutes leaves nothing in the Gradle log (KMP-3607). The simulator's own errors and
+      # faults of the test window say what it waited on: the last lines in the job log, all of them in the artifact.
+      - name: Simulator log
+        if: failure() && matrix.tasks != ''
+        shell: bash
+        run: |
+          mkdir -p build/reports
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 40m --style compact \
+            --predicate 'messageType == error OR messageType == fault' > build/reports/simulator.log 2>&1 || true
+          echo "::group::Simulator errors and faults ($(wc -l < build/reports/simulator.log) lines, the last 400)"
+          tail -n 400 build/reports/simulator.log
+          echo "::endgroup::"
       # Once per run, on the first shard.
       - name: Xcode build (KMPlate Dev)
         if: matrix.shard == 1
