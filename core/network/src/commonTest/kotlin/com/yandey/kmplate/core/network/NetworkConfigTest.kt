@@ -1,13 +1,35 @@
 package com.yandey.kmplate.core.network
 
+import com.yandey.kmplate.core.common.environment.EnvironmentConfig
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.ktor.client.plugins.logging.LogLevel
 import kotlin.test.Test
 
 class NetworkConfigTest {
     private val current = "sha256/" + "A".repeat(43) + "="
     private val backup = "sha256/" + "b+/9".repeat(10) + "xyz="
+
+    @Test
+    fun from_readsEveryValueOfThisModuleFromTheAppsEnvironment() {
+        val environment = EnvironmentConfig(
+            name = "qa",
+            values = mapOf(
+                "CORE_NETWORK_BASE_URL" to "https://qa.example.com/",
+                "CORE_NETWORK_CLIENT_ID" to "app-qa",
+                "CORE_NETWORK_HTTP_LOG_LEVEL" to "INFO",
+                "CORE_NETWORK_CERT_PINS" to "$current,$backup",
+            ),
+        )
+
+        NetworkConfig.from(CoreNetworkEnvironment(environment)) shouldBe NetworkConfig(
+            baseUrl = "https://qa.example.com/",
+            clientId = "app-qa",
+            logLevel = LogLevel.INFO,
+            certificatePins = listOf(current, backup),
+        )
+    }
 
     @Test
     fun none_turnsPinningOff() {

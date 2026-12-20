@@ -2,10 +2,12 @@ package com.yandey.kmplate.core.network.di
 
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.common.app.AppInfo
+import com.yandey.kmplate.core.common.environment.EnvironmentConfig
+import com.yandey.kmplate.core.network.CoreNetworkEnvironment
 import com.yandey.kmplate.core.network.NetworkConfig
 import com.yandey.kmplate.core.network.TokenProvider
 import com.yandey.kmplate.core.network.createHttpClient
-import com.yandey.kmplate.core.network.fromBuildKonfig
+import com.yandey.kmplate.core.network.from
 import com.yandey.kmplate.core.network.header.ClientIdHeaderProvider
 import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
@@ -16,6 +18,7 @@ import io.ktor.client.engine.HttpClientEngine
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
+import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 
 /**
@@ -26,9 +29,9 @@ import org.koin.core.annotation.Single
 @ComponentScan("com.yandey.kmplate.core.network")
 @Configuration
 class CoreNetworkModule {
-    /** The only place BuildKonfig is read for networking. */
+    /** The only place the app's [EnvironmentConfig] is read for networking. */
     @Single
-    fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
+    fun networkConfig(@Provided environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
 
     /** Sends the client id from [NetworkConfig] on every request. */
     @Single(binds = [HeaderProvider::class])

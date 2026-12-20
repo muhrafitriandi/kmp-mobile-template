@@ -3,13 +3,7 @@ package com.yandey.kmplate.convention.env
 import com.yandey.kmplate.convention.model.AppEnvironment
 import com.yandey.kmplate.convention.model.EnvValueType
 
-/** Fields every `BuildKonfig` gets without a key, so no key may define them. */
-object GeneratedFields {
-    /** The active environment's key (`dev`, `qa`, `prod`), for display and crash reports, never for branching. */
-    const val ENVIRONMENT = "ENVIRONMENT"
-}
-
-/** One generated `BuildKonfig` field. */
+/** One env key, as a module's generated `<Scope>Environment` property and the app's value for it. */
 data class EnvField(
     val name: String,
     val type: EnvValueType,
@@ -48,13 +42,10 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
             parse(key)?.takeIf { it.scope == scope }?.let { it to value }
         }
         if (ownKeys.isEmpty()) {
-            problems += "No keys for scope '$scope'. Add '<ENV>_${scope}_<NAME>_<TYPE>' or '${scope}_<NAME>_<TYPE>', or remove the buildkonfig plugin."
+            problems += "No keys for scope '$scope'. Add '<ENV>_${scope}_<NAME>_<TYPE>' or '${scope}_<NAME>_<TYPE>', or remove the environment plugin."
         }
 
         val entries = ownKeys.mapNotNull { (key, value) -> validate(key, value, problems) }
-        entries.filter { it.name == GeneratedFields.ENVIRONMENT }.forEach {
-            problems += "'${it.key.raw}': ${GeneratedFields.ENVIRONMENT} is generated from the active environment; use another name."
-        }
         problems += consistencyProblems(scope, activeEnvironment, entries)
 
         if (problems.isNotEmpty()) return EnvResolution(fields = emptyList(), problems = problems)
@@ -64,6 +55,16 @@ class EnvironmentConfigResolver(private val knownScopes: Set<String>) {
             .sortedBy { it.name }
         return EnvResolution(fields = fields, problems = emptyList())
     }
+
+    /**
+     * The module scopes that [keys] belong to: the modules an app's values come from. Only a full key (with a type suffix)
+     * names a scope, because a build's environment holds other variables too: Xcode exports `DOCUMENTATION_FOLDER_PATH`,
+     * which would otherwise claim the `:documentation` module. A malformed key of a module with env keys is still reported,
+     * by that module's own check.
+     */
+    fun scopesOf(keys: Set<String>): Set<String> = keys.mapNotNull { key ->
+        parse(key)?.takeIf { EnvValueType.ofKey(it.rest) != null }?.scope
+    }.toSet()
 
     private fun parse(key: String): ParsedKey? {
         val environment = AppEnvironment.entries.firstOrNull { key.startsWith(it.keyPrefix) }

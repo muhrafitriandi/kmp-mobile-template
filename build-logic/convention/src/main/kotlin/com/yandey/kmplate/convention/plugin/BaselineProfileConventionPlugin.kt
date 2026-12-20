@@ -9,6 +9,7 @@ import com.yandey.kmplate.convention.intVersion
 import com.yandey.kmplate.convention.library
 import com.yandey.kmplate.convention.libs
 import com.yandey.kmplate.convention.model.AndroidTesting
+import com.yandey.kmplate.convention.model.AppEnvironment
 import com.yandey.kmplate.convention.model.BaselineProfileConfig
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
@@ -54,6 +55,9 @@ class BaselineProfileConventionPlugin : Plugin<Project> {
                 targetSdk = libs.intVersion(Versions.TARGET_SDK)
                 testInstrumentationRunner = AndroidTesting.INSTRUMENTATION_RUNNER
             }
+
+            // The journeys run against the dev APK: one profile serves every environment, and CI has dev's values.
+            defaultConfig.missingDimensionStrategy(AppEnvironment.FLAVOR_DIMENSION, AppEnvironment.DEFAULT.key)
 
             compileOptions {
                 sourceCompatibility = JavaVersion.toVersion(jvmTarget)

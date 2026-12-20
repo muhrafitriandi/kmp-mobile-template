@@ -69,7 +69,6 @@ object CatalogAliases {
         const val KSP = "ksp"
         const val ROOM = "room"
         const val KOIN_COMPILER = "koin-compiler"
-        const val BUILDKONFIG = "buildkonfig"
         const val KTLINT = "ktlint"
         const val DETEKT = "detekt"
         const val ANDROID_TEST = "android-test"

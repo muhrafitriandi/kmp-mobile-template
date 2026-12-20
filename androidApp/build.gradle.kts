@@ -12,6 +12,6 @@ dependencies {
     debugImplementation(libs.chucker)
     // Android shell only (ADR 0006): the start-up theme in res/values/themes.xml.
     implementation(libs.androidx.core.splashscreen)
-    // The Macrobenchmark journeys that generate src/release/generated/baselineProfiles (ADR 0006, kmp-build-logic).
+    // The Macrobenchmark journeys that generate src/main/generated/baselineProfiles (ADR 0006, kmp-build-logic).
     baselineProfile(projects.baselineprofile)
 }
