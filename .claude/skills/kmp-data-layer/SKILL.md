@@ -245,7 +245,7 @@ interface ArticleDao {
 
 ### The database and its builders
 
-**[Project]** There is **one** `AppDatabase` (`core:database`), built by the platform `databaseBuilder` (Android: the private database directory; iOS: Documents) and finished by the generic `buildAppDatabase(dispatchers)` (bundled SQLite driver, queries on `dispatchers.io`), so tests build their own `@Database` the same way (**kmp-integration-testing**). Never call `Dispatchers.IO` or build a second database in a feature. `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them. Full detail: [references/room-database.md](references/room-database.md).
+**[Project]** There is **one** `AppDatabase` (`core:database`) by default. Another database needs a reason named in its KDoc: a different lifecycle (wiped on logout, one per account), a large cache that's safe to throw away, or different security needs such as encryption. The size of the entity list and feature ownership are not reasons, because feature packages inside `AppDatabase` already separate the files ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)). `AppDatabase` is built by the platform `databaseBuilder` (Android: the private database directory; iOS: Documents) and finished by the generic `buildAppDatabase(dispatchers)` (bundled SQLite driver, queries on `dispatchers.io`), so tests build their own `@Database` the same way (**kmp-integration-testing**). Never call `Dispatchers.IO` or build a second database in a feature. `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them. Full detail: [references/room-database.md](references/room-database.md).
 
 ### Adding an entity (or a table to an existing feature)
 
