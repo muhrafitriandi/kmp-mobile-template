@@ -1,7 +1,7 @@
 ---
 name: kmp-network
 description: |
-  The core:network module of this KMP (Android + iOS) project - the shared Ktor HttpClient factory (engines, timeouts, retries, logging with header sanitizing, bearer auth through TokenProvider), NetworkConfig from BuildKonfig, the BaseResponse<T> envelope and its single unwrapping point, safeApiCall / safeRawApiCall with Android and iOS actuals, HeaderProvider multibindings, Ktor Resources, multiple base URLs, ConnectivityObserver, and optional certificate pinning. Use it when changing the HttpClient, a request header, the envelope, safeApiCall, a remote call, timeouts or retries, HTTP logging, connectivity, a second backend host, or SSL pinning. Not for repository or DTO design (kmp-data-layer). Trigger on "HttpClient", "Ktor client", "Retrofit", "OkHttp interceptor", "BaseResponse", "response envelope", "safeApiCall", "header", "Accept-Language", "timeout", "retry", "logging interceptor", "base URL", "endpoint", "@Resource", "connectivity", "offline banner", "certificate pinning", or "SSL pinning".
+  The core:network module of this KMP (Android + iOS) project - the shared Ktor HttpClient factory (engines, timeouts, retries, logging with header sanitizing, bearer auth through TokenProvider), NetworkConfig from the app's environment, the BaseResponse<T> envelope and its single unwrapping point, safeApiCall / safeRawApiCall with Android and iOS actuals, HeaderProvider multibindings, Ktor Resources, multiple base URLs, ConnectivityObserver, and optional certificate pinning. Use it when changing the HttpClient, a request header, the envelope, safeApiCall, a remote call, timeouts or retries, HTTP logging, connectivity, a second backend host, or SSL pinning. Not for repository or DTO design (kmp-data-layer). Trigger on "HttpClient", "Ktor client", "Retrofit", "OkHttp interceptor", "BaseResponse", "response envelope", "safeApiCall", "header", "Accept-Language", "timeout", "retry", "logging interceptor", "base URL", "endpoint", "@Resource", "connectivity", "offline banner", "certificate pinning", or "SSL pinning".
 ---
 
 # KMP Network (`core:network`)
@@ -42,7 +42,7 @@ Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotl
 - **[Project] One client per host, built by `createHttpClient`.** Features never create an `HttpClient` ([HttpClient factory](#httpclient-factory)).
 - **[Project] The envelope is unwrapped once,** in `safeApiCall`. Feature code never sees `BaseResponse` ([Envelope](#envelope-baseresponset)).
 - **[Project] Every call goes through `safeApiCall` / `safeRawApiCall`,** which turn every outcome into `Result<T, DataError.Remote>` ([safeApiCall](#safeapicall)).
-- **[Project] BuildKonfig is read once,** in `NetworkConfig.fromBuildKonfig()`, called from the Koin provider.
+- **[Project] The env values are read once,** in `NetworkConfig.from(CoreNetworkEnvironment(…))`, called from the Koin provider.
 - **[Project] Never gate a request on connectivity.** The request itself is the check ([Connectivity](#connectivity)).
 
 ---
@@ -52,7 +52,7 @@ Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotl
 ```text
 core/network/src/commonMain/kotlin/<base package>/core/network/
 ├── HttpClientFactory.kt        createHttpClient(...)
-├── NetworkConfig.kt            data class + fromBuildKonfig() (the only BuildKonfig reader): baseUrl, clientId, logLevel, certificatePins
+├── NetworkConfig.kt            data class + from(CoreNetworkEnvironment) (the only env reader): baseUrl, clientId, logLevel, certificatePins
 ├── envelope/BaseResponse.kt    BaseResponse<T>, ErrorResponse, ErrorDetailResponse, TokenResponse
 ├── TokenProvider.kt            interface for the Auth plugin (implemented by whoever owns authentication)
 ├── SafeApiCall.kt              safeApiCall, safeRawApiCall, Int.toNetworkError(), expect platformNetworkError
@@ -157,9 +157,9 @@ Wiring:
 @ComponentScan("<base package>.core.network")
 @Configuration
 class CoreNetworkModule {
-    /** The only place BuildKonfig is read for networking. */
+    /** The only place the app's [EnvironmentConfig] is read for networking. */
     @Single
-    fun networkConfig(): NetworkConfig = NetworkConfig.fromBuildKonfig()
+    fun networkConfig(@Provided environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
 
     @Single(binds = [HeaderProvider::class])
     fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
@@ -195,10 +195,11 @@ data class NetworkConfig(
     companion object
 }
 
-internal fun NetworkConfig.Companion.fromBuildKonfig(): NetworkConfig = NetworkConfig(
-    baseUrl = BuildKonfig.BASE_URL,
-    clientId = BuildKonfig.CLIENT_ID,
-    logLevel = parseLogLevel(BuildKonfig.HTTP_LOG_LEVEL),
+internal fun NetworkConfig.Companion.from(environment: CoreNetworkEnvironment): NetworkConfig = NetworkConfig(
+    baseUrl = environment.baseUrl,
+    clientId = environment.clientId,
+    logLevel = parseLogLevel(environment.httpLogLevel),
+    certificatePins = parseCertificatePins(environment.certPins),
 )
 
 internal fun parseLogLevel(value: String): LogLevel = LogLevel.entries.firstOrNull { it.name == value }
@@ -216,7 +217,7 @@ fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): Ht
 - **[Project]** `List<okhttp3.Interceptor>` is the Android shell's hook ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)): it is empty, except in `:androidApp` debug builds, where `NetworkInspectionModule` binds Chucker ([Inspecting traffic](#inspecting-traffic)). Shared modules never bind an `Interceptor`; request behavior is a Ktor plugin, so it runs on iOS too. `OkHttpEngineTest` proves a bound interceptor sees every request.
 - **[Project]** Tests build the production client with `testHttpClient(server, scope)` on a `TestServer` (`core:testing`): a `MockEngine` on the test scheduler, so retry back-off runs in virtual time (**kmp-integration-testing** [Remote data source + TestServer](../kmp-integration-testing/SKILL.md#remote-data-source--testserver)).
 - **[Project]** `TokenProvider` (`suspend fun current(): BearerTokens?`, `suspend fun refresh(): BearerTokens?`, `null` = signed out) lives in `core:network`. Its implementation (tokens in `SecureStore`, single-flight refresh against the backend) belongs to whoever owns authentication, because `core:network` may only depend on `core:common`. Until then `:composeApp` binds `SignedOutTokenProvider` (no `Authorization` header); an auth feature replaces it.
-- **[Project]** `NetworkConfig` is built from BuildKonfig **once, in the Koin provider function**. Nothing else reads BuildKonfig. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING`, `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING` and `<ENV>_CORE_NETWORK_CERT_PINS_STRING`; an unknown log level or a malformed pin list fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
+- **[Project]** `NetworkConfig` is built from the module's generated `CoreNetworkEnvironment` (**kmp-build-logic** [Environments](../kmp-build-logic/SKILL.md#environments-dev--qa--prod), ADR 0024) **once, in the Koin provider function**. Nothing else reads it. The keys are `<ENV>_CORE_NETWORK_BASE_URL_STRING`, `<ENV>_CORE_NETWORK_CLIENT_ID_STRING`, `<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING` and `<ENV>_CORE_NETWORK_CERT_PINS_STRING`; an unknown log level or a malformed pin list fails at startup. A new env key also needs a value per environment in `env.properties` and a GitHub Variable or Secret for CI.
 - **[Project]** No client-side circuit breaker, and no "is connected?" check before a request. Let the request fail and map the exception. Both cause more harm than good on a client ([ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md)).
 
 ### More than one backend host
@@ -225,7 +226,7 @@ fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): Ht
 
 ```kotlin
 // Illustrative, not in this project
-// 1. NetworkConfig gets `val authBaseUrl: String`, read in fromBuildKonfig() from <ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING
+// 1. NetworkConfig gets `val authBaseUrl: String`, read in from() as CoreNetworkEnvironment.authBaseUrl (<ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING)
 // 2. KoinQualifiers (core:common) gets `const val AUTH_HTTP_CLIENT = "auth_http_client"`
 @Single
 @Named(KoinQualifiers.AUTH_HTTP_CLIENT)
@@ -569,7 +570,7 @@ internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interc
 }
 ```
 
-- **[Project]** Pins come from `<ENV>_CORE_NETWORK_CERT_PINS_STRING`, parsed once by `parseCertificatePins` in `fromBuildKonfig()`: `none` turns pinning off (the build rejects blank values), otherwise at least two comma-separated SHA-256 SPKI pins (`sha256/<base64>`). A malformed value or a single pin fails at startup, so a typo never ships as "no pinning" (`NetworkConfigTest`). Get a pin with `openssl s_client -connect host:443 | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`.
+- **[Project]** Pins come from `<ENV>_CORE_NETWORK_CERT_PINS_STRING`, parsed once by `parseCertificatePins` in `NetworkConfig.from()`: `none` turns pinning off (the build rejects blank values), otherwise at least two comma-separated SHA-256 SPKI pins (`sha256/<base64>`). A malformed value or a single pin fails at startup, so a typo never ships as "no pinning" (`NetworkConfigTest`). Get a pin with `openssl s_client -connect host:443 | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`.
 - **[Project]** Always ship **at least two pins** (current + backup key), or a certificate rotation bricks every installed app.
 - **[KMP]** The engine applies them for the base URL host only (`pinnedHost`). Android uses OkHttp's `CertificatePinner`; iOS uses Ktor's Darwin `io.ktor.client.engine.darwin.certificates.CertificatePinner` through `handleChallenge`.
 - **[Project]** An empty pin list means "no pinning" (e.g. a local dev backend), never "trust everything".
@@ -625,4 +626,4 @@ internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interc
 - [ ] Non-idempotent calls (POST/PATCH) are not retried. If the backend supports an idempotency key, send it as a header from the request builder ([HttpClient factory](#httpclient-factory)).
 - [ ] Known backend error codes the feature reacts to are mapped in the repository (**kmp-error-handling** [Feature errors](../kmp-error-handling/SKILL.md#feature-errors-featurexdomain-business-failures-plus-wrapped-technical-ones)).
 - [ ] A `TestServer` + `testHttpClient` test covers success, an error envelope (or the API's own error body), and a non-JSON error body, like `ArticleRemoteDataSourceImplTest` (**kmp-integration-testing**).
-- [ ] A new header, base URL or env key: a `HeaderProvider`, a `NetworkConfig` field read in `fromBuildKonfig()`, a value per environment in `env.properties` and a GitHub Variable or Secret for CI; secret headers added to `sanitizeHeader` ([Headers](#headers)).
+- [ ] A new header, base URL or env key: a `HeaderProvider`, a `NetworkConfig` field read in `NetworkConfig.from()`, a value per environment in `env.properties` and a GitHub Variable or Secret for CI; secret headers added to `sanitizeHeader` ([Headers](#headers)).

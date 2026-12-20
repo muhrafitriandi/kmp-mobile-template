@@ -54,7 +54,6 @@ koin-compiler-plugin = "1.2.3"
 ktor = "3.6.2"
 coil = "3.6.3"
 kermit = "2.2.0"
-buildkonfig = "0.24.1"
 
 # Testing
 kotest = "6.2.7"
@@ -81,7 +80,6 @@ compose-multiplatform-gradle-plugin = { module = "org.jetbrains.compose:compose-
 ksp-gradle-plugin = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
 room-gradle-plugin = { module = "androidx.room3:room3-gradle-plugin", version.ref = "room" }
 koin-compiler-gradle-plugin = { module = "io.insert-koin:koin-compiler-gradle-plugin", version.ref = "koin-compiler-plugin" }
-buildkonfig-gradle-plugin = { module = "com.codingfeline.buildkonfig:buildkonfig-gradle-plugin", version.ref = "buildkonfig" }
 ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlint-gradle" }
 detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
@@ -185,7 +183,6 @@ compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-m
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room3", version.ref = "room" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler-plugin" }
-buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
@@ -204,7 +201,7 @@ convention-android-device-test = { id = "com.yandey.kmplate.convention.android.d
 convention-compose-ui-test = { id = "com.yandey.kmplate.convention.compose.ui.test", version = "unspecified" }
 convention-room ={ id = "com.yandey.kmplate.convention.room", version = "unspecified" }
 convention-koin = { id = "com.yandey.kmplate.convention.koin", version = "unspecified" }
-convention-buildkonfig = { id = "com.yandey.kmplate.convention.buildkonfig", version = "unspecified" }
+convention-environment = { id = "com.yandey.kmplate.convention.environment", version = "unspecified" }
 convention-ktlint = { id = "com.yandey.kmplate.convention.ktlint", version = "unspecified" }
 convention-detekt = { id = "com.yandey.kmplate.convention.detekt", version = "unspecified" }
 convention-konsist = { id = "com.yandey.kmplate.convention.konsist", version = "unspecified" }

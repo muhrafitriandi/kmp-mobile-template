@@ -1,11 +1,15 @@
 package com.yandey.kmplate.convention.plugin
 
+import androidx.baselineprofile.gradle.consumer.BaselineProfileConsumerExtension
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.HostTestBuilder
 import com.yandey.kmplate.convention.android.registerPrintAppVersionTask
-import com.yandey.kmplate.convention.android.registerRunTasks
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
+import com.yandey.kmplate.convention.env.GenerateEnvironmentValuesTask
+import com.yandey.kmplate.convention.env.registerEnvironmentValues
 import com.yandey.kmplate.convention.intVersion
 import com.yandey.kmplate.convention.library
 import com.yandey.kmplate.convention.libs
@@ -17,6 +21,7 @@ import com.yandey.kmplate.convention.model.BaselineProfileConfig
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Plugins
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
+import com.yandey.kmplate.convention.model.EnvironmentCode
 import com.yandey.kmplate.convention.model.GradleConfigurations
 import com.yandey.kmplate.convention.model.ProguardFiles
 import com.yandey.kmplate.convention.model.ReleaseSigning
@@ -30,7 +35,10 @@ import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-/** `:androidApp`: app identity per environment, SDK levels, build types, R8 and release signing. */
+/**
+ * `:androidApp`: one product flavor per environment (ADR 0024) with its app identity and its env values, SDK levels,
+ * build types, R8 and release signing.
+ */
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         applyPlugins(
@@ -42,10 +50,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         )
 
         registerModuleDependencyCheck()
-        registerRunTasks()
         registerPrintAppVersionTask()
 
-        val environment = AppEnvironment.of(this)
         val jvmTarget = libs.version(Versions.JVM_TARGET)
 
         extensions.configure<ApplicationExtension> {
@@ -56,16 +62,21 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
             defaultConfig {
                 applicationId = libs.version(Versions.APPLICATION_ID)
-                applicationIdSuffix = environment.applicationIdSuffix
                 minSdk = libs.intVersion(Versions.MIN_SDK)
                 targetSdk = libs.intVersion(Versions.TARGET_SDK)
                 versionName = libs.version(Versions.VERSION_NAME)
                 versionCode = AppVersion.code(libs.version(Versions.VERSION_NAME))
-                resValue(
-                    AndroidResources.TYPE_STRING,
-                    AndroidResources.APP_NAME,
-                    libs.version(Versions.APP_NAME) + environment.appNameSuffix,
-                )
+            }
+
+            // devDebug, qaDebug, prodRelease, …: Android Studio's Build Variants and Run button pick the environment.
+            flavorDimensions += AppEnvironment.FLAVOR_DIMENSION
+            AppEnvironment.entries.forEach { environment ->
+                productFlavors.create(environment.key) {
+                    dimension = AppEnvironment.FLAVOR_DIMENSION
+                    isDefault = environment == AppEnvironment.DEFAULT
+                    applicationIdSuffix = environment.applicationIdSuffix
+                    resValue(AndroidResources.TYPE_STRING, AndroidResources.APP_NAME, libs.version(Versions.APP_NAME) + environment.appNameSuffix)
+                }
             }
 
             compileOptions {
@@ -89,6 +100,24 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     }
                     if (type == AppBuildType.Release) signingConfig = releaseSigning
                 }
+            }
+        }
+
+        // One profile for every environment: the code paths are the same, so it lives in src/main and not per flavor.
+        extensions.configure<BaselineProfileConsumerExtension> {
+            mergeIntoMain = true
+        }
+
+        // Each variant compiles its flavor's values as `buildEnvironment`, which `KmplateApplication` starts Koin with.
+        extensions.configure<ApplicationAndroidComponentsExtension> {
+            // Host tests once, on dev: the shell has the same code in every flavor, and CI holds only dev's values.
+            beforeVariants { variant ->
+                if (variant.flavorName != AppEnvironment.DEFAULT.key) variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+            }
+            onVariants { variant ->
+                val environment = AppEnvironment.ofFlavor(variant.flavorName)
+                val generate = registerEnvironmentValues(variant.name, environment, EnvironmentCode.APP_VALUES_PROPERTY, EnvironmentCode.APP_VALUES_FILE)
+                variant.sources.kotlin?.addGeneratedSourceDirectory(generate, GenerateEnvironmentValuesTask::outputDirectory)
             }
         }
 

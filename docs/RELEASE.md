@@ -12,7 +12,7 @@ tool (`docs/adr/`).
 2. Merging that PR bumps `project-version-name` in `gradle/libs.versions.toml` and `MARKETING_VERSION` in
    `iosApp/Configuration/Config.xcconfig`, tags `vX.Y.Z` and creates the GitHub release.
 3. In the same run, `release-please.yml` calls:
-   - `release-android.yml` (Linux): `bundleRelease` with `-Pbuildkonfig.flavor=prod`, signed with the upload key,
+   - `release-android.yml` (Linux): `bundleProdRelease` (the `prod` flavor), signed with the upload key,
      `jarsigner -verify`, then `kmplate-X.Y.Z-<code>.aab` and `kmplate-X.Y.Z-<code>-mapping.txt` are attached to the
      release.
    - `release-ios.yml` (macOS): `xcodebuild archive` of the `KMPlate Prod` scheme (`Release-Prod`), signed with the
@@ -40,8 +40,8 @@ token starts no workflow.
 ## Environments
 
 The release builds `prod` on both platforms: the `PROD_*` repo Variables (README, [CI](../README.md#ci)) must be set,
-or the build fails (no silent fallback). `dev` and `qa` builds come from the same commit with
-`-Pbuildkonfig.flavor=dev|qa` or the `KMPlate Dev` / `KMPlate QA` schemes, and aren't released.
+or the build fails (no silent fallback). `dev` and `qa` builds come from the same commit as the
+`dev` / `qa` flavors or the `KMPlate Dev` / `KMPlate QA` schemes, and aren't released.
 
 ## Signing secrets
 

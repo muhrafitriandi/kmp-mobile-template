@@ -21,10 +21,11 @@ SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders Order
 ${GRADLE:-./gradlew} --quiet :core:database:kspAndroidMain
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderLine
 # One format pass for everything above (the new package changes the import order), build-logic included.
+# --no-build-cache on both: a format task restored from the cache reports success without touching the files.
 # shellcheck disable=SC2086 # GRADLE may carry arguments
 ${GRADLE:-./gradlew} --quiet --no-build-cache ktlintFormat generateModuleGraph
 # shellcheck disable=SC2086
-${GRADLE:-./gradlew} --quiet -p build-logic ktlintFormat
+${GRADLE:-./gradlew} --quiet --no-build-cache -p build-logic ktlintFormat
 
 # Nothing of the samples or the shell may be left in code (comments may still name them as examples).
 # Word boundaries spelled out: \b in an extended regex is a GNU extension, and the iOS job runs on macOS.

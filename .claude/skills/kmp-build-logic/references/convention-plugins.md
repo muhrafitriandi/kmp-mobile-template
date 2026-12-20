@@ -58,7 +58,7 @@ build-logic/
 | `android.application.compose` | `android.application`, compose-compiler | `buildFeatures.compose`, activity-compose, ui-tooling-preview, `debugImplementation` ui-tooling |
 | `room` | ksp, androidx.room3 | `-Xexpect-actual-classes`, schema dir `schemas/`, `api` room3-runtime + sqlite-bundled, `ksp<Target><Compilation>` room3-compiler for every compilation of every non-common target (main and tests), `generateExportedSchemas` (the committed schemas as `exportedSchemas` in a generated `commonTest` directory) |
 | `koin` | io.insert-koin.compiler.plugin | koin-core, koin-annotations (`commonMain` in a KMP module, `implementation` in `:androidApp`) |
-| `buildkonfig` | com.codingfeline.buildkonfig | `BuildKonfig` with this module's keys for the active environment, validated by `EnvironmentConfigResolver` (SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)) |
+| `environment` | (build-logic only) | This module's env keys, validated by `EnvironmentConfigResolver`, as a generated typed `<Scope>Environment` read from the app's `EnvironmentConfig` (ADR 0024, SKILL.md [Environments](../SKILL.md#environments-dev--qa--prod)). `cmp.application` generates the app's values (`buildEnvironment`) |
 | `ktlint` | org.jlleitschuh.gradle.ktlint | ktlint version from the catalog, generated sources excluded |
 | `detekt` | dev.detekt | default config + `config/detekt/detekt.yml`, `src/` as source, optional `detekt-baseline.xml`, HTML + SARIF |
 
@@ -71,7 +71,7 @@ build-logic/
 - **KSP2** is versioned separately from Kotlin since 2.3 (`ksp = "2.3.x"`).
 - **Koin Compiler Plugin**: plugin id `io.insert-koin.compiler.plugin`, artifact `io.insert-koin:koin-compiler-gradle-plugin`, versioned separately from Koin. It warns when Kotlin is newer than the versions it has verified, so upgrade it together with Kotlin.
 - **Detekt 2** (`dev.detekt`) is the line that supports Kotlin 2.4 (K2). Package `dev.detekt.gradle`. Detekt 1.23 is K1-only.
-- **BuildKonfig**: `packageName` is a `Property<String>` (use `.set`). We only fill `defaultConfigs` with the active environment's fields (resolved by us from `buildkonfig.flavor`), so BuildKonfig's own flavor configs are unused. String values are escaped correctly by its generator (`"`, `$`).
+- **Environment values**: `EnvironmentSources` writes them as Kotlin string literals and escapes `\`, `"`, `$` and line breaks itself (unit-tested in build-logic).
 - **`.properties` escaping**: `\` is an escape character, so a literal backslash in `env.properties` is `\\`.
 - **Module scopes**: the plugin reads the paths of all projects with a build file (`rootProject.allprojects`) only to match keys to the longest scope and to reject keys of unknown modules. It doesn't configure other projects.
 - **Configuration cache**: env vars and `env.properties` are read through `providers.environmentVariable(…)`, `environmentVariablesPrefixedBy(…)` and `providers.fileContents(…)`, so changing them invalidates the cache correctly.

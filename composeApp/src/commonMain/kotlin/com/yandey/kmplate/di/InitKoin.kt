@@ -1,20 +1,27 @@
 package com.yandey.kmplate.di
 
 import com.yandey.kmplate.core.background.BackgroundWork
+import com.yandey.kmplate.core.common.environment.EnvironmentConfig
 import com.yandey.kmplate.core.observability.UncaughtExceptionReporter
 import org.koin.core.Koin
 import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
 import org.koin.plugin.module.dsl.startKoin
 
 /**
- * Starts Koin. Call it exactly once per process: `Application.onCreate` on Android, `iOSApp.init` on iOS (Swift:
- * `InitKoinKt.doInitKoin(config: nil)`). Never from a composable or `MainViewController`, which can run more than once.
+ * Starts Koin with [environment], the values of the environment this build was made for (ADR 0024). Call it exactly
+ * once per process: `Application.onCreate` on Android, with its flavor's `buildEnvironment`, and `iOSApp.init` on iOS
+ * (Swift: `InitKoin_iosKt.doInitKoin()`). Never from a composable or `MainViewController`, which can run more than once.
  * Then every uncaught exception is sent to `CrashReporter` before the app crashes, and background work starts
  * (WorkManager on Android, the BGTaskScheduler windows on iOS).
  */
-fun initKoin(config: KoinAppDeclaration? = null) {
-    startKoinGraph(config).get<BackgroundWork>().start()
+fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
+    startKoinGraph(environment, config).get<BackgroundWork>().start()
 }
 
 /** The graph and the crash hook without background work, which leaves the process: app UI tests start this one. */
-internal fun startKoinGraph(config: KoinAppDeclaration? = null): Koin = startKoin<KmplateApp>(config).koin.also { it.get<UncaughtExceptionReporter>().install() }
+internal fun startKoinGraph(environment: EnvironmentConfig, config: KoinAppDeclaration? = null): Koin = startKoin<KmplateApp> {
+    // Only the platform's app knows its environment, so the providers that read it take it as @Provided.
+    modules(module { single { environment } })
+    config?.invoke(this)
+}.koin.also { it.get<UncaughtExceptionReporter>().install() }

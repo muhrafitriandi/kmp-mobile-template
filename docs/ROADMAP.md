@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) was approved on 2026-12-19: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) were approved on 2026-12-19: [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests).
 
 ---
 
@@ -1279,25 +1279,34 @@ Proposed 2026-12-19 after a code audit, with two items added by the owner the sa
 
 | # | Phase | Depends on | Status |
 | --- | --- | --- | --- |
-| 36 | [CI you can trust](#phase-36-ci-you-can-trust) | 33 | 🔄 in progress |
+| 36 | [CI you can trust](#phase-36-ci-you-can-trust) | 33 | ✅ 2026-12-19 (owner steps open) |
 | 37 | [No flicker, and a visible switch](#phase-37-no-flicker-and-a-visible-switch) | 36 | ✅ 2026-12-19 (owner steps open) |
-| 38 | [Less code per feature](#phase-38-less-code-per-feature) | 36 | ⏳ |
-| 39 | [Database changes in fewer steps](#phase-39-database-changes-in-fewer-steps) | 36 | ⏳ |
+| 38 | [Less code per feature](#phase-38-less-code-per-feature) | 36 | ✅ 2026-12-19 (owner steps open) |
+| 39 | [Database changes in fewer steps](#phase-39-database-changes-in-fewer-steps) | 36 | ✅ 2026-12-19 (owner steps open) |
 
-## Phase 36: CI you can trust
+## Phase 36: CI you can trust ✅
 
 Goal: a red CI run means a real failure, and a green one means the code was checked. No retries added to hide a failure (ADR 0008).
 
-- [ ] KMP-3601: this cycle in the roadmap
-- [ ] KMP-3602: the iOS UI test that fails with `UncompletedCoroutinesError` ("did not run to completion" after 1 min). It was seen four times, each time in the first test of its class (`AppShellUiTest`, `OrdersCreateUiTest`, `BackgroundTasksHomeUiTest`, `CreateProfileUiTest`). The first step measures where the minute goes (per-test timings printed in every run); the fix follows the cause.
-- [ ] KMP-3603: the Android device test that fails before any test runs, in AGP's `packageAndroidDeviceTest` (`IncrementalSplitterRunnable`, no cause printed). Print the cause, then fix it.
-- [ ] KMP-3604: GitHub Actions still on the deprecated Node 20 runtime (`checkout`, `setup-java`, `upload-artifact`, `setup-gradle`, `cache` at v4) move to releases on Node 24.
-- [ ] KMP-3605: Renovate has never opened a PR. Find out why (config or the app's installation) and fix what the repository can; an owner step is listed if the app has to be installed.
-- [ ] KMP-3606: the device nightlies failed 2026-12-15 to 12-18 on `twoRowsTappedInOneFrame` before its fix (#160) merged; confirm on the nightlies since.
-- [ ] KMP-3607: after KMP-3602 the first UI test of a binary still stalled once on its own machine (`ButtonsUiTest.pillButton_click_callsOnClick`, 135 s with no compile beside it; main 50454135475 and #174 50456171595, both shard 2). A failed iOS shard prints the simulator's errors and faults of the test window, so the next stall names its cause; the fix follows it.
-- [ ] KMP-36xx: close-out
+- [x] KMP-3601: this cycle in the roadmap (#169)
+- [x] KMP-3602 (#170): the iOS UI test that fails with `UncompletedCoroutinesError` ("did not run to completion" after 1 min). It was seen four times, each time in the first test of its class (`AppShellUiTest`, `OrdersCreateUiTest`, `BackgroundTasksHomeUiTest`, `CreateProfileUiTest`). The first step measures where the minute goes (per-test timings printed in every run); the fix follows the cause.
+- [x] KMP-3603 (#171, a 6 GB Gradle heap for the device test build): the Android device test that fails before any test runs, in AGP's `packageAndroidDeviceTest` (`IncrementalSplitterRunnable`, no cause printed). Print the cause, then fix it.
+- [x] KMP-3604 (#172): GitHub Actions still on the deprecated Node 20 runtime (`checkout`, `setup-java`, `upload-artifact`, `setup-gradle`, `cache` at v4) move to releases on Node 24.
+- [ ] KMP-3605 (no PR; carried as an owner step below): Renovate has never opened a PR. Find out why (config or the app's installation) and fix what the repository can; an owner step is listed if the app has to be installed.
+- [x] KMP-3606 (no PR needed): the device nightlies failed 2026-12-15 to 12-18 on `twoRowsTappedInOneFrame` before its fix (#160) merged; confirm on the nightlies since.
+- [x] KMP-3607 (#177): after KMP-3602 the first UI test of a binary still stalled once on its own machine (`ButtonsUiTest.pillButton_click_callsOnClick`, 135 s with no compile beside it; main 50454135475 and #174 50456171595, both shard 2). A failed iOS shard prints the simulator's errors and faults of the test window, so the next stall names its cause; the fix follows it.
+- [x] KMP-36xx: close-out (written in KMP-4001, after the owner confirmed on 2026-12-19 that the phase is complete)
 
 **Verify:** the iOS and device workflows pass on every PR of the phase without a manual re-run caused by these failures, and two nightlies of each pass. The timings show the cause of KMP-3602 before and after its fix.
+
+Result (2026-12-19, closed at the owner's word; all its PRs merged: #169, #170, #171, #172, #177):
+- **Fixed:** the device test build's memory failure (#171), the Node 24 actions (#172), per-test timings and the simulator's errors and faults in every failed iOS shard (#170, #177).
+- **KMP-3606:** the device nightly passed on 2026-12-19 (50466449683, dbda419), the first after #160; the four failures before it (12-15 to 12-18) ran without the fix.
+- **Not met, carried open:** the first UI test of an iOS test binary still stalls now and then: nightly 50462354290 (2026-12-19) and #181's run 50487777367 (`FormFieldsUiTest`). The logs #177 added are the evidence for its cause; the fix is under "Later" (CI leftovers), at the owner's decision to postpone it.
+
+Owner steps:
+- [ ] KMP-3605: install the Renovate GitHub app on the repository (it has never opened a PR, and the config can't do it alone)
+- [ ] Delete the Phase 36 branches (`KMP-3601`…`KMP-3607`)
 
 ## Phase 37: No flicker, and a visible switch ✅
 
@@ -1381,11 +1390,199 @@ Owner steps:
 
 ---
 
+## Cycles 5–7 (Phases 40–47): foundations, then data and screens, then tests
+
+**All three cycles approved by the owner on 2026-12-19.** The plan was proposed after a code review and the owner's eleven items (below), and revised twice in discussion: one Room database stays the default (a database per feature was dropped as overengineering), and a preference store is preloaded only when the first frame shows it. The phases run in order, one at a time.
+
+**What these cycles are for.** The owner asked for improvements to the code itself, "not just additional documentation, processes, or infrastructure without clear benefits to the actual implementation". Cycle 5 fixes the foundations every feature sits on: how the app gets its environment, how dependencies are wired and how data is stored. Cycle 6 adds the data and screen patterns real apps need, built on those foundations. Cycle 7 hardens the code of every earlier phase with tests that find bugs nobody wrote a case for.
+
+**Order and why.**
+- **40 first:** running QA from Android Studio fails today, and the environment config is read by every module.
+- **41 before 42:** a preference store with its own type only helps once Koin finds dependencies by type.
+- **42 before 43:** both change the data layer; the smaller change lands first.
+- **44 before 45 and 46:** the new screens are built with the new skeletons and system-bar handling.
+- **47 last:** it tests the code from every phase before it.
+
+**Rules for every ticket:** its own branch and PR (stacked on the one it needs), the full local gate, the scaffold check when the generators or samples change, the skills, generators, `remove-samples.sh` and `// sample:` markers updated in the same PR (`node scripts/check-skills.mjs`), and an ADR for every new library or architecture decision.
+
+**Kept as decided:** use cases stay a layer of their own (ADR 0010); Koin annotations and the build-time graph check stay (ADR 0005), only the string identifiers go; Phase 32's tooling, sign-in, feature flags and the remote build cache aren't proposed again.
+
+**The owner's items, by phase:**
+
+| Item | Phase |
+| --- | --- |
+| 1. Switching environments and running from Android Studio | 40 |
+| 2. Entities and DAOs all declared in `AppDatabase` | 43 |
+| 3. More than one Room database | 43 |
+| 4. Many DataStore preference groups | 42 |
+| 5. One repository injected with many stores | 42 |
+| 6. String identifiers in Koin (`@Named`, `@ComponentScan("…")`) | 41, and KMP-4204 in 42 |
+| 7. Navigation bar colors that differ between screens and themes | 44 |
+| 8. A shimmer that follows the real layout, with configurable animation, timing and colors | 44 |
+| Data that works in more situations | 45 |
+| Navigation and screens | 46 |
+| Tests that find more bugs | 47 |
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 5 | 40 | [Run any environment from Android Studio](#phase-40-run-any-environment-from-android-studio-) | 39 | ✅ 2026-12-19 (owner steps open) |
+| 5 | 41 | [Type-safe dependency injection](#phase-41-type-safe-dependency-injection) | 40 | ⏳ |
+| 5 | 42 | [Preferences that scale](#phase-42-preferences-that-scale) | 41 | ⏳ |
+| 5 | 43 | [One database by default, more when needed](#phase-43-one-database-by-default-more-when-needed) | 42 | ⏳ |
+| 6 | 44 | [The design system for real layouts](#phase-44-the-design-system-for-real-layouts) | 43 | ⏳ |
+| 6 | 45 | [Data that works in more situations](#phase-45-data-that-works-in-more-situations) | 43, 44 | ⏳ |
+| 6 | 46 | [Navigation and screens](#phase-46-navigation-and-screens) | 44 | ⏳ |
+| 7 | 47 | [Tests that find more bugs](#phase-47-tests-that-find-more-bugs) | 45, 46 | ⏳ |
+
+## Cycle 5 (Phases 40–43): foundations
+
+## Phase 40: Run any environment from Android Studio ✅
+
+Goal: pick the environment in Build Variants, run it on the device chosen in the toolbar, and get the same environment in the app and in all its shared code.
+
+Found (owner's item 1, with the owner's screenshot of 2026-12-19):
+- The `.run/` configurations (`androidApp DEV|QA|PROD`) are Gradle task configurations (`:androidApp:runDebug -Pbuildkonfig.flavor=qa`), so Android Studio's device picker reports "Not applicable".
+- `installDebug` installs on every connected device; `runDebug` then starts the app with `adb` and no device chosen, and fails with `adb: more than one device/emulator` when two are connected.
+- The environment is a Gradle property, not a build variant: QA builds as `androidApp-debug.apk`, and a build Android Studio starts its own way compiles the shared modules for `dev`.
+
+- [x] KMP-4001: Cycles 5–7 in the roadmap, Phase 36 closed, the postponed items under "Later"
+- [x] KMP-4002: an ADR amending ADR 0004 (environment configuration), and a typed `EnvironmentConfig` in `core:common` that the platform hands to the shared code once, at start-up. `NetworkConfig` and the observability settings are built from it, so each module still sees only its own values (#190: ADR 0024 (Proposed). A module that applies `convention.environment` gets a generated `<Scope>Environment` with one typed property per key (`CoreNetworkEnvironment.baseUrl`), read from the `EnvironmentConfig`; the key strings exist only in generated code. `NetworkConfig.from(CoreNetworkEnvironment(environment))` and the logger's severity are built in the DI providers, and `AppInfo.environment` is `EnvironmentConfig.name`. The scaffold's data layer fell to 74.7% because of the new accessor class, so `NetworkConfigTest` tests it instead of excluding it from coverage; `ci-scaffold.sh` formats build-logic with `--no-build-cache`, which a cached `ktlintFormat` had skipped. The iOS workflow on #192 found a bug here, fixed in 2f36820 and merged up the stack: Xcode exports `DOCUMENTATION_FOLDER_PATH`, which matched the `:documentation` module's scope, so generating the values failed inside the Xcode build (run 50533107028). Now only a key with a type suffix names a scope.)
+- [x] KMP-4003: `dev`, `qa` and `prod` become product flavors of `:androidApp` (own app ID suffix and name, values from `env.properties` per flavor; CI keeps reading GitHub Variables and Secrets). The iOS schemes `KMPlate Dev|QA|Prod` feed the same config from their xcconfigs. The `.run/` Gradle configurations and `runDebug` are removed (#191: one flavor per `AppEnvironment` (`dev` default); each variant generates its `buildEnvironment`, resolved only when that variant is built, so `qaDebug` needs only `QA_` keys. `initKoin(environment)` declares the `EnvironmentConfig`, and its readers take it as `@Provided`. iOS calls `initKoin()` in `iosMain` with the values of the scheme's environment, and the app tests use the generated `testEnvironment`, so no Android build carries the values of the property. `:androidApp` runs host tests on `dev` only. The baseline profile is generated from the dev APK and merged into `src/main`, and every flavor's release gets it. CI builds `assembleDevDebug`/`assembleDevRelease`; the release workflow builds `bundle<Flavor>Release`. The QA APK reports `com.yandey.kmplate.qa`, "KMPlate QA", and the generated values have `name = "qa"`.)
+- [x] KMP-4004: BuildKonfig leaves `core:network` and `core:observability` (and the version catalog). CI, `rename-template.sh`, `ci-scaffold.sh`, `generateIosEnvironmentConfigs`, the `kmp-build-logic` skill and CLAUDE.md follow (#192: the convention plugin, the four catalog entries, the root alias and the Kover exclusion are gone. The property that picks the environment of an iOS build and of the app tests is now `app.environment` (Xcode build phase and regenerated xcconfigs), and `ENVIRONMENT` is no longer a reserved key name. CI, `rename-template.sh` and `ci-scaffold.sh` changed in #191 (`assembleDevDebug`), so nothing else was needed here.)
+- [x] KMP-40xx: close-out
+
+**Verify:** `qaDebug` runs from Android Studio's Run button on the chosen device while two devices are connected, and shows the QA name and endpoints. All three iOS schemes build and run. `check`, the scaffold check and the iOS and device workflows pass.
+
+Result (2026-12-19):
+- **Verified here:**
+  - `check`, the scaffold check and the device and iOS workflows pass on the whole stack (below).
+  - `qaDebug` builds as its own app (`aapt2 dump badging`: `com.yandey.kmplate.qa`, "KMPlate QA") with the QA values.
+  - The `Android device` workflow runs `KoinGraphTest` on the emulator with the new start-up.
+  - The `iOS` workflow builds the Xcode app (`KMPlate Dev`) with the renamed property and the new `InitKoin_iosKt.doInitKoin()`, and runs the simulator tests on `testEnvironment`. Its `scaffolded ios app` job runs only nightly, so the scaffolded iOS app is checked by the next nightly.
+- **Not verified here (needs the owner's devices and Mac):** Android Studio's Run button with two devices connected, and running all three schemes in Xcode. Owner steps below.
+- **CI (last run of each PR):**
+  - `CI`: #190 50535585265, #191 50535587633, #192 50535591370.
+  - `Scaffold`: #190 50535585223, #191 50535587653, #192 50535591378.
+  - `Android device` (emulator, every module: build-logic changed): #192 50535591379.
+  - `iOS` (simulator tests and the Xcode app build): #192 50535591394. The run before the fix, 50533107028, failed in `ios (1)` as described under KMP-4002.
+
+Owner steps:
+- [ ] Accept ADR 0024 (set its status to Accepted)
+- [ ] In Android Studio, pick `qaDebug` in Build Variants, connect two devices, choose one in the toolbar and press Run: "KMPlate QA" starts on that device with the QA endpoints
+- [ ] Run `KMPlate Dev`, `KMPlate QA` and `KMPlate Prod` in Xcode once
+- [ ] Label a PR `baseline-profile` once (or run the workflow by hand) to regenerate the profile at its new path, `androidApp/src/main/generated/baselineProfiles`
+- [ ] Delete the Phase 40 branches (`KMP-4001`…`KMP-4004`, and this close-out once merged)
+
+## Phase 41: Type-safe dependency injection
+
+Goal: no string identifiers in the DI setup, without leaving Koin annotations.
+
+Found (owner's item 6): the app's coroutine scope is injected with `@Named(KoinQualifiers.APP_SCOPE)` in nine places, and all 21 Koin module classes name their package as a string in `@ComponentScan("…")`. A typo in either isn't caught where it's written.
+
+- [ ] KMP-4101: a typed `ApplicationScope` replaces `@Named(APP_SCOPE)` (`KeyValueStoreFactory`, the connectivity observers, `BackgroundWorkImpl`, `LaunchGate` and its provider)
+- [ ] KMP-4102: each module class moves to its module's root package, so a plain `@ComponentScan` covers everything below it. The generators and the `kmp-di-koin` skill follow
+- [ ] KMP-41xx: close-out
+
+**Verify:** no `@ComponentScan` takes an argument, `KoinQualifiers.APP_SCOPE` is gone, and `KoinGraphTest`, `check` and the scaffold check pass. (The rule that keeps string qualifiers out lands in KMP-4204, once the preference stores stop using them.)
+
+## Phase 42: Preferences that scale
+
+Goal: each preference group has its own type, a store can't be read before its file is loaded, and preloading stays opt-in.
+
+Found (owner's items 4 and 5):
+- Every store is a `KeyValueStore<T>`. Koin can't tell two of them apart (generic types look the same at runtime), so each store and its preload need `@Named(file)`.
+- A store's `data` is a `StateFlow` that holds the **default value until the file is read**. That is safe only for a preloaded store. `ProfileRepositoryImpl` reads `store.data.value` from a store that isn't preloaded, so registration can compare against "no saved profile" (a bug).
+- One repository with many preference groups would take one parameter per group. The rule instead: a repository owns one concern and takes only the stores of that concern; 20 groups are 20 small stores, used by the repositories that own them.
+
+- [ ] KMP-4201: the store API in `core:datastore` and `core:common`. `KeyValueStore<T>` exposes `data: Flow<T>` (its first value comes from the file, never a placeholder), `suspend fun current()` and `update`. `PreferenceStore<T>` is the usual case; `PreloadedPreferenceStore<T>` adds `value: StateFlow<T>` and implements `Preload`, for what the first frame shows. `Preload` becomes an interface and `LaunchGate` collects every preload as a list, without names. `FakeKeyValueStore` and the existing callers follow
+- [ ] KMP-4202: the repository review across the codebase: `settings` gets `AppSettingsStore` (preloaded, for the theme), `registration` gets `ProfileStore` (not preloaded; the bug fixed with `current()`), the background task queue store gets its own class, and every other synchronous `data.value` read is checked
+- [ ] KMP-4203: `scripts/new-store.sh <feature> <Name> [--preload]` writes the store, its serializer, its binding and a test
+- [ ] KMP-4204: a Konsist rule forbids string qualifiers (`@Named("…")`); the `kmp-data-layer` and `kmp-di-koin` skills follow
+- [ ] KMP-42xx: close-out
+
+**Verify:** no `@Named` is left in main code. The profile bug has a test that fails before the fix. The first frame still waits only for preloaded stores, and a test shows two unnamed `Preload` bindings both reach `LaunchGate`'s list. `check`, the scaffold check and the device and iOS workflows pass.
+
+## Phase 43: One database by default, more when needed
+
+Goal: one `AppDatabase` stays the default; a project with a real reason for a second database gets one from a factory call and a generator, with migrations and tests that already work.
+
+Found (owner's items 2 and 3):
+- Room needs every entity listed in its `@Database` and every DAO exposed on the database class. Splitting the database doesn't remove that list; it spreads it over more files.
+- One database is the common practice (Google's Now in Android keeps one in `core:database`, entities grouped by feature package, as here). Each extra database costs its own file, connections and migrations, and loses joins, foreign keys and transactions across the data. A database per feature was proposed and dropped as overengineering.
+- Today the code can only open `AppDatabase`, and the tooling assumes there is one.
+
+- [ ] KMP-4301: an ADR: one `AppDatabase` by default, and when another is justified (data with a different lifecycle, such as wiped on logout or one per account; a large cache that's safe to throw away; data with different security needs, such as encryption)
+- [ ] KMP-4302: a generic `DatabaseFactory.create<T>("file.db")` in `core:database` (file location, bundled driver, dispatchers, on both platforms) replaces the code tied to `AppDatabase`. `AppDatabase` is opened through it; its entities and DAOs stay where they are
+- [ ] KMP-4303: the tooling works per database: schema export, `createExportedSchema<T>()`, `new-table.sh <feature> <Model> [--database <Name>]` and Kover. The scaffold check adds a second database with a table and a migration. The `kmp-data-layer` and `kmp-integration-testing` skills follow
+- [ ] KMP-43xx: close-out
+
+**Verify:** the scaffold check builds and tests an app with two databases (DAO and migration tests on both). The template's own database and its migration tests pass unchanged.
+
+## Cycle 6 (Phases 44–46): data and screens
+
+## Phase 44: The design system for real layouts
+
+Goal: system bars that look the same on every screen and theme, and loading skeletons that match the real layout, configurable without animation or drawing code.
+
+Found (owner's items 7 and 8):
+- The Android navigation bar uses fixed scrims (90% white in light, 50% near-black in dark, `SystemBarsFollowTheme.android.kt`), not theme colors, and screens differ in what they draw behind it.
+- `ShimmerTemplate` offers four fixed layouts (`ListRow`, `Card`, `Profile`, `Article`); the articles list uses `ListRow`, which doesn't match an article row. Colors are a base and a highlight only.
+
+- [ ] KMP-4401: consistent system bars: a transparent navigation bar, and bottom insets handled one way in the design system's scaffold (Android, and behind the iPhone's home indicator); every screen uses it
+- [ ] KMP-4402: the Shimmer API in `core:designsystem` (and the spec, with its parity tests): `ShimmerEffect` presets `Sweep(colors, duration, delay, easing, direction, angle)` (a rainbow is a list of colors), `Pulse` and `None` (reduced motion); a custom effect only supplies a brush; `rememberShimmer(effect)` runs one shared animation; `Modifier.shimmer(…)` turns any element into a placeholder; the theme sets the default
+- [ ] KMP-4403: skeletons from the real rows: the article row and the other sample lists get a placeholder mode, so the skeleton is the real layout; `StatefulContent`'s loading slot uses it; the fixed `ShimmerTemplate` layouts are removed; `new-screen.sh`, `new-feature.sh` and the skills follow
+- [ ] KMP-44xx: close-out
+
+**Verify:** screenshots of every sample screen in light and dark, in gesture and 3-button navigation, and on an iPhone, show the same bar treatment. The articles skeleton lines up with a loaded row. `DesignSystemSpecParityTest` and the UI tests pass.
+
+## Phase 45: Data that works in more situations
+
+Goal: reusable data patterns for one item, search and offline writes, each used by a sample.
+
+Found:
+- `ArticleRepositoryImpl.observeArticle(id)` only reads Room, so a deep link to an article past the first page shows "not found" and the server is never asked.
+- No screen turns typed text into results; debouncing exists only inside form checks (`AsyncChecks`).
+- Nothing saves to a server (registration's "server" is the local `ProfileServiceLocalDataSource`), and a save made offline is lost.
+
+- [ ] KMP-4501: load one item when it isn't cached: a helper next to `OfflineFirstPager` shows the cached item and asks the server when it's missing or stale. The article detail uses it, so every deep link works
+- [ ] KMP-4502: search: a query helper in `core:presentation` waits until typing pauses, cancels the previous search and keeps the previous results while new ones load. The articles list gets a search bar with paged results from the API's `search` parameter and a skeleton from Phase 44
+- [ ] KMP-4503: saves that survive being offline: an ADR (it revisits "Outbox" in "Decisions and not adopted", and decides between `core:background` and a new `core:sync`); a queue of pending writes as a table in `AppDatabase`, sent by `core:background` when the network is back, with retries and one request key per write so a retry never saves twice. Registration's save uses it
+- [ ] KMP-45xx: close-out
+
+**Verify:** a deep link to an article that isn't cached opens it; search shows results while typing on both platforms; a registration saved in airplane mode is sent once the network is back, once. Unit, integration, device and simulator tests pass.
+
+## Phase 46: Navigation and screens
+
+Goal: close the gaps in the navigation and screen patterns.
+
+Found: `Navigator` has only `goTo`, `goBack` and `replaceAll`, so a screen can't hand a value back; leaving an edited form loses it silently (`FormState` tracks `dirty` per field, nothing stops Back); no feature uses `DeviceConfiguration`, so tablets show a stretched phone layout.
+
+- [ ] KMP-4601: screen results: a typed result sent back to the previous screen that survives process death, with a picker sample that fills a form field
+- [ ] KMP-4602: an unsaved-changes guard: the form knows it has been edited, and Back asks before throwing the edits away (a design-system dialog). `--with-form` generates it
+- [ ] KMP-4603: a tablet layout: articles shows list and detail side by side on wide screens, keeps the selection when the layout changes and handles Back across both panes; the reference for `compose-adaptive-layouts`
+- [ ] KMP-46xx: close-out
+
+**Verify:** UI tests for each pattern pass on the emulator and the simulator, including a result that survives process death and the two-pane layout on a tablet-size window.
+
+## Cycle 7 (Phase 47): tests that find more bugs
+
+## Phase 47: Tests that find more bugs
+
+Goal: catch the cases nobody wrote a test for, and keep known mistakes out.
+
+- [ ] KMP-4701: property-based tests, with an ADR for `kotest-property` (from Kotest, already used): `MoneyFormat`, `LocaleFormat`, the validation rules, the search query helper and the offline queue's retry order, with random input, round trips and limits. Bugs they find are fixed in the same phase
+- [ ] KMP-4702: Konsist rules for bugs: a ViewModel never exposes mutable state; nothing outside DI calls `Clock.System`; no `!!` in main code (one is left, in `MoneyFormat`); a Room database is built only through `DatabaseFactory`. Existing code is fixed where a rule finds something
+- [ ] KMP-47xx: close-out
+
+**Verify:** the property tests run in `check` on the host; each new rule fails on a deliberately broken example and passes on `main`.
+
+---
+
 ## Later: Template lifecycle & engineering handbook
 
 Goal: apps made from the template can take its later improvements, and a new engineer is productive from the docs alone.
 
-**Postponed by the owner on 2026-12-09** to keep Cycle 3 on code maintainability, **and again on 2026-12-19** for Cycle 4. It is planned for the next cycle, after Phases 30–31, because it versions and documents their result. Kept here so the plan isn't lost.
+**Postponed by the owner on 2026-12-09** to keep Cycle 3 on code maintainability, **again on 2026-12-19** for Cycle 4, **and a third time on 2026-12-19** for Cycles 5–7 ("not just additional documentation, processes, or infrastructure"), together with the CI leftovers below. Kept here so the plan isn't lost.
 
 - [ ] Template version and a `TEMPLATE_CHANGELOG.md` (what changed for apps made from the template, with the steps to apply), generated from Conventional Commits scoped to the template
 - [ ] `docs/UPGRADING.md`: how an app made from the template pulls changes (a `template` git remote plus cherry-pick by tag, or a patch per release). Tried in CI on a renamed copy made from the previous tag
@@ -1393,6 +1590,8 @@ Goal: apps made from the template can take its later improvements, and a new eng
 - [ ] Skill drift check: `check-skills.mjs` also fails when a class, task or file a skill names in backticks no longer exists
 - [ ] Engineering handbook (`docs/handbook/`): recipes, each one a short, tested walk-through. Add a screen, add a form, add an endpoint, add a table and migration, add an environment key, add a platform `expect`/`actual`, release
 - [ ] Docs site: Dokka API docs plus the handbook and ADRs published to GitHub Pages from `main`
+- [ ] CI leftover: the iOS stall in the first UI test of a test binary (Phase 36, "Not met"). Find the cause from the simulator logs KMP-3607 prints; the fix follows the cause, with no retries (ADR 0008)
+- [ ] CI leftover: check whether two unnamed `@Single PeriodicTask` bindings can replace each other in Koin; add a test, and fix it if it's real (KMP-4201's `Preload` list test covers the same mechanism for preloads)
 
 **Verify:** a renamed copy from the previous tag takes the newest template release by following `UPGRADING.md` and passes `check`. Each handbook recipe is followed once in CI or by hand, with the result recorded.
 
@@ -1423,7 +1622,7 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | `BaseFormViewModel`, reflection- or annotation-based validation, string-keyed rule maps | Not adopted (Phase 29 design) | Inheritance couples every form to one base class; reflection doesn't work the same on Kotlin/Native; string keys lose the types. Composable typed validators cover the same needs |
 | Third-party validation libraries (Konform, Akkurate) | Not adopted (re-checked in the Phase 25 validation ADR) | The rules are small pure functions. Owning them keeps typed `Error`s, `Result`, parsed outputs and the code-point rules consistent with the rest of `core` |
 | Rendering forms from a schema (a generic form engine) | Not adopted | Screens differ too much in layout; the schema owns rules and state, the screen owns layout |
-| Outbox / guaranteed delivery of offline writes | Not adopted (Phase 34 scope) | Product-specific (conflict rules, ordering). `core:background`'s one-time tasks are the building block when an app needs one |
+| Outbox / guaranteed delivery of offline writes | Not adopted (Phase 34 scope); **revisited in Phase 45** (KMP-4503, owner-approved 2026-12-19) | Product-specific (conflict rules, ordering). `core:background`'s one-time tasks are the building block when an app needs one |
 | Local feature-flag interface without a remote source | Not adopted | A build-config boolean does the same today. It comes with the first remote-config ADR |
 | Runtime permissions (`PermissionController`, a rationale dialog) | Not adopted (Phase 35, ADR 0022) | No feature uses a permission, and iOS usage strings for permissions an app doesn't use are an App Review problem. The first feature that needs one adds it to `core:platform`, with that permission only |
 | In-app review and app update prompts | Not adopted (Phase 35, ADR 0022) | An interface without the store SDKs does nothing. The SDK and the interface come together through an ADR |

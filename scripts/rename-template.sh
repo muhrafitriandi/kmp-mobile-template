@@ -110,7 +110,7 @@ fi
 echo
 echo "Done. Review with 'git status' and 'git diff --stat', then:"
 echo "  ./gradlew ktlintFormat generateModuleGraph && ./gradlew -p build-logic ktlintFormat   # the new package changes the import order"
-echo "  ./gradlew :androidApp:assembleDebug check"
+echo "  ./gradlew :androidApp:assembleDevDebug check"
 if [ "$samples" = "keep" ]; then
   echo "Next steps (your first feature, the samples, CI setup): docs/NEW_PROJECT.md. Remove the samples later with scripts/remove-samples.sh."
 else

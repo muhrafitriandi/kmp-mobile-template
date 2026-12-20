@@ -10,11 +10,11 @@ with `time` around `./gradlew <tasks> -q`:
 
 | Case | Command |
 | --- | --- |
-| Clean, no build cache | `./gradlew clean`, then `./gradlew :androidApp:assembleDebug --no-build-cache` |
-| Clean, build cache hit | `./gradlew clean`, then `./gradlew :androidApp:assembleDebug` |
-| No change (configuration cache hit) | `./gradlew :androidApp:assembleDebug` again |
-| Incremental, no ABI change | add a comment to `ArticleListScreen.kt`, `:androidApp:assembleDebug` |
-| Incremental, ABI change in `core:common` | add a public function to `DataError.kt`, `:androidApp:assembleDebug` |
+| Clean, no build cache | `./gradlew clean`, then `./gradlew :androidApp:assembleDevDebug --no-build-cache` |
+| Clean, build cache hit | `./gradlew clean`, then `./gradlew :androidApp:assembleDevDebug` |
+| No change (configuration cache hit) | `./gradlew :androidApp:assembleDevDebug` again |
+| Incremental, no ABI change | add a comment to `ArticleListScreen.kt`, `:androidApp:assembleDevDebug` |
+| Incremental, ABI change in `core:common` | add a public function to `DataError.kt`, `:androidApp:assembleDevDebug` |
 | Full quality gate, nothing reused | `./gradlew check --rerun-tasks --no-build-cache` |
 | Full quality gate, no change | `./gradlew check` again |
 

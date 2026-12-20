@@ -623,5 +623,5 @@ class ArticlesDataModule
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
 - [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). Copy `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`AppSettingsStoreIntegrationTest`).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
-- [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDebug` passes ([Wiring a data module](#wiring-a-data-module)).
+- [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDevDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).

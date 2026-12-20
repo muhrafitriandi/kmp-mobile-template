@@ -57,7 +57,7 @@ jobs:
         run: scripts/ci-scaffold.sh
       # The same gate as ci.yml, on the scaffolded app. shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
       - shell: bash
-        run: ./gradlew check :androidApp:assembleDebug --continue 2>&1 | tee gradle.log
+        run: ./gradlew check :androidApp:assembleDevDebug --continue 2>&1 | tee gradle.log
       - if: failure()
         run: |
           msg=$(grep -A12 "What went wrong" gradle.log 2>/dev/null | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')

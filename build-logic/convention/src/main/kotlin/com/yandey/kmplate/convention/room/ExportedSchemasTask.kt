@@ -1,6 +1,7 @@
 package com.yandey.kmplate.convention.room
 
 import com.yandey.kmplate.convention.kotlinMultiplatform
+import com.yandey.kmplate.convention.model.AndroidLint
 import com.yandey.kmplate.convention.model.RoomConfig
 import com.yandey.kmplate.convention.pathToPackageName
 import org.gradle.api.DefaultTask
@@ -59,6 +60,6 @@ internal fun Project.registerExportedSchemas() {
     }
     // Android Lint reads the test sources as plain paths and loses the task dependency the source directory carries.
     tasks.configureEach {
-        if (name.startsWith(RoomConfig.LINT_TASK_PREFIX) || name.endsWith(RoomConfig.LINT_MODEL_TASK_SUFFIX)) dependsOn(generate)
+        if (name.startsWith(AndroidLint.TASK_PREFIX) || name.endsWith(AndroidLint.MODEL_TASK_SUFFIX)) dependsOn(generate)
     }
 }

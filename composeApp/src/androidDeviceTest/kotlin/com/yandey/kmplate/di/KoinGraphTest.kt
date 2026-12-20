@@ -22,6 +22,7 @@ import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.startup.LaunchGate
+import com.yandey.kmplate.testEnvironment
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -43,7 +44,7 @@ import kotlin.time.Clock
 /** The compiler plugin checks the graph at build time; this starts the real one on a device, the way the app does. */
 class KoinGraphTest {
     @BeforeTest
-    fun startKoin() = initKoin { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
+    fun startKoin() = initKoin(testEnvironment) { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
 
     /** Cancels the app scope first: it owns every DataStore, and the next test's graph opens the same files again. */
     @AfterTest

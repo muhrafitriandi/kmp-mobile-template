@@ -8,7 +8,7 @@ import org.junit.runner.RunWith
 
 /**
  * Generates `:androidApp`'s baseline profile: `./gradlew :androidApp:generateBaselineProfile` with a device or emulator
- * (API 28+) connected. The result lands in `androidApp/src/release/generated/baselineProfiles/` and is committed.
+ * (API 28+) connected. The result lands in `androidApp/src/main/generated/baselineProfiles/` and is committed.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
