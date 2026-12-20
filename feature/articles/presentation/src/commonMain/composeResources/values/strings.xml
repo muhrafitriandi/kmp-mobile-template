@@ -18,6 +18,10 @@
     <string name="articles_list_form_sample">Form validation sample</string>
     <string name="articles_list_background_tasks">Background tasks sample</string>
     <string name="articles_list_more">More options</string>
+    <string name="articles_search_placeholder">Search articles</string>
+    <string name="articles_search_empty_title">No matching articles</string>
+    <string name="articles_search_empty_body">Try other words, or fewer of them.</string>
+    <string name="articles_search_error_body">The results will show here once they can load.</string>
     <plurals name="articles_list_end">
         <item quantity="one">That\'s all: %1$d article</item>
         <item quantity="other">That\'s all: %1$d articles</item>

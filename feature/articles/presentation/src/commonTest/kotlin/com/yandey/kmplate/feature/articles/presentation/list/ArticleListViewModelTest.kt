@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.presentation.error.toMessage
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.presentation.search.SEARCH_DEBOUNCE
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
@@ -13,10 +14,12 @@ import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.domain.usecase.LoadMoreArticlesUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleFeedUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticlesUseCase
+import com.yandey.kmplate.feature.articles.domain.usecase.SearchArticlesUseCase
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.LOAD_NEXT_PAGE
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.REFRESH
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.REFRESH_IF_STALE
+import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.SEARCH_ARTICLES
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -27,7 +30,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
 
@@ -41,8 +47,17 @@ class ArticleListViewModelTest {
         ObserveArticleFeedUseCase(repository),
         RefreshArticlesUseCase(repository),
         LoadMoreArticlesUseCase(repository),
+        SearchArticlesUseCase(repository),
         messages,
     )
+
+    private val ArticleListViewModel.resultIds: List<Long> get() = state.value.search.results.contentOrNull().orEmpty().map { it.id }
+
+    private fun TestScope.type(vm: ArticleListViewModel, query: String) {
+        vm.onEvent(ArticleListUiEvent.SearchChanged(query))
+        advanceTimeBy(SEARCH_DEBOUNCE)
+        runCurrent()
+    }
 
     private val ArticleListViewModel.ids: List<Long> get() = state.value.articles.contentOrNull().orEmpty().map { it.id }
 
@@ -336,5 +351,55 @@ class ArticleListViewModelTest {
             effects.awaitItem() shouldBe ArticleListUiEffect.OpenBackgroundTasks
         }
         vm.state.value.menuOpen shouldBe false
+    }
+
+    @Test
+    fun typing_searchesTheServerOncePaused_andItsResultsReplaceTheFeed_untilCleared() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1, title = "Moon base"))
+        repository.server += anArticle(id = 50, title = "Mars rover")
+        val vm = viewModel()
+
+        vm.onEvent(ArticleListUiEvent.SearchChanged("mars"))
+        vm.state.value.search.isActive shouldBe true
+        vm.state.value.search.results shouldBe LoadState.Loading
+        repository.calls shouldBe listOf(REFRESH_IF_STALE)
+
+        advanceTimeBy(SEARCH_DEBOUNCE)
+        runCurrent()
+        vm.resultIds shouldBe listOf(50L)
+        vm.ids shouldBe listOf(1L)
+        repository.calls shouldBe listOf(REFRESH_IF_STALE, "$SEARCH_ARTICLES mars 0")
+
+        vm.onEvent(ArticleListUiEvent.SearchChanged(""))
+        vm.state.value.search.isActive shouldBe false
+        vm.ids shouldBe listOf(1L)
+    }
+
+    @Test
+    fun theSearchResults_loadMorePages() = runViewModelTest {
+        repository.server += (1L..3L).map { anArticle(id = it, title = "Mars $it") }
+        repository.searchPageSize = 2
+        val vm = viewModel()
+        type(vm, "mars")
+
+        vm.onEvent(ArticleListUiEvent.SearchLoadMore)
+
+        vm.resultIds shouldBe listOf(1L, 2L, 3L)
+        vm.state.value.search.endReached shouldBe true
+        repository.calls.last() shouldBe "$SEARCH_ARTICLES mars 2"
+    }
+
+    @Test
+    fun aFailedSearch_isItsErrorScreen_andRetrySearchesAgain() = runViewModelTest {
+        repository.server += anArticle(id = 50, title = "Mars rover")
+        val vm = viewModel()
+        repository.nextResult = Result.Failure(noInternet)
+        type(vm, "mars")
+        vm.state.value.search.results shouldBe LoadState.Error(noInternet.error.toMessage())
+
+        repository.nextResult = Result.Success(Unit)
+        vm.onEvent(ArticleListUiEvent.RetrySearch)
+
+        vm.resultIds shouldBe listOf(50L)
     }
 }

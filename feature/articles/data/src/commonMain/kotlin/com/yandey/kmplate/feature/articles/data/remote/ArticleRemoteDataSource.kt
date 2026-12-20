@@ -6,7 +6,12 @@ import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticleDto
 import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticlePageResponse
 
 internal interface ArticleRemoteDataSource {
-    suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote>
+    /** The page at [offset]; with [search], of the articles that match it. */
+    suspend fun fetchPage(
+        offset: Int,
+        limit: Int,
+        search: String? = null,
+    ): Result<ArticlePageResponse, DataError.Remote>
 
     /** One article; `DataError.Network.NOT_FOUND` when the server has none with [id]. */
     suspend fun fetchArticle(id: Long): Result<ArticleDto, DataError.Remote>

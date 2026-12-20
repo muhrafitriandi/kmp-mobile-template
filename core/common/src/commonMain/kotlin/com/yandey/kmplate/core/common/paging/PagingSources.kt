@@ -20,6 +20,9 @@ data class Page<Key : Any, Item>(
     val nextKey: Key?,
 )
 
+/** The same page with each item mapped, e.g. a domain page of search results to UI models. */
+inline fun <Key : Any, Item, R> Page<Key, Item>.mapItems(transform: (Item) -> R): Page<Key, R> = Page(items.map(transform), nextKey)
+
 /**
  * The stored paging position: where the next page starts (null when the end is reached) and when page one was last loaded.
  *

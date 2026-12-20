@@ -520,13 +520,29 @@ interface LocalItemStore<Key : Any, Item> {
 
 - **[Project]** Tests: `OfflineFirstItem` is covered once (`core/common/src/commonTest/.../cache/OfflineFirstItemTest.kt`); the repository test runs the feature's two adapters with fake data sources (`ArticleRepositoryImplTest`), and the DAO's integration test checks the unlisted rows (`ArticleDaoIntegrationTest`).
 
+### Search
+
+**[Project]** A server search isn't offline-first: its results are an answer to one query, not data to keep, so they aren't stored and don't touch the cached list. The repository has one stateless command that returns a `Page` of domain models, keyed like the list's pages:
+
+```kotlin
+// articles — repository/ArticleRepositoryImpl.kt (live code)
+override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
+    remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
+        .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
+        .mapError(::toArticlesError)
+```
+
+- The query is one more parameter of the list's resource (`Articles(search = …)`, left out when null), so the list and the search share the remote call and its paging rule (`nextOffset`).
+- A result maps to the domain through the entity (`ArticleDto.toDomain()`), so it reads exactly like a cached article; opening one that isn't cached loads it ([Offline-first single item](#offline-first-single-item)).
+- The ViewModel's side (debounce, cancellation, paging the results): **kmp-presentation-mvi** [Search](../kmp-presentation-mvi/SKILL.md#search).
+
 ---
 
 ## Mappers
 
 ```kotlin
 // articles — mapper/ArticleMappers.kt (abridged)
-internal fun ArticleDto.toEntity(position: Int) = ArticleEntity(
+internal fun ArticleDto.toEntity(position: Int?) = ArticleEntity(
     id = id,
     title = title.trim(),
     imageUrl = imageUrl?.takeIf { it.isNotBlank() },

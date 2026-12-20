@@ -30,6 +30,16 @@ class ArticleRemoteDataSourceImplTest {
     }
 
     @Test
+    fun aSearch_isSentWithThePage() = runTest {
+        val server = TestServer({ respondJson(PAGE) })
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+
+        source.fetchPage(offset = 0, limit = 20, search = "starship")
+
+        server.requests.single().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/?limit=20&offset=0&search=starship"
+    }
+
+    @Test
     fun aServerError_becomesANetworkError() = runTest {
         val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }), this))
 

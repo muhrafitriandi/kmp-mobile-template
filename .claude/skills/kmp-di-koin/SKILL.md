@@ -132,7 +132,7 @@ On a class with one interface, `binds` changes nothing: leave it out. `binds` ne
 // feature/articles/data (live code, abridged: class bodies left out)
 @Single // owns the pager and its lock: one instance
 internal class ArticleRepositoryImpl(
-    remote: ArticleRemoteDataSource,
+    private val remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,
     clock: Clock,
 ) : ArticleRepository {

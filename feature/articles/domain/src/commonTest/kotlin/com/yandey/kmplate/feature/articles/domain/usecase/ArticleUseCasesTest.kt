@@ -1,6 +1,8 @@
 package com.yandey.kmplate.feature.articles.domain.usecase
 
 import app.cash.turbine.test
+import com.yandey.kmplate.core.common.paging.Page
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.domain.model.ArticleFeed
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
@@ -42,5 +44,15 @@ class ArticleUseCasesTest {
         LoadMoreArticlesUseCase(repository)()
 
         repository.calls shouldBe listOf(FakeArticleRepository.REFRESH, FakeArticleRepository.REFRESH_IF_STALE, FakeArticleRepository.LOAD_NEXT_PAGE)
+    }
+
+    @Test
+    fun search_asksTheRepositoryForThePageAtTheOffset() = runTest {
+        val repository = FakeArticleRepository(listOf(anArticle(id = 1, title = "Mars rover"), anArticle(id = 2, title = "Moon base")))
+
+        val page = SearchArticlesUseCase(repository)("mars", offset = 0)
+
+        page shouldBe Result.Success(Page(listOf(anArticle(id = 1, title = "Mars rover")), nextKey = null))
+        repository.calls shouldBe listOf("${FakeArticleRepository.SEARCH_ARTICLES} mars 0")
     }
 }

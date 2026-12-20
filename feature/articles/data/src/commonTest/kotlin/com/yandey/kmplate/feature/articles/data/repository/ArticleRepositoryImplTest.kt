@@ -1,12 +1,15 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
+import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.articles.data.mapper.toEntity
+import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -179,6 +182,29 @@ class ArticleRepositoryImplTest {
         remote.failWith = DataError.Network.NO_INTERNET
         repository.refreshArticleIfStale(3) shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
         repository.observeArticle(3).first()?.title shouldBe "Article 3"
+    }
+
+    @Test
+    fun aSearch_pagesTheMatchingArticles_straightFromTheServer_withoutTouchingTheCache() = runTest {
+        // Titles "Article 1" to "Article 45": "4" matches 4, 14, 24, 34 and 40 to 45.
+        val first = repository.searchArticles("4", offset = 0).shouldBeInstanceOf<Result.Success<Page<Int, Article>>>().data
+        first.items.map { it.id } shouldBe listOf(4L, 14, 24, 34, 40, 41, 42, 43, 44, 45)
+        first.nextKey shouldBe null
+        remote.requestedSearches shouldBe listOf("4")
+
+        val second = repository.searchArticles("Article", offset = 40).shouldBeInstanceOf<Result.Success<Page<Int, Article>>>().data
+        second.items.map { it.id } shouldBe (41L..45L).toList()
+        second.nextKey shouldBe null
+
+        local.articles.value.shouldBeEmpty()
+        local.state.value shouldBe null
+    }
+
+    @Test
+    fun aSearchThatFails_isADataError() = runTest {
+        remote.failWith = DataError.Network.NO_INTERNET
+
+        repository.searchArticles("mars", offset = 0) shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
     }
 
     @Test

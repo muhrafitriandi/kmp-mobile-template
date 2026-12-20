@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
+import com.yandey.kmplate.core.presentation.search.SearchState
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.core.presentation.state.withLocalRows
@@ -17,6 +18,8 @@ internal data class ArticleListUiState(
     val loadMoreError: UiText? = null,
     /** The top bar's overflow menu (Settings, the samples) is open. */
     val menuOpen: Boolean = false,
+    /** The search bar: while something is typed, its results replace the feed. */
+    val search: SearchState<ArticleUiModel> = SearchState(),
 ) {
     /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
     val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
@@ -46,6 +49,14 @@ internal sealed interface ArticleListUiEvent {
     data object RetryLoadMore : ArticleListUiEvent
 
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
+
+    data class SearchChanged(val query: String) : ArticleListUiEvent
+
+    /** The search results scrolled to their end, or their footer's retry. */
+    data object SearchLoadMore : ArticleListUiEvent
+
+    /** The search's error screen: search the same words again. */
+    data object RetrySearch : ArticleListUiEvent
 
     data object MenuClicked : ArticleListUiEvent
 

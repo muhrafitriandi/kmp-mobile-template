@@ -59,6 +59,7 @@ Each screen gets its own package containing:
 | `<Screen>ViewModel.kt` | `internal`, `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** (plus app services such as `UserMessageController`, and its `<Form>Form`) |
 | `<Screen>Entry.kt` | `internal`; the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
 | `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable. Its previews are at the bottom of the same file |
+| `<Screen>List.kt` or another sibling (only when the screen file outgrows Detekt's function limit) | `internal` composables the screen draws in more than one place; live: `list/ArticleList.kt` (the feed and the search results) |
 | `<Form>Form.kt` (screens with a form only) | the `<Form>Field` enum and the `<Form>Form` (its `FormSchema` and `Field` handles), **kmp-form-validation**; live: `create/RegistrationForm.kt` |
 
 Everything in a feature's `presentation` module is `internal` but its Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks` (Konsist: `PublicApiTest.features_areInternalByDefault`, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
@@ -230,7 +231,8 @@ Rules:
 | Work | Helper | Second event while it runs |
 | --- | --- | --- |
 | Submit, refresh, load more, retry, delete | `launchSingle(key) { … }` | ignored |
-| Search or filter input, a setting tapped again, anything where a newer value makes older work useless (live: `SettingsHomeViewModel.save`, one key per setting) | `launchLatest(key) { … }` | cancels the running job, then starts |
+| A server search as the user types | `PagedSearch` ([Search](#search)) | waits for typing to pause, cancels the running search |
+| Filter input, a setting tapped again, anything where a newer value makes older work useless (live: `SettingsHomeViewModel.save`, one key per setting) | `launchLatest(key) { … }` | cancels the running job, then starts |
 | Navigation (`ArticleClicked` → `OpenArticle`) | none: the navigator ignores a second push within its window (`kmp-navigation`) | |
 
 - **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, LOAD_MORE }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a load-more during a refresh).
@@ -427,7 +429,10 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             modifier = Modifier.fillMaxSize(),
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, contentPadding, onEvent)
+                ArticleList(
+                    articles = articles,
+                    // … the paging flags and events
+                )
             }
         }
 ```
@@ -465,6 +470,28 @@ The test makes the local read answer after the refresh (`readGate` in the featur
 - The reducer is `LoadState<T>.withLocalValue(value)`: a value is content; none keeps what is shown, so the refresh decides; content that is gone is `Empty`. Keep the `Observation` and start the refresh after `awaitFirstValue()`, so a cached item shows at once and only a missing one shows the skeleton.
 - The refresh's busy flag is `isRefreshing` (ADR 0011: a flag next to the `LoadState`, never `isLoading`), and the screen's loading slot shows its own layout in placeholder mode only while it's set (`loading = { if (state.isRefreshing) <Item>Skeleton() }`). The slot is drawn only without content, and the refresh starts after the cache answered, so no skeleton flashes for a cached item.
 - On failure, over content it's a message; the feature's not-found error is `Empty` (the server has no such item); anything else is `Error` with a retry event. The success needs no reducer: the stored item arrives through the observed flow.
+
+### Search
+
+**[Project]** A search bar that asks the server as the user types uses `PagedSearch` and `SearchState` from `core:presentation` (`search/`). Don't hand-write the debounce, the cancellation or the paging per screen. The shape (live: `ArticleListViewModel`):
+
+```kotlin
+// UiState: val search: SearchState<ArticleUiModel> = SearchState()
+private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
+    scope = viewModelScope,
+    firstKey = 0,
+    state = { state.value.search },
+    update = { change -> updateState { copy(search = change(search)) } },
+    toMessage = { it.toMessage() },
+) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
+```
+
+- **Events:** `SearchChanged(query)` → `onQueryChange`; the results' load-more and its footer retry → `loadMore()`; the error screen's retry → `retry()`. The field shows `search.query` at once; the search starts `SEARCH_DEBOUNCE` after the last keystroke.
+- **What the helper guarantees:** a new query cancels the search or page load still running for the old one, so only the latest query's results land; the old results stay shown until then (`isSearching` is set); a blank query asks nothing and clears them; spaces around the same words are the same search.
+- **Results:** `results` is a `LoadState` (ADR 0011): `Loading` until the first page of a query with nothing shown, then content, empty or an error. A failure is the error screen, not a message, because the results shown belong to another query.
+- **Screen:** `SearchField(trailing = SearchTrailing.Clear)` above the content; while `search.isActive` the results (a `StatefulContent` with the list's own skeleton and a `PagedLazyColumn`) replace the usual content, with an indeterminate `ProgressBar` over shown results while `isSearching`.
+- **Data:** the search is a plain server call that returns a `Page` and stores nothing (**kmp-data-layer** [Search](../kmp-data-layer/SKILL.md#search)).
+- **Tests:** the helper is covered once with virtual time (`PagedSearchTest`); a screen's ViewModel test types, advances `SEARCH_DEBOUNCE` and checks the call and the results (`ArticleListViewModelTest`).
 
 ---
 
