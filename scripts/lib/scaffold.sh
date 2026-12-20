@@ -1,4 +1,4 @@
-# Shared helpers of the generators (new-feature.sh, new-screen.sh, new-core-module.sh, new-table.sh). Source it; it needs no arguments.
+# Shared helpers of the generators (new-feature.sh, new-screen.sh, new-core-module.sh, new-table.sh, new-store.sh). Source it; it needs no arguments.
 # Every helper fails loudly: a silent miss would leave generated code unwired.
 
 fail() { echo "error: $*" >&2; exit 1; }
