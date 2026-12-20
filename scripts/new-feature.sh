@@ -397,9 +397,12 @@ if [ "$with_background" = 1 ]; then
 package $pkg.data.background
 
 import $base.core.background.NoPayload
+import $base.core.background.PeriodicTask
+import $base.core.background.TaskConstraints
 import $base.core.background.TaskDefinition
 import $base.core.background.TaskType
 import kotlinx.serialization.serializer
+import org.koin.core.annotation.Single
 import kotlin.time.Duration.Companion.hours
 
 /** The $name feature's background work. Persisted by type: never rename one after release (kmp-background-work). */
@@ -410,22 +413,14 @@ internal object ${Name}Tasks {
     /** About every 12 hours: a lower bound on both platforms, never a promise. */
     val SYNC_EVERY = 12.hours
 }
-EOF
-  write "$(dir data commonMain)/di/${Name}DataBindings.kt" <<EOF
-package $pkg.data.di
-
-import $base.core.background.PeriodicTask
-import $base.core.background.TaskConstraints
-import $pkg.data.background.${Name}Tasks
-import org.koin.core.annotation.Single
 
 /**
- * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. Public: the
- * app's scan registers it from :composeApp (kmp-di-koin). For work that runs once (an upload), delete this and enqueue
- * a OneTimeTask through BackgroundScheduler from the repository.
+ * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. A class of its
+ * own: every \`PeriodicTask\` is collected as a list (kmp-di-koin). For work that runs once (an upload), delete this and
+ * enqueue a OneTimeTask through BackgroundScheduler from the repository.
  */
 @Single
-fun ${name}SyncTask(): PeriodicTask = PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
+internal class ${Name}SyncTask : PeriodicTask by PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
 EOF
   write "$(dir data commonMain)/background/${Name}SyncHandler.kt" <<EOF
 package $pkg.data.background
@@ -468,7 +463,6 @@ import $base.core.background.TaskContext
 import $base.core.background.TaskOutcome
 import $base.core.common.result.DataError
 import $base.core.common.result.Result
-import $pkg.data.di.${name}SyncTask
 import $pkg.domain.model.${Name}Error
 import $pkg.testing.Fake${model}Repository
 import io.kotest.matchers.collections.shouldContainExactly
@@ -505,7 +499,7 @@ class ${Name}SyncHandlerTest {
 
     @Test
     fun theDeclarationNeedsANetworkAndRunsAboutEveryTwelveHours() {
-        val task = ${name}SyncTask()
+        val task = ${Name}SyncTask()
 
         task.definition shouldBe ${Name}Tasks.Sync
         task.every shouldBe 12.hours

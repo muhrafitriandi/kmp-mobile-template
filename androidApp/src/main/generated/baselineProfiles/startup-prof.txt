@@ -19657,8 +19657,6 @@ HSPLcom/yandey/kmplate/core/network/NetworkConfigKt;->parseLogLevel(Ljava/lang/S
 Lcom/yandey/kmplate/core/network/TokenProvider;
 Lcom/yandey/kmplate/core/network/connectivity/ConnectivityObserver;
 Lcom/yandey/kmplate/core/network/connectivity/ConnectivityObserverImpl;
-HSPLcom/yandey/kmplate/core/network/di/NetworkBindingsKt;->clientIdHeaderProvider(Lcom/yandey/kmplate/core/network/NetworkConfig;)Lcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;
-HSPLcom/yandey/kmplate/core/network/di/NetworkBindingsKt;->deviceInfoHeaderProvider(Lcom/yandey/kmplate/core/network/header/DeviceInfo;)Lcom/yandey/kmplate/core/network/header/DeviceInfoHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/NetworkBindingsKt;->httpClient(Lio/ktor/client/engine/HttpClientEngine;Lcom/yandey/kmplate/core/network/NetworkConfig;Ljava/util/List;Lcom/yandey/kmplate/core/network/TokenProvider;Lco/touchlab/kermit/Logger;)Lio/ktor/client/HttpClient;
 HSPLcom/yandey/kmplate/core/network/di/NetworkBindingsKt;->networkConfig()Lcom/yandey/kmplate/core/network/NetworkConfig;
 Lcom/yandey/kmplate/core/network/di/PlatformNetworkBindings_androidKt;
@@ -19674,7 +19672,7 @@ Lcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;-><init>()V
 HSPLcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;->provide(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 Lcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;
-HSPLcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;-><init>(Ljava/lang/String;)V
+HSPLcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;-><init>(Lcom/yandey/kmplate/core/network/NetworkConfig;)V
 HSPLcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;->provide(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 Lcom/yandey/kmplate/core/network/header/CommonHeadersConfig;
 HSPLcom/yandey/kmplate/core/network/header/CommonHeadersConfig;-><init>()V

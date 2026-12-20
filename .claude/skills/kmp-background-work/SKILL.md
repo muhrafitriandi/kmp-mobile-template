@@ -35,7 +35,7 @@ How to read its examples:
 
 - **[Background] Background work is "eventually, maybe".** A successful `enqueue` means the platform **accepted** the request, not that it ran. Every task runs **at least once, possibly more**. Nothing is exactly-once.
 - **[Background] Keep the foreground path.** A screen still refreshes on start and on pull-to-refresh. Background work only makes data fresher when the user comes back. Nothing the user waits for runs in the background.
-- **[Project] A feature writes three things, all in `data/background/`:** a `<Feature>Tasks` object with its `TaskDefinition`s and one handler per definition. A periodic task is declared next to them, as a public `@Single` function in `data/di/<Feature>DataBindings.kt`. Konsist (`BackgroundWorkTest`, `KoinBindingsTest`) checks where each lives.
+- **[Project] A feature writes three things, all in `data/background/`:** a `<Feature>Tasks` object with its `TaskDefinition`s, one handler per definition, and optionally a `@Single` `PeriodicTask` class in the Tasks file. Konsist (`BackgroundWorkTest`, `KoinBindingsTest`) checks where each lives and how it is declared.
 - **[Project] Only `feature:*:data` and `:composeApp` depend on `core:background`.** Domain stays pure. A ViewModel asks a use case, the use case calls the repository, and the repository schedules (`checkModuleDependencies`).
 - **[KMP] Write to the weaker platform.** iOS runs less, later and never after a force-quit ([Platform support](#platform-support)). A feature that works on iOS works on Android too.
 
@@ -124,14 +124,14 @@ internal class ArticleRefreshHandler(private val repository: ArticleRepository) 
 ### Periodic work is declared
 
 ```kotlin
-// articles — data/di/ArticlesDataBindings.kt (live code, abridged: imports)
+// articles — data/background/ArticleTasks.kt (live code, abridged: imports and the ArticleTasks object)
 /** Declared, not scheduled from a call site: `BackgroundWork.start()` schedules it again at every launch. */
 @Single
-fun articlesRefreshTask(): PeriodicTask = PeriodicTask(ArticleTasks.Refresh, every = ArticleTasks.REFRESH_EVERY, constraints = TaskConstraints.Connected)
+internal class ArticlesRefreshTask : PeriodicTask by PeriodicTask(ArticleTasks.Refresh, every = ArticleTasks.REFRESH_EVERY, constraints = TaskConstraints.Connected)
 ```
 
-- **[Project] A `PeriodicTask` is a `@Single` binding, never enqueued from a call site.** `BackgroundWork.start()` (from `initKoin`, once per process) schedules every declared one at each launch with the "update" policy, so it is idempotent. iOS needs a new submission at every launch anyway.
-- **[Project] The declaring function is public and in `data/di/`.** The compiler plugin registers a binding function of another module only when it is public: an `internal` one is skipped without an error, and `List<PeriodicTask>` is just one task shorter, so the task never runs. Konsist (`aTopLevelBindingFunction_isPublic`) fails on it, and `KoinGraphContractTest` names every declared task.
+- **[Project] A `PeriodicTask` is a `@Single` class, never enqueued from a call site.** `BackgroundWork.start()` (from `initKoin`, once per process) schedules every declared one at each launch with the "update" policy, so it is idempotent. iOS needs a new submission at every launch anyway.
+- **[Project] Each task is a class of its own, never a function.** `PeriodicTask` is an interface and `PeriodicTask(…)` builds the value (it checks the 15-minute minimum). Koin keys a binding function by its return type, so two functions returning `PeriodicTask` are one binding and the second replaces the first: one task silently never runs (this lost `articles.refresh` once, caught by `KoinGraphTest` on the device, KMP-4102). A class is its own key and binds the interface, even when `internal`. Konsist (`aCollectedType_isBoundByClassesAlone`) fails on a function, and `KoinGraphContractTest` names every declared task.
 - **[KMP] `every` is at least 15 minutes and a lower bound, not a schedule.** Android runs it within a flex window; iOS runs it when the system grants a window.
 - **[Project] A periodic task has no payload** (`TaskDefinition<NoPayload>`), and its handler must exist: `BackgroundWork.start()` reports a missing one to `CrashReporter` and skips it, and `KoinGraphTest` (`KoinGraphContractTest`) fails on it.
 
@@ -216,7 +216,7 @@ A real OS launch can't be automated. Check once per release that touches backgro
 | Definitions of a feature | `<Feature>Tasks` object in `data/background/<Feature>Tasks.kt` | `ArticleTasks` |
 | Task type | `"<feature>.<work>"` | `"articles.refresh"` |
 | Handler | `<Feature><Work>Handler` | `ArticleRefreshHandler` |
-| Periodic declaration | `<feature><Work>Task()` public top-level `@Single` function in `data/di/<Feature>DataBindings.kt` | `articlesRefreshTask()` |
+| Periodic declaration | `@Single internal class <Feature><Work>Task : PeriodicTask by PeriodicTask(…)` in the Tasks file | `ArticlesRefreshTask` |
 | Payload | `<Work>Payload`, `@Serializable` | `OrderPayload` (illustrative) |
 
 ---
@@ -225,7 +225,7 @@ A real OS launch can't be automated. Check once per release that touches backgro
 
 | Don't | Do instead | Why |
 | --- | --- | --- |
-| Enqueue a periodic task from a ViewModel or at app start | Declare a `@Single PeriodicTask` ([Periodic work is declared](#periodic-work-is-declared)) | `BackgroundWork.start()` already schedules it at every launch |
+| Enqueue a periodic task from a ViewModel or at app start | Declare a `@Single` `PeriodicTask` class ([Periodic work is declared](#periodic-work-is-declared)) | `BackgroundWork.start()` already schedules it at every launch |
 | Put the order, the draft or a file in the payload | Pass its id ([Declaring a task](#declaring-a-task)) | Payload size limit, and stale data when the task runs later |
 | Business logic in the handler | Call one repository or use case function | The logic stays testable without the runner and shared with the foreground |
 | `catch (e: Exception)` around the work | Return a `Result` and map it | It swallows cancellation, so a stopped worker keeps running |
@@ -240,7 +240,7 @@ A real OS launch can't be automated. Check once per release that touches backgro
 - [ ] `data/background/<Feature>Tasks.kt` declares the definition with a lowercase `<feature>.<work>` type, a budget that fits iOS, and a retry policy ([Declaring a task](#declaring-a-task)).
 - [ ] A payload, if any, is `@Serializable` and carries ids only.
 - [ ] One `internal` `@Factory` handler calls the repository, maps errors exhaustively and is idempotent ([Writing the handler](#writing-the-handler)).
-- [ ] Periodic: a public `@Single PeriodicTask` function in `data/di/`, named in `KoinGraphContractTest`; one-time: the repository enqueues it and maps `ScheduleError` ([Scheduling](#scheduling)).
+- [ ] Periodic: a `@Single internal class … : PeriodicTask by PeriodicTask(…)` in the Tasks file, named in `KoinGraphContractTest`; one-time: the repository enqueues it and maps `ScheduleError` ([Scheduling](#scheduling)).
 - [ ] The data module depends on `projects.core.background`. `scripts/new-feature.sh <name> --with-background-task` sets this up for a new feature.
 - [ ] Tests: the handler's outcomes and the declaration in `commonTest`; a scheduling repository through `FakeBackgroundScheduler` (**kmp-unit-testing**).
 - [ ] Manual QA on both platforms before release ([Manual QA](#manual-qa-release-checklist)).

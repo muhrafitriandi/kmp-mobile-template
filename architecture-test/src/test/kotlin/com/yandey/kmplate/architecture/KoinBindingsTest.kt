@@ -2,6 +2,7 @@ package com.yandey.kmplate.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
+import com.lemonappdev.konsist.api.declaration.KoParameterDeclaration
 import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.code
@@ -15,8 +16,9 @@ import kotlin.test.Test
  * How the Koin graph is declared (`kmp-di-koin`). One `AppModule` in `:composeApp` scans the app's root package; every
  * other module contributes annotated classes and, for what can't be annotated, top-level binding functions in its `di`
  * package. The compiler plugin registers such a function from `:composeApp` only when it is public, and it skips an
- * `internal` one or one inside a class without an error: a list binding (`List<PeriodicTask>`) then just misses it.
- * These rules keep every declaration in a shape the scan registers.
+ * `internal` one or one inside a class without an error, and drops its `binds`: a list binding (`List<HeaderProvider>`)
+ * then just misses it. These rules keep every declaration in a shape the scan registers; KoinGraphContractTest checks the
+ * running graph.
  */
 class KoinBindingsTest {
     @Test
@@ -81,17 +83,29 @@ class KoinBindingsTest {
         val stores = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.startsWith(STORE_TYPE) } }
         stores.shouldNotBeEmpty() // sample:settings
 
-        val injected = AppSources.productionClasses.filter { it.isBinding() }.flatMap { it.primaryConstructor?.parameters.orEmpty() } +
-            bindingFunctions.flatMap { it.parameters }
-        injected.assertFalse { STORE_INJECTION.containsMatchIn(it.type.text) }
+        injectedParameters.assertFalse { STORE_INJECTION.containsMatchIn(it.type.text) }
     }
 
     @Test
-    fun aPreload_isItsOwnClass() {
-        // Every function bound as `Preload` would be the same key, and all but one would never reach `LaunchGate`.
-        bindingFunctions.assertFalse { it.returnType?.text == PRELOAD_TYPE }
-        val preloads = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name == PRELOAD_TYPE } }
-        preloads.shouldNotBeEmpty() // sample:settings
+    fun aCollectedType_isBoundByClassesAlone() {
+        // Koin keys a binding function by its return type, so two functions returning `PeriodicTask` are one binding and
+        // the second replaces the first; and the plugin drops `binds = […]` from a function of another module. Either way
+        // a list (`List<HeaderProvider>`) silently comes up short. A class is its own key and binds its interfaces.
+        val collected = injectedParameters.mapNotNull { LIST_ELEMENT.find(it.type.text)?.groupValues?.get(1) }.toSet()
+        collected.shouldNotBeEmpty()
+
+        topLevelBindingFunctions.filter { it.returnType?.text in collected }.map { it.describe() }.shouldBeEmpty()
+    }
+
+    @Test
+    fun aBindingFunction_hasNoBinds_andItsOwnReturnType() {
+        // `binds` on a function of another module is dropped by the plugin; a second function of the same type replaces the first.
+        bindingFunctions.filter { function -> function.annotations.any { it.name in BINDINGS && BINDS in it.text } }.map { it.describe() }.shouldBeEmpty()
+        // One per platform (`appDatabase` in androidMain and iosMain) is one binding per app. This covers :androidApp's
+        // hand-loaded modules too: a second `Interceptor` there would replace Chucker's.
+        bindingFunctions.groupBy { it.returnType?.text }
+            .filterValues { group -> !group.isOneBindingPerApp() }
+            .keys.shouldBeEmpty()
     }
 
     private val bindingFunctions: List<KoFunctionDeclaration> by lazy {
@@ -99,6 +113,11 @@ class KoinBindingsTest {
     }
 
     private val topLevelBindingFunctions: List<KoFunctionDeclaration> by lazy { bindingFunctions.filter { it.isTopLevel } }
+
+    /** What Koin injects: the constructor parameters of annotated classes and the parameters of binding functions. */
+    private val injectedParameters: List<KoParameterDeclaration> by lazy {
+        AppSources.productionClasses.filter { it.isBinding() }.flatMap { it.primaryConstructor?.parameters.orEmpty() } + bindingFunctions.flatMap { it.parameters }
+    }
 
     private fun KoClassDeclaration.isBinding(): Boolean = BINDINGS.any { hasAnnotationWithName(it) }
 
@@ -110,6 +129,15 @@ class KoinBindingsTest {
         val owner = containingDeclaration as? KoClassDeclaration ?: return false
         return owner.hasAnnotationWithName(MODULE) && owner.repoPath().startsWith(ANDROID_APP)
     }
+
+    /** One function, or one per platform and none in common code. */
+    private fun List<KoFunctionDeclaration>.isOneBindingPerApp(): Boolean {
+        val perSourceSet = groupingBy { it.sourceSet() }.eachCount()
+        val onePerPlatform = perSourceSet.keys == PLATFORM_SOURCE_SETS && perSourceSet.values.all { it == 1 }
+        return size == 1 || onePerPlatform
+    }
+
+    private fun KoFunctionDeclaration.sourceSet(): String = SOURCE_SET.find(containingFile.repoPath)?.groupValues?.get(1).orEmpty()
 
     private fun KoFunctionDeclaration.describe(): String = "${containingFile.repoPath}: $name"
 
@@ -124,7 +152,10 @@ class KoinBindingsTest {
         const val ANDROID_APP = "/androidApp/"
         const val STORE_TYPE = "KeyValueStore"
         val STORE_INJECTION = Regex("""\b$STORE_TYPE<""")
-        const val PRELOAD_TYPE = "Preload"
+        val LIST_ELEMENT = Regex("""^List<(\w+)""")
+        const val BINDS = "binds"
+        val SOURCE_SET = Regex("""/src/(\w+)/""")
+        val PLATFORM_SOURCE_SETS = setOf("androidMain", "iosMain")
         const val GRAPH_CONTRACT = "KoinGraphContractTest"
     }
 }

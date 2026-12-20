@@ -17,24 +17,33 @@ What the Koin compiler plugin does, checked on this codebase by building it and 
 | One `@ComponentScan("<root package>")` in `:composeApp`: are annotated **classes** of every dependency module registered, `internal` ones too? | yes | yes |
 | Are annotated **top-level functions** of another module registered? | no: the compile-time check passes and the app crashes at runtime | yes, when they are public |
 | An `internal` top-level function in another module? | skipped | **skipped without an error**; a `List<T>` it belonged to is just shorter |
+| `binds = […]` on a top-level function of another module? | (not registered at all) | **dropped**: registered under its return type alone |
+| Two binding functions with the same return type? | one key: the second replaces the first | the same |
 | A `@Single` class: auto-bound to its interfaces? | yes | yes |
 
-So the module classes are not needed, if the plugin is 1.2.4 and every top-level binding function is public. The silent skip of an `internal` function is the one dangerous case: it removed two periodic tasks (`articles.refresh`, `demo.cleanup`) from `List<PeriodicTask>` in the experiment, with a green build.
+So the module classes are not needed, if the plugin is 1.2.4 and every top-level binding function is public. Three cases fail silently, with a green build, and each makes a list come up short:
+- an `internal` function is skipped: two periodic tasks dropped out of `List<PeriodicTask>` in the experiment;
+- `binds` on a function is dropped: the X-Client-Id and X-Device-Info providers, `@Single(binds = [HeaderProvider::class])` functions, vanished from `List<HeaderProvider>`;
+- two functions of one type share a key: `articlesRefreshTask()` and `demoCleanupTask()` both returned `PeriodicTask`, and only `demo.cleanup` was left. This one is not new: Koin's registry is global by key, so the per-module classes had the same collision, and nothing tested it (the "two unnamed `PeriodicTask` bindings" CI leftover in the roadmap).
+
+The second and third were found by the runtime graph test on the Android emulator (PR #199), not by the compile-time check.
 
 ## Decision
 
 1. **One Koin module for the whole app:** `AppModule` in `:composeApp` (`di/AppModule.kt`), `@Module @ComponentScan("<root package>") @Configuration`, started by `@KoinApplication object KmplateApp`. No other module declares a `@Module`. `rename-template.sh` rewrites the package string with every other one.
 2. **Annotated classes stay where they are** (`@Single`, `@Factory`, `@KoinViewModel`), and stay `internal` when nothing else needs them.
-3. **A binding that needs a function** (a third-party type, a value built from config, a DAO, a `PeriodicTask`) is a **public top-level function** in the `di` package of its module, in `<Name>Bindings.kt` (`Platform<Name>Bindings.<platform>.kt` for `androidMain` / `iosMain`). It is part of the module's API only for Koin: production code never calls it.
-4. **A binding of a generic type is a class of its own**, never a function: Koin keys a binding by class without type arguments, so two `KeyValueStore<…>` functions are one key. Each DataStore file is `@Single internal class <Noun>Store(factory) : KeyValueStore<…> by factory.create(…)`, and each preload `@Single internal class <Noun>Preload(store) : Preload by store.preload(…)`. No `@Named` string is needed; `KeyValueStoreFactory` and `Preload` become interfaces so a class can delegate to them.
-5. **The Koin compiler plugin is 1.2.4.** A plugin upgrade needs the runtime graph test green on a device and on the simulator, not just a compile.
-6. **Guards.** Konsist `KoinBindingsTest`: only the app declares a `@Module`; its one `@ComponentScan` is over the root package; a binding function is top-level, public, in its module's `di` package, never imported by production code, and never returns a generic type; a store and a preload are classes of their own, and no constructor takes a `KeyValueStore<…>`. The runtime graph test `KoinGraphContractTest` (`:composeApp` `commonTest`, run by `KoinGraphTest` on the Android device and the iOS simulator) starts the real graph and resolves what every binding function provides (a Konsist rule fails when one is missing), names every declared periodic task and counts every header provider.
+3. **A binding that needs a function** (a library type, a value built from config, a DAO) is a **public top-level function** in the `di` package of its module, in `<Name>Bindings.kt` (`Platform<Name>Bindings.<platform>.kt` for `androidMain` / `iosMain`), with no `binds`, and no other function returns its type. It is part of the module's API only for Koin: production code never calls it.
+4. **A member of a list is a class of its own**, never a function: each `HeaderProvider`, `PeriodicTask` (`class ArticlesRefreshTask : PeriodicTask by PeriodicTask(…)`; `PeriodicTask` becomes an interface), `Preload` and `BackgroundTaskHandler`. A class is its own key and binds its interfaces, even when `internal`.
+5. **A binding of a generic type is a class of its own**, never a function: Koin keys a binding by class without type arguments, so two `KeyValueStore<…>` functions are one key. Each DataStore file is `@Single internal class <Noun>Store(factory) : KeyValueStore<…> by factory.create(…)`, and each preload `@Single internal class <Noun>Preload(store) : Preload by store.preload(…)`. No `@Named` string is needed; `KeyValueStoreFactory` and `Preload` become interfaces so a class can delegate to them.
+6. **The Koin compiler plugin is 1.2.4.** A plugin upgrade needs the runtime graph test green on a device and on the simulator, not just a compile.
+7. **Guards.** Konsist `KoinBindingsTest`: only the app declares a `@Module`; its one `@ComponentScan` is over the root package; a binding function is top-level, public, in its module's `di` package, never imported by production code, never returns a generic type or a type collected as a list, has no `binds`, and no other function returns its type; a store and a preload are classes of their own, and no constructor takes a `KeyValueStore<…>`. The runtime graph test `KoinGraphContractTest` (`:composeApp` `commonTest`, run by `KoinGraphTest` on the Android device and the iOS simulator) starts the real graph and resolves what every binding function provides (a Konsist rule fails when one is missing), names every declared periodic task and counts every header provider.
 
 ## Consequences
 
 - Good: 21 classes fewer, and no class per new module or feature; the generators write none.
 - Good: the graph is still checked at compile time, and now also at runtime for what the compile-time check can't see (a skipped function, a short list).
 - Good: no string qualifiers left for stores and preloads.
+- Good: both declared periodic tasks reach `BackgroundWork` now. Before, with the same key in two module classes, only one most likely did (not checked on the old build).
 - Bad: binding functions are public. The `di` package and the "called by Koin alone" rule keep them out of real use.
 - Bad: registration across modules relies on 1.2.4 behavior (1.2.3 failed silently). The runtime graph test is what catches a regression; Renovate raises the plugin with Kotlin.
 - Bad: every module that binds something must be a dependency of `:composeApp`, and a module can't be loaded into Koin on its own (nothing in the project does that).
