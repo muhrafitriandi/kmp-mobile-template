@@ -1,4 +1,4 @@
-package com.yandey.kmplate.core.platform.di
+package com.yandey.kmplate.core.platform
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
@@ -10,6 +10,6 @@ import org.koin.core.annotation.Module
  * implementations go in androidMain / iosMain with a binding there (kmp-di-koin).
  */
 @Module
-@ComponentScan("com.yandey.kmplate.core.platform")
+@ComponentScan
 @Configuration
 class CorePlatformModule

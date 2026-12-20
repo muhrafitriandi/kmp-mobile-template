@@ -1,4 +1,4 @@
-package com.yandey.kmplate.core.common.di
+package com.yandey.kmplate.core.common
 
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
@@ -12,7 +12,7 @@ import kotlin.time.Clock
 
 /** The Koin module of `core:common`: the dispatchers, the clock and the [ApplicationScope]. */
 @Module
-@ComponentScan("com.yandey.kmplate.core.common")
+@ComponentScan
 @Configuration
 class CoreCommonModule {
     /** Inject this, never `Clock.System`, so tests can control time (kmp-project-conventions golden rule 7). */

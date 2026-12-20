@@ -19,7 +19,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this project, often enforced by the build (the Koin Compiler Plugin's graph check, `KoinGraphTest`) |
 
 How to read its examples:
-- **`(live code)`** marks the `di/` files of `core:*` and `:composeApp`, which every project keeps (`core/*/…/di/*Module.kt`, `core/*/…/di/Platform*Bindings.*.kt`, `composeApp/…/di/`). In code, `<base package>` stands for your project's root package.
+- **`(live code)`** marks the Koin files of `core:*` and `:composeApp`, which every project keeps (`core/*/…/Core*Module.kt`, `core/*/…/di/Platform*Bindings.*.kt`, `composeApp/…/di/`, and the module classes in `composeApp`'s `appearance` and `startup`). In code, `<base package>` stands for your project's root package.
 - **`articles`** examples come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy. The pattern holds for every feature.
 - Every other name is **illustrative**.
 
@@ -56,7 +56,8 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 | --- | --- |
 | `compileSafety` (on by default) checks every definition's dependencies; dependencies bound in another Gradle module are accepted there and checked where Koin starts | A module compiles on its own; the full graph is checked in `:composeApp` |
 | `strictSafety` turns itself on in the module that calls `startKoin` | `:composeApp` re-checks the whole graph on every build (`./gradlew :androidApp:assembleDevDebug` or any `:composeApp` compile) |
-| `@ComponentScan("<package>")` finds every annotated class **and top-level function** under that package, in every source set of the module | Platform bindings in `androidMain`/`iosMain` need no `expect`/`actual` module class; a module class can be empty |
+| `@ComponentScan` with no argument scans the module class's own package and everything below it; it finds every annotated class **and top-level function** there, in every source set of the module | Platform bindings in `androidMain`/`iosMain` need no `expect`/`actual` module class; a module class can be empty |
+| A scan also picks up the annotated classes of the Gradle modules it depends on whose packages fall under it: `:composeApp` scanning `<base package>` bound `BackgroundWorkImpl`, `ConnectivityObserverImpl`, `SecureStoreImpl` and others a second time (KMP-4102, checked in the bytecode) | A module class sits at the root of its own code only: never at a package that holds another module's packages |
 | `@Single` / `@Factory` on a **class** registers the class **and every interface it implements** | `AppDispatchersImpl` with plain `@Single` resolves as `AppDispatchers`; no `binds` needed |
 | A provider **function** is registered only under its declared return type | A function returning a concrete type needs `binds` to be found as an interface |
 | A `List<T>` parameter receives every binding of `T` | Multibindings like `HeaderProvider` need no registry (plain `@Single` classes are included) |
@@ -69,9 +70,9 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 ## The module class
 
 ```kotlin
-// core/network — di/CoreNetworkModule.kt (live code, abridged: KDoc and the other providers left out)
+// core/network — CoreNetworkModule.kt, package <base package>.core.network (live code, abridged: KDoc and the other providers left out)
 @Module
-@ComponentScan("<base package>.core.network")
+@ComponentScan
 @Configuration
 class CoreNetworkModule {
     /** The only place the app's [EnvironmentConfig] is read for networking. */
@@ -83,17 +84,17 @@ class CoreNetworkModule {
     // …
 }
 
-// feature/articles/data — di/ArticlesDataModule.kt (live code)
+// feature/articles/data — ArticlesDataModule.kt, package <base package>.feature.articles.data (live code)
 @Module
-@ComponentScan("<base package>.feature.articles.data")
+@ComponentScan
 @Configuration
 class ArticlesDataModule
 ```
 
-- **[Project]** `@ComponentScan` names the Gradle module's root package, and `@Configuration` makes `@KoinApplication` load the module.
+- **[Project]** The module class lives in the Gradle module's root package, so a plain `@ComponentScan` covers the whole module: no package string to mistype. `@Configuration` makes `@KoinApplication` load it.
 - **[Project]** The class holds only provider functions for bindings that need construction logic (the full `CoreNetworkModule`, with `httpClientEngine` and `httpClient`, is in **kmp-network**). When nothing needs constructing by hand, the class is empty, like `ArticlesDataModule`.
 
-**[Project]** The file is `di/<Name>Module.kt` in `commonMain`, and `@ComponentScan` names the module's root package (the one that mirrors its path; `kmp-module-structure`). `:composeApp` scans `<base package>.di` only, so its scan never reaches into the features.
+**[Project]** The file is `<Name>Module.kt` in `commonMain`, directly in the module's root package (the one that mirrors its path; `kmp-module-structure`); the module's other Koin files (`di/Platform*Bindings.*.kt`) sit below it. `:composeApp` is the exception: its root package, `<base package>`, holds every module's packages, so each of its own packages has its module class (`di/AppModule`, `appearance/AppearanceModule`, `startup/StartupModule`). A new package there with bindings gets one too.
 
 ## Choosing an annotation
 
@@ -159,7 +160,7 @@ internal class ArticleDetailViewModel(
 // core/common — coroutines/ApplicationScope.kt (live code, abridged)
 class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
 
-// core/common — di/CoreCommonModule.kt (live code, abridged)
+// core/common — CoreCommonModule.kt (live code, abridged)
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
     fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
@@ -397,7 +398,7 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 ## Checklist: DI for a new module
 
 - [ ] The module applies the `koin` convention plugin (`cmp.feature` applies it automatically) once it has something to bind.
-- [ ] It has one `@Module @ComponentScan("<root package>") @Configuration class <Name>Module` in `di/`; the class stays empty unless something needs construction logic.
+- [ ] It has one `@Module @ComponentScan @Configuration class <Name>Module` in its root package (no argument to `@ComponentScan`); the class stays empty unless something needs construction logic.
 - [ ] Classes are annotated `@Single` / `@Factory` / `@KoinViewModel` (no `binds` on a class with one interface); provider functions only for construction logic.
 - [ ] Use cases and data sources `@Factory`; repositories and anything with state `@Single`.
 - [ ] Platform bindings exist in **both** `androidMain` and `iosMain` (`di/Platform<Name>Bindings.*.kt` for functions).

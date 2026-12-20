@@ -1,4 +1,4 @@
-package com.yandey.kmplate.feature.settings.data.di
+package com.yandey.kmplate.feature.settings.data
 
 import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.datastore.KeyValueStore
@@ -14,7 +14,7 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
 @Module
-@ComponentScan("com.yandey.kmplate.feature.settings.data")
+@ComponentScan
 @Configuration
 class SettingsDataModule {
     /** One store per file, created once. Named by its file: Koin keys a binding by class, without `<…>`. */

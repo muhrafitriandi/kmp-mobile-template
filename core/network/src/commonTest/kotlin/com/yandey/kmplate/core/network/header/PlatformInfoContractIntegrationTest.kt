@@ -1,7 +1,7 @@
 package com.yandey.kmplate.core.network.header
 
 import com.yandey.kmplate.core.common.app.AppInfo
-import com.yandey.kmplate.core.network.di.CoreNetworkModule
+import com.yandey.kmplate.core.network.CoreNetworkModule
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch

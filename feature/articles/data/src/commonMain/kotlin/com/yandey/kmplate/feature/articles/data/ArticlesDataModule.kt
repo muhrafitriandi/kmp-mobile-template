@@ -1,10 +1,10 @@
-package com.yandey.kmplate.feature.articles.data.di
+package com.yandey.kmplate.feature.articles.data
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
 @Module
-@ComponentScan("com.yandey.kmplate.feature.articles.data")
+@ComponentScan
 @Configuration
 class ArticlesDataModule

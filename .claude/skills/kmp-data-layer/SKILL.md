@@ -75,7 +75,7 @@ feature/<name>/data/
     │   │   └── <Noun>Preferences.kt             (optional) stored class, serializer, file name (DataStore)
     │   ├── mapper/<Noun>Mappers.kt              toEntity(), toDomain(), toRequest(), …
     │   ├── repository/<Noun>RepositoryImpl.kt   @Single internal
-    │   └── di/<Name>DataModule.kt               @Module @ComponentScan @Configuration (+ store bindings)
+    │   └── <Name>DataModule.kt                  @Module @ComponentScan @Configuration (+ store bindings), in the root package
     └── commonTest/…                             mappers, repository (fakes), remote impl (TestServer)
 ```
 
@@ -320,9 +320,9 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 A new store is a data class with defaults, its serializer object, a file-name constant and **one binding**:
 
 ```kotlin
-// feature/settings/data — di/SettingsDataModule.kt (live code, abridged: imports)
+// feature/settings/data — SettingsDataModule.kt (live code, abridged: imports)
 @Module
-@ComponentScan("<base package>.feature.settings.data")
+@ComponentScan
 @Configuration
 class SettingsDataModule {
     /** One store per file, created once. Named by its file: Koin keys a binding by class, without `<…>`. */
@@ -357,7 +357,7 @@ internal class SettingsRepositoryImpl(@Named(SettingsFiles.APP_SETTINGS) private
 **[Project]** A value the **first frame** shows (the theme, wallpaper colors, a stored flag that adds a button or an icon) must never start at its default and then jump. Mark its **file** as preloaded with one more binding next to the store. The app holds its first frame until every preloaded file is read (ADR 0023):
 
 ```kotlin
-// feature/settings/data — di/SettingsDataModule.kt (live code)
+// feature/settings/data — SettingsDataModule.kt (live code)
 @Single
 @Named(SettingsFiles.APP_SETTINGS)
 internal fun appSettingsPreload(@Named(SettingsFiles.APP_SETTINGS) store: KeyValueStore<AppSettingsPreferences>): Preload = store.preload(SettingsFiles.APP_SETTINGS)
@@ -560,9 +560,9 @@ kotlin {
 ```
 
 ```kotlin
-// articles — di/ArticlesDataModule.kt
+// articles — ArticlesDataModule.kt
 @Module
-@ComponentScan("<base package>.feature.articles.data")
+@ComponentScan
 @Configuration
 class ArticlesDataModule
 ```

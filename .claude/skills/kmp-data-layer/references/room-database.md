@@ -64,7 +64,7 @@ fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDat
 fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
     databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
 
-// commonMain — di/CoreDatabaseModule.kt (live code, abridged)
+// commonMain — CoreDatabaseModule.kt (live code, abridged)
 class CoreDatabaseModule {
     @Single
     fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()

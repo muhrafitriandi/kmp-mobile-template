@@ -1,9 +1,6 @@
-package com.yandey.kmplate.core.background.di
+package com.yandey.kmplate.core.background
 
 import co.touchlab.kermit.Logger
-import com.yandey.kmplate.core.background.BackgroundTaskHandler
-import com.yandey.kmplate.core.background.TaskRunner
-import com.yandey.kmplate.core.background.createTaskRunner
 import com.yandey.kmplate.core.observability.CrashReporter
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
@@ -16,7 +13,7 @@ import kotlin.time.Clock
  * schedulers are bound in androidMain / iosMain (kmp-background-work).
  */
 @Module
-@ComponentScan("com.yandey.kmplate.core.background")
+@ComponentScan
 @Configuration
 class CoreBackgroundModule {
     /** A fresh runner per execution, over the handlers bound in the feature `data` modules. */

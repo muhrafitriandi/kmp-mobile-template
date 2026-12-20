@@ -1,4 +1,4 @@
-package com.yandey.kmplate.feature.registration.data.di
+package com.yandey.kmplate.feature.registration.data
 
 import com.yandey.kmplate.core.datastore.KeyValueStore
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
@@ -12,7 +12,7 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
 @Module
-@ComponentScan("com.yandey.kmplate.feature.registration.data")
+@ComponentScan
 @Configuration
 class RegistrationDataModule {
     /** One store per file, created once. Named by its file: Koin keys a binding by class, without `<…>`. */

@@ -1,7 +1,6 @@
 package com.yandey.kmplate.core.observability
 
 import co.touchlab.kermit.Severity
-import com.yandey.kmplate.core.observability.di.parseSeverity
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe

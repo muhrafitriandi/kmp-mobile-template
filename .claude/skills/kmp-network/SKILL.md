@@ -60,7 +60,7 @@ core/network/src/commonMain/kotlin/<base package>/core/network/
 ├── header/HeaderProvider.kt    fun interface HeaderProvider, CommonHeaders plugin, HttpHeaderNames
 ├── header/HeaderProviders.kt   built-in providers, DeviceInfo, expect currentLanguageTag() / currentDeviceInfo()
 ├── connectivity/               ConnectivityObserver, ConnectivityStatus
-└── di/CoreNetworkModule.kt     NetworkConfig, engine, the two config-based header providers, HttpClient
+└── CoreNetworkModule.kt        NetworkConfig, engine, the two config-based header providers, HttpClient
 
 core/network/src/{androidMain,iosMain}/kotlin/<base package>/core/network/
 ├── PlatformNetworkError.*.kt   actual platformNetworkError()
@@ -152,9 +152,9 @@ internal object HttpClientDefaults {
 Wiring:
 
 ```kotlin
-// core/network — di/CoreNetworkModule.kt (live code, abridged: class KDoc)
+// core/network — CoreNetworkModule.kt (live code, abridged: class KDoc)
 @Module
-@ComponentScan("<base package>.core.network")
+@ComponentScan
 @Configuration
 class CoreNetworkModule {
     /** The only place the app's [EnvironmentConfig] is read for networking. */

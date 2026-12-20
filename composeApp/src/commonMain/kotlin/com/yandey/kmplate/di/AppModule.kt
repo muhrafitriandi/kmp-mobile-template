@@ -7,11 +7,13 @@ import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 
 /**
- * Bindings only the app can decide (`SignedOutTokenProvider` until an auth feature exists, `AppDirectories` per platform),
- * the app-wide `AppearanceViewModel` (the theme, through `AppearanceSource`), and the one `UserMessageController` that `App` shows.
+ * Bindings only the app can decide (`SignedOutTokenProvider` until an auth feature exists, `AppDirectories` per platform)
+ * and the one `UserMessageController` that `App` shows. Each of the app's packages has its own module class, beside the
+ * code it scans (`AppearanceModule`, `StartupModule`): one class at the app's root package would scan every module's
+ * packages too, and bind their classes a second time.
  */
 @Module
-@ComponentScan("com.yandey.kmplate.di", "com.yandey.kmplate.appearance", "com.yandey.kmplate.startup")
+@ComponentScan
 @Configuration
 class AppModule {
     /** One queue for the whole app: a message outlives the screen that sent it. */

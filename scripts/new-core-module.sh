@@ -57,8 +57,8 @@ kotlin {
     }
 }
 EOF
-write "$src/di/Core${Name}Module.kt" <<EOF
-package $pkg.di
+write "$src/Core${Name}Module.kt" <<EOF
+package $pkg
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
@@ -70,7 +70,7 @@ import org.koin.core.annotation.Module
  * implementations go in androidMain / iosMain with a binding there (kmp-di-koin).
  */
 @Module
-@ComponentScan("$pkg")
+@ComponentScan
 @Configuration
 class Core${Name}Module
 EOF

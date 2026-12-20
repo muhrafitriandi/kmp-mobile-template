@@ -299,9 +299,9 @@ class LegacyIndex(private val index: NonThreadSafeIndex, dispatchers: AppDispatc
 // coroutines/ApplicationScope.kt
 class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
 
-// di/CoreCommonModule.kt
+// CoreCommonModule.kt
 @Module
-@ComponentScan("<base package>.core.common")
+@ComponentScan
 @Configuration
 class CoreCommonModule {
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */

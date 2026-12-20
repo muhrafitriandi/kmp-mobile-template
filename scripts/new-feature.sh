@@ -105,15 +105,15 @@ kotlin {
     }
 }
 EOF
-write "$D/di/${Name}DomainModule.kt" <<EOF
-package $pkg.domain.di
+write "$D/${Name}DomainModule.kt" <<EOF
+package $pkg.domain
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
 @Module
-@ComponentScan("$pkg.domain")
+@ComponentScan
 @Configuration
 class ${Name}DomainModule
 EOF
@@ -257,15 +257,15 @@ $data_dependencies
     }
 }
 EOF
-write "$(dir data commonMain)/di/${Name}DataModule.kt" <<EOF
-package $pkg.data.di
+write "$(dir data commonMain)/${Name}DataModule.kt" <<EOF
+package $pkg.data
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
 @Module
-@ComponentScan("$pkg.data")
+@ComponentScan
 @Configuration
 class ${Name}DataModule
 EOF
@@ -567,15 +567,15 @@ if [ "$with_form" = 1 ]; then
     <string name="${name}_home_add">Add</string>
 EOF
 fi
-write "$P/di/${Name}PresentationModule.kt" <<EOF
-package $pkg.presentation.di
+write "$P/${Name}PresentationModule.kt" <<EOF
+package $pkg.presentation
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
 @Module
-@ComponentScan("$pkg.presentation")
+@ComponentScan
 @Configuration
 class ${Name}PresentationModule
 EOF

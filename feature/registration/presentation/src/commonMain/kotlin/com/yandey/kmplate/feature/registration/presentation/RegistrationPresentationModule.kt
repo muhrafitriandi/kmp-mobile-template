@@ -1,10 +1,10 @@
-package com.yandey.kmplate.feature.registration.presentation.di
+package com.yandey.kmplate.feature.registration.presentation
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 
 @Module
-@ComponentScan("com.yandey.kmplate.feature.registration.presentation")
+@ComponentScan
 @Configuration
 class RegistrationPresentationModule

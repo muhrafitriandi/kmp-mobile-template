@@ -127,7 +127,7 @@ internal object SettingsFiles {
     const val APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION   // "<feature>_<name>.json"
 }
 
-// di/SettingsDataModule.kt: the one binding, by type
+// SettingsDataModule.kt: the one binding, by type
 class SettingsDataModule {
     @Single
     internal fun appSettingsStore(factory: KeyValueStoreFactory): KeyValueStore<AppSettingsPreferences> = factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)

@@ -36,7 +36,7 @@ read_base_package
 db="$base.core.database"
 src() { printf 'core/database/src/%s/kotlin/%s' "$1" "$(printf '%s' "$db" | tr . /)"; }
 database="$(src commonMain)/AppDatabase.kt"
-module="$(src commonMain)/di/CoreDatabaseModule.kt"
+module="$(src commonMain)/CoreDatabaseModule.kt"
 [ -e "$database" ] || fail "core:database has no AppDatabase.kt at $database"
 [ -e "$module" ] || fail "core:database has no CoreDatabaseModule.kt at $module"
 Entity="${model}Entity" Dao="${model}Dao"
