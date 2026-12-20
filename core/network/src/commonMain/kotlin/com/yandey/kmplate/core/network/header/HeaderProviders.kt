@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.network.header
 
 import com.yandey.kmplate.core.common.locale.AppLanguages
+import com.yandey.kmplate.core.network.NetworkConfig
 import io.ktor.http.HttpHeaders
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -40,8 +41,11 @@ class AcceptLanguageHeaderProvider : HeaderProvider {
     override suspend fun provide(): Pair<String, String> = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
 }
 
-/** Sends [clientId] as `X-Client-Id`. */
-class ClientIdHeaderProvider(private val clientId: String) : HeaderProvider {
+/** Sends the client id from [NetworkConfig] as `X-Client-Id`. */
+@Single
+class ClientIdHeaderProvider(config: NetworkConfig) : HeaderProvider {
+    private val clientId = config.clientId
+
     override suspend fun provide(): Pair<String, String> = HttpHeaderNames.CLIENT_ID to clientId
 }
 
@@ -53,6 +57,7 @@ class RequestIdHeaderProvider : HeaderProvider {
 }
 
 /** Encoded once: the device doesn't change while the app runs. */
+@Single
 class DeviceInfoHeaderProvider(deviceInfo: DeviceInfo) : HeaderProvider {
     private val header = HttpHeaderNames.DEVICE_INFO to Json.encodeToString(DeviceInfo.serializer(), deviceInfo)
 

@@ -76,7 +76,7 @@ feature/<name>/data/
     │   │   └── <Noun>Store.kt                   (optional) @Single internal class <Noun>Store (+ <Noun>Preload)
     │   ├── mapper/<Noun>Mappers.kt              toEntity(), toDomain(), toRequest(), …
     │   ├── repository/<Noun>RepositoryImpl.kt   @Single internal
-    │   └── di/<Name>DataBindings.kt             (optional) public @Single binding functions (a PeriodicTask), no module class
+    │   └── di/<Name>DataBindings.kt             (optional) public @Single binding functions for library types, no module class
     └── commonTest/…                             mappers, repository (fakes), remote impl (TestServer)
 ```
 
@@ -595,7 +595,7 @@ The module has no Koin module class: `AppModule` in `:composeApp` scans the app'
 | DataStore file | `"<feature>_<name>.json"` constant | `SettingsFiles.APP_SETTINGS` |
 | Mapper | `to<Target>()` extension | `toEntity()`, `toDomain()`, `toRequest()` |
 | Platform providers | `di/Platform<Name>DataBindings.{android,ios}.kt` | `PlatformSettingsDataBindings.android.kt` (illustrative) |
-| Binding functions | `di/<Name>DataBindings.kt` (only when needed) | `ArticlesDataBindings.kt` |
+| Binding functions | `di/<Name>DataBindings.kt` (only for a library type; none in the samples) | `SettingsDataBindings.kt` (illustrative) |
 
 ---
 

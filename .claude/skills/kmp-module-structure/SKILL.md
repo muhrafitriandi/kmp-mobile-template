@@ -282,7 +282,7 @@ Older versions of this skill and many KMP guides use a different module set. Non
 | Core module | `:core:<name>`, registered in `CoreModules` (`ModuleKind.kt`) | `:core:network` |
 | Package | `<base package>` + the module path (Konsist `PackageTest`) | `<base package>.feature.articles.data` |
 | Test-only modules | `:core:testing`, `:feature:<name>:testing` | `:feature:articles:testing` |
-| Koin binding functions | **kmp-di-koin** [Naming](../kmp-di-koin/SKILL.md#naming) | `di/ArticlesDataBindings.kt` |
+| Koin binding functions | **kmp-di-koin** [Naming](../kmp-di-koin/SKILL.md#naming) | `di/NetworkBindings.kt` |
 
 ---
 
