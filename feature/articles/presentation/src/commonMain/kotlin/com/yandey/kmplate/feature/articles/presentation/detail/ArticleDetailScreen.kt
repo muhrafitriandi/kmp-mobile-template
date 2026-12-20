@@ -3,6 +3,7 @@ package com.yandey.kmplate.feature.articles.presentation.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,6 +29,7 @@ import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -52,7 +53,7 @@ private const val IMAGE_ASPECT_RATIO = 16f / 9f
 
 @Composable
 internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleDetailUiEvent) -> Unit) {
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = state.article.contentOrNull()?.siteName.orEmpty(),
@@ -71,7 +72,7 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
                 },
             )
         },
-    ) { padding ->
+    ) { contentPadding ->
         StatefulContent(
             state = state.article,
             emptyTitle = stringResource(Res.string.articles_detail_not_found_title),
@@ -79,11 +80,11 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
             emptyIcon = AppIcons.Info,
             emptyActionLabel = stringResource(Res.string.articles_detail_not_found_back),
             onEmptyAction = { onEvent(ArticleDetailUiEvent.Back) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
             // Loading from the local cache takes a frame: nothing to show yet.
             loading = {},
         ) { article ->
-            ArticleContent(article, Modifier.fillMaxSize()) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
+            ArticleContent(article, contentPadding, Modifier.fillMaxSize()) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
         }
     }
 }
@@ -91,10 +92,11 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
 @Composable
 private fun ArticleContent(
     article: ArticleUiModel,
+    contentPadding: PaddingValues,
     modifier: Modifier,
     onReadOnSite: () -> Unit,
 ) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (article.imageUrl != null) {
             // Decorative: the title below says what the article is.
             AsyncImage(

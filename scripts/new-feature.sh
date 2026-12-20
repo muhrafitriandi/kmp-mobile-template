@@ -775,7 +775,7 @@ EOF
 fi
 if [ "$with_form" = 1 ]; then
   fab="
-        floatingActionButton = {
+        floatingButton = {
             FloatingButton(
                 icon = AppIcons.Add,
                 contentDescription = stringResource(Res.string.${name}_home_add),
@@ -794,10 +794,8 @@ write "$P/home/${Name}HomeScreen.kt" <<EOF
 package $screen
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -807,6 +805,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import $base.core.designsystem.component.ListRow
 import $base.core.designsystem.component.PullToRefresh
 import $base.core.designsystem.component.TopBar
+import $base.core.designsystem.layout.ScreenScaffold
 import $base.core.designsystem.preview.AppPreviewWrapper
 import $base.core.designsystem.preview.PreviewRtl
 import $base.core.presentation.state.LoadState
@@ -821,13 +820,13 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeUiEvent) -> Unit) {
-    Scaffold(
+    ScreenScaffold(
         topBar = { TopBar(title = stringResource(Res.string.${name}_home_title)) },${fab}
-    ) { padding ->
+    ) { contentPadding ->
         PullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = { onEvent(${Name}HomeUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) {
             StatefulContent(
                 state = state.${name},
@@ -837,7 +836,7 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
             ) { rows ->
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     items(rows, key = { it.id }) { row -> ListRow(headline = row.title, showDivider = true) }
                 }
             }

@@ -2,12 +2,12 @@ package com.yandey.kmplate.feature.articles.presentation.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,6 +28,7 @@ import com.yandey.kmplate.core.designsystem.component.PopupMenu
 import com.yandey.kmplate.core.designsystem.component.PullToRefresh
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -82,14 +83,14 @@ private val ThumbnailSize = 56.dp
 
 @Composable
 internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = stringResource(Res.string.articles_list_title),
                 actions = { ArticleListMenu(open = state.menuOpen, onEvent = onEvent) },
             )
         },
-    ) { padding ->
+    ) { contentPadding ->
         StatefulContent(
             state = state.articles,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
@@ -99,10 +100,10 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, onEvent)
+                ArticleList(articles, state, contentPadding, onEvent)
             }
         }
     }
@@ -112,6 +113,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 private fun ArticleList(
     articles: List<ArticleUiModel>,
     state: ArticleListUiState,
+    contentPadding: PaddingValues,
     onEvent: (ArticleListUiEvent) -> Unit,
 ) {
     PagedLazyColumn(
@@ -123,6 +125,7 @@ private fun ArticleList(
         loadMoreError = state.loadMoreError,
         onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
         modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         endOfList = {
             Text(
                 pluralStringResource(Res.plurals.articles_list_end, articles.size, articles.size),

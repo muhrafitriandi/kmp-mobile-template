@@ -154,8 +154,6 @@ EOF
 package $screen
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -164,6 +162,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import $base.core.designsystem.component.TopBar
 import $base.core.designsystem.component.TopBarDefaults
 import $base.core.designsystem.icon.AppIcons
+import $base.core.designsystem.layout.ScreenScaffold
 import $base.core.designsystem.preview.AppPreviewWrapper
 import $base.core.designsystem.preview.PreviewRtl
 import $base.core.presentation.state.StatefulContent
@@ -176,7 +175,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ${prefix}Screen(state: ${prefix}UiState, onEvent: (${prefix}UiEvent) -> Unit) {
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = stringResource(Res.string.${name}_${screen_name}_title),
@@ -185,7 +184,7 @@ internal fun ${prefix}Screen(state: ${prefix}UiState, onEvent: (${prefix}UiEvent
                 navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
-    ) { padding ->
+    ) { contentPadding ->
         StatefulContent(
             state = state.content,
             emptyTitle = stringResource(Res.string.${name}_${screen_name}_empty_title),
@@ -193,9 +192,9 @@ internal fun ${prefix}Screen(state: ${prefix}UiState, onEvent: (${prefix}UiEvent
             emptyIcon = AppIcons.Info,
             emptyActionLabel = stringResource(Res.string.${name}_${screen_name}_empty_action),
             onEmptyAction = { onEvent(${prefix}UiEvent.Back) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            // The loaded content goes here.
+            // The loaded content goes here: a list takes `contentPadding` (ScreenScaffold).
         }
     }
 }
@@ -559,11 +558,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -575,6 +572,7 @@ import $base.core.designsystem.component.PillButton
 import $base.core.designsystem.component.TopBar
 import $base.core.designsystem.component.TopBarDefaults
 import $base.core.designsystem.icon.AppIcons
+import $base.core.designsystem.layout.ScreenScaffold
 import $base.core.designsystem.preview.AppPreviewWrapper
 import $base.core.designsystem.preview.PreviewRtl
 import $base.core.designsystem.theme.Spacing
@@ -596,7 +594,7 @@ internal fun ${prefix}Screen(
     focus: FormFocus<${Field}>,
 ) {
     val submit = { onEvent(${prefix}UiEvent.Submit) }
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = stringResource(Res.string.${name}_${screen_name}_title),
@@ -605,10 +603,10 @@ internal fun ${prefix}Screen(
                 navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+    ) { contentPadding ->
+        Box(Modifier.fillMaxSize()) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Spacing.L),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L),
                 verticalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 FormInputField(

@@ -424,10 +424,10 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, onEvent)
+                ArticleList(articles, state, contentPadding, onEvent)
             }
         }
 ```
