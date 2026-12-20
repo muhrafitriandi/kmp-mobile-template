@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -35,11 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -60,9 +63,6 @@ import kotlin.math.sin
 
 /** Rectangle and Rounded are blocks, Circle an avatar, TextLines a paragraph of [Shimmer]'s `lineCount` lines. */
 enum class ShimmerShape { Rectangle, Rounded, Circle, TextLines }
-
-/** ShimmerTemplate's skeleton of a list of rows, a card, a profile header or an article. */
-enum class ShimmerLayout { ListRow, Card, Profile, Article }
 
 /** The way a [ShimmerEffect.Sweep] travels. */
 enum class ShimmerDirection { LeftToRight, RightToLeft, TopToBottom, BottomToTop }
@@ -253,8 +253,26 @@ fun Modifier.shimmer(shimmer: ShimmerState?, shape: Shape = ShimmerDefaults.shap
         .drawWithContent { drawRect(shimmer.brush(size)) }
 }
 
-internal val ShimmerLineHeight = 12.dp
-internal val ShimmerLineShape = RoundedCornerShape(6.dp)
+/**
+ * Draws [layout]'s lines as shimmer lines instead of the text: one per line, as wide as the line's text and as tall as
+ * its glyphs (without the line's leading), so a text with sample words is the skeleton of the real one.
+ */
+internal fun DrawScope.drawShimmerLines(layout: TextLayoutResult, shimmer: ShimmerState) {
+    val brush = shimmer.brush(size)
+    val radius = CornerRadius(ShimmerLineCorner.toPx())
+    for (line in 0 until layout.lineCount) {
+        val top = layout.getLineTop(line)
+        val inset = (layout.getLineBottom(line) - top) * LINE_LEADING
+        val left = layout.getLineLeft(line)
+        drawRoundRect(brush, Offset(left, top + inset), Size(layout.getLineRight(line) - left, layout.getLineBottom(line) - top - 2 * inset), radius)
+    }
+}
+
+/** The share of a line's height above and below its glyphs that a shimmer line leaves out. */
+private const val LINE_LEADING = 0.2f
+private val ShimmerLineCorner = 6.dp
+private val ShimmerLineHeight = 12.dp
+private val ShimmerLineShape = RoundedCornerShape(ShimmerLineCorner)
 private val ShimmerLineGap = 8.dp
 private val DefaultHeight = 120.dp
 private val DefaultCornerShape = RoundedCornerShape(12.dp)
