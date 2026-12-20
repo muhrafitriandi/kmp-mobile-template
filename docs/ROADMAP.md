@@ -1549,8 +1549,8 @@ Result (2026-12-20):
 - **CI (last run of each PR):**
   - #202 (2e223a3): CI 50618377551, Scaffold 50618377613, Android device 50618377980, iOS 50618377856.
   - #203 (1b2653a): CI 50620465758, Scaffold 50620465752, Android device 50620466376, iOS 50620466078.
-  - #204 (7c1661f): CI_4203, Scaffold SCAFFOLD_4203.
-  - #205 (HEAD_4204): CI_4204, Scaffold SCAFFOLD_4204.
+  - #204 (7c1661f): CI 50621592287, Scaffold 50621592359 (attempt 2; attempt 1 hit a Maven Central 429 while Gradle resolved ktlint, after both generators had run).
+  - #205 (d32aeb1): CI 50622145276, Scaffold 50622145344.
 
 Owner steps:
 - [ ] Delete the Phase 42 branches (`KMP-4201` to `KMP-4204`, and this close-out once merged). Merge the stack in order (#202, #203, #204, #205), retargeting each PR to `main` once the one below it merges.
