@@ -84,10 +84,28 @@ class KoinBindingsTest {
 
     @Test
     fun aStore_isItsOwnClass_andInjectedAsIt() {
-        val stores = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.startsWith(STORE_TYPE) } }
+        val stores = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.removePrefix(PRELOADED).startsWith(STORE_TYPE) } }
         stores.shouldNotBeEmpty() // sample:settings
 
         injectedParameters.assertFalse { STORE_INJECTION.containsMatchIn(it.type.text) }
+    }
+
+    @Test
+    fun aPreloadedStore_isBoundAsAPreload() {
+        // Koin binds a class to the interfaces it names, not to the ones they extend: without `binds`, LaunchGate's
+        // List<Preload> would miss the file and the first frame would show its default.
+        val preloaded = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.startsWith(PRELOADED + STORE_TYPE) } }
+        preloaded.shouldNotBeEmpty() // sample:settings
+
+        preloaded.filterNot { cls -> cls.annotations.any { it.name == SINGLE && PRELOAD_BINDING in it.text } }.map { it.name }.shouldBeEmpty()
+    }
+
+    @Test
+    fun noBinding_isNamedByAString() {
+        // A string qualifier is a key the compiler can't check: a typo, or the same name for two types, finds another
+        // binding or none, and two generic stores under different names still look alike. Give the binding a type of its
+        // own instead: a class (`AppSettingsStore`) or a wrapper (`ApplicationScope`).
+        AppSources.production.filter { STRING_QUALIFIER.containsMatchIn(it.code()) }.map { it.repoPath }.shouldBeEmpty()
     }
 
     private val scannedModules: List<KoClassDeclaration> by lazy {
@@ -142,7 +160,11 @@ class KoinBindingsTest {
         const val COMPOSE_APP = "/composeApp/"
         const val ANDROID_APP = "/androidApp/"
         const val STORE_TYPE = "KeyValueStore"
-        val STORE_INJECTION = Regex("""\b$STORE_TYPE<""")
+        const val PRELOADED = "Preloaded"
+        const val SINGLE = "Single"
+        const val PRELOAD_BINDING = "Preload::class"
+        val STORE_INJECTION = Regex("""\b($PRELOADED)?$STORE_TYPE<""")
+        val STRING_QUALIFIER = Regex("""@Named\b|\bnamed\s*\(""")
         val LIST_ELEMENT = Regex("""^List<(\w+)""")
         val STRING = Regex(""""([^"]+)"""")
         val SOURCE_SET = Regex("""/src/(\w+)/""")

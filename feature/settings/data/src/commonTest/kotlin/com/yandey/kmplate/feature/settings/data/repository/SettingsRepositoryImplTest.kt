@@ -24,7 +24,7 @@ class SettingsRepositoryImplTest {
         repository.setDynamicColor(false) shouldBe Result.Success(Unit)
 
         repository.observeSettings().first() shouldBe AppSettings(themePreference = ThemePreference.DARK, dynamicColor = false)
-        store.data.value shouldBe AppSettingsPreferences(themePreference = "DARK", dynamicColor = false)
+        store.value.value shouldBe AppSettingsPreferences(themePreference = "DARK", dynamicColor = false)
     }
 
     @Test
@@ -37,7 +37,7 @@ class SettingsRepositoryImplTest {
 
     @Test
     fun anUnknownStoredTheme_readsAsTheDefault() = runTest {
-        store.data.value = AppSettingsPreferences(themePreference = "SEPIA", dynamicColor = false)
+        store.value.value = AppSettingsPreferences(themePreference = "SEPIA", dynamicColor = false)
 
         repository.observeSettings().first() shouldBe AppSettings(themePreference = ThemePreference.SYSTEM, dynamicColor = false)
     }

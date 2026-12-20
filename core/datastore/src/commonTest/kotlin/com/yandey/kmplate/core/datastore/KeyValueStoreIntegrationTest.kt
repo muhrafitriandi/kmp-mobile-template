@@ -43,35 +43,35 @@ class KeyValueStoreIntegrationTest {
     }
 
     @Test
-    fun aStoredFile_isReadAtStartup_afterTheDefault() = runTest {
+    fun aStoredFile_isTheFirstValue_neverTheDefault() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("""{"themeMode":"LIGHT","launchCount":3}""") }
 
         val store = factory().create(FILE_NAME, TestSettingsSerializer)
 
-        store.data.value shouldBe TestSettings()
-        store.data.first { it.launchCount == 3 } shouldBe TestSettings(themeMode = "LIGHT", launchCount = 3)
+        store.current() shouldBe TestSettings(themeMode = "LIGHT", launchCount = 3)
+        store.data.first() shouldBe TestSettings(themeMode = "LIGHT", launchCount = 3)
     }
 
     @Test
-    fun afterTheFirstRead_theValueIsTheStoredOne_withoutWaitingForAnEmission() = runTest {
+    fun aPreloadedStore_holdsTheStoredValue_onceItsPreloadIsDone() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("""{"themeMode":"DARK","launchCount":7}""") }
-        val store = factory().create(FILE_NAME, TestSettingsSerializer)
+        val store = factory().createPreloaded(FILE_NAME, TestSettingsSerializer)
 
-        store.preload(FILE_NAME).await()
+        store.name shouldBe FILE_NAME
+        store.await()
 
-        store.data.value shouldBe TestSettings(themeMode = "DARK", launchCount = 7)
+        store.value.value shouldBe TestSettings(themeMode = "DARK", launchCount = 7)
+        store.data.first() shouldBe TestSettings(themeMode = "DARK", launchCount = 7)
     }
 
     @Test
-    fun aMissingFile_andACorruptOne_finishTheFirstReadWithTheDefault() = runTest {
-        val missing = factory().create(FILE_NAME, TestSettingsSerializer)
-        missing.awaitFirstRead()
-        missing.data.value shouldBe TestSettings()
+    fun aMissingFile_andACorruptOne_readAsTheDefault_andReleaseThePreload() = runTest {
+        factory().create(FILE_NAME, TestSettingsSerializer).current() shouldBe TestSettings()
 
         FileSystem.SYSTEM.write(directory / OTHER_FILE) { writeUtf8("{ corrupt") }
-        val corrupt = factory().create(OTHER_FILE, TestSettingsSerializer)
-        corrupt.awaitFirstRead()
-        corrupt.data.value shouldBe TestSettings()
+        val corrupt = factory().createPreloaded(OTHER_FILE, TestSettingsSerializer)
+        corrupt.await()
+        corrupt.value.value shouldBe TestSettings()
     }
 
     @Test

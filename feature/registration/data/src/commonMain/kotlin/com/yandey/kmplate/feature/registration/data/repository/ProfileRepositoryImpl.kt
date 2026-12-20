@@ -33,10 +33,10 @@ internal class ProfileRepositoryImpl(
     override fun observeProfile(): Flow<Profile?> = store.data.map { it.profile?.toDomain() }.distinctUntilChanged()
 
     override suspend fun isUsernameAvailable(username: String): Result<Boolean, DataError> =
-        takenUsernames.isTaken(username).map { taken -> !taken && store.data.value.profile?.username != username }
+        takenUsernames.isTaken(username).map { taken -> !taken && store.current().profile?.username != username }
 
     override suspend fun save(profile: Profile): EmptyResult<RegistrationError> =
-        service.create(profile.username, profile.email, registered = store.data.value.profile?.username).mapError(::toRegistrationError).flatMap {
+        service.create(profile.username, profile.email, registered = store.current().profile?.username).mapError(::toRegistrationError).flatMap {
             store.update { it.copy(profile = profile.toStored()) }.mapError { RegistrationError.Data(it) }
         }
 

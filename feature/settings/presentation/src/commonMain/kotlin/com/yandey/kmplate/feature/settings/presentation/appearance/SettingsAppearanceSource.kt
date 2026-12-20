@@ -11,7 +11,7 @@ import org.koin.core.annotation.Single
 
 /**
  * The user's stored choice as the app's [Appearance] (ADR 0013): the settings sample is the one [AppearanceSource]. Its
- * store is preloaded (`appSettingsPreload`, ADR 0023), so the first value is the stored one.
+ * store is preloaded (`AppSettingsStore`, ADR 0023), so the first value is the stored one.
  */
 @Single
 internal class SettingsAppearanceSource(observeSettings: ObserveAppSettingsUseCase) : AppearanceSource {

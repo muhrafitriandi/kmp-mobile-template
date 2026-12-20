@@ -1520,13 +1520,41 @@ Found (owner's items 4 and 5):
 
 Landed early, in KMP-4102: each store and preload is a class of its own (`AppSettingsStore`, `AppSettingsPreload`, `ProfileStore`, `TaskQueueStore`), `Preload` and `KeyValueStoreFactory` are interfaces, `LaunchGate` collects every `Preload` by type, no `@Named` is left in main code, and Konsist forbids a generic binding function and a `KeyValueStore<…>` constructor parameter. KMP-4201 and KMP-4202 keep the rest (`data: Flow<T>`, `current()`, the preloaded store type, the profile bug); KMP-4204 keeps the general `@Named` rule.
 
-- [ ] KMP-4201: the store API in `core:datastore` and `core:common`. `KeyValueStore<T>` exposes `data: Flow<T>` (its first value comes from the file, never a placeholder), `suspend fun current()` and `update`. `PreferenceStore<T>` is the usual case; `PreloadedPreferenceStore<T>` adds `value: StateFlow<T>` and implements `Preload`, for what the first frame shows. `Preload` becomes an interface and `LaunchGate` collects every preload as a list, without names. `FakeKeyValueStore` and the existing callers follow
-- [ ] KMP-4202: the repository review across the codebase: `settings` gets `AppSettingsStore` (preloaded, for the theme), `registration` gets `ProfileStore` (not preloaded; the bug fixed with `current()`), the background task queue store gets its own class, and every other synchronous `data.value` read is checked
-- [ ] KMP-4203: `scripts/new-store.sh <feature> <Name> [--preload]` writes the store, its serializer, its binding and a test
-- [ ] KMP-4204: a Konsist rule forbids string qualifiers (`@Named("…")`); the `kmp-data-layer` and `kmp-di-koin` skills follow
-- [ ] KMP-42xx: close-out
+- [x] KMP-4201: the store API in `core:datastore` and `core:common`. `KeyValueStore<T>` exposes `data: Flow<T>` (its first value comes from the file, never a placeholder), `suspend fun current()` and `update`. `PreferenceStore<T>` is the usual case; `PreloadedPreferenceStore<T>` adds `value: StateFlow<T>` and implements `Preload`, for what the first frame shows. `Preload` becomes an interface and `LaunchGate` collects every preload as a list, without names. `FakeKeyValueStore` and the existing callers follow (#202:
+  - Names: the usual store keeps the name `KeyValueStore<T>` (no separate `PreferenceStore`), and the preloaded one is `PreloadedKeyValueStore<T> : KeyValueStore<T>, Preload`. One name per kind, and the factory says which: `create` or `createPreloaded`.
+  - `data` of a store that isn't preloaded reads the file on first collect; `current()` waits for that read. A preloaded store reads at once in the app scope, `value` holds the file's value once its preload is done, and `data` waits for that read too.
+  - `AppSettingsStore` is the preload itself, `@Single(binds = [Preload::class])`, and `AppSettingsPreload` is gone. Koin binds a class only to the interfaces it names, so without `binds` `LaunchGate` missed it (found in the bytecode; Konsist `aPreloadedStore_isBoundAsAPreload` now guards it).
+  - The profile bug is fixed: `ProfileRepositoryImpl` reads `current()`, and `ProfileRepositoryIntegrationTest` failed on the base, "but was Success", before the fix)
+- [x] KMP-4202: the repository review across the codebase: `settings` gets `AppSettingsStore` (preloaded, for the theme), `registration` gets `ProfileStore` (not preloaded; the bug fixed with `current()`), the background task queue store gets its own class, and every other synchronous `data.value` read is checked (#203:
+  - The store classes landed in KMP-4102 and the bug fix in KMP-4201. `TaskQueueScheduler` only observes `data` and calls `update`, and no other store read in main code is synchronous.
+  - `KoinGraphContractTest.twoUnnamedPreloads_bothReachTheLaunchGate` loads two `Preload` classes without a qualifier into the real graph and checks that `LaunchGate` awaits both, next to the settings store's own preload. It runs on the emulator and the simulator.
+  - A standalone annotated graph in `composeApp`'s tests doesn't work: the compiler plugin then checks every other test's `get<…>()` against that graph)
+- [x] KMP-4203: `scripts/new-store.sh <feature> <Name> [--preload]` writes the store, its serializer, its binding and a test (#204:
+  - It writes `<Name>Preferences` with `<Name>Serializer` and `<Name>Files`, the `<Name>Store` class (`@Single(binds = [Preload::class])` with `--preload`), a host `<Name>StoreTest` and a `<Name>StoreIntegrationTest` on a real file.
+  - It adds the data module's missing plugins and dependencies, and stops when another store uses the same file.
+  - The host test exists because Kover counts host tests only: without it the scaffolded data layer fell under its floor (72.7% against 75%).
+  - The scaffold check generates one store of each kind)
+- [x] KMP-4204: a Konsist rule forbids string qualifiers (`@Named("…")`); the `kmp-data-layer` and `kmp-di-koin` skills follow (#205: `KoinBindingsTest.noBinding_isNamedByAString` fails on `@Named` or `named(…)` in app sources, comments aside. Mutation-tested: a `@Named("profile")` on `ProfileStore` fails it)
+- [x] KMP-42xx: close-out
 
 **Verify:** no `@Named` is left in main code. The profile bug has a test that fails before the fix. The first frame still waits only for preloaded stores, and a test shows two unnamed `Preload` bindings both reach `LaunchGate`'s list. `check`, the scaffold check and the device and iOS workflows pass.
+
+Result (2026-12-20):
+- **Verified here:**
+  - No `@Named` or `named(…)` is left in main code, and Konsist `noBinding_isNamedByAString` keeps it that way.
+  - `ProfileRepositoryIntegrationTest`, run on the host as a copy, fails on the base commit (eb781ac: "but was Success") and passes with the fix.
+  - The first frame waits only for preloaded stores: `AppSettingsStore` is the only `Preload` in main code (a search, and Konsist `aPreloadedStore_isBoundAsAPreload`). `ProfileStore` and `TaskQueueStore` come from `create`, so they read their file on first use and are never in `LaunchGate`'s list.
+  - `twoUnnamedPreloads_bothReachTheLaunchGate` passes on the emulator (#203, Android device) and on the simulator (#203, iOS).
+  - `check :androidApp:assembleDevDebug` and the scaffold check pass locally on every PR. The scaffold check now also generates a plain and a preloaded store.
+- **CI (last run of each PR):**
+  - #202 (2e223a3): CI 50618377551, Scaffold 50618377613, Android device 50618377980, iOS 50618377856.
+  - #203 (1b2653a): CI 50620465758, Scaffold 50620465752, Android device 50620466376, iOS 50620466078.
+  - #204 (7c1661f): CI 50621592287, Scaffold 50621592359 (attempt 2; attempt 1 hit a Maven Central 429 while Gradle resolved ktlint, after both generators had run).
+  - #205 (d32aeb1): CI 50622145276, Scaffold 50622145344.
+
+Owner steps:
+- [ ] Delete the Phase 42 branches (`KMP-4201` to `KMP-4204`, and this close-out once merged). Merge the stack in order (#202, #203, #204, #205), retargeting each PR to `main` once the one below it merges.
+- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`). This is Phase 41's open step: the profile still lists store classes from before Phase 41 (`AppSettingsStoreImpl`), and one run covers both phases.
 
 ## Phase 43: One database by default, more when needed
 
