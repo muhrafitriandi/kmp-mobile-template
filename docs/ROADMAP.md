@@ -1592,7 +1592,7 @@ Owner steps:
 
 ## Cycle 6 (Phases 44–46): data and screens
 
-## Phase 44: The design system for real layouts
+## Phase 44: The design system for real layouts ✅
 
 Goal: system bars that look the same on every screen and theme, and loading skeletons that match the real layout, configurable without animation or drawing code.
 
@@ -1600,12 +1600,36 @@ Found (owner's items 7 and 8):
 - The Android navigation bar uses fixed scrims (90% white in light, 50% near-black in dark, `SystemBarsFollowTheme.android.kt`), not theme colors, and screens differ in what they draw behind it.
 - `ShimmerTemplate` offers four fixed layouts (`ListRow`, `Card`, `Profile`, `Article`); the articles list uses `ListRow`, which doesn't match an article row. Colors are a base and a highlight only.
 
-- [ ] KMP-4401: consistent system bars: a transparent navigation bar, and bottom insets handled one way in the design system's scaffold (Android, and behind the iPhone's home indicator); every screen uses it
-- [ ] KMP-4402: the Shimmer API in `core:designsystem` (and the spec, with its parity tests): `ShimmerEffect` presets `Sweep(colors, duration, delay, easing, direction, angle)` (a rainbow is a list of colors), `Pulse` and `None` (reduced motion); a custom effect only supplies a brush; `rememberShimmer(effect)` runs one shared animation; `Modifier.shimmer(…)` turns any element into a placeholder; the theme sets the default
-- [ ] KMP-4403: skeletons from the real rows: the article row and the other sample lists get a placeholder mode, so the skeleton is the real layout; `StatefulContent`'s loading slot uses it; the fixed `ShimmerTemplate` layouts are removed; `new-screen.sh`, `new-feature.sh` and the skills follow
-- [ ] KMP-44xx: close-out
+- [x] KMP-4401: consistent system bars: a transparent navigation bar, and bottom insets handled one way in the design system's scaffold (Android, and behind the iPhone's home indicator); every screen uses it (#211: `ScreenScaffold` in `core:designsystem/layout`. The content gets the bottom safe-drawing inset as `contentPadding` (a list puts it inside its scroll), the keyboard is `imePadding` in the scaffold, and the floating button sits above the home indicator. On Android both bars are transparent in either theme (`SystemBarStyle.light`/`dark`, which also turns off the 3-button contrast scrim). Every screen and both generators use it, and Konsist `screens_useScreenScaffold_neverMaterialScaffold` keeps it that way)
+- [x] KMP-4402: the Shimmer API in `core:designsystem` (and the spec, with its parity tests): `ShimmerEffect` presets `Sweep(colors, duration, delay, easing, direction, angle)` (a rainbow is a list of colors), `Pulse` and `None` (reduced motion); a custom effect only supplies a brush; `rememberShimmer(effect)` runs one shared animation; `Modifier.shimmer(…)` turns any element into a placeholder; the theme sets the default (#212: `AppTheme(shimmerEffect = …)`, read as `AppTheme.shimmerEffect`. A still effect runs no animation. A placeholder is hidden from screen readers. In the spec, `effect` is a slot param with the sweep params grouped under `ShimmerEffect.Sweep`)
+- [x] KMP-4403: skeletons from the real rows: the article row and the other sample lists get a placeholder mode, so the skeleton is the real layout; `StatefulContent`'s loading slot uses it; the fixed `ShimmerTemplate` layouts are removed; `new-screen.sh`, `new-feature.sh` and the skills follow (#213)
+  - `ListRow(shimmer = …)` keeps its layout and draws each line of its texts as a shimmer line. `Skeleton { shimmer -> … }` stacks the real rows on one shimmer and announces "Loading" once.
+  - `StatefulContent`'s default loading is `ListRow` placeholders. The articles list draws `ArticleRow` placeholders, and `new-feature.sh` generates a `<Model>Row(row, shimmer)` with its skeleton.
+  - The articles list is the only sample list that loads: settings, registration and background tasks show local data with no `LoadState`, and article detail keeps `loading = {}`.
+  - `ShimmerTemplate` and `ShimmerLayout` are gone from the code and the spec (58 components).
+- [x] KMP-44xx: close-out
 
 **Verify:** screenshots of every sample screen in light and dark, in gesture and 3-button navigation, and on an iPhone, show the same bar treatment. The articles skeleton lines up with a loaded row. `DesignSystemSpecParityTest` and the UI tests pass.
+
+Result (2026-12-20):
+- **Verified here:**
+  - `DesignSystemSpecParityTest` and `TokensParityTest` pass on every PR (in `check`).
+  - The UI tests pass on the emulator and the simulator (`Android device` and `iOS` on each PR). They include:
+    - `ScreenScaffoldUiTest`: content below the top bar, the last row reachable, the floating button shown;
+    - `CustomDisplayUiTest`: placeholders hidden from screen readers, and "Loading" announced once per skeleton;
+    - `ArticleListUiTest.theFirstLoad_showsPlaceholders`.
+  - The scaffold check (`ci-scaffold.sh` + `check`) passes with the generated features on `ScreenScaffold` and their own row skeletons.
+  - The articles skeleton is drawn by the loaded row's own composable (`ArticleRow` with a sample article), so it shares that row's layout by construction.
+- **Not verified here:**
+  - The screenshots in light and dark, in gesture and 3-button navigation, and on an iPhone: there is no emulator in this environment (no KVM), and the CI device tests don't take screenshots. They are an owner step below.
+- **CI (last run of each PR):**
+  - #211 (c77dab5): CI 50642269467, Scaffold 50642269445, Android device 50642270974, iOS 50642271099.
+  - #212 (5ae9949): CI 50643693693, Scaffold 50643693694, Android device 50643704107, iOS 50643704366.
+  - #213 (4249f64): CI 50645840019, Scaffold 50645840117, Android device 50645840714, iOS 50645841349.
+
+Owner steps:
+- [ ] Take the screenshots: every sample screen in light and dark, in gesture and 3-button navigation on Android, and on an iPhone with a home indicator. Check that the bars look the same everywhere and the last list row clears the navigation bar. Check the articles skeleton (first launch, or pull to refresh with an empty cache) against a loaded row
+- [ ] Delete the Phase 44 branches (`KMP-4401`, `KMP-4402`, `KMP-4403`, and this close-out once merged)
 
 ## Phase 45: Data that works in more situations
 
