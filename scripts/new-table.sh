@@ -156,6 +156,11 @@ printf '\n/** The `%s` table'"'"'s DAO. */\n@Single\nfun %s(database: AppDatabas
 add_import "$bindings" "$db.$feature.$Dao"
 add_import "$bindings" "$db.AppDatabase"
 add_import "$bindings" "org.koin.core.annotation.Single"
+# The runtime graph test resolves what every binding function provides (Konsist checks it is listed).
+graph_test="$(find composeApp/src/commonTest -name KoinGraphContractTest.kt | head -n 1)"
+[ -n "$graph_test" ] || fail "no KoinGraphContractTest.kt in composeApp/src/commonTest"
+insert_after "$graph_test" "        koin.get<AppDatabase>()" "        koin.get<$Dao>()"
+add_import "$graph_test" "$db.$feature.$Dao"
 
 # 4. Tests: the DAO on an in-memory database, and the migration from the previous version.
 write "$(src commonTest)/$feature/${Dao}IntegrationTest.kt" <<EOF

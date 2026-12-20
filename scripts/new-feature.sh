@@ -1034,6 +1034,13 @@ if [ "$shell" = 1 ]; then
 else
   insert_after_last "$app" "Entries(navigator = it)" "    ${name}Entries(navigator = it)"
 fi
+if [ "$with_background" = 1 ]; then
+  # The runtime graph test names every declared periodic task: a skipped declaration only makes the list shorter.
+  graph_test="$(find composeApp/src/commonTest -name KoinGraphContractTest.kt | head -n 1)"
+  [ -n "$graph_test" ] || fail "no KoinGraphContractTest.kt in composeApp/src/commonTest"
+  insert_after "$graph_test" "only a shorter list: name each one." "        periodic.map { it.value } shouldContain \"$name.sync\""
+  add_import "$graph_test" "io.kotest.matchers.collections.shouldContain"
+fi
 for layer in domain data presentation; do
   insert_after_last_or coverage/build.gradle.kts "kover(projects.feature." "kover(projects." "    kover(projects.feature.$name.$layer)"
 done
