@@ -44,4 +44,4 @@ internal object DemoTasks {
 
 /** The sample's periodic task, declared like any feature's (`BackgroundWork.start()` schedules it at launch). */
 @Single
-internal fun demoCleanupTask(): PeriodicTask = PeriodicTask(DemoTasks.Cleanup, every = DemoTasks.CLEANUP_EVERY)
+internal class DemoCleanupTask : PeriodicTask by PeriodicTask(DemoTasks.Cleanup, every = DemoTasks.CLEANUP_EVERY)

@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.network.header
 
 import com.yandey.kmplate.core.common.locale.AppLanguages
+import com.yandey.kmplate.core.testing.network.testNetworkConfig
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
@@ -51,7 +52,7 @@ class HeaderProvidersTest {
 
     @Test
     fun clientId_sendsTheConfiguredId() = runTest {
-        ClientIdHeaderProvider("client-42").provide() shouldBe (HttpHeaderNames.CLIENT_ID to "client-42")
+        ClientIdHeaderProvider(testNetworkConfig(clientId = "client-42")).provide() shouldBe (HttpHeaderNames.CLIENT_ID to "client-42")
     }
 
     private companion object {

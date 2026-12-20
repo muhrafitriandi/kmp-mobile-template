@@ -10,6 +10,7 @@ import com.yandey.kmplate.core.testing.network.TEST_CLIENT_ID
 import com.yandey.kmplate.core.testing.network.TestServer
 import com.yandey.kmplate.core.testing.network.respondJson
 import com.yandey.kmplate.core.testing.network.testHttpClient
+import com.yandey.kmplate.core.testing.network.testNetworkConfig
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.respondError
@@ -65,7 +66,7 @@ class HttpClientFactoryTest {
     @Test
     fun commonHeaders_areAdded_butBlankOrNullOnesAreSkipped() = runTest {
         val providers = listOf(
-            ClientIdHeaderProvider(TEST_CLIENT_ID),
+            ClientIdHeaderProvider(testNetworkConfig()),
             HeaderProvider { "X-Blank" to "  " },
             HeaderProvider { null },
         )
@@ -79,7 +80,7 @@ class HttpClientFactoryTest {
 
     @Test
     fun aHeaderSetByTheRequest_isNeverOverriddenByAProvider() = runTest {
-        val providers = listOf(ClientIdHeaderProvider(TEST_CLIENT_ID))
+        val providers = listOf(ClientIdHeaderProvider(testNetworkConfig()))
 
         safeApiCall<Unit> { testHttpClient(ok, this, headerProviders = providers).get("a") { header(HttpHeaderNames.CLIENT_ID, "explicit") } }
 
@@ -97,7 +98,7 @@ class HttpClientFactoryTest {
         val client = testHttpClient(
             ok,
             this,
-            headerProviders = listOf(ClientIdHeaderProvider(TEST_CLIENT_ID)),
+            headerProviders = listOf(ClientIdHeaderProvider(testNetworkConfig())),
             tokens = tokens,
             logWriter = logs,
             logLevel = LogLevel.HEADERS,

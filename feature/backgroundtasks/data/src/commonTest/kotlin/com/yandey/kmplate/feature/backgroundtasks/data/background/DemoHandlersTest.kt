@@ -147,7 +147,7 @@ class DemoHandlersTest {
 
     @Test
     fun theCleanupIsDeclaredDaily() {
-        val task = demoCleanupTask()
+        val task = DemoCleanupTask()
 
         task.definition shouldBe DemoTasks.Cleanup
         task.every shouldBe 1.days

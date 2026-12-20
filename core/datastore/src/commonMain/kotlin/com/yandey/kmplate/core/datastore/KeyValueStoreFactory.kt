@@ -18,17 +18,24 @@ import org.koin.core.annotation.Single
 
 /**
  * Builds every [KeyValueStore] in the app's files directory, so a feature's store is common code only: no platform
- * source sets, no path. Call [create] once per file, from a `@Single` binding named by the file name: a second store on the same
- * file throws on its first read.
+ * source sets, no path. Each file is its own annotated class that calls [create] once (`@Single internal class
+ * AppSettingsStore(factory: KeyValueStoreFactory) : KeyValueStore<AppSettingsPreferences> by factory.create(…)`): a
+ * second store on the same file throws on its first read. A unit test of such a class hands it a fake with
+ * `FakeKeyValueStore.asFactory()` (`core:testing`).
  */
+interface KeyValueStoreFactory {
+    /** [fileName] follows `<feature>_<name>.json`. */
+    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T>
+}
+
+/** The app's [KeyValueStoreFactory]: DataStore files in [AppDirectories], read and written in the [ApplicationScope]. */
 @Single
-class KeyValueStoreFactory(
+class DataStoreKeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
-) {
-    /** [fileName] follows `<feature>_<name>.json`. */
-    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
+) : KeyValueStoreFactory {
+    override fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
         return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)

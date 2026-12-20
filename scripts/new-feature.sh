@@ -439,11 +439,12 @@ internal object ${Name}Tasks {
 }
 
 /**
- * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. For work that
- * runs once (an upload), delete this and enqueue a OneTimeTask through BackgroundScheduler from the repository.
+ * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. A class of its
+ * own: every \`PeriodicTask\` is collected as a list (kmp-di-koin). For work that runs once (an upload), delete this and
+ * enqueue a OneTimeTask through BackgroundScheduler from the repository.
  */
 @Single
-internal fun ${name}SyncTask(): PeriodicTask = PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
+internal class ${Name}SyncTask : PeriodicTask by PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
 EOF
   write "$(dir data commonMain)/background/${Name}SyncHandler.kt" <<EOF
 package $pkg.data.background
@@ -522,7 +523,7 @@ class ${Name}SyncHandlerTest {
 
     @Test
     fun theDeclarationNeedsANetworkAndRunsAboutEveryTwelveHours() {
-        val task = ${name}SyncTask()
+        val task = ${Name}SyncTask()
 
         task.definition shouldBe ${Name}Tasks.Sync
         task.every shouldBe 12.hours
@@ -1062,6 +1063,13 @@ if [ "$shell" = 1 ]; then
   if git grep -q -w ShellRoute -- '*.kt'; then fail "ShellRoute is still used: $(git grep -l -w ShellRoute -- '*.kt' | tr '\n' ' ')"; fi
 else
   insert_after_last "$app" "Entries(navigator = it)" "    ${name}Entries(navigator = it)"
+fi
+if [ "$with_background" = 1 ]; then
+  # The runtime graph test names every declared periodic task: a skipped declaration only makes the list shorter.
+  graph_test="$(find composeApp/src/commonTest -name KoinGraphContractTest.kt | head -n 1)"
+  [ -n "$graph_test" ] || fail "no KoinGraphContractTest.kt in composeApp/src/commonTest"
+  insert_after "$graph_test" "only a shorter list: name each one." "        periodic.map { it.value } shouldContain \"$name.sync\""
+  add_import "$graph_test" "io.kotest.matchers.collections.shouldContain"
 fi
 for layer in domain data presentation; do
   insert_after_last_or coverage/build.gradle.kts "kover(projects.feature." "kover(projects." "    kover(projects.feature.$name.$layer)"

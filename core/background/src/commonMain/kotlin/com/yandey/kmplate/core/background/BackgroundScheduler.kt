@@ -49,26 +49,39 @@ class OneTimeTask<P : Any>(
 }
 
 /**
- * Work that repeats. Declared as a Koin binding (`@Single`) in the feature's `data` module and scheduled again at every
- * launch, never enqueued from call sites.
- *
- * @property definition What runs; periodic tasks have no payload.
- * @property every The interval: a lower bound on both platforms, at least 15 minutes.
- * @property constraints When it may run.
+ * Work that repeats. Declared as a `@Single` class of its own in the feature's `data/background/`
+ * (`class ArticlesRefreshTask : PeriodicTask by PeriodicTask(…)`) and scheduled again at every launch, never enqueued
+ * from call sites. A class, because every declaration is collected as a list: Koin keys a binding function by its
+ * return type, so two functions returning `PeriodicTask` would be one binding.
  */
-class PeriodicTask(
-    val definition: TaskDefinition<NoPayload>,
-    val every: Duration,
-    val constraints: TaskConstraints = TaskConstraints.None,
-) {
-    init {
-        require(every >= MIN_PERIOD) { "Periodic task ${definition.type}: every must be at least $MIN_PERIOD (Android's minimum)" }
-    }
+interface PeriodicTask {
+    /** What runs; periodic tasks have no payload. */
+    val definition: TaskDefinition<NoPayload>
 
-    private companion object {
-        val MIN_PERIOD = 15.minutes
-    }
+    /** The interval: a lower bound on both platforms, at least 15 minutes. */
+    val every: Duration
+
+    /** When it may run. */
+    val constraints: TaskConstraints
 }
+
+/** A [PeriodicTask] of [definition] every [every] (at least 15 minutes, Android's minimum). */
+fun PeriodicTask(
+    definition: TaskDefinition<NoPayload>,
+    every: Duration,
+    constraints: TaskConstraints = TaskConstraints.None,
+): PeriodicTask {
+    require(every >= MIN_PERIOD) { "Periodic task ${definition.type}: every must be at least $MIN_PERIOD (Android's minimum)" }
+    return DeclaredPeriodicTask(definition, every, constraints)
+}
+
+private class DeclaredPeriodicTask(
+    override val definition: TaskDefinition<NoPayload>,
+    override val every: Duration,
+    override val constraints: TaskConstraints,
+) : PeriodicTask
+
+private val MIN_PERIOD = 15.minutes
 
 /** What [BackgroundScheduler.enqueue] does when a task with the same name is already pending. */
 enum class ExistingTaskPolicy {

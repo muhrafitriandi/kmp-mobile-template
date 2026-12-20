@@ -6,10 +6,8 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.flatMap
 import com.yandey.kmplate.core.common.result.map
 import com.yandey.kmplate.core.common.result.mapError
-import com.yandey.kmplate.core.datastore.KeyValueStore
-import com.yandey.kmplate.feature.registration.data.local.ProfileFiles
-import com.yandey.kmplate.feature.registration.data.local.ProfilePreferences
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
+import com.yandey.kmplate.feature.registration.data.local.ProfileStore
 import com.yandey.kmplate.feature.registration.data.local.TakenUsernamesLocalDataSource
 import com.yandey.kmplate.feature.registration.data.mapper.toDomain
 import com.yandey.kmplate.feature.registration.data.mapper.toStored
@@ -21,15 +19,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Factory
-import org.koin.core.annotation.Named
 
 /**
- * The profile in its `KeyValueStore`; usernames are taken when they are on the local list or the saved profile's. Saving asks
+ * The profile in its [ProfileStore]; usernames are taken when they are on the local list or the saved profile's. Saving asks
  * the stand-in backend first and turns its validation refusal into [RegistrationError.Rejected].
  */
 @Factory
 internal class ProfileRepositoryImpl(
-    @Named(ProfileFiles.PROFILE) private val store: KeyValueStore<ProfilePreferences>,
+    private val store: ProfileStore,
     private val takenUsernames: TakenUsernamesLocalDataSource,
     private val service: ProfileServiceLocalDataSource,
 ) : ProfileRepository {
