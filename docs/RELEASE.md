@@ -51,6 +51,21 @@ Set once in **Settings → Secrets and variables → Actions**. None of them are
 
 Play App Signing keeps the app signing key. CI signs with your **upload key**.
 
+Locally, put the same four names in your git-ignored `env.properties` to sign release variants with your upload key.
+They are build-only keys: the build reads them, and they never reach the app. Environment variables with the same name win.
+Use forward slashes in the path (`C:/keys/upload.jks`): a backslash is an escape character in a `.properties` file. A
+relative path is resolved from the project root.
+
+```properties
+ANDROID_KEYSTORE_PATH=/path/to/upload.jks
+ANDROID_KEYSTORE_PASSWORD=your-keystore-password
+ANDROID_KEY_ALIAS=upload
+ANDROID_KEY_PASSWORD=your-key-password
+```
+
+Without any of the four, release builds are signed with the debug key, so `devRelease`, `qaRelease` and `prodRelease`
+still run from Android Studio. Play rejects such a build. Setting only some of the four fails the build.
+
 | Secret | Value |
 | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | the upload keystore, `base64 -w0 upload.jks` (macOS: `base64 -i upload.jks`) |

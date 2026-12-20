@@ -102,7 +102,7 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      # The dev release build: R8 on, unsigned without the signing secrets (same size as signed, give or take META-INF).
+      # The dev release build: R8 on, signed with the debug key without the signing secrets (same size as the upload key's).
       - run: ./gradlew :androidApp:assembleDevRelease
       - name: Baseline from the last main build
         if: github.event_name == 'pull_request'

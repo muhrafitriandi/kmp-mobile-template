@@ -2,6 +2,7 @@ package com.yandey.kmplate.convention.env
 
 import com.yandey.kmplate.convention.model.AppEnvironment
 import com.yandey.kmplate.convention.model.EnvFiles
+import com.yandey.kmplate.convention.model.ReleaseSigning
 import com.yandey.kmplate.convention.pathToEnvScope
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -14,8 +15,16 @@ internal fun Project.moduleScopes(): Set<String> = rootProject.allprojects
     .map { it.pathToEnvScope() }
     .toSet()
 
+/** The app's values in `env.properties`: every key but the build-only ones, which never reach generated code. */
+internal fun Project.envFileValues(): Map<String, String> = readEnvFile().withoutBuildOnlyKeys()
+
+/** The build-only keys of `env.properties`: the release signing values ([ReleaseSigning.VARIABLES]), read only by the build. */
+internal fun Project.buildOnlyEnvFileValues(): Map<String, String> = readEnvFile().filterKeys(ReleaseSigning.VARIABLES::contains)
+
+internal fun Map<String, String>.withoutBuildOnlyKeys(): Map<String, String> = this - ReleaseSigning.VARIABLES.toSet()
+
 /** `env.properties` at the root (git-ignored), or nothing. Read through providers, so the configuration cache tracks it. */
-internal fun Project.envFileValues(): Map<String, String> {
+private fun Project.readEnvFile(): Map<String, String> {
     val content = providers.fileContents(rootProject.layout.projectDirectory.file(EnvFiles.ENV_PROPERTIES)).asText.orNull
         ?: return emptyMap()
     val properties = Properties().apply { content.reader().use(::load) }
