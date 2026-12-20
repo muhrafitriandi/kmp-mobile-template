@@ -318,7 +318,16 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 | `DataStoreFiles.EXTENSION` | `".json"` |
 | `safeDataStoreCall { }` | the error boundary: `IOException` → `DataError.Local` (`KeyValueStore.update` already uses it) |
 
-A new store is a data class with defaults, its serializer object, a file-name constant and **one store class**:
+A new store is a data class with defaults, its serializer object, a file-name constant and **one store class**.
+
+**[Project]** Generate it: `scripts/new-store.sh <feature> <Name> [--preload]` writes, in `feature/<feature>/data/local/`:
+- `<Name>Preferences` with one field to replace, `<Name>Serializer`, and `<Name>Files` naming `"<feature>_<name>.json"` (it stops if another store uses that file);
+- `<Name>Store` (`@Single`; with `--preload` a `PreloadedKeyValueStore` bound with `@Single(binds = [Preload::class])`);
+- `<Name>StoreTest` on the host (the file's format round trip, the store on `FakeKeyValueStore`) and `<Name>StoreIntegrationTest` on a real file (device and simulator);
+- the data module's serialization and device test plugins and its `core:datastore` / `core:testing` dependencies, when they are missing.
+
+Then give the stored class your fields and inject the store into the repository that owns the concern. The scaffold check (`scripts/ci-scaffold.sh`) generates one store of each kind.
+
 
 ```kotlin
 // feature/registration/data — local/ProfileStore.kt (live code, abridged: imports and KDoc)
@@ -338,7 +347,7 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 
 - **[Project]** The repository injects the store class (`<Noun>Store`) and maps to the domain itself; the store is the data source (it is the error boundary). The class only delegates to `factory.create(…)` (or `createPreloaded`): no `<Noun>StoreImpl` and no extra methods, unless the feature needs more than read-all / update-all over one file. A unit test builds it on a fake: `AppSettingsStore(FakeKeyValueStore(…).asFactory())`.
 - **[Project] One file per concern**, named `"<feature>_<name>.json"` from a constant (live: `SettingsFiles.APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION`), created **exactly once** by its `@Single` store class: a second store on the same file throws on its first read, until the first one's scope is cancelled. Each DataStore's scope is a child of the app scope, so a device test that starts the graph again cancels the `ApplicationScope` first (live: `KoinGraphTest.tearDown`). The factory rejects a name without the extension or with a `/`.
-- **[Project] Each store is its own class**, never a function returning `KeyValueStore<…>`. Koin keys a binding by its class without type arguments, so two `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). A class is its own key, needs no `@Named` string, and can stay `internal`. Konsist `KoinBindingsTest` fails on a binding function with a generic return type and on a `KeyValueStore<…>` or `PreloadedKeyValueStore<…>` constructor parameter. The class is common code: no `androidMain` / `iosMain`, no path.
+- **[Project] Each store is its own class**, never a function returning `KeyValueStore<…>`. Koin keys a binding by its class without type arguments, so two `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). A class is its own key, needs no `@Named` string (Konsist refuses one in main code), and can stay `internal`. Konsist `KoinBindingsTest` fails on a binding function with a generic return type and on a `KeyValueStore<…>` or `PreloadedKeyValueStore<…>` constructor parameter. The class is common code: no `androidMain` / `iosMain`, no path.
 - **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (Android `filesDir`, not the cache directory; iOS Documents, the one Documents lookup). The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
 - **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (passed on through `createDataStore` to `DataStoreFactory.create`), with an integration test.
@@ -615,7 +624,7 @@ class ArticlesDataModule
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
 - [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
-- [ ] Each DataStore file: a file-name constant and one `@Single internal class <Noun>Store` in common code (a `PreloadedKeyValueStore` if the first frame shows it). Copy `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
+- [ ] Each DataStore file: a file-name constant and one `@Single internal class <Noun>Store` in common code (a `PreloadedKeyValueStore` if the first frame shows it), from `scripts/new-store.sh <feature> <Name> [--preload]` or copied from `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
 - [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDevDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).
