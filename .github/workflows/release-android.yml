@@ -35,6 +35,9 @@ env:
   JAVA_VERSION: "21"
   BUNDLETOOL_VERSION: "1.18.1"
   IS_DRY_RUN: ${{ github.event_name == 'pull_request' }}
+  # The dry run's throwaway key. Not secrets: the key is made on the runner and expires after a day.
+  DRY_RUN_KEY_ALIAS: dry-run
+  DRY_RUN_KEY_PASSWORD: dry-run-only
 
 jobs:
   android-release:
@@ -54,35 +57,35 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: true
-      # The upload key: base64 keystore + passwords from repo secrets (docs/RELEASE.md). A dry run makes a throwaway key.
-      - name: Signing key
+      # Only the keystore file is written here, to the runner's temp folder. The passwords reach only the build step, as
+      # step env (masked in logs), never $GITHUB_ENV, so no other step or action sees them.
+      - name: Upload key
+        if: env.IS_DRY_RUN != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keystore="$RUNNER_TEMP/upload.jks"
-          if [ "$IS_DRY_RUN" = "true" ]; then
-            KEYSTORE_PASSWORD=dry-run-only; KEY_ALIAS=dry-run; KEY_PASSWORD=dry-run-only
-            keytool -genkeypair -keystore "$keystore" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Dry run"
-            echo "FLAVOR=dev" >> "$GITHUB_ENV"
-          else
-            for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-              if [ -z "${!name}" ]; then echo "::error::Repo secret ANDROID_$name is missing (docs/RELEASE.md, Signing)"; exit 1; fi
-            done
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
-            echo "FLAVOR=prod" >> "$GITHUB_ENV"
-          fi
-          {
-            echo "ANDROID_KEYSTORE_PATH=$keystore"
-            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
-            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repo secret ANDROID_$name is missing (docs/RELEASE.md, Signing)"; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "FLAVOR=prod" >> "$GITHUB_ENV"
+      - name: Throwaway key
+        if: env.IS_DRY_RUN == 'true'
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -storepass "$DRY_RUN_KEY_PASSWORD" -keypass "$DRY_RUN_KEY_PASSWORD" \
+            -alias "$DRY_RUN_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Dry run"
+          echo "FLAVOR=dev" >> "$GITHUB_ENV"
       - name: Build the signed AAB
-        # The environment is the flavor: bundleProdRelease (bundleDevRelease on a dry run).
+        # The environment is the flavor: bundleProdRelease (bundleDevRelease on a dry run). build-logic reads the four
+        # ANDROID_KEY* variables (ReleaseSigning) and fails if only some are set.
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'pull_request' && env.DRY_RUN_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'pull_request' && env.DRY_RUN_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'pull_request' && env.DRY_RUN_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew ":androidApp:bundle${FLAVOR^}Release"
       - name: Check the signature and collect the files
         run: |
@@ -90,6 +93,9 @@ jobs:
           mapping="androidApp/build/outputs/mapping/${FLAVOR}Release/mapping.txt"
           jarsigner -verify "$aab" | tee verify.log
           grep -q "jar verified" verify.log
+          # Signed by the key above, not the debug key that build-logic falls back to without one.
+          jarsigner -verify -verbose -certs "$aab" > certs.log
+          if grep -q "CN=Android Debug" certs.log; then echo "::error::The AAB is signed with the debug key"; exit 1; fi
           test -s "$mapping"
           read -r name code < <(./gradlew -q :androidApp:printAppVersion)
           mkdir -p release
@@ -122,7 +128,7 @@ jobs:
           target: default
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            java -jar $RUNNER_TEMP/bundletool.jar build-apks --bundle=$(ls release/*.aab) --output=$RUNNER_TEMP/app.apks --connected-device --ks=$ANDROID_KEYSTORE_PATH --ks-pass=pass:$ANDROID_KEYSTORE_PASSWORD --ks-key-alias=$ANDROID_KEY_ALIAS --key-pass=pass:$ANDROID_KEY_PASSWORD
+            java -jar $RUNNER_TEMP/bundletool.jar build-apks --bundle=$(ls release/*.aab) --output=$RUNNER_TEMP/app.apks --connected-device --ks=$RUNNER_TEMP/upload.jks --ks-pass=pass:$DRY_RUN_KEY_PASSWORD --ks-key-alias=$DRY_RUN_KEY_ALIAS --key-pass=pass:$DRY_RUN_KEY_PASSWORD
             java -jar $RUNNER_TEMP/bundletool.jar install-apks --apks=$RUNNER_TEMP/app.apks
             java -jar $RUNNER_TEMP/bundletool.jar dump manifest --bundle=$(ls release/*.aab) --xpath=/manifest/@package > app-id.txt
             adb shell monkey -p $(cat app-id.txt) -c android.intent.category.LAUNCHER 1
@@ -130,3 +136,7 @@ jobs:
             adb shell pidof $(cat app-id.txt)
             adb logcat -d -b crash > crash.log; cat crash.log
             test ! -s crash.log
+      # Last, whatever happened: the keystore leaves the runner (which is discarded after the job as well).
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

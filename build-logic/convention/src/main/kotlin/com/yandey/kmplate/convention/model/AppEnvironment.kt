@@ -8,16 +8,20 @@ import org.gradle.api.Project
  * - Android: one product flavor each in `:androidApp` ([key] is the flavor name), with its app identity and its values.
  * - iOS: the Xcode configurations (`iosApp/Configuration/<xcodeName>.xcconfig`, generated) pass [key] to Gradle as
  *   [GRADLE_PROPERTY], which picks the values of the framework and, with the default [DEFAULT], of the app tests.
+ *
+ * [releaseNeedsUploadKey]: this environment's release build is what ships, so it is never signed with the debug key
+ * ([ReleaseSigning]); the others fall back to it, so they run from Android Studio without the upload key.
  */
 enum class AppEnvironment(
     val key: String,
     val xcodeName: String,
     val applicationIdSuffix: String?,
     val appNameSuffix: String,
+    val releaseNeedsUploadKey: Boolean,
 ) {
-    DEV(key = "dev", xcodeName = "Dev", applicationIdSuffix = ".dev", appNameSuffix = " Dev"),
-    QA(key = "qa", xcodeName = "QA", applicationIdSuffix = ".qa", appNameSuffix = " QA"),
-    PROD(key = "prod", xcodeName = "Prod", applicationIdSuffix = null, appNameSuffix = ""),
+    DEV(key = "dev", xcodeName = "Dev", applicationIdSuffix = ".dev", appNameSuffix = " Dev", releaseNeedsUploadKey = false),
+    QA(key = "qa", xcodeName = "QA", applicationIdSuffix = ".qa", appNameSuffix = " QA", releaseNeedsUploadKey = false),
+    PROD(key = "prod", xcodeName = "Prod", applicationIdSuffix = null, appNameSuffix = "", releaseNeedsUploadKey = true),
     ;
 
     /** Prefix of this environment's keys in env vars and `env.properties`, e.g. `DEV_`. */

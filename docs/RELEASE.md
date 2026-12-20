@@ -63,8 +63,9 @@ ANDROID_KEY_ALIAS=upload
 ANDROID_KEY_PASSWORD=your-key-password
 ```
 
-Without any of the four, release builds are signed with the debug key, so `devRelease`, `qaRelease` and `prodRelease`
-still run from Android Studio. Play rejects such a build. Setting only some of the four fails the build.
+Without any of the four, `devRelease` and `qaRelease` are signed with the debug key, so they still run from Android
+Studio. `prodRelease` is what ships, so it never is: building its APK or AAB without the upload key fails and says which
+variables to set (syncing and `check` still work). Setting only some of the four fails every build.
 
 | Secret | Value |
 | --- | --- |

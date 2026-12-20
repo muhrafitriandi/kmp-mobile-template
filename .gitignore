@@ -20,6 +20,8 @@ iosApp/**/xcuserdata/
 iosApp/**/*.xcworkspace/xcuserdata/
 DerivedData/
 
-# Signing
+# Signing: keystores of any format (keytool writes PKCS12 by default), never committed
 *.jks
 *.keystore
+*.p12
+*.pfx
