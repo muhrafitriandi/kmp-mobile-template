@@ -52,7 +52,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build the app and the journeys
-        run: ./gradlew :androidApp:assembleNonMinifiedRelease :androidApp:assembleBenchmarkRelease :baselineprofile:assemble
+        run: ./gradlew :androidApp:assembleDevNonMinifiedRelease :androidApp:assembleDevBenchmarkRelease :baselineprofile:assemble
       - name: Generate the profile and benchmark start-up on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -77,11 +77,11 @@ jobs:
         if: always()
         run: |
           node scripts/benchmark-summary.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-          wc -l androidApp/src/release/generated/baselineProfiles/*.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+          wc -l androidApp/src/main/generated/baselineProfiles/*.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Commit the profile to the PR branch
         if: github.event_name == 'pull_request'
         run: |
-          git add androidApp/src/release/generated/baselineProfiles
+          git add androidApp/src/main/generated/baselineProfiles
           if git diff --cached --quiet; then echo "Profile unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -92,7 +92,7 @@ jobs:
         with:
           name: baseline-profile
           path: |
-            androidApp/src/release/generated/baselineProfiles/
+            androidApp/src/main/generated/baselineProfiles/
             baselineprofile/build/outputs/connected_android_test_additional_output/
             generate.log
             benchmark.log

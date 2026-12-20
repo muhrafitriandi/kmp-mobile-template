@@ -66,10 +66,19 @@ object EnvironmentCode {
     const val ACCESSOR_SUFFIX = "Environment"
     const val ACCESSOR_TASK = "generateEnvironmentAccessor"
     const val ACCESSOR_OUTPUT = "generated/environment/accessor/commonMain/kotlin"
-    const val VALUES_PROPERTY = "buildEnvironment"
-    const val VALUES_FILE = "BuildEnvironment.kt"
-    const val VALUES_TASK = "generateEnvironmentValues"
-    const val VALUES_OUTPUT = "generated/environment/values/commonMain/kotlin"
+
+    /** The app's values: per flavor in `:androidApp`, for the property's environment in `:composeApp`'s `iosMain`. */
+    const val APP_VALUES_PROPERTY = "buildEnvironment"
+    const val APP_VALUES_FILE = "BuildEnvironment.kt"
+
+    /** The values `:composeApp`'s tests start Koin with: the property's environment, in `commonTest`. */
+    const val TEST_VALUES_PROPERTY = "testEnvironment"
+    const val TEST_VALUES_FILE = "TestEnvironment.kt"
+
+    /** `generate<Variant>EnvironmentValues` in `:androidApp`, `generate<SourceSet>EnvironmentValues` in `:composeApp`. */
+    const val VALUES_TASK_PREFIX = "generate"
+    const val VALUES_TASK_SUFFIX = "EnvironmentValues"
+    const val VALUES_OUTPUT = "generated/environment/values"
 }
 
 object QualityConfig {
@@ -157,10 +166,9 @@ object CoverageConfig {
     /** Where `verifyLayerCoverage` writes the per-layer numbers, under `:coverage`'s build directory. */
     const val LAYER_SUMMARY = "reports/kover/layers.txt"
 
-    /** Generated code: Compose resources, BuildKonfig, Room `_Impl`, Compose lambda singletons. */
+    /** Generated code: Compose resources, Room `_Impl`, Compose lambda singletons. */
     val GENERATED_CLASSES = listOf(
         "*.generated.resources.*",
-        "*.BuildKonfig",
         "*_Impl",
         "*_Impl$*",
         "*ComposableSingletons*",
@@ -229,16 +237,6 @@ data class CoverageLayer(
     val minLinePercent: Int?,
     val packagePatterns: List<String>,
 )
-
-/** `run<Variant>` tasks of `:androidApp`: install, then start the launcher activity (shared `.run/` configurations use them). */
-object AppLaunch {
-    const val TASK_PREFIX = "run"
-    const val INSTALL_TASK_PREFIX = "install"
-    const val GROUP = "install"
-
-    /** `adb` arguments that start [applicationId]'s launcher activity without knowing its class name. `ANDROID_SERIAL` picks the device. */
-    fun adbArguments(applicationId: String): List<String> = listOf("shell", "monkey", "-p", applicationId, "-c", "android.intent.category.LAUNCHER", "1")
-}
 
 /** The iOS app's per-environment xcconfig files, generated from [AppEnvironment] (`generateIosEnvironmentConfigs`). */
 object IosProject {

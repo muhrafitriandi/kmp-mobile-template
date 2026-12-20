@@ -1,12 +1,12 @@
 ---
 name: kmp-build-logic
 description: |
-  Gradle build plumbing for this KMP (Android + iOS) project - the build-logic included build and its convention plugins (base, opt-in, quality), module build file shape, no hardcoded values in build logic, host/device test source sets, environments (dev/qa/prod through one buildkonfig.flavor property, module-scoped env keys, generated iOS xcconfigs), release signing and R8, ktlint/Detekt/Lefthook, and libs.versions.toml naming plus adding a library. Use it when creating or editing a convention plugin or a module's build.gradle.kts, adding or upgrading a dependency, touching settings.gradle.kts, adding an environment or env key, or fixing a Gradle/AGP/KMP problem. Not for which libraries are allowed (kmp-project-conventions) or which modules may depend on which (kmp-module-structure). Trigger on "convention plugin", "build-logic", "buildSrc", "version catalog", "add a dependency", "build.gradle.kts", "productFlavors", "BuildKonfig", "xcconfig", "signing", "R8", "ktlint", or "Detekt".
+  Gradle build plumbing for this KMP (Android + iOS) project - the build-logic included build and its convention plugins (base, opt-in, quality), module build file shape, no hardcoded values in build logic, host/device test source sets, environments (dev/qa/prod as Android flavors and Xcode schemes, module-scoped env keys given to Koin at runtime, generated iOS xcconfigs), release signing and R8, ktlint/Detekt/Lefthook, and libs.versions.toml naming plus adding a library. Use it when creating or editing a convention plugin or a module's build.gradle.kts, adding or upgrading a dependency, touching settings.gradle.kts, adding an environment or env key, or fixing a Gradle/AGP/KMP problem. Not for which libraries are allowed (kmp-project-conventions) or which modules may depend on which (kmp-module-structure). Trigger on "convention plugin", "build-logic", "buildSrc", "version catalog", "add a dependency", "build.gradle.kts", "productFlavors", "BuildKonfig", "xcconfig", "signing", "R8", "ktlint", or "Detekt".
 ---
 
 # KMP Build Logic
 
-This skill owns **how modules are built**: the `build-logic/` included build with its convention plugins, `gradle/libs.versions.toml`, `settings.gradle.kts`, the environment setup (`env.properties`, `.run/`, `iosApp/Configuration/`), and the style tools (`.editorconfig`, `config/detekt/`, `lefthook.yml`). The targets are `android` plus `iosArm64` and `iosSimulatorArm64`; there is no desktop or web target.
+This skill owns **how modules are built**: the `build-logic/` included build with its convention plugins, `gradle/libs.versions.toml`, `settings.gradle.kts`, the environment setup (`env.properties`, the `:androidApp` flavors, `iosApp/Configuration/`), and the style tools (`.editorconfig`, `config/detekt/`, `lefthook.yml`). The targets are `android` plus `iosArm64` and `iosSimulatorArm64`; there is no desktop or web target.
 
 > For which libraries are allowed, see **kmp-project-conventions** [Approved stack](../kmp-project-conventions/SKILL.md#7-approved-stack); for which modules exist and who may depend on whom, **kmp-module-structure**; for what the `koin` plugin enables, **kmp-di-koin**; for the coverage floor, **kmp-kover-setup**; for who reads the env values (`NetworkConfig`), **kmp-network**; for what runs in which test source set, **kmp-unit-testing**, **kmp-integration-testing** and **kmp-ui-testing**. The file map, what each plugin applies, and the API facts the real build forced: [references/convention-plugins.md](references/convention-plugins.md).
 
@@ -23,7 +23,7 @@ How to read its examples:
 - **`articles`** modules (`feature/articles/*`) are the reference feature. A project builds its first feature from them, then deletes them; the examples stay valid as the shape to copy.
 - Every other name (a `staging` environment, `CORE_NETWORK_DB_VERSION_INT`, `…_PINNING_ENABLED_BOOLEAN`, `:core:network:mock`) is **illustrative**. `<base package>` (also the app id) and `<App name>` stand for your project's root package and display name.
 
-Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, BuildKonfig 0.24.1, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
 
 ---
 
@@ -186,7 +186,7 @@ kotlin {
 ## Baseline profiles
 
 **[Project]** ADR 0006. `android.application` applies the baseline-profile consumer plugin and adds `profileinstaller`; `:baselineprofile` (`baselineprofile` convention plugin) holds the Macrobenchmark journeys:
-- `BaselineProfileGenerator`: start-up, then scrolling the article list. `./gradlew :androidApp:generateBaselineProfile` with a device or emulator (API 28+) connected writes `androidApp/src/release/generated/baselineProfiles/`, which is committed and compiled into the release build.
+- `BaselineProfileGenerator`: start-up, then scrolling the article list. `./gradlew :androidApp:generateBaselineProfile` with a device or emulator (API 28+) connected writes `androidApp/src/main/generated/baselineProfiles/`, which is committed and compiled into the release build.
 - `StartupBenchmarks`: cold start-up without and with the profile (`timeToInitialDisplayMs`). The profile stays only while it measurably helps.
 - CI: `.github/workflows/baseline-profile.yml`, by hand or on a PR labelled `baseline-profile`. It generates the profile on an emulator, commits it to the PR branch, and writes the benchmark table to the run summary (`scripts/benchmark-summary.mjs`). Re-run it after a big UI or dependency change.
 - **[Project]** The plugin adds the `benchmarkRelease` and `nonMinifiedRelease` build types to `:androidApp`. They don't get `src/release`, so the convention plugin adds the release-only sources to them (`BaselineProfileConfig`).
@@ -214,9 +214,12 @@ kotlin {
 
 ## Environments (dev / qa / prod)
 
-**[Project]** One Gradle property selects the environment for **both** platforms and every module: `buildkonfig.flavor` (`dev`, `qa` or `prod`). `gradle.properties` sets `buildkonfig.flavor=dev`. Release builds pass `-Pbuildkonfig.flavor=prod`.
+**[Project]** An environment is `dev`, `qa` or `prod`, defined once in `AppEnvironment` (build-logic) and selected per platform ([ADR 0024](../../../docs/adr/0024-environment-values-at-runtime.md)):
+- **Android:** a product flavor of `:androidApp` (dimension `environment`): `devDebug`, `qaDebug`, `prodRelease`, … Android Studio's Build Variants panel and Run button pick it, like any Android app. `dev` is the default variant.
+- **iOS:** the Xcode scheme (`<App name> Dev|QA|Prod`). Its configuration passes the environment to Gradle as `-Papp.environment=<key>`, which builds the framework with that environment's values.
+- **The property `app.environment`** (default `dev` in `gradle.properties`) is what iOS builds and `:composeApp`'s tests use, and the environment whose keys every module's accessor is checked against while the build is configured. An Android build takes its values from its flavor, not from the property.
 
-**[KMP]** There are no Android `productFlavors`: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why the KMP modules only show `androidMain` in Build Variants. A flavor in `:androidApp` couldn't reach them and would be a second switch that can disagree with what they were compiled with. Decision: [ADR 0004](../../../docs/adr/0004-network-config-and-storage-patterns.md).
+**[KMP]** The KMP library modules have no flavors: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why they only show `androidMain` in Build Variants. That's why no module holds its values: a module reads them at runtime from the `EnvironmentConfig` the app passes to Koin, so one compiled library serves every flavor.
 
 ### How the pieces fit
 
@@ -224,38 +227,39 @@ kotlin {
 AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place environments are defined
    │  key (dev/qa/prod), Xcode name (Dev/QA/Prod), app id suffix (.dev/.qa/none), name suffix (" Dev"/" QA"/"")
    │
-   │  -Pbuildkonfig.flavor=<key>          (default: gradle.properties)
-   ├── each KMP module with `environment` → <Scope>Environment: its keys' names and types, validated for <key>
-   ├── :composeApp (cmp.application)      → buildEnvironment: every module's values for <key> → Koin (EnvironmentConfig)
-   ├── :androidApp (android.application)  → applicationIdSuffix + app_name
+   ├── each KMP module with `environment` → <Scope>Environment: its keys' names and types (no values)
+   ├── :androidApp (android.application)  → a flavor per key: applicationIdSuffix + app_name + buildEnvironment (that key's values)
+   │                                         → <AppName>Application: initKoin(buildEnvironment)
+   ├── :composeApp (cmp.application)      → for -Papp.environment=<key>: buildEnvironment in iosMain (initKoin() on iOS)
+   │                                         and testEnvironment in commonTest (the app tests' Koin)
    └── generateIosEnvironmentConfigs      → iosApp/Configuration/{Dev,QA,Prod}.xcconfig (committed)
-            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)
+            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Papp.environment=$(<APP_NAME>_ENVIRONMENT)
 ```
 
-- **[Project]** Every module sees the same value because it's one Gradle build with one property. An unknown or wrongly cased value (`staging`, `QA`) fails configuration with the allowed keys and where to set them (`AppEnvironment.parse`).
+- **[Project]** The values are generated per environment and only when a build needs them (`generate<Variant>EnvironmentValues`), so `qaDebug` needs only `QA_` (and global) keys. An unknown or wrongly cased property value (`staging`, `QA`) fails configuration with the allowed keys and where to set them (`AppEnvironment.parse`).
 - **[Project]** Same identity on both platforms: `<base package>.dev` / "<App name> Dev", `<base package>.qa` / "<App name> QA", `<base package>` / "<App name>", so dev, qa and prod can be installed side by side. The base id and name come from the catalog (`project-application-id`, `project-app-name`). The iOS xcconfigs are generated from the same values, and `checkIosEnvironmentConfigs` (in `check`) fails if a committed file differs, so iOS can't drift from Android.
-- **[Gradle]** Switching environments is always a full, consistent rebuild: the property is an input of the generated values and of the Android app config, so no module keeps stale values.
+- **[Project]** `:androidApp` runs host tests on the `dev` flavor only (it has the same code in every flavor), and `:baselineprofile` targets the dev APK; the one baseline profile is merged into `src/main` and serves every flavor.
 
 ### Running an environment
 
 | Where | DEV | QA | PROD |
 | --- | --- | --- | --- |
-| Android Studio | run config **androidApp DEV**, or the normal app run config (uses `gradle.properties`) | run config **androidApp QA** | run config **androidApp PROD** |
-| Terminal | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… -Pbuildkonfig.flavor=qa` | `… -Pbuildkonfig.flavor=prod` |
+| Android Studio | Build Variants: **devDebug**, then Run | **qaDebug** | **prodDebug** (or **prodRelease**, signed) |
+| Terminal | `./gradlew :androidApp:installDevDebug` | `:androidApp:installQaDebug` | `:androidApp:installProdDebug` |
 | Xcode | scheme **<App name> Dev** | scheme **<App name> QA** | scheme **<App name> Prod** |
-| CI / release | `-Pbuildkonfig.flavor=<env>` on every Gradle call; Xcode: `-scheme "<App name> <Env>"` |  |  |
+| CI / release | Android: the flavor's task (`assembleDevDebug`, `bundleProdRelease`); Xcode: `-scheme "<App name> <Env>"` |  |  |
 
-- **[Project] CI** (`.github/workflows/ci.yml`) writes no `env.properties`: every key comes from a GitHub repo Variable (or, failing that, a Secret) of the same name, mapped into the workflow's `env` (env vars win over the file). A new env key is added there and as a repo Variable or Secret, or the build fails with the error below. One job, `ci`: `./gradlew check :androidApp:assembleDebug --continue` (dev flavor), the whole JVM gate. A second job, `app size`, builds the dev release APK and reports its size and dex method count against the last `main` build (`scripts/app-size.mjs`); it reports, it doesn't gate. Device tests, iOS and prod release builds are not part of `ci`: `check` also runs on pre-push, the rest by hand. Versions: release-please bumps `project-version-name` and `MARKETING_VERSION` (the `x-release-please-version` markers); version codes stay manual.
-- **[Project] Android Studio:** the shared Gradle run configurations in `.run/` (folder "Environments") run `:androidApp:runDebug -Pbuildkonfig.flavor=<env>`: build, install, launch. `gradle.properties` is never edited. `runDebug` (registered by `android.application`) launches with the SDK's adb; with several devices, set `ANDROID_SERIAL`. To debug QA or PROD, start the config, then use *Attach Debugger to Android Process*. The standard *app* run configuration keeps working with the `gradle.properties` environment (DEV) and the debugger attached. Build Variants still only switches debug/release; that's expected.
+- **[Project] CI** (`.github/workflows/ci.yml`) writes no `env.properties`: every key comes from a GitHub repo Variable (or, failing that, a Secret) of the same name, mapped into the workflow's `env` (env vars win over the file). A new env key is added there and as a repo Variable or Secret, or the build fails with the error below. One job, `ci`: `./gradlew check :androidApp:assembleDevDebug --continue`, the whole JVM gate. A second job, `app size`, builds the dev release APK (`assembleDevRelease`) and reports its size and dex method count against the last `main` build (`scripts/app-size.mjs`); it reports, it doesn't gate. Device tests, iOS and prod release builds are not part of `ci`: `check` also runs on pre-push, the rest by hand. Versions: release-please bumps `project-version-name` and `MARKETING_VERSION` (the `x-release-please-version` markers); version codes stay manual.
+- **[Project] Android Studio:** pick the variant in Build Variants (`:androidApp`) and press Run: the device picker, the debugger and Apply Changes work as in any Android app. `gradle.properties` is never edited for Android. `:androidApp:assembleDebug` builds every flavor, so it needs every environment's values; use the flavor's task (`assembleQaDebug`).
 - **[KMP] Xcode:** each scheme uses `Debug-<Env>` for Run/Test/Analyze and `Release-<Env>` for Profile/Archive. Each configuration's base file is the generated `<Env>.xcconfig` (includes `Config.xcconfig`), which sets `<APP_NAME>_ENVIRONMENT`, `APP_BUNDLE_ID` and `APP_DISPLAY_NAME`. `KOTLIN_FRAMEWORK_BUILD_TYPE` (debug/release) is set per configuration because the Kotlin task can't infer it from custom configuration names. The "Compile Kotlin Framework" build phase refuses to build without `<APP_NAME>_ENVIRONMENT`.
 - **[Project] Changing an app id, name or suffix:** edit the catalog or `AppEnvironment`, run `./gradlew generateIosEnvironmentConfigs`, commit the regenerated xcconfigs.
-- **[Project] Adding an environment** (e.g. `staging`): add it to `AppEnvironment`, run `generateIosEnvironmentConfigs`, add its keys to `env.properties` for every module that uses `buildkonfig` (the build lists the missing ones), add `Debug-<Env>`/`Release-<Env>` in Xcode (duplicate an existing pair and set the base xcconfig) plus a `<App name> <Env>` scheme, and a `.run/androidApp <ENV>.run.xml`.
+- **[Project] Adding an environment** (e.g. `staging`): add it to `AppEnvironment` (the Android flavor follows), run `generateIosEnvironmentConfigs`, add its keys to `env.properties` for every module that applies `environment` (the build lists the missing ones), and add `Debug-<Env>`/`Release-<Env>` in Xcode (duplicate an existing pair and set the base xcconfig) plus a `<App name> <Env>` scheme.
 
 ### Keys are scoped to one module
 
 **[Project]** A module opts in by applying `convention.environment`; it then gets **only its own keys**, as a generated `internal class <Scope>Environment(config: EnvironmentConfig)` in its `commonMain` (`CoreNetworkEnvironment`), one typed property per key. Adding a key never exposes it to another module.
 
-**[Project] How the values arrive (ADR 0024):** the values aren't compiled into the module. The app generates `buildEnvironment`, every module's values for the active environment, and binds it in Koin as `EnvironmentConfig` (`core:common`). A module's Koin provider asks for `EnvironmentConfig` and reads its own class: `NetworkConfig.from(CoreNetworkEnvironment(environment))`. Key strings exist only in generated code, so a misspelled property doesn't compile.
+**[Project] How the values arrive (ADR 0024):** the values aren't compiled into the module. The app generates `buildEnvironment`, every module's values for its environment (per flavor on Android, per scheme on iOS), and passes it to `initKoin`, which declares it as `EnvironmentConfig` (`core:common`). A module's Koin provider takes it as `@Provided environment: EnvironmentConfig` (supplied at start-up, like `Context`) and reads its own class: `NetworkConfig.from(CoreNetworkEnvironment(environment))`. Key strings exist only in generated code, so a misspelled property doesn't compile.
 
 | Kind | Format | Example → field |
 | --- | --- | --- |
@@ -297,7 +301,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
    - 'CORE_NETWORK_DB_VERSION' has no type suffix. End it with one of: _STRING, _BOOLEAN, _INT, _LONG.
 ```
 
-- **[Project]** Only the active environment is checked for completeness, so a dev build doesn't need prod values on your machine. CI builds only dev, so check prod locally with `:androidApp:assembleRelease -Pbuildkonfig.flavor=prod` before a release.
+- **[Project]** Only the environment being built is checked for completeness (the property's while configuring, the flavor's when its values are generated), so a dev build doesn't need prod values on your machine. CI builds only dev, so check prod locally with `:androidApp:assembleProdRelease` before a release.
 - **[Project] Build config is not a secret store.** Every env value ends up in the app binary. Client ids, base URLs and pins are fine. API secrets are not: they belong on a backend.
 - **[Project]** Only Koin provider functions read a `<Scope>Environment` (for example `NetworkConfig` in `core:network`, **kmp-network**). Feature code never does.
 
@@ -305,9 +309,9 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 
 | | Android (`:androidApp`, `android.application` plugin) | iOS (`iosApp`) |
 | --- | --- | --- |
-| App id | base id from the catalog + `applicationIdSuffix` `.dev` / `.qa` / none | `PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_ID)` in `Config.xcconfig`; the full id comes from the generated `<Env>.xcconfig` |
-| App name | `resValue("string", "app_name", …)` with " Dev" / " QA" | `INFOPLIST_KEY_CFBundleDisplayName = $(APP_DISPLAY_NAME)`, from the generated `<Env>.xcconfig` (`PRODUCT_NAME` stays the fixed target name) |
-| Selecting the env | `-Pbuildkonfig.flavor=…` (the `.run/` configs, or `gradle.properties` for the default) | the Xcode configuration (`Debug-QA`, `Release-Prod`, …) sets `<APP_NAME>_ENVIRONMENT`; the build phase passes `-Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)` |
+| App id | base id from the catalog + the flavor's `applicationIdSuffix` `.dev` / `.qa` / none | `PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_ID)` in `Config.xcconfig`; the full id comes from the generated `<Env>.xcconfig` |
+| App name | the flavor's `resValue("string", "app_name", …)` with " Dev" / " QA" | `INFOPLIST_KEY_CFBundleDisplayName = $(APP_DISPLAY_NAME)`, from the generated `<Env>.xcconfig` (`PRODUCT_NAME` stays the fixed target name) |
+| Selecting the env | the product flavor (`dev`, `qa`, `prod`): Build Variants, or the flavor's Gradle task | the Xcode configuration (`Debug-QA`, `Release-Prod`, …) sets `<APP_NAME>_ENVIRONMENT`; the build phase passes `-Papp.environment=$(<APP_NAME>_ENVIRONMENT)` |
 
 ### Android release build
 
@@ -426,7 +430,7 @@ Names follow [Naming](#naming).
 | `com.android.library` + `kotlin-multiplatform` | `com.android.kotlin.multiplatform.library` |
 | `android { }` / `LibraryExtension` in a KMP module | `androidLibraryTarget { }` inside the base plugin; nothing in the module |
 | `debugImplementation(ui-tooling)` in a KMP module | `androidRuntimeClasspath` from `cmp.library` ([Compose previews](#compose-previews-in-kmp-modules)) |
-| `productFlavors` for dev/qa/prod | `-Pbuildkonfig.flavor=<env>` ([Environments](#environments-dev--qa--prod)) |
+| `productFlavors` in a KMP library module | Flavors only in `:androidApp`, from `AppEnvironment`; modules read their values at runtime ([Environments](#environments-dev--qa--prod)) |
 | `buildConfigField` per flavor | Module-scoped, typed `env.properties` keys → a generated `<Scope>Environment` per module |
 | `allprojects {}` / `subprojects {}` config | Convention plugins |
 | ktlint / Detekt wired into `preBuild` | `./gradlew check` + Lefthook |
@@ -452,7 +456,7 @@ Names follow [Naming](#naming).
 | Gradle plugin artifact (compileOnly in build-logic) | `<name>-gradle-plugin` | `android-gradle-plugin` |
 | Env key | `[<ENV>_]<MODULE_SCOPE>_<NAME>_<TYPE>` | `DEV_CORE_NETWORK_BASE_URL_STRING` |
 | iOS environment config | `iosApp/Configuration/<Env>.xcconfig` (generated) | `QA.xcconfig` |
-| Android run configuration | `.run/androidApp <ENV>.run.xml` | `androidApp QA` |
+| Android variant | `<env><BuildType>` | `qaDebug` |
 
 ---
 

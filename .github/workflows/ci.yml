@@ -62,10 +62,10 @@ jobs:
           missing=$(env | grep -E '^DEV_[A-Z_]+=$' | cut -d= -f1 || true)
           for key in $missing; do echo "::error::Repo Variable or Secret $key is missing (Settings > Secrets and variables > Actions)"; done
           [ -z "$missing" ]
-      # Every JVM gate (`check`) and the Android debug build. --continue reports every failing gate in one run.
+      # Every JVM gate (`check`) and the Android dev debug build. --continue reports every failing gate in one run.
       # shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
       - shell: bash
-        run: ./gradlew check :androidApp:assembleDebug --continue 2>&1 | tee gradle.log
+        run: ./gradlew check :androidApp:assembleDevDebug --continue 2>&1 | tee gradle.log
       # Host tests get one retry on CI (ADR 0008): one that passed only on the retry becomes a warning here.
       - if: always()
         run: node scripts/flaky-tests.mjs
@@ -103,7 +103,7 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # The dev release build: R8 on, unsigned without the signing secrets (same size as signed, give or take META-INF).
-      - run: ./gradlew :androidApp:assembleRelease
+      - run: ./gradlew :androidApp:assembleDevRelease
       - name: Baseline from the last main build
         if: github.event_name == 'pull_request'
         env:
@@ -113,7 +113,7 @@ jobs:
           if [ -n "$run" ]; then gh run download "$run" --repo "$GITHUB_REPOSITORY" --name app-size --dir baseline || echo "No baseline in run $run"; fi
       - name: Report
         run: |
-          apk=$(ls androidApp/build/outputs/apk/release/*.apk | head -1)
+          apk=$(ls androidApp/build/outputs/apk/dev/release/*.apk | head -1)
           node scripts/app-size.mjs "$apk" app-size.json baseline/app-size.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7

@@ -1425,7 +1425,7 @@ Owner steps:
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 5 | 40 | [Run any environment from Android Studio](#phase-40-run-any-environment-from-android-studio) | 39 | 🔄 in progress |
+| 5 | 40 | [Run any environment from Android Studio](#phase-40-run-any-environment-from-android-studio-) | 39 | ✅ 2026-12-19 (owner steps open) |
 | 5 | 41 | [Type-safe dependency injection](#phase-41-type-safe-dependency-injection) | 40 | ⏳ |
 | 5 | 42 | [Preferences that scale](#phase-42-preferences-that-scale) | 41 | ⏳ |
 | 5 | 43 | [One database by default, more when needed](#phase-43-one-database-by-default-more-when-needed) | 42 | ⏳ |
@@ -1436,7 +1436,7 @@ Owner steps:
 
 ## Cycle 5 (Phases 40–43): foundations
 
-## Phase 40: Run any environment from Android Studio
+## Phase 40: Run any environment from Android Studio ✅
 
 Goal: pick the environment in Build Variants, run it on the device chosen in the toolbar, and get the same environment in the app and in all its shared code.
 
@@ -1446,12 +1446,32 @@ Found (owner's item 1, with the owner's screenshot of 2026-12-19):
 - The environment is a Gradle property, not a build variant: QA builds as `androidApp-debug.apk`, and a build Android Studio starts its own way compiles the shared modules for `dev`.
 
 - [x] KMP-4001: Cycles 5–7 in the roadmap, Phase 36 closed, the postponed items under "Later"
-- [ ] KMP-4002: an ADR amending ADR 0004 (environment configuration), and a typed `EnvironmentConfig` in `core:common` that the platform hands to the shared code once, at start-up. `NetworkConfig` and the observability settings are built from it, so each module still sees only its own values
-- [ ] KMP-4003: `dev`, `qa` and `prod` become product flavors of `:androidApp` (own app ID suffix and name, values from `env.properties` per flavor; CI keeps reading GitHub Variables and Secrets). The iOS schemes `KMPlate Dev|QA|Prod` feed the same config from their xcconfigs. The `.run/` Gradle configurations and `runDebug` are removed
-- [ ] KMP-4004: BuildKonfig leaves `core:network` and `core:observability` (and the version catalog). CI, `rename-template.sh`, `ci-scaffold.sh`, `generateIosEnvironmentConfigs`, the `kmp-build-logic` skill and CLAUDE.md follow
-- [ ] KMP-40xx: close-out
+- [x] KMP-4002: an ADR amending ADR 0004 (environment configuration), and a typed `EnvironmentConfig` in `core:common` that the platform hands to the shared code once, at start-up. `NetworkConfig` and the observability settings are built from it, so each module still sees only its own values (#190: ADR 0024 (Proposed). A module that applies `convention.environment` gets a generated `<Scope>Environment` with one typed property per key (`CoreNetworkEnvironment.baseUrl`), read from the `EnvironmentConfig`; the key strings exist only in generated code. `NetworkConfig.from(CoreNetworkEnvironment(environment))` and the logger's severity are built in the DI providers, and `AppInfo.environment` is `EnvironmentConfig.name`. The scaffold's data layer fell to 74.7% because of the new accessor class, so `NetworkConfigTest` tests it instead of excluding it from coverage; `ci-scaffold.sh` formats build-logic with `--no-build-cache`, which a cached `ktlintFormat` had skipped. The iOS workflow on #192 found a bug here, fixed in 2f36820 and merged up the stack: Xcode exports `DOCUMENTATION_FOLDER_PATH`, which matched the `:documentation` module's scope, so generating the values failed inside the Xcode build (run 50533107028). Now only a key with a type suffix names a scope.)
+- [x] KMP-4003: `dev`, `qa` and `prod` become product flavors of `:androidApp` (own app ID suffix and name, values from `env.properties` per flavor; CI keeps reading GitHub Variables and Secrets). The iOS schemes `KMPlate Dev|QA|Prod` feed the same config from their xcconfigs. The `.run/` Gradle configurations and `runDebug` are removed (#191: one flavor per `AppEnvironment` (`dev` default); each variant generates its `buildEnvironment`, resolved only when that variant is built, so `qaDebug` needs only `QA_` keys. `initKoin(environment)` declares the `EnvironmentConfig`, and its readers take it as `@Provided`. iOS calls `initKoin()` in `iosMain` with the values of the scheme's environment, and the app tests use the generated `testEnvironment`, so no Android build carries the values of the property. `:androidApp` runs host tests on `dev` only. The baseline profile is generated from the dev APK and merged into `src/main`, and every flavor's release gets it. CI builds `assembleDevDebug`/`assembleDevRelease`; the release workflow builds `bundle<Flavor>Release`. The QA APK reports `com.yandey.kmplate.qa`, "KMPlate QA", and the generated values have `name = "qa"`.)
+- [x] KMP-4004: BuildKonfig leaves `core:network` and `core:observability` (and the version catalog). CI, `rename-template.sh`, `ci-scaffold.sh`, `generateIosEnvironmentConfigs`, the `kmp-build-logic` skill and CLAUDE.md follow (#192: the convention plugin, the four catalog entries, the root alias and the Kover exclusion are gone. The property that picks the environment of an iOS build and of the app tests is now `app.environment` (Xcode build phase and regenerated xcconfigs), and `ENVIRONMENT` is no longer a reserved key name. CI, `rename-template.sh` and `ci-scaffold.sh` changed in #191 (`assembleDevDebug`), so nothing else was needed here.)
+- [x] KMP-40xx: close-out
 
 **Verify:** `qaDebug` runs from Android Studio's Run button on the chosen device while two devices are connected, and shows the QA name and endpoints. All three iOS schemes build and run. `check`, the scaffold check and the iOS and device workflows pass.
+
+Result (2026-12-19):
+- **Verified here:**
+  - `check`, the scaffold check and the device and iOS workflows pass on the whole stack (below).
+  - `qaDebug` builds as its own app (`aapt2 dump badging`: `com.yandey.kmplate.qa`, "KMPlate QA") with the QA values.
+  - The `Android device` workflow runs `KoinGraphTest` on the emulator with the new start-up.
+  - The `iOS` workflow builds the Xcode app (`KMPlate Dev`) with the renamed property and the new `InitKoin_iosKt.doInitKoin()`, and runs the simulator tests on `testEnvironment`. Its `scaffolded ios app` job runs only nightly, so the scaffolded iOS app is checked by the next nightly.
+- **Not verified here (needs the owner's devices and Mac):** Android Studio's Run button with two devices connected, and running all three schemes in Xcode. Owner steps below.
+- **CI (last run of each PR):**
+  - `CI`: #190 50535585265, #191 50535587633, #192 50535591370.
+  - `Scaffold`: #190 50535585223, #191 50535587653, #192 50535591378.
+  - `Android device` (emulator, every module: build-logic changed): #192 50535591379.
+  - `iOS` (simulator tests and the Xcode app build): #192 50535591394. The run before the fix, 50533107028, failed in `ios (1)` as described under KMP-4002.
+
+Owner steps:
+- [ ] Accept ADR 0024 (set its status to Accepted)
+- [ ] In Android Studio, pick `qaDebug` in Build Variants, connect two devices, choose one in the toolbar and press Run: "KMPlate QA" starts on that device with the QA endpoints
+- [ ] Run `KMPlate Dev`, `KMPlate QA` and `KMPlate Prod` in Xcode once
+- [ ] Label a PR `baseline-profile` once (or run the workflow by hand) to regenerate the profile at its new path, `androidApp/src/main/generated/baselineProfiles`
+- [ ] Delete the Phase 40 branches (`KMP-4001`…`KMP-4004`, and this close-out once merged)
 
 ## Phase 41: Type-safe dependency injection
 

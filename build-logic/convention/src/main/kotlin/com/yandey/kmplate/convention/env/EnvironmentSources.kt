@@ -9,7 +9,7 @@ import java.util.Locale
  *
  * - [accessorSource]: one class per module with env keys (`CoreNetworkEnvironment`), a typed property per key, read from the
  *   app's `EnvironmentConfig`. Module code never names a key.
- * - [valuesSource]: the app's `EnvironmentConfig` for one environment, with every module's values.
+ * - [valuesSource]: an `EnvironmentConfig` for one environment, with every module's values: the app's, or the app tests'.
  */
 object EnvironmentSources {
     /** `CORE_NETWORK` → `CoreNetworkEnvironment`. */
@@ -48,6 +48,7 @@ object EnvironmentSources {
 
     fun valuesSource(
         packageName: String,
+        propertyName: String,
         environment: String,
         values: Map<String, String>,
     ): String = buildString {
@@ -57,7 +58,7 @@ object EnvironmentSources {
         appendLine("import ${EnvironmentCode.CONFIG_CLASS}")
         appendLine()
         appendLine("/** The `$environment` environment's values, from env.properties or environment variables at build time. */")
-        appendLine("internal val ${EnvironmentCode.VALUES_PROPERTY}: EnvironmentConfig = EnvironmentConfig(")
+        appendLine("internal val $propertyName: EnvironmentConfig = EnvironmentConfig(")
         appendLine("    name = ${literal(environment)},")
         if (values.isEmpty()) {
             appendLine("    values = emptyMap(),")

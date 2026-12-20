@@ -25,15 +25,15 @@ ADR 0004's addendum kept the single property because the KMP library modules are
 
 Option 3. It lands in steps (Phase 40):
 
-- **`EnvironmentConfig`** (`core:common`, `environment`) holds the environment's name and its values. The app binds it in Koin, and a module's provider asks for it like any other dependency.
-- **A module never reads a value by its key.** A module with env keys applies `convention.environment`. Its keys are validated for every environment while the build is configured, as before, and it gets `<Scope>Environment` in its `commonMain` (`CoreNetworkEnvironment`, `CoreObservabilityEnvironment`): one typed property per key, read from the `EnvironmentConfig`.
+- **`EnvironmentConfig`** (`core:common`, `environment`) holds the environment's name and its values. The platform's app passes it to `initKoin`, which declares it in Koin; a module's provider takes it as `@Provided`, like Android's `Context`.
+- **A module never reads a value by its key.** A module with env keys applies `convention.environment`. Its keys are validated while the build is configured, as before (for the environment of the property), and it gets `<Scope>Environment` in its `commonMain` (`CoreNetworkEnvironment`, `CoreObservabilityEnvironment`): one typed property per key, read from the `EnvironmentConfig`.
   - Adding a key is still one line in `env.properties`; the property appears in the module's class.
   - The module's DI provider is the only place that reads it, as BuildKonfig was (`NetworkConfig.from(CoreNetworkEnvironment(environment))`).
 - **The app's values are generated as well:** `buildEnvironment`, every module's values for one environment, in the app's code. The key strings live only in generated code, on both sides.
 - **Where the values come from:**
   - KMP-4002: `:composeApp` generates `buildEnvironment` for the environment of the `buildkonfig.flavor` property, for both platforms. Nothing changes for the person running the app yet.
-  - KMP-4003: Android gets product flavors `dev`, `qa` and `prod` in `:androidApp`, each generating its own values; the `.run/` Gradle configurations and `runDebug` are removed. iOS keeps passing the environment of the Xcode scheme to Gradle, which builds the framework with that environment's values.
-  - KMP-4004: BuildKonfig leaves the project.
+  - KMP-4003: Android gets product flavors `dev`, `qa` and `prod` in `:androidApp`, each generating its own values (`generate<Variant>EnvironmentValues`, resolved only when that variant is built); the `.run/` Gradle configurations and `runDebug` are removed. iOS keeps passing the environment of the Xcode scheme to Gradle: `:composeApp` generates its values in `iosMain` only, so no Android build carries them, and `testEnvironment` in `commonTest` for the app tests. `:androidApp` runs host tests on `dev` only, and the baseline profile is generated from the dev APK and merged into `src/main`, so CI still needs only dev's values.
+  - KMP-4004: BuildKonfig leaves the project, with its catalog entries and the `buildkonfig` convention plugin. The property that picks the environment of an iOS build and of the app tests is renamed from `buildkonfig.flavor` to `app.environment`. The `ENVIRONMENT` key name is no longer reserved: it was BuildKonfig's generated field, and `EnvironmentConfig.name` replaces it.
 - **`AppEnvironment` in build-logic stays the only definition of the environments**, for the app ids, the names, the Xcode configurations and the values.
 
 ## Consequences

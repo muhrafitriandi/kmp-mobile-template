@@ -3,7 +3,7 @@
 // Base of the Debug-Dev and Release-Dev configurations (scheme "KMPlate Dev").
 #include "Config.xcconfig"
 
-// Passed to Gradle as -Pbuildkonfig.flavor by the "Compile Kotlin Framework" build phase.
+// Passed to Gradle as -Papp.environment by the "Compile Kotlin Framework" build phase.
 KMPLATE_ENVIRONMENT = dev
 APP_BUNDLE_ID = com.yandey.kmplate.dev
 APP_DISPLAY_NAME = KMPlate Dev

@@ -42,19 +42,19 @@ Releases: merging the release PR builds the signed AAB and the iOS archive and a
 
 ### Running the apps
 
-Every build targets one environment: **DEV**, **QA** or **PROD**. A single Gradle property, `buildkonfig.flavor=dev|qa|prod` (default `dev` in `gradle.properties`), selects it for every module and both apps. Each environment installs as its own app (`com.yandey.kmplate.dev` "KMPlate Dev", `com.yandey.kmplate.qa` "KMPlate QA", `com.yandey.kmplate` "KMPlate"), so all three can sit side by side.
+Every build targets one environment: **DEV**, **QA** or **PROD**. On Android it's the product flavor (`dev`, `qa`, `prod`), on iOS the Xcode scheme. Each environment installs as its own app (`com.yandey.kmplate.dev` "KMPlate Dev", `com.yandey.kmplate.qa` "KMPlate QA", `com.yandey.kmplate` "KMPlate"), so all three can sit side by side.
 
 | | DEV | QA | PROD |
 | --- | --- | --- | --- |
-| Android Studio (run widget, folder *Environments*) | `androidApp DEV` | `androidApp QA` | `androidApp PROD` |
-| Terminal (build, install, launch) | `./gradlew :androidApp:runDebug -Pbuildkonfig.flavor=dev` | `… =qa` | `… =prod` |
+| Android Studio (Build Variants, `:androidApp`, then Run) | `devDebug` | `qaDebug` | `prodDebug` |
+| Terminal (build and install) | `./gradlew :androidApp:installDevDebug` | `:androidApp:installQaDebug` | `:androidApp:installProdDebug` |
 | Xcode ([/iosApp](./iosApp)) | scheme `KMPlate Dev` | scheme `KMPlate QA` | scheme `KMPlate Prod` |
 
-The Build Variants panel only switches debug/release: environments aren't Android flavors (the KMP library modules can't have flavors). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` [Environments](.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod).
+The shared modules have no flavors (KMP library modules can't); the app passes them its environment's values when Koin starts ([ADR 0024](docs/adr/0024-environment-values-at-runtime.md)). Per-environment values (base URL, log levels, …) live in your local, git-ignored `env.properties`. How it all fits together, and how to add an environment: `kmp-build-logic` [Environments](.claude/skills/kmp-build-logic/SKILL.md#environments-dev--qa--prod).
 
 Other commands:
 
-- Android app APK: `./gradlew :androidApp:assembleDebug -Pbuildkonfig.flavor=qa`
+- Android app APK: `./gradlew :androidApp:assembleQaDebug`
 - Quality gate: `./gradlew check` (lint, tests, module dependency rules, architecture tests, coverage floor), auto-format: `./gradlew ktlintFormat`
 - Coverage report: `./gradlew :coverage:koverHtmlReport`
 - Git hooks: install [Lefthook](https://lefthook.dev) once, then run `lefthook install` in the repo (format + Detekt before a commit, Conventional Commits message check, `./gradlew check` before a push)
