@@ -1556,7 +1556,7 @@ Owner steps:
 - [ ] Delete the Phase 42 branches (`KMP-4201` to `KMP-4204`, and this close-out once merged). Merge the stack in order (#202, #203, #204, #205), retargeting each PR to `main` once the one below it merges.
 - [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`). This is Phase 41's open step: the profile still lists store classes from before Phase 41 (`AppSettingsStoreImpl`), and one run covers both phases.
 
-## Phase 43: One database by default, more when needed
+## Phase 43: One database by default, more when needed ✅
 
 Goal: one `AppDatabase` stays the default; a project with a real reason for a second database gets one from a factory call and a generator, with migrations and tests that already work.
 
@@ -1565,12 +1565,30 @@ Found (owner's items 2 and 3):
 - One database is the common practice (Google's Now in Android keeps one in `core:database`, entities grouped by feature package, as here). Each extra database costs its own file, connections and migrations, and loses joins, foreign keys and transactions across the data. A database per feature was proposed and dropped as overengineering.
 - Today the code can only open `AppDatabase`, and the tooling assumes there is one.
 
-- [ ] KMP-4301: an ADR: one `AppDatabase` by default, and when another is justified (data with a different lifecycle, such as wiped on logout or one per account; a large cache that's safe to throw away; data with different security needs, such as encryption)
-- [ ] KMP-4302: a generic `DatabaseFactory.create<T>("file.db")` in `core:database` (file location, bundled driver, dispatchers, on both platforms) replaces the code tied to `AppDatabase`. `AppDatabase` is opened through it; its entities and DAOs stay where they are
-- [ ] KMP-4303: the tooling works per database: schema export, `createExportedSchema<T>()`, `new-table.sh <feature> <Model> [--database <Name>]` and Kover. The scaffold check adds a second database with a table and a migration. The `kmp-data-layer` and `kmp-integration-testing` skills follow
-- [ ] KMP-43xx: close-out
+- [x] KMP-4301: an ADR: one `AppDatabase` by default, and when another is justified (data with a different lifecycle, such as wiped on logout or one per account; a large cache that's safe to throw away; data with different security needs, such as encryption) (#207: ADR 0026, Proposed. Not reasons: the size of the entity list, or which team or feature owns the tables. Encryption needs a library ADR of its own. `kmp-data-layer` links it)
+- [x] KMP-4302: a generic `DatabaseFactory.create<T>("file.db")` in `core:database` (file location, bundled driver, dispatchers, on both platforms) replaces the code tied to `AppDatabase`. `AppDatabase` is opened through it; its entities and DAOs stay where they are (#208: an `expect class` with a `@Single` actual per platform, Android `Context.getDatabasePath`, iOS Documents. `create` is inline and reified, because Room finds a database's `@ConstructedBy` constructor that way. `buildAppDatabase` became the generic `buildDatabase(dispatchers)`, and `AppDatabase` is bound in common code, `factory.create(DatabaseFiles.APP_DATABASE)`, still `app.db`. The per-platform builder and binding files are gone)
+- [x] KMP-4303: the tooling works per database: schema export, `createExportedSchema<T>()`, `new-table.sh <feature> <Model> [--database <Name>]` and Kover. The scaffold check adds a second database with a table and a migration. The `kmp-data-layer` and `kmp-integration-testing` skills follow (#209)
+  - `new-table.sh … --database <Name>Database`: if that database doesn't exist, the first table creates it at version 1, and `--reason` is required. The script writes the `@Database` class with the reason in its KDoc, its file in `DatabaseFiles` and its `@Single` binding in `CoreDatabaseModule`. Later tables migrate it like `AppDatabase`.
+  - Schema export (`schemas/<FQN>/`), `createExportedSchema<T>()` (keyed by class name) and Kover (`*_Impl` excluded) already worked per database. The scaffold run shows all three working with the second database.
+  - The scaffold check adds `CacheDatabase` with `OrderSnapshot` (v1), then `OrderSnapshotNote` (v2, auto-migration and migration test). The nightly `scaffolded ios app` job now also runs `:core:database:iosSimulatorArm64Test`.
+- [x] KMP-43xx: close-out
 
 **Verify:** the scaffold check builds and tests an app with two databases (DAO and migration tests on both). The template's own database and its migration tests pass unchanged.
+
+Result (2026-12-20):
+- **Verified here:**
+  - The scaffold check (`ci-scaffold.sh` + `check`, locally and in CI) builds an app with `AppDatabase` and `CacheDatabase`, each with two tables and exported schemas `1.json` and `2.json`. Its DAO and migration tests compile for the device and the simulator, and pass on the simulator: `:core:database:iosSimulatorArm64Test` in the scaffolded iOS job. The Android side compiles; no CI job runs a scaffolded app on the emulator.
+  - The template's own database and its migration tests pass unchanged: `AppDatabase` keeps its entities, DAOs, version and file `app.db`. `core:database` ran on the emulator (#208 `Android device`) and the simulator (#208 `iOS`, and the full run by hand on #209).
+  - `new-table.sh` refuses a bad class name, a `--reason` for a database that exists, and a new database without a reason (checked by hand).
+- **CI (last run of each PR):**
+  - #207 (c0fa6dd): CI 50627165054, Scaffold 50627165023.
+  - #208 (486fa79): CI 50629100086, Scaffold 50629100105, Android device 50629108983, iOS 50629108986 (attempt 2: attempt 1 failed only in the known iOS first-test hang, `AppShellUiTest.theShell_showsTheStartRoute`, `UncompletedCoroutinesError`).
+  - #209 (e706763): CI 50629800753, Scaffold 50629800804, iOS by hand on the branch 50629744945 (every module and the scaffolded app; attempt 2: in attempt 1 the scaffolded job failed only on the known text-input flake, `OrdersCreateUiTest.typing_sendsTheText`, `UncompletedCoroutinesError`; its `core:database` tests had passed).
+
+Owner steps:
+- [ ] Delete the Phase 43 branches (`KMP-4301`, `KMP-4302`, `KMP-4303`, and this close-out once merged)
+- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): they still name `buildAppDatabase`, now `DatabaseFactory`
+- [ ] Accept ADR 0026 (it is Proposed)
 
 ## Cycle 6 (Phases 44–46): data and screens
 

@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.database.articles
 
 import app.cash.turbine.test
 import com.yandey.kmplate.core.database.AppDatabase
-import com.yandey.kmplate.core.database.buildAppDatabase
+import com.yandey.kmplate.core.database.buildDatabase
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.database.inMemoryDatabaseBuilder
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -19,7 +19,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArticleDaoIntegrationTest {
     private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = runTest {
-        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             block(db.articleDao())
         } finally {

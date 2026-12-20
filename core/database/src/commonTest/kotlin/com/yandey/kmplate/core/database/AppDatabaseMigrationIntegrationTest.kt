@@ -35,7 +35,7 @@ class AppDatabaseMigrationIntegrationTest {
             close()
         }
 
-        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             db.articleDao().observeAll().first().map { it.id to it.title } shouldBe listOf(7L to "Starship")
             db.articleDao().pageState().shouldBeNull()
@@ -57,7 +57,7 @@ class AppDatabaseMigrationIntegrationTest {
             close()
         }
 
-        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             db.articleDao().observeAll().first().map { it.id } shouldBe listOf(7L)
             db.articleDao().pageState()?.nextOffset shouldBe 10
@@ -79,7 +79,7 @@ class AppDatabaseMigrationIntegrationTest {
             close()
         }
 
-        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             db.articleDao().observeAll().first().map { it.id } shouldBe listOf(7L)
             db.taskEventDao().observeLatest("Flaky", limit = 10).first() shouldBe emptyList()

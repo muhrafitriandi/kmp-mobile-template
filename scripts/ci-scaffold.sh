@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Turns this checkout into the app a new project starts from, the way docs/NEW_PROJECT.md does it: renamed, samples removed,
-# then a feature with a form, a plain screen, a core module, two Room tables and two preference stores (one preloaded) from
-# the generators. CI runs `check` and the iOS build on the result (scaffold.yml, ios.yml), so a change that breaks rename-template.sh, remove-samples.sh or a
-# generator fails there. It rewrites the working tree: it runs only in CI, or locally with --force on a copy (a worktree you can delete).
+# then from the generators: a feature with a form, a plain screen, a core module, two Room tables, a second database with
+# two tables and two preference stores (one preloaded). CI runs `check` and the iOS build on the result (scaffold.yml,
+# ios.yml), so a change that breaks rename-template.sh, remove-samples.sh or a generator fails there. It rewrites the
+# working tree: it runs only in CI, or locally with --force on a copy (a worktree you can delete).
 # Usage: scripts/ci-scaffold.sh [--force]
 set -euo pipefail
 
@@ -20,6 +21,11 @@ SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders Order
 # shellcheck disable=SC2086 # GRADLE may carry arguments
 ${GRADLE:-./gradlew} --quiet :core:database:kspAndroidMain
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderLine
+# A second database (ADR 0026): its first table creates it at version 1, Room exports it, and the next table migrates it.
+SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderSnapshot --database CacheDatabase --reason "a copy of the server's orders, safe to delete and fetch again."
+# shellcheck disable=SC2086 # GRADLE may carry arguments
+${GRADLE:-./gradlew} --quiet :core:database:kspAndroidMain
+SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderSnapshotNote --database CacheDatabase
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders OrderFilters
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders Checkout --preload
 # One format pass for everything above (the new package changes the import order), build-logic included.
@@ -36,4 +42,4 @@ a='(^|[^A-Za-z0-9_])'
 pattern="feature\.(articles|registration|settings|backgroundtasks)$b|core\.database\.(articles|backgroundtasks)|$a(Articles|Registration|Settings|BackgroundTasks|Shell)Route$b|$a(articles|registration|settings|backgroundTasks|shell)Entries$b"
 left="$(git grep -n -E "$pattern" -- '*.kt' '*.kts' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*(\*|/\*|//)' || true)"
 [ -z "$left" ] || { echo "error: sample or shell code left:" >&2; echo "$left" >&2; exit 1; }
-echo "Scaffolded: com.acme.shop with feature 'orders' (home + create form + details), core:payments, the order and order_line tables and two stores."
+echo "Scaffolded: com.acme.shop with feature 'orders' (home + create form + details), core:payments, the order and order_line tables, a cache database and two stores."
