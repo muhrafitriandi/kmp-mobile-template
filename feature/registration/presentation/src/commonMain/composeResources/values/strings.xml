@@ -12,6 +12,10 @@
     <string name="registration_create_saving">Creating your profile…</string>
     <string name="registration_created_title">Profile created</string>
     <string name="registration_created_body">%1$s · %2$s</string>
+    <string name="registration_pending_title">Saved on this device</string>
+    <string name="registration_pending_body">%1$s\nIt\'s sent once you\'re back online.</string>
+    <string name="registration_rejected_title">Profile not accepted</string>
+    <string name="registration_rejected_body">%1$s\nThe server refused it once it could be sent. Create it again with another username.</string>
     <string name="registration_created_another">Create another</string>
     <string name="registration_created_done">Done</string>
     <string name="registration_validation_username_characters">Use only a–z, 0–9, _ and .</string>

@@ -52,3 +52,30 @@ sealed interface DataError : Error {
         UNKNOWN,
     }
 }
+
+/**
+ * Whether the same call can succeed later: no connection, a timeout, 429, a 5xx or an unknown network error. Anything else
+ * (another 4xx, the backend's envelope, a payload it can't read, a device failure) fails the same way again. The one
+ * definition for retries: background tasks (`toTaskOutcome`) and the outbox (`core.common.sync`) both use it.
+ */
+val DataError.isTransient: Boolean get() = this is DataError.Network && isTransient()
+
+// Exhaustive on purpose: a new network error needs a decision here.
+private fun DataError.Network.isTransient(): Boolean = when (this) {
+    DataError.Network.NO_INTERNET,
+    DataError.Network.REQUEST_TIMEOUT,
+    DataError.Network.TOO_MANY_REQUESTS,
+    DataError.Network.SERVER_ERROR,
+    DataError.Network.SERVICE_UNAVAILABLE,
+    DataError.Network.UNKNOWN,
+    -> true
+
+    DataError.Network.BAD_REQUEST,
+    DataError.Network.UNAUTHORIZED,
+    DataError.Network.FORBIDDEN,
+    DataError.Network.NOT_FOUND,
+    DataError.Network.CONFLICT,
+    DataError.Network.PAYLOAD_TOO_LARGE,
+    DataError.Network.SERIALIZATION,
+    -> false
+}

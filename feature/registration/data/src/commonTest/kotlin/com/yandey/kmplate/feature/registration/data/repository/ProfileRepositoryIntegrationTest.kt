@@ -5,14 +5,20 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.datastore.DataStoreKeyValueStoreFactory
+import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
+import com.yandey.kmplate.core.network.connectivity.ConnectivityStatus
+import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
+import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
 import com.yandey.kmplate.feature.registration.data.local.ProfileFiles
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileStore
 import com.yandey.kmplate.feature.registration.data.local.TakenUsernamesLocalDataSource
 import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -42,7 +48,9 @@ class ProfileRepositoryIntegrationTest {
                 DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope)),
             ),
             taken,
-            ProfileServiceLocalDataSource(taken),
+            ProfileServiceLocalDataSource(taken, AlwaysOnline),
+            FakePendingWriteStore(),
+            FakeBackgroundScheduler(),
         )
     }
 
@@ -55,8 +63,12 @@ class ProfileRepositoryIntegrationTest {
 
         // Before KMP-4201 the save read the store's default ("no profile") before the file was read: the backend saw no
         // registered name, accepted ada_lovelace again, and the new profile replaced the saved one.
-        repository().save(Profile(username = "ada_lovelace", email = "other@example.com", age = 40)) shouldBe Result.Failure(
+        repository().save(Profile(username = "ada_lovelace", email = "other@example.com", age = 40, status = ProfileStatus.Pending)) shouldBe Result.Failure(
             RegistrationError.Rejected(listOf(DataError.Api.FieldError("username", ProfileServiceLocalDataSource.USERNAME_TAKEN_MESSAGE))),
         )
+    }
+
+    private object AlwaysOnline : ConnectivityObserver {
+        override val status = MutableStateFlow(ConnectivityStatus.AVAILABLE)
     }
 }

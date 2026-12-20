@@ -50,7 +50,7 @@ How to read its examples:
 | Finish a request after the user leaves the screen | The injected app scope (kotlin-coroutines) |
 | Run at an exact time, or from a push | Not supported: alarms and silent push are different platform APIs and need an ADR |
 | Long user-started jobs with progress (large uploads) | Not in v1: expedited work, foreground services and iOS continued processing need an ADR. To show how far a task got, its handler saves progress to the feature's own table and the screen observes it (the sample's `TimerDemoHandler`): the same on both platforms, and it survives the process |
-| Guaranteed delivery of offline writes (an outbox) | Not adopted. A one-time task per write is the building block an app's own outbox would use |
+| Guaranteed delivery of offline writes (an outbox) | `Outbox` (`core:common/sync`, ADR 0027): the feature queues the write in `AppDatabase` and a one-time task with `TaskConstraints.Connected` sends it (**kmp-data-layer** [Offline writes](../kmp-data-layer/SKILL.md#offline-writes); live: `RegistrationTasks.SendPendingProfiles`) |
 
 ---
 

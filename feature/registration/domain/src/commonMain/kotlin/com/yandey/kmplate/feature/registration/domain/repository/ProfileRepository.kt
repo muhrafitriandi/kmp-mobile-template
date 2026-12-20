@@ -1,9 +1,9 @@
 package com.yandey.kmplate.feature.registration.domain.repository
 
 import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +14,10 @@ interface ProfileRepository {
     /** Whether [username] (already normalized) is free. */
     suspend fun isUsernameAvailable(username: String): Result<Boolean, DataError>
 
-    /** Saves [profile], unless the backend refuses it ([RegistrationError.Rejected]: say, its username is taken by now). */
-    suspend fun save(profile: Profile): EmptyResult<RegistrationError>
+    /**
+     * Sends [profile] to the backend and keeps it, unless the backend refuses it ([RegistrationError.Rejected]: say, its
+     * username is taken by now). Offline, it is kept as [ProfileStatus.Pending] and sent once the network is back. Returns
+     * the profile as kept, with its status.
+     */
+    suspend fun save(profile: Profile): Result<Profile, RegistrationError>
 }
