@@ -51,6 +51,10 @@ Set once in **Settings → Secrets and variables → Actions**. None of them are
 
 Play App Signing keeps the app signing key. CI signs with your **upload key**.
 
+Locally, without the `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
+environment variables, release builds are signed with the debug key, so `devRelease`, `qaRelease` and `prodRelease` run
+from Android Studio. Play rejects such a build. Setting only some of the four fails the build.
+
 | Secret | Value |
 | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | the upload keystore, `base64 -w0 upload.jks` (macOS: `base64 -i upload.jks`) |

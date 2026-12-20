@@ -131,18 +131,15 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         }
     }
 
-    /** Signed only when every signing env var is set. Otherwise the release build stays unsigned (CI release job fails). */
-    private fun Project.releaseSigningConfig(android: ApplicationExtension): ApkSigningConfig? {
-        fun env(name: String): String? = providers.environmentVariable(name).orNull
-        val keystorePath = env(ReleaseSigning.KEYSTORE_PATH) ?: return null
-        val keystorePassword = env(ReleaseSigning.KEYSTORE_PASSWORD) ?: return null
-        val alias = env(ReleaseSigning.KEY_ALIAS) ?: return null
-        val aliasPassword = env(ReleaseSigning.KEY_PASSWORD) ?: return null
-        return android.signingConfigs.create(ReleaseSigning.CONFIG_NAME) {
-            storeFile = file(keystorePath)
-            storePassword = keystorePassword
-            keyAlias = alias
-            keyPassword = aliasPassword
+    /** The upload key from the environment, or the debug key for local runs ([ReleaseSigning.key]). */
+    private fun Project.releaseSigningConfig(android: ApplicationExtension): ApkSigningConfig =
+        when (val key = ReleaseSigning.key { name -> providers.environmentVariable(name).orNull }) {
+            ReleaseSigning.Key.Debug -> android.signingConfigs.getByName(ReleaseSigning.DEBUG_CONFIG_NAME)
+            is ReleaseSigning.Key.Upload -> android.signingConfigs.create(ReleaseSigning.CONFIG_NAME) {
+                storeFile = file(key.keystorePath)
+                storePassword = key.keystorePassword
+                keyAlias = key.alias
+                keyPassword = key.aliasPassword
+            }
         }
-    }
 }
