@@ -10,6 +10,10 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.feature.registration.domain)
             implementation(projects.core.datastore)
+            // The stand-in backend fails like a real request when offline (ConnectivityObserver).
+            implementation(projects.core.network)
+            // The offline save's send (data/background).
+            implementation(projects.core.background)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

@@ -22,9 +22,11 @@ import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
+import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_age
@@ -47,6 +49,7 @@ class CreateProfileUiTest {
     private val viewModel = CreateProfileViewModel(
         registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
+        observeProfile = ObserveProfileUseCase(repository),
         messages = UserMessageController(),
     )
 
@@ -82,7 +85,7 @@ class CreateProfileUiTest {
 
         waitUntil(timeoutMillis = CHECK_TIMEOUT_MS) { viewModel.state.value.savedProfile != null }
         onNodeWithText(getString(Res.string.registration_created_title)).assertIsDisplayed()
-        repository.saved shouldBe listOf(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36))
+        repository.saved shouldBe listOf(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent))
     }
 
     @Test

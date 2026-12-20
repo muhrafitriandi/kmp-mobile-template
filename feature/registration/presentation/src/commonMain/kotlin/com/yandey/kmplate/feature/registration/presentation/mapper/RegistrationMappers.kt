@@ -52,4 +52,4 @@ internal object RegistrationApiFields {
     }
 }
 
-internal fun Profile.toUiModel(): ProfileUiModel = ProfileUiModel(username = username, email = email, age = age)
+internal fun Profile.toUiModel(): ProfileUiModel = ProfileUiModel(username = username, email = email, age = age, status = status)

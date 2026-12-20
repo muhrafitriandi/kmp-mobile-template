@@ -30,6 +30,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0024](0024-environment-values-at-runtime.md) | Environment values reach the shared code at runtime | Proposed |
 | [0025](0025-koin-module-classes-and-class-bindings.md) | Koin: one module class per Gradle module, and a class for each member of a list | Proposed |
 | [0026](0026-one-database-by-default.md) | One database by default, another only for a named reason | Proposed |
+| [0027](0027-offline-writes-outbox.md) | Saves that survive being offline: an outbox in `AppDatabase`, sent by a feature's background task | Proposed |
 
 ## Writing an ADR
 

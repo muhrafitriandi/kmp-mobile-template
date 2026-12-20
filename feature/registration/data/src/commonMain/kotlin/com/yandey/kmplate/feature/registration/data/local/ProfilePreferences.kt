@@ -14,7 +14,13 @@ internal data class StoredProfile(
     @SerialName("username") val username: String,
     @SerialName("email") val email: String,
     @SerialName("age") val age: Int,
+    /** A file from before the offline save has none: those profiles were sent. */
+    @SerialName("status") val status: StoredProfileStatus = StoredProfileStatus.SENT,
 )
+
+/** Stored by name: never rename one after release. */
+@Serializable
+internal enum class StoredProfileStatus { SENT, PENDING, REJECTED }
 
 internal object ProfilePreferencesSerializer :
     JsonDataStoreSerializer<ProfilePreferences>(ProfilePreferences(), ProfilePreferences.serializer())

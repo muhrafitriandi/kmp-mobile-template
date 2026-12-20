@@ -5,7 +5,20 @@ data class Profile(
     val username: String,
     val email: String,
     val age: Int,
+    val status: ProfileStatus,
 )
+
+/** Where a profile is: on the server, or saved on the device until it can be sent (ADR 0027). */
+enum class ProfileStatus {
+    /** The server has it. */
+    Sent,
+
+    /** Saved on the device while offline: it is sent once the network is back. */
+    Pending,
+
+    /** Sent once the network was back, and refused by the server (say, its username was taken by then). */
+    Rejected,
+}
 
 /** What the form submits: already parsed (age is an `Int`) and normalized (username and email lowercased). */
 data class NewProfile(

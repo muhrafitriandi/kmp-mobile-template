@@ -9,9 +9,11 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
+import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_password_mismatch
@@ -35,6 +37,7 @@ class CreateProfileViewModelTest {
     private fun viewModel() = CreateProfileViewModel(
         registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
+        observeProfile = ObserveProfileUseCase(repository),
         messages = messages,
     )
 
@@ -131,8 +134,26 @@ class CreateProfileViewModelTest {
 
         vm.onEvent(CreateProfileUiEvent.Submit)
 
-        repository.saved shouldBe listOf(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36))
-        vm.state.value.savedProfile shouldBe ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36)
+        repository.saved shouldBe listOf(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent))
+        vm.state.value.savedProfile shouldBe ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent)
+    }
+
+    @Test
+    fun aProfileSavedOffline_showsAsPending_andFollowsItOnceItIsSent() = runViewModelTest {
+        repository.offline = true
+        val vm = viewModel()
+        fillValid(vm)
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+        vm.state.value.savedProfile?.status shouldBe ProfileStatus.Pending
+
+        // The background send: the kept profile becomes sent.
+        repository.profile.value = repository.profile.value?.copy(status = ProfileStatus.Sent)
+        vm.state.value.savedProfile?.status shouldBe ProfileStatus.Sent
+
+        // Another profile kept by then (an older send) doesn't replace the one shown.
+        repository.profile.value = repository.profile.value?.copy(username = "someone_else", status = ProfileStatus.Rejected)
+        vm.state.value.savedProfile?.username shouldBe "ada_lovelace"
     }
 
     @Test

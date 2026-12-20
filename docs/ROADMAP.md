@@ -1640,12 +1640,43 @@ Found:
 - No screen turns typed text into results; debouncing exists only inside form checks (`AsyncChecks`).
 - Nothing saves to a server (registration's "server" is the local `ProfileServiceLocalDataSource`), and a save made offline is lost.
 
-- [ ] KMP-4501: load one item when it isn't cached: a helper next to `OfflineFirstPager` shows the cached item and asks the server when it's missing or stale. The article detail uses it, so every deep link works
-- [ ] KMP-4502: search: a query helper in `core:presentation` waits until typing pauses, cancels the previous search and keeps the previous results while new ones load. The articles list gets a search bar with paged results from the API's `search` parameter and a skeleton from Phase 44
-- [ ] KMP-4503: saves that survive being offline: an ADR (it revisits "Outbox" in "Decisions and not adopted", and decides between `core:background` and a new `core:sync`); a queue of pending writes as a table in `AppDatabase`, sent by `core:background` when the network is back, with retries and one request key per write so a retry never saves twice. Registration's save uses it
-- [ ] KMP-45xx: close-out
+- [x] KMP-4501: load one item when it isn't cached: a helper next to `OfflineFirstPager` shows the cached item and asks the server when it's missing or stale. The article detail uses it, so every deep link works
+- [x] KMP-4502: search: a query helper in `core:presentation` waits until typing pauses, cancels the previous search and keeps the previous results while new ones load. The articles list gets a search bar with paged results from the API's `search` parameter and a skeleton from Phase 44
+- [x] KMP-4503: saves that survive being offline: an ADR (it revisits "Outbox" in "Decisions and not adopted", and decides between `core:background` and a new `core:sync`); a queue of pending writes as a table in `AppDatabase`, sent by `core:background` when the network is back, with retries and one request key per write so a retry never saves twice. Registration's save uses it
+- [x] KMP-45xx: close-out
 
 **Verify:** a deep link to an article that isn't cached opens it; search shows results while typing on both platforms; a registration saved in airplane mode is sent once the network is back, once. Unit, integration, device and simulator tests pass.
+
+Result (2026-12-20):
+- **Verified here:**
+  - A deep link to an article that isn't cached opens it:
+    - `ArticleDetailViewModelTest` covers an empty cache that the server fills, and a stale item that is refreshed;
+    - `ArticleRepositoryImplTest` and `OfflineFirstItemTest` (`core:common/cache`) cover the repository and the shared helper;
+    - `ArticleDetailUiTest` covers the screen on the emulator and the simulator.
+  - Search shows results while typing:
+    - `PagedSearchTest` (11 tests) covers the debounce, a cancelled previous search, the previous results kept while new ones load, paging, retry and clearing the query;
+    - `ArticleListViewModelTest` and `ArticleListUiTest` cover the articles search bar; the UI test runs on the emulator and the simulator;
+    - the request sends the API's `search` parameter (`ArticlesTest`).
+  - A registration saved offline is sent once the network is back, once:
+    - `ProfileRepositoryImplTest` covers the whole path: a save made offline is kept as Pending, queued with the request key of the first try, and the `Connected` send task is scheduled;
+    - when the task runs online, the profile is sent once and marked Sent; a second run sends nothing; a request whose answer was lost isn't saved twice (same request key); a refusal marks it Rejected;
+    - `OutboxTest` covers the queue's order and its transient and permanent failures;
+    - `RoomPendingWriteStoreIntegrationTest` (a duplicate request key is ignored) and `AppDatabaseMigrationIntegrationTest` (v5 to v6) run on the emulator and the simulator;
+    - `CreateProfileViewModelTest` follows a Pending profile until it is Sent.
+  - `KoinGraphContractTest` resolves `PendingWriteDao` and `PendingWriteStore` on the device and the simulator.
+  - The scaffold check (`ci-scaffold.sh` + `check`) passes on each ticket. The `pending_writes` table stays in the shell.
+- **Not verified here:**
+  - Typing in the search bar on a real Android device and an iPhone, and a registration saved in airplane mode on a real device. There is no emulator in this environment (no KVM), and the stand-in backend is the local `ProfileServiceLocalDataSource`. These are owner steps below.
+- **CI (last run of each PR):**
+  - #215 (4b52653): CI 50655590329, Scaffold 50655590352, Android device 50655590957, iOS 50655591160.
+  - #216 (b852632): CI 50658307988, Scaffold 50658307950, Android device 50658308067, iOS 50658308220.
+  - #217 (7e8aeac): CI 50660729581, Scaffold 50660729615, Android device 50660730022, iOS 50660729555.
+
+Owner steps:
+- [ ] Open a deep link to an article past the first page with an empty cache (fresh install), on Android (`adb shell am start -d <link>`) and on the iOS simulator (`xcrun simctl openurl booted <link>`), and check that it opens
+- [ ] Type in the articles search bar on Android and on an iPhone. Check that results appear after a short pause, that the previous results stay while new ones load, and that scrolling loads more
+- [ ] Turn on airplane mode and save a registration: it shows "Saved on this device". Turn airplane mode off: it changes to the sent state. Then reopen registration and check that the profile shows as sent, sent once
+- [ ] Delete the Phase 45 branches (`KMP-4501-load-one-item`, `KMP-4502-search`, `KMP-4503-offline-writes`, and this close-out once merged)
 
 ## Phase 46: Navigation and screens
 
@@ -1718,7 +1749,7 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | `BaseFormViewModel`, reflection- or annotation-based validation, string-keyed rule maps | Not adopted (Phase 29 design) | Inheritance couples every form to one base class; reflection doesn't work the same on Kotlin/Native; string keys lose the types. Composable typed validators cover the same needs |
 | Third-party validation libraries (Konform, Akkurate) | Not adopted (re-checked in the Phase 25 validation ADR) | The rules are small pure functions. Owning them keeps typed `Error`s, `Result`, parsed outputs and the code-point rules consistent with the rest of `core` |
 | Rendering forms from a schema (a generic form engine) | Not adopted | Screens differ too much in layout; the schema owns rules and state, the screen owns layout |
-| Outbox / guaranteed delivery of offline writes | Not adopted (Phase 34 scope); **revisited in Phase 45** (KMP-4503, owner-approved 2026-12-19) | Product-specific (conflict rules, ordering). `core:background`'s one-time tasks are the building block when an app needs one |
+| Outbox / guaranteed delivery of offline writes | Adopted in Phase 45 ([ADR 0027](adr/0027-offline-writes-outbox.md)): `Outbox` in `core:common/sync`, the `pending_writes` table in `AppDatabase`, a feature's send task | Conflict rules and ordering across features stay the app's job; a write the server refuses is dropped and the feature shows it |
 | Local feature-flag interface without a remote source | Not adopted | A build-config boolean does the same today. It comes with the first remote-config ADR |
 | Runtime permissions (`PermissionController`, a rationale dialog) | Not adopted (Phase 35, ADR 0022) | No feature uses a permission, and iOS usage strings for permissions an app doesn't use are an App Review problem. The first feature that needs one adds it to `core:platform`, with that permission only |
 | In-app review and app update prompts | Not adopted (Phase 35, ADR 0022) | An interface without the store SDKs does nothing. The SDK and the interface come together through an ADR |

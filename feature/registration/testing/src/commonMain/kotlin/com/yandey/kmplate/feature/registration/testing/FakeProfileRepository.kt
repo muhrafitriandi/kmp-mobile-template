@@ -1,9 +1,9 @@
 package com.yandey.kmplate.feature.registration.testing
 
 import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.registration.domain.model.Profile
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * An in-memory [ProfileRepository]: [takenUsernames] are unavailable, and saving one is refused the way the backend does
- * ([usernameTaken]). Failures are set per call, every call is recorded.
+ * ([usernameTaken]). Saving keeps the profile as sent, or as pending while [offline]. Failures are set per call, every call
+ * is recorded.
  */
 class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")) : ProfileRepository {
     val profile = MutableStateFlow<Profile?>(null)
@@ -25,6 +26,9 @@ class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")
     /** When set, saving fails with it. */
     var saveFailure: RegistrationError? = null
 
+    /** When true, saving keeps the profile as pending, the way the repository does when the backend can't be reached. */
+    var offline: Boolean = false
+
     /** When set, saving waits until the test completes it: the submitting state can be asserted. */
     var saveGate: CompletableDeferred<Unit>? = null
 
@@ -36,13 +40,14 @@ class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")
         return Result.Success(username !in takenUsernames)
     }
 
-    override suspend fun save(profile: Profile): EmptyResult<RegistrationError> {
+    override suspend fun save(profile: Profile): Result<Profile, RegistrationError> {
         saveGate?.await()
         val failure = saveFailure ?: usernameTaken().takeIf { profile.username in takenUsernames }
         if (failure != null) return Result.Failure(failure)
-        saved += profile
-        this.profile.value = profile
-        return Result.Success(Unit)
+        val kept = profile.copy(status = if (offline) ProfileStatus.Pending else ProfileStatus.Sent)
+        saved += kept
+        this.profile.value = kept
+        return Result.Success(kept)
     }
 
     companion object {
