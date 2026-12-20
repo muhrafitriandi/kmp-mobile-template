@@ -155,8 +155,9 @@ jobs:
 
   # template-only (rename-template.sh removes this job: a renamed app has no template to scaffold)
   # The template's promise: a new project still builds. scripts/ci-scaffold.sh renames the template, removes the samples and
-  # generates a feature with a form, a screen and a core module; then the generated modules' simulator tests (their UI
-  # tests run nowhere else) and the Xcode build. Nightly and by hand only: it costs a second macOS run.
+  # generates a feature with a form, a screen, a core module and a second database; then the generated modules' simulator
+  # tests (their UI tests run nowhere else, and core:database runs the DAO and migration tests of both databases) and the
+  # Xcode build. Nightly and by hand only: it costs a second macOS run.
   scaffolded-ios-app:
     name: scaffolded ios app
     if: github.event_name != 'pull_request'
@@ -192,14 +193,15 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-      # The generated modules and the app shell on the simulator: the generated UI tests and the shell's E2E tests.
+      # The generated modules and the app shell on the simulator: the generated UI tests, the shell's E2E tests, and the
+      # tables and migrations of both databases.
       - name: iOS simulator tests (generated code)
         shell: bash
         run: |
           set -o pipefail
           scripts/ios-simulator-tests.sh "$SIMULATOR_UDID" :feature:orders:domain:iosSimulatorArm64Test \
             :feature:orders:data:iosSimulatorArm64Test :feature:orders:presentation:iosSimulatorArm64Test \
-            :composeApp:iosSimulatorArm64Test 2>&1 | tee gradle.log
+            :core:database:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test 2>&1 | tee gradle.log
       - name: Xcode build (Acme Shop Dev)
         shell: bash
         run: |

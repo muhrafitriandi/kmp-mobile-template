@@ -209,7 +209,8 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 ```
 
 - **[Project]** The old version comes from the schema Room exported, never from hand-copied SQL: `createExportedSchema<AppDatabase>(version = n)` (`core:database` `commonTest`) runs that version's tables, indices, views and Room's setup, then sets `user_version`. The `room` convention plugin writes every committed `schemas/<database>/<version>.json` into the generated `exportedSchemas` (`generateExportedSchemas`, in the build directory), so the device and the simulator have it without reading files.
-- One test per version bump: `scripts/new-table.sh` writes it for a new table (`<Model>MigrationIntegrationTest`); for another change, copy one with `version = <old>`. Room exports the new version's JSON when the database compiles; commit it, because the next bump's test builds from it.
+- Each database has its own versions, schema folder and migration tests: `createExportedSchema<CacheDatabase>(version = n)` builds another database's old version the same way, and the test opens it with that database's builder.
+- One test per version bump: `scripts/new-table.sh` writes it for a new table (`<Model>MigrationIntegrationTest`, also with `--database`); for another change, copy one with `version = <old>`. Room exports the new version's JSON when the database compiles; commit it, because the next bump's test builds from it.
 - `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
 
 ---
