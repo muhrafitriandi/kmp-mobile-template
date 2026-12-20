@@ -19,11 +19,15 @@ fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
 fun AppTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
+    shimmerEffect: ShimmerEffect = ShimmerEffect.Sweep(),
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(systemDark = isSystemInDarkTheme())
     val colorScheme = (if (dynamicColor) dynamicColorScheme(dark) else null) ?: if (dark) DarkColors else LightColors
-    CompositionLocalProvider(LocalExtendedColors provides if (dark) DarkExtendedColors else LightExtendedColors) {
+    CompositionLocalProvider(
+        LocalExtendedColors provides if (dark) DarkExtendedColors else LightExtendedColors,
+        LocalShimmerEffect provides shimmerEffect,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
@@ -39,6 +43,11 @@ object AppTheme {
     val extendedColors: ExtendedColors
         @Composable @ReadOnlyComposable
         get() = LocalExtendedColors.current
+
+    /** How placeholders shimmer by default (`AppTheme(shimmerEffect = …)`). */
+    val shimmerEffect: ShimmerEffect
+        @Composable @ReadOnlyComposable
+        get() = LocalShimmerEffect.current
 }
 
 @Composable

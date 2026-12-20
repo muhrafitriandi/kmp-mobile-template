@@ -26,9 +26,12 @@ import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.MenuItem
 import com.yandey.kmplate.core.designsystem.component.PopupMenu
 import com.yandey.kmplate.core.designsystem.component.PullToRefresh
+import com.yandey.kmplate.core.designsystem.component.ShimmerState
 import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.component.shimmer
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
+import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -101,6 +104,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
+            loading = { ArticleListSkeleton() },
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
                 ArticleList(articles, state, contentPadding, onEvent)
@@ -140,8 +144,21 @@ private fun ArticleList(
     }
 }
 
+/** The loading list: [ArticleRow]s in their placeholder mode, where the loaded rows will be. */
 @Composable
-private fun ArticleRow(article: ArticleUiModel, onClick: () -> Unit) {
+private fun ArticleListSkeleton() {
+    Skeleton(Modifier.padding(top = Spacing.S)) { shimmer ->
+        repeat(SKELETON_ROWS) { ArticleRow(PlaceholderArticle, shimmer = shimmer, onClick = {}) }
+    }
+}
+
+/** An article row; with [shimmer], its placeholder (the skeleton is the real row, so it lines up). */
+@Composable
+private fun ArticleRow(
+    article: ArticleUiModel,
+    shimmer: ShimmerState? = null,
+    onClick: () -> Unit,
+) {
     ListRow(
         headline = article.title,
         overline = stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
@@ -152,11 +169,18 @@ private fun ArticleRow(article: ArticleUiModel, onClick: () -> Unit) {
                 model = article.imageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(ThumbnailSize).clip(ShapeTokens.Small).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                modifier = Modifier.size(ThumbnailSize).clip(ShapeTokens.Small).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .shimmer(shimmer, ShapeTokens.Small),
             )
         },
+        shimmer = shimmer,
     )
 }
+
+private const val SKELETON_ROWS = 8
+
+// The skeleton's sample article: a typical title (two lines on a phone), drawn as shimmer lines, never shown or read.
+private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", "3 Dec 2026", "")
 
 internal val SampleArticles = listOf(
     ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/1"),

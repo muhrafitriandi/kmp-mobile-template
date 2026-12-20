@@ -39,7 +39,7 @@ internal val IMPLEMENTED = listOf(
     // 8d
     "ExpandableSection", "SwipeRevealRow", "Timeline", "CouponTicket", "ReceiptSummary", "CornerBadge",
     "StatCard", "UsageBar", "Countdown", "FileAttachment", "ChatBubble", "StatusTag",
-    "Shimmer", "ShimmerTemplate", "Avatar", "AvatarGroup", "QuantityStepper", "StepIndicator",
+    "Shimmer", "Avatar", "AvatarGroup", "QuantityStepper", "StepIndicator",
     // Used by the reference feature (the articles list)
     "PullToRefresh",
 )

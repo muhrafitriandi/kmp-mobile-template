@@ -329,14 +329,8 @@
 .ds-shimmer-lines { display: grid; gap: 8px; max-width: 100%; }
 @keyframes ds-shimmer-x { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @keyframes ds-shimmer-y { from { background-position: 0 100%; } to { background-position: 0 0%; } }
-.ds-skeleton { width: 100%; max-width: 340px; }
-.ds-skeleton-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
-.ds-skeleton-text { display: grid; gap: 8px; flex: 1; min-width: 0; }
-.ds-skeleton-card, .ds-skeleton-article { display: grid; gap: 10px; }
-.ds-skeleton-article { gap: 18px; }
-.ds-skeleton-actions { display: flex; justify-content: flex-end; }
-.ds-skeleton-profile { display: grid; justify-items: center; gap: 10px; }
-.ds-skeleton-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 8px; }
+.ds-shimmer-text { color: transparent; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+@keyframes ds-shimmer-pulse { 50% { background: var(--ds-pulse); } }
 
 /* Corner badge: the host clips the band; the band is rotated around its own center. */
 .ds-corner-host { position: relative; display: inline-block; overflow: hidden; border-radius: 12px; max-width: 100%; }
