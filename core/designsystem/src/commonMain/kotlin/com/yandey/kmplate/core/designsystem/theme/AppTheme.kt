@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.yandey.kmplate.core.designsystem.component.ShimmerEffect
 
 /** Light or dark: follow the system, or force one. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -22,20 +23,28 @@ fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
 
 internal val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
+internal val LocalShimmerEffect = staticCompositionLocalOf<ShimmerEffect> { ShimmerEffect.Sweep() }
+
 /**
  * The only place that picks a color scheme. Dynamic color (Android 12+) wins when enabled and available; otherwise the
  * scheme generated from the design system spec (seed #6750A4). Success/warning/info come from [AppTheme.extendedColors].
+ * [shimmerEffect] is how every placeholder shimmers unless one says otherwise ([AppTheme.shimmerEffect]); pass
+ * `ShimmerEffect.None` for reduced motion.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
+    shimmerEffect: ShimmerEffect = ShimmerEffect.Sweep(),
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(systemDark = isSystemInDarkTheme())
     val colorScheme = (if (dynamicColor) dynamicColorScheme(dark) else null) ?: if (dark) DarkColors else LightColors
-    CompositionLocalProvider(LocalExtendedColors provides if (dark) DarkExtendedColors else LightExtendedColors) {
+    CompositionLocalProvider(
+        LocalExtendedColors provides if (dark) DarkExtendedColors else LightExtendedColors,
+        LocalShimmerEffect provides shimmerEffect,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
@@ -52,6 +61,11 @@ object AppTheme {
     val extendedColors: ExtendedColors
         @Composable @ReadOnlyComposable
         get() = LocalExtendedColors.current
+
+    /** How placeholders shimmer by default (`AppTheme(shimmerEffect = …)`). */
+    val shimmerEffect: ShimmerEffect
+        @Composable @ReadOnlyComposable
+        get() = LocalShimmerEffect.current
 }
 
 /** Android 12+: the wallpaper-based scheme. Elsewhere null, so [AppTheme] falls back to the generated scheme. */

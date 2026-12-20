@@ -329,6 +329,7 @@
 .ds-shimmer-lines { display: grid; gap: 8px; max-width: 100%; }
 @keyframes ds-shimmer-x { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @keyframes ds-shimmer-y { from { background-position: 0 100%; } to { background-position: 0 0%; } }
+@keyframes ds-shimmer-pulse { 50% { background: var(--ds-pulse); } }
 .ds-skeleton { width: 100%; max-width: 340px; }
 .ds-skeleton-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
 .ds-skeleton-text { display: grid; gap: 8px; flex: 1; min-width: 0; }

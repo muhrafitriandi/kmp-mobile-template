@@ -4498,7 +4498,7 @@ window.DS_SPEC = {
       "description": "A placeholder with a moving highlight while content loads. Shapes match what's coming: a block, an avatar, or lines of text.",
       "callbacks": [],
       "states": ["Enabled"],
-      "groups": {"colors":{"kotlinName":"colors","call":"ShimmerDefaults.colors"}},
+      "groups": {"colors":{"kotlinName":"colors","call":"ShimmerDefaults.colors"},"sweep":{"kotlinName":"effect","call":"ShimmerEffect.Sweep"}},
       "params": [
         {"name":"shape","kind":"enum","enum":"ShimmerShape","section":"Style","kotlinType":"ShimmerShape","default":"Rounded","sample":"Rounded"},
         {
@@ -4572,10 +4572,26 @@ window.DS_SPEC = {
           "appliesWhen": {"in":{"shape":["TextLines"]}}
         },
         {
+          "name": "effect",
+          "kind": "slot",
+          "section": "Style",
+          "kotlinType": "ShimmerEffect",
+          "options": [
+            {"id":"Sweep","label":"Sweep","kotlin":"ShimmerEffect.Sweep()"},
+            {"id":"Pulse","label":"Pulse","kotlin":"ShimmerEffect.Pulse()"},
+            {"id":"None","label":"None","kotlin":"ShimmerEffect.None"}
+          ],
+          "default": "Sweep",
+          "sample": "Sweep",
+          "help": "The theme's effect by default (AppTheme(shimmerEffect = …)). None is still, for reduced motion."
+        },
+        {
           "name": "direction",
           "kind": "enum",
           "enum": "ShimmerDirection",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "ShimmerDirection",
           "default": "LeftToRight",
           "sample": "LeftToRight"
@@ -4584,6 +4600,8 @@ window.DS_SPEC = {
           "name": "angle",
           "kind": "int",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "Float",
           "min": 0,
           "max": 45,
@@ -4593,11 +4611,13 @@ window.DS_SPEC = {
           "kotlin": "{v}f",
           "help": "Tilt of the highlight band, in degrees."
         },
-        {"name":"durationMillis","kind":"int","section":"Style","kotlinType":"Int","min":600,"max":3000,"step":100,"default":1400,"sample":1400},
+        {"name":"durationMillis","kind":"int","section":"Style","group":"sweep","appliesWhen":{"in":{"effect":["Sweep"]}},"kotlinType":"Int","min":600,"max":3000,"step":100,"default":1400,"sample":1400},
         {
           "name": "delayMillis",
           "kind": "int",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "Int",
           "min": 0,
           "max": 1500,
@@ -4610,6 +4630,8 @@ window.DS_SPEC = {
           "name": "highlightWidth",
           "kind": "int",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "Int",
           "min": 10,
           "max": 80,
@@ -4618,8 +4640,7 @@ window.DS_SPEC = {
           "sample": 40,
           "help": "Width of the highlight band, % of the component."
         },
-        {"name":"animated","kind":"boolean","section":"State","kotlinType":"Boolean","default":true,"sample":true},
-        {"name":"baseColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"baseColor","default":null,"sample":null},
+                {"name":"baseColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"baseColor","default":null,"sample":null},
         {
           "name": "highlightColor",
           "kind": "color",
@@ -4641,7 +4662,7 @@ window.DS_SPEC = {
       "description": "A whole skeleton in one call: the layout of a list, card, profile or article, shimmering together.",
       "callbacks": [],
       "states": ["Enabled"],
-      "groups": {"colors":{"kotlinName":"colors","call":"ShimmerDefaults.colors"}},
+      "groups": {"colors":{"kotlinName":"colors","call":"ShimmerDefaults.colors"},"sweep":{"kotlinName":"effect","call":"ShimmerEffect.Sweep"}},
       "params": [
         {"name":"layout","kind":"enum","enum":"ShimmerLayout","section":"Style","kotlinType":"ShimmerLayout","default":"ListRow","sample":"ListRow"},
         {
@@ -4657,10 +4678,26 @@ window.DS_SPEC = {
           "appliesWhen": {"in":{"layout":["ListRow","Article"]}}
         },
         {
+          "name": "effect",
+          "kind": "slot",
+          "section": "Style",
+          "kotlinType": "ShimmerEffect",
+          "options": [
+            {"id":"Sweep","label":"Sweep","kotlin":"ShimmerEffect.Sweep()"},
+            {"id":"Pulse","label":"Pulse","kotlin":"ShimmerEffect.Pulse()"},
+            {"id":"None","label":"None","kotlin":"ShimmerEffect.None"}
+          ],
+          "default": "Sweep",
+          "sample": "Sweep",
+          "help": "The theme's effect by default (AppTheme(shimmerEffect = …)). None is still, for reduced motion."
+        },
+        {
           "name": "direction",
           "kind": "enum",
           "enum": "ShimmerDirection",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "ShimmerDirection",
           "default": "LeftToRight",
           "sample": "LeftToRight"
@@ -4669,6 +4706,8 @@ window.DS_SPEC = {
           "name": "angle",
           "kind": "int",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "Float",
           "min": 0,
           "max": 45,
@@ -4678,11 +4717,13 @@ window.DS_SPEC = {
           "kotlin": "{v}f",
           "help": "Tilt of the highlight band, in degrees."
         },
-        {"name":"durationMillis","kind":"int","section":"Style","kotlinType":"Int","min":600,"max":3000,"step":100,"default":1400,"sample":1400},
+        {"name":"durationMillis","kind":"int","section":"Style","group":"sweep","appliesWhen":{"in":{"effect":["Sweep"]}},"kotlinType":"Int","min":600,"max":3000,"step":100,"default":1400,"sample":1400},
         {
           "name": "delayMillis",
           "kind": "int",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "Int",
           "min": 0,
           "max": 1500,
@@ -4695,6 +4736,8 @@ window.DS_SPEC = {
           "name": "highlightWidth",
           "kind": "int",
           "section": "Style",
+          "group": "sweep",
+          "appliesWhen": {"in":{"effect":["Sweep"]}},
           "kotlinType": "Int",
           "min": 10,
           "max": 80,
@@ -4703,8 +4746,7 @@ window.DS_SPEC = {
           "sample": 40,
           "help": "Width of the highlight band, % of the component."
         },
-        {"name":"animated","kind":"boolean","section":"State","kotlinType":"Boolean","default":true,"sample":true},
-        {"name":"baseColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"baseColor","default":null,"sample":null},
+                {"name":"baseColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"baseColor","default":null,"sample":null},
         {
           "name": "highlightColor",
           "kind": "color",

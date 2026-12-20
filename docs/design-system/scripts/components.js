@@ -519,12 +519,17 @@
   }
 
   // ---------- custom: loading ----------
-  /** The moving-highlight background shared by every shimmer block; one animation clock for the whole skeleton. */
+  /**
+   * The fill shared by every shimmer block, one animation clock for the whole skeleton, after ShimmerEffect: Sweep moves
+   * a band of the highlight across, Pulse fades the whole block to the highlight and back, None stays the base color.
+   */
   function shimmerFill(v) {
-    const vertical = v.direction === "TopToBottom" || v.direction === "BottomToTop";
-    const reverse = v.direction === "RightToLeft" || v.direction === "BottomToTop";
     const base = role(pick(v.baseColor, "surfaceContainerHigh"));
     const highlight = role(pick(v.highlightColor, "surfaceBright"));
+    if (v.effect === "None") return "background:" + base + ";";
+    if (v.effect === "Pulse") return "background:" + base + ";--ds-pulse:" + highlight + ";animation:ds-shimmer-pulse 1400ms ease-in-out infinite;";
+    const vertical = v.direction === "TopToBottom" || v.direction === "BottomToTop";
+    const reverse = v.direction === "RightToLeft" || v.direction === "BottomToTop";
     const half = pick(v.highlightWidth, 40) / 2;
     const angle = (vertical ? 180 : 90) + (vertical ? -1 : 1) * pick(v.angle, 20);
     const duration = pick(v.durationMillis, 1400);
@@ -533,7 +538,7 @@
     const travel = Math.round(300 * (duration + delay) / duration);
     const gradient = "linear-gradient(" + angle + "deg, " + base + " 0%, " + base + " " + (50 - half) + "%, " + highlight + " 50%, " + base + " " + (50 + half) + "%, " + base + " 100%)";
     const size = vertical ? "100% " + travel + "%" : travel + "% 100%";
-    const animation = v.animated === false ? "none" : (vertical ? "ds-shimmer-y" : "ds-shimmer-x") + " " + (duration + delay) + "ms linear infinite" + (reverse ? " reverse" : "");
+    const animation = (vertical ? "ds-shimmer-y" : "ds-shimmer-x") + " " + (duration + delay) + "ms linear infinite" + (reverse ? " reverse" : "");
     return "background:" + gradient + ";background-color:" + base + ";background-size:" + size + ";animation:" + animation + ";";
   }
 

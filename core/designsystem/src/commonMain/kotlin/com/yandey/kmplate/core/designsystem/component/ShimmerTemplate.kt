@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,18 +53,12 @@ fun ShimmerTemplate(
     modifier: Modifier = Modifier,
     layout: ShimmerLayout = ShimmerLayout.ListRow,
     rows: Int = 3,
-    direction: ShimmerDirection = ShimmerDirection.LeftToRight,
-    angle: Float = 20f,
-    durationMillis: Int = 1400,
-    delayMillis: Int = 0,
-    highlightWidth: Int = 40,
-    animated: Boolean = true,
+    effect: ShimmerEffect = AppTheme.shimmerEffect,
     colors: ShimmerColors = ShimmerDefaults.colors(),
 ) {
-    val look = shimmerLook(direction, angle, durationMillis, delayMillis, highlightWidth, animated, colors)
-    val progress = shimmerProgress(look)
+    val shimmer = rememberShimmer(effect, colors)
     val loading = stringResource(Res.string.cd_loading)
-    val block: @Composable (Modifier, Shape) -> Unit = { blockModifier, shape -> ShimmerBlock(blockModifier, look, progress, shape) }
+    val block: @Composable (Modifier, Shape) -> Unit = { blockModifier, shape -> Box(blockModifier.shimmer(shimmer, shape)) }
     val line: @Composable (Float, Dp) -> Unit = { width, height -> block(Modifier.fillMaxWidth(width).height(height), ShimmerLineShape) }
     val count = rows.coerceAtLeast(1)
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = loading }, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -121,6 +116,6 @@ private fun ProfileSkeleton(block: @Composable (Modifier, Shape) -> Unit, line: 
 @Composable
 private fun ShimmerTemplateLayoutsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
-        ShimmerLayout.entries.forEach { ShimmerTemplate(layout = it, rows = 2, animated = false) }
+        ShimmerLayout.entries.forEach { ShimmerTemplate(layout = it, rows = 2, effect = ShimmerEffect.None) }
     }
 }

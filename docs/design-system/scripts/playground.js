@@ -195,7 +195,8 @@
       if (!conditionHolds(param.appliesWhen, values)) continue;
       const value = values[param.name];
       if (param.group) {
-        if (value === null || value === undefined) continue;
+        // A grouped value at its default adds nothing (ShimmerEffect.Sweep() with every default is the plain call).
+        if (value === null || value === undefined || isDefault(param, value)) continue;
         (grouped[param.group] = grouped[param.group] || []).push(param);
         continue;
       }

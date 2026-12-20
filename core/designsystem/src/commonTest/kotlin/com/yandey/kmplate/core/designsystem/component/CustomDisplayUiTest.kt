@@ -1,6 +1,8 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -72,6 +74,24 @@ class CustomDisplayUiTest {
         }
 
         onAllNodesWithContentDescription("Loading").assertCountEquals(2)
+    }
+
+    @Test
+    fun aPlaceholder_hidesItsContentFromScreenReaders_andANullShimmer_showsIt() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        mainClock.autoAdvance = false
+        setContent {
+            AppTheme(dynamicColor = false) {
+                val shimmer = rememberShimmer()
+                Column {
+                    Text("Placeholder title", Modifier.shimmer(shimmer))
+                    Text("Real title", Modifier.shimmer(null))
+                }
+            }
+        }
+
+        onNodeWithText("Placeholder title").assertDoesNotExist()
+        onNodeWithText("Real title").assertIsDisplayed()
     }
 
     @Test

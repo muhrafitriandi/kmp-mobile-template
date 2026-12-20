@@ -290,7 +290,7 @@ Text(text = title, color = Color(0xFF1C1B1F))
 
 ### AppTheme, theme mode and dynamic color
 
-**[Project]** `AppTheme(themeMode, dynamicColor)` (`core:designsystem`, `theme/AppTheme.kt`) is the only place that picks a color scheme: Material 3 Expressive, with `AppTheme.extendedColors` for success, warning and info. `App()` uses the defaults (system mode, dynamic color); previews and UI tests use `AppTheme(dynamicColor = false)`. Dynamic color exists only on Android 12+, so never rely on it in a design decision. Full detail: [references/theme.md](references/theme.md).
+**[Project]** `AppTheme(themeMode, dynamicColor, shimmerEffect)` (`core:designsystem`, `theme/AppTheme.kt`) is the only place that picks a color scheme: Material 3 Expressive, with `AppTheme.extendedColors` for success, warning and info. `App()` uses the defaults (system mode, dynamic color); previews and UI tests use `AppTheme(dynamicColor = false)`. Dynamic color exists only on Android 12+, so never rely on it in a design decision. Full detail: [references/theme.md](references/theme.md).
 
 ### Tokens
 
@@ -439,6 +439,24 @@ fun LoadingOverlay(
 - `Inline` draws only the indicator, centered in its parent, for a region that is loading (a card, a list footer).
 - **[Project]** It is drawn **inside** the screen's layout (a `Box` on top of the content), not as a platform `Dialog`: a dialog window can't be tested reliably with `runComposeUiTest` and steals accessibility focus.
 - **[Compose]** It announces `message`, or the design system's "Loading" (`cd_loading`), via `clearAndSetSemantics { contentDescription = … }`, so the touch-swallowing layer isn't announced as a button.
+
+## Loading placeholders (shimmer)
+
+**[Project]** A shimmer is a `ShimmerEffect` (`component/Shimmer.kt`), one shared animation and the elements it covers. Nobody draws gradients or runs an animation for a placeholder:
+
+```kotlin
+// core/designsystem — component/Shimmer.kt (live code, signatures)
+@Composable
+fun rememberShimmer(effect: ShimmerEffect = AppTheme.shimmerEffect, colors: ShimmerColors = ShimmerDefaults.colors()): ShimmerState {
+
+fun Modifier.shimmer(shimmer: ShimmerState?, shape: Shape = ShimmerDefaults.shape): Modifier = if (shimmer == null) {
+```
+
+- **Presets:** `ShimmerEffect.Sweep(colors, durationMillis, delayMillis, easing, direction, angle, highlightWidth)` moves a band across each placeholder (`colors` are the band's; a rainbow is a list of colors), `Pulse(color, durationMillis, easing)` fades the whole placeholder to the highlight and back, `None` stays the base color (reduced motion). A custom effect implements only `brush(progress, size, base, highlight)` (and `cycleMillis` to change its pace).
+- **The theme sets the default:** `AppTheme(shimmerEffect = …)` (default `Sweep()`), read as `AppTheme.shimmerEffect`. Pass an effect to one shimmer only when that one differs.
+- **One animation per skeleton:** `rememberShimmer` runs one clock, shared by every `Modifier.shimmer(shimmer)` it is passed to, so the skeleton moves as one. An effect that doesn't move (`None`) runs none.
+- **Any element becomes a placeholder:** `Modifier.shimmer(shimmer)` keeps the element's size and place, draws the shimmer in `shape` instead of its content, and hides it from screen readers; with `null` the element is drawn as usual. The skeleton's container says "Loading" once (`cd_loading`).
+- `Shimmer` (a block, an avatar, lines of text) and `ShimmerTemplate` are built on the same two calls.
 
 ---
 

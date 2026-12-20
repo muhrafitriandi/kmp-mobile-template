@@ -98,7 +98,7 @@ Components outside the M3 catalog are welcome when an app needs them. They follo
 
 | Group | Components |
 | --- | --- |
-| Loading | `Shimmer` (block, circle or text lines; direction, angle, speed, pause, band width, colors), `ShimmerTemplate` (list, card, profile or article skeleton in one call) |
+| Loading | `Shimmer` (block, circle or text lines) and `ShimmerTemplate` (list, card, profile or article skeleton in one call), each with an effect: `Sweep` (direction, angle, speed, pause, band width), `Pulse` or `None`, and colors. In Kotlin, `rememberShimmer(effect)` and `Modifier.shimmer(…)` turn any layout into its own skeleton; `AppTheme(shimmerEffect = …)` sets the default |
 | Containment | `CornerBadge` (triangle or ribbon in any corner), `EmptyState`, `SectionHeader`, `ExpandableSection`, `SwipeRevealRow`, `Timeline`, `CouponTicket`, `ReceiptSummary` |
 | Identity | `Avatar` (initials, image or icon; presence status), `AvatarGroup` (overlap, +N overflow) |
 | Communication | `StatusTag` (6 tones × 3 styles), `InlineBanner`, `StatCard`, `UsageBar`, `Countdown`, `FileAttachment`, `ChatBubble` |
