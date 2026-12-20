@@ -15,22 +15,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * Serves [total] articles in pages, and each of them (and any id up to [lastId]) on its own, like the real API; [failWith]
- * makes every call fail; [gate] holds calls until completed.
+ * Serves [total] articles in pages (with a search, those whose title contains it), and each of them (and any id up to
+ * [lastId]) on its own, like the real API; [failWith] makes every call fail; [gate] holds calls until completed.
  */
 internal class FakeArticleRemoteDataSource(
     private val total: Int = 45,
     private val lastId: Long = 100,
 ) : ArticleRemoteDataSource {
     val requestedOffsets = mutableListOf<Int>()
+    val requestedSearches = mutableListOf<String?>()
     val requestedIds = mutableListOf<Long>()
     var failWith: DataError.Remote? = null
     var gate: CompletableDeferred<Unit>? = null
     var running = 0
     var maxRunning = 0
 
-    override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote> {
+    override suspend fun fetchPage(
+        offset: Int,
+        limit: Int,
+        search: String?,
+    ): Result<ArticlePageResponse, DataError.Remote> {
         requestedOffsets += offset
+        requestedSearches += search
         maxRunning = maxOf(maxRunning, ++running)
         try {
             gate?.await()
@@ -38,9 +44,9 @@ internal class FakeArticleRemoteDataSource(
             running--
         }
         failWith?.let { return Result.Failure(it) }
-        val ids = (offset until minOf(offset + limit, total)).map { it + 1L }
-        val next = if (offset + limit < total) "https://api.test.local/v4/articles/?offset=${offset + limit}" else null
-        return Result.Success(ArticlePageResponse(next = next, results = ids.map(::dto)))
+        val matching = (1L..total).map(::dto).filter { search == null || it.title.contains(search, ignoreCase = true) }
+        val next = if (offset + limit < matching.size) "https://api.test.local/v4/articles/?offset=${offset + limit}" else null
+        return Result.Success(ArticlePageResponse(next = next, results = matching.drop(offset).take(limit)))
     }
 
     override suspend fun fetchArticle(id: Long): Result<ArticleDto, DataError.Remote> {

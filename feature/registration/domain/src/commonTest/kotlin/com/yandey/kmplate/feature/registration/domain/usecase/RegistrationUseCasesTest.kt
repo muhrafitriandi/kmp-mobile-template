@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.common.validation.ValidationError
 import com.yandey.kmplate.feature.registration.domain.model.NewProfile
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileInput
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.validation.ProfileRuleError
 import com.yandey.kmplate.feature.registration.testing.FakeProfileRepository
@@ -22,7 +23,7 @@ class RegistrationUseCasesTest {
 
     @Test
     fun aValidProfile_isSaved_withoutItsPassword_andObserved() = runTest {
-        val expected = Profile(username = "ada_lovelace", email = "ada@example.com", age = 36)
+        val expected = Profile(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent)
 
         createProfile(valid) shouldBe Result.Success(expected)
         ObserveProfileUseCase(repository)().first() shouldBe expected
@@ -31,7 +32,7 @@ class RegistrationUseCasesTest {
     @Test
     fun theUseCase_normalizesAgain_soAnUnnormalizedInputIsStillSavedCorrectly() = runTest {
         createProfile(valid.copy(username = " Ada_Lovelace ", email = "ADA@example.com ")) shouldBe
-            Result.Success(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36))
+            Result.Success(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent))
     }
 
     @Test

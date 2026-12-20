@@ -13,30 +13,38 @@ import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventEntity
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunEntity
+import com.yandey.kmplate.core.database.sync.PendingWriteDao
+import com.yandey.kmplate.core.database.sync.PendingWriteEntity
 
 /**
  * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
  * v1: articles. v2: article_page_state. v3: task_run_log, v4: task_event in its place and timer_run (the background-tasks sample). // sample:articles
  * v5: articles.stored_at_millis, and articles.position nullable (an article fetched on its own isn't listed). // sample:articles
+ * v6: pending_writes (the outbox, ADR 0027). // sample:articles
  */
 @Database(
     // sample:start articles backgroundtasks
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class],
-    version = 5,
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class, PendingWriteEntity::class],
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
     // sample:end
-    // shell:articles entities = [PlaceholderEntity::class],
+    // shell:articles entities = [PlaceholderEntity::class, PendingWriteEntity::class],
     // shell:articles version = 1,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
+    /** The outbox's queue (ADR 0027), used through `PendingWriteStore`. */
+    abstract fun pendingWriteDao(): PendingWriteDao
+
     // sample:start articles
+
     /** The articles feature's DAO. */
     abstract fun articleDao(): ArticleDao
     // sample:end

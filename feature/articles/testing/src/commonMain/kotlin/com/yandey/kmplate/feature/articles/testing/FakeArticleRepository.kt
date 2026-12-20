@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.testing
 
+import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.domain.model.Article
@@ -17,7 +18,8 @@ import kotlinx.coroutines.flow.map
  * In-memory [ArticleRepository]. Set [articles] / [endReached] to drive observers, [nextResult] to fail commands, and
  * [nextPage] to what a successful `loadNextPage` appends. [gate] (when set) holds every command until completed, so a test
  * can look at the in-between state. [server] holds articles that aren't cached: `refreshArticleIfStale` caches one
- * (like a deep link past the first page), and fails with [ArticlesError.NotFound] for an id in neither. Records every
+ * (like a deep link past the first page), and fails with [ArticlesError.NotFound] for an id in neither. `searchArticles`
+ * pages the cached and [server] articles whose title contains the query, [searchPageSize] at a time. Records every
  * command in [calls].
  */
 class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepository {
@@ -31,6 +33,7 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     var readGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
     val server = mutableListOf<Article>()
+    var searchPageSize = 20
     private val fetched = MutableStateFlow<List<Article>>(emptyList())
 
     override fun observeArticles(): Flow<List<Article>> = flow {
@@ -59,6 +62,14 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         }
     }
 
+    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> {
+        val result = command("$SEARCH_ARTICLES $query $offset")
+        if (result is Result.Failure) return result
+        val matching = (articles.value + server).filter { it.title.contains(query, ignoreCase = true) }
+        val next = (offset + searchPageSize).takeIf { it < matching.size }
+        return Result.Success(Page(matching.drop(offset).take(searchPageSize), nextKey = next))
+    }
+
     private suspend fun command(name: String): EmptyResult<ArticlesError> {
         calls += name
         gate?.await()
@@ -70,5 +81,6 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         const val REFRESH_IF_STALE = "refreshIfStale"
         const val LOAD_NEXT_PAGE = "loadNextPage"
         const val REFRESH_ARTICLE_IF_STALE = "refreshArticleIfStale"
+        const val SEARCH_ARTICLES = "searchArticles"
     }
 }

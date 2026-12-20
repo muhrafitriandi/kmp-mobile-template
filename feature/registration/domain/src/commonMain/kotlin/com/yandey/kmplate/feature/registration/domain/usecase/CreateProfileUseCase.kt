@@ -9,6 +9,7 @@ import com.yandey.kmplate.core.common.validation.Validator
 import com.yandey.kmplate.feature.registration.domain.model.NewProfile
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileInput
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
@@ -20,13 +21,13 @@ import org.koin.core.annotation.Factory
  */
 @Factory
 class CreateProfileUseCase(private val repository: ProfileRepository) {
-    suspend operator fun invoke(profile: NewProfile): Result<Profile, RegistrationError> = validate(profile).flatMap { valid -> repository.save(valid).map { valid } }
+    suspend operator fun invoke(profile: NewProfile): Result<Profile, RegistrationError> = validate(profile).flatMap { valid -> repository.save(valid) }
 
     private fun validate(profile: NewProfile): Result<Profile, RegistrationError> =
         validated(ProfileInput.USERNAME, RegistrationRules.username, profile.username).flatMap { username ->
             validated(ProfileInput.EMAIL, RegistrationRules.email, profile.email).flatMap { email ->
                 validated(ProfileInput.AGE, RegistrationRules.age, profile.age).flatMap { age ->
-                    validated(ProfileInput.PASSWORD, RegistrationRules.password, profile.password).map { Profile(username, email, age) }
+                    validated(ProfileInput.PASSWORD, RegistrationRules.password, profile.password).map { Profile(username, email, age, ProfileStatus.Pending) }
                 }
             }
         }

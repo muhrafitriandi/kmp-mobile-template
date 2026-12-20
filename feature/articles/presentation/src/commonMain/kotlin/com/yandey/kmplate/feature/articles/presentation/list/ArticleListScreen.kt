@@ -1,43 +1,33 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
-import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.MenuItem
 import com.yandey.kmplate.core.designsystem.component.PopupMenu
+import com.yandey.kmplate.core.designsystem.component.ProgressBar
 import com.yandey.kmplate.core.designsystem.component.PullToRefresh
-import com.yandey.kmplate.core.designsystem.component.ShimmerState
+import com.yandey.kmplate.core.designsystem.component.SearchField
+import com.yandey.kmplate.core.designsystem.component.SearchTrailing
 import com.yandey.kmplate.core.designsystem.component.TopBar
-import com.yandey.kmplate.core.designsystem.component.shimmer
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
-import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
-import com.yandey.kmplate.core.designsystem.theme.AppTheme
-import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
-import com.yandey.kmplate.core.presentation.paging.PagedLazyColumn
+import com.yandey.kmplate.core.presentation.search.SearchState
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.text.UiText
@@ -45,16 +35,17 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_background_tasks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_source_and_date
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_body
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_title
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_error_body
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_placeholder
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The overflow menu (ADR 0013): Settings and the samples, each opened through a route. */
@@ -82,8 +73,6 @@ private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit
     }
 }
 
-private val ThumbnailSize = 56.dp
-
 @Composable
 internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
     ScreenScaffold(
@@ -94,93 +83,90 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             )
         },
     ) { contentPadding ->
-        StatefulContent(
-            state = state.articles,
-            emptyTitle = stringResource(Res.string.articles_list_empty_title),
-            emptyBody = stringResource(Res.string.articles_list_empty_body),
-            emptyIcon = AppIcons.CloudOff,
-            emptyActionLabel = stringResource(Res.string.articles_list_retry),
-            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
-            errorBody = stringResource(Res.string.articles_list_error_body),
-            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize(),
-            loading = { ArticleListSkeleton() },
-        ) { articles ->
-            PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, contentPadding, onEvent)
+        Column(Modifier.fillMaxSize()) {
+            SearchField(
+                query = state.search.query,
+                onQueryChange = { onEvent(ArticleListUiEvent.SearchChanged(it)) },
+                placeholder = stringResource(Res.string.articles_search_placeholder),
+                trailing = SearchTrailing.Clear,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.S),
+            )
+            if (state.search.isActive) {
+                SearchResults(state.search, contentPadding, onEvent)
+            } else {
+                Feed(state, contentPadding, onEvent)
             }
         }
     }
 }
 
 @Composable
-private fun ArticleList(
-    articles: List<ArticleUiModel>,
+private fun Feed(
     state: ArticleListUiState,
     contentPadding: PaddingValues,
     onEvent: (ArticleListUiEvent) -> Unit,
 ) {
-    PagedLazyColumn(
-        items = articles,
-        key = { it.id },
-        isLoadingMore = state.isLoadingMore,
-        endReached = state.endReached,
-        onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
-        loadMoreError = state.loadMoreError,
-        onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
+    StatefulContent(
+        state = state.articles,
+        emptyTitle = stringResource(Res.string.articles_list_empty_title),
+        emptyBody = stringResource(Res.string.articles_list_empty_body),
+        emptyIcon = AppIcons.CloudOff,
+        emptyActionLabel = stringResource(Res.string.articles_list_retry),
+        onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
+        errorBody = stringResource(Res.string.articles_list_error_body),
+        onRetry = { onEvent(ArticleListUiEvent.Refresh) },
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
-        endOfList = {
-            Text(
-                pluralStringResource(Res.plurals.articles_list_end, articles.size, articles.size),
-                modifier = Modifier.fillMaxWidth().padding(Spacing.L),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+        loading = { ArticleListSkeleton() },
+    ) { articles ->
+        PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+            ArticleList(
+                articles = articles,
+                isLoadingMore = state.isLoadingMore,
+                endReached = state.endReached,
+                loadMoreError = state.loadMoreError,
+                contentPadding = contentPadding,
+                onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
+                onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
+                onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
             )
-        },
-    ) { article ->
-        ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }
+        }
     }
 }
 
-/** The loading list: [ArticleRow]s in their placeholder mode, where the loaded rows will be. */
+/** The results of what is typed, from the server; a new query's results load under a bar while the previous ones stay. */
 @Composable
-private fun ArticleListSkeleton() {
-    Skeleton(Modifier.padding(top = Spacing.S)) { shimmer ->
-        repeat(SKELETON_ROWS) { ArticleRow(PlaceholderArticle, shimmer = shimmer, onClick = {}) }
-    }
-}
-
-/** An article row; with [shimmer], its placeholder (the skeleton is the real row, so it lines up). */
-@Composable
-private fun ArticleRow(
-    article: ArticleUiModel,
-    shimmer: ShimmerState? = null,
-    onClick: () -> Unit,
+private fun SearchResults(
+    search: SearchState<ArticleUiModel>,
+    contentPadding: PaddingValues,
+    onEvent: (ArticleListUiEvent) -> Unit,
 ) {
-    ListRow(
-        headline = article.title,
-        overline = stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
-        onClick = onClick,
-        leadingContent = {
-            // Decorative: the title says what the article is.
-            AsyncImage(
-                model = article.imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(ThumbnailSize).clip(ShapeTokens.Small).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .shimmer(shimmer, ShapeTokens.Small),
+    Box(Modifier.fillMaxSize()) {
+        StatefulContent(
+            state = search.results,
+            emptyTitle = stringResource(Res.string.articles_search_empty_title),
+            emptyBody = stringResource(Res.string.articles_search_empty_body),
+            emptyIcon = AppIcons.Search,
+            errorBody = stringResource(Res.string.articles_search_error_body),
+            onRetry = { onEvent(ArticleListUiEvent.RetrySearch) },
+            modifier = Modifier.fillMaxSize(),
+            loading = { ArticleListSkeleton() },
+        ) { articles ->
+            ArticleList(
+                articles = articles,
+                isLoadingMore = search.isLoadingMore,
+                endReached = search.endReached,
+                loadMoreError = search.loadMoreError,
+                contentPadding = contentPadding,
+                onLoadMore = { onEvent(ArticleListUiEvent.SearchLoadMore) },
+                onRetryLoadMore = { onEvent(ArticleListUiEvent.SearchLoadMore) },
+                onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
             )
-        },
-        shimmer = shimmer,
-    )
+        }
+        if (search.isSearching && search.results is LoadState.Content) {
+            ProgressBar(Modifier.fillMaxWidth().align(Alignment.TopCenter), determinate = false)
+        }
+    }
 }
-
-private const val SKELETON_ROWS = 8
-
-// The skeleton's sample article: a typical title (two lines on a phone), drawn as shimmer lines, never shown or read.
-private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", "3 Dec 2026", "")
 
 internal val SampleArticles = listOf(
     ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/1"),
@@ -230,4 +216,12 @@ private fun ArticleListLoadMoreErrorPreview() {
 @Composable
 private fun ArticleListErrorPreview() {
     ArticleListScreen(ArticleListUiState(articles = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = {})
+}
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+private fun ArticleListSearchingPreview() {
+    val search = SearchState(query = "Starship", results = LoadState.Content(SampleArticles), isSearching = true)
+    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), search = search), onEvent = {})
 }

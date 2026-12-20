@@ -12,6 +12,10 @@
     <string name="registration_create_saving">Membuat profil Anda…</string>
     <string name="registration_created_title">Profil dibuat</string>
     <string name="registration_created_body">%1$s · %2$s</string>
+    <string name="registration_pending_title">Disimpan di perangkat ini</string>
+    <string name="registration_pending_body">%1$s\nAkan dikirim begitu Anda kembali online.</string>
+    <string name="registration_rejected_title">Profil tidak diterima</string>
+    <string name="registration_rejected_body">%1$s\nServer menolaknya saat dikirim. Buat lagi dengan nama pengguna lain.</string>
     <string name="registration_created_another">Buat lagi</string>
     <string name="registration_created_done">Selesai</string>
     <string name="registration_validation_username_characters">Gunakan hanya a–z, 0–9, _ dan .</string>

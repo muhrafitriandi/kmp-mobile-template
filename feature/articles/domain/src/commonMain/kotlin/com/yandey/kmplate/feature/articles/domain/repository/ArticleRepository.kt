@@ -1,6 +1,8 @@
 package com.yandey.kmplate.feature.articles.domain.repository
 
+import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import kotlinx.coroutines.flow.Flow
@@ -28,4 +30,10 @@ interface ArticleRepository {
      * that was never listed works. [ArticlesError.NotFound] when the server has none; a cached copy stays either way.
      */
     suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError>
+
+    /**
+     * The page of articles matching [query] that starts at [offset], straight from the server (nothing is cached). The page's
+     * `nextKey` is the next page's offset, null on the last one.
+     */
+    suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError>
 }

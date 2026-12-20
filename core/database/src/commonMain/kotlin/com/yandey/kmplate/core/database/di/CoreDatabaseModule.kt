@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.database.DatabaseFiles
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
+import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
@@ -19,6 +20,10 @@ class CoreDatabaseModule {
     /** The app's one database by default (ADR 0026). */
     @Single
     fun appDatabase(factory: DatabaseFactory): AppDatabase = factory.create(DatabaseFiles.APP_DATABASE)
+
+    /** The outbox's queue, bound to `PendingWriteStore` by `RoomPendingWriteStore`. */
+    @Single
+    fun pendingWriteDao(database: AppDatabase): PendingWriteDao = database.pendingWriteDao()
 
     // sample:start articles
 

@@ -520,13 +520,53 @@ interface LocalItemStore<Key : Any, Item> {
 
 - **[Project]** Tests: `OfflineFirstItem` is covered once (`core/common/src/commonTest/.../cache/OfflineFirstItemTest.kt`); the repository test runs the feature's two adapters with fake data sources (`ArticleRepositoryImplTest`), and the DAO's integration test checks the unlisted rows (`ArticleDaoIntegrationTest`).
 
+### Search
+
+**[Project]** A server search isn't offline-first: its results are an answer to one query, not data to keep, so they aren't stored and don't touch the cached list. The repository has one stateless command that returns a `Page` of domain models, keyed like the list's pages:
+
+```kotlin
+// articles — repository/ArticleRepositoryImpl.kt (live code)
+override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
+    remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
+        .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
+        .mapError(::toArticlesError)
+```
+
+- The query is one more parameter of the list's resource (`Articles(search = …)`, left out when null), so the list and the search share the remote call and its paging rule (`nextOffset`).
+- A result maps to the domain through the entity (`ArticleDto.toDomain()`), so it reads exactly like a cached article; opening one that isn't cached loads it ([Offline-first single item](#offline-first-single-item)).
+- The ViewModel's side (debounce, cancellation, paging the results): **kmp-presentation-mvi** [Search](../kmp-presentation-mvi/SKILL.md#search).
+
+
+### Offline writes
+
+**[Project]** A save that must reach the server even when the device is offline goes through the outbox ([ADR 0027](../../../docs/adr/0027-offline-writes-outbox.md)): `Outbox` in `core:common` (`sync/`), its queue in `AppDatabase` (the `pending_writes` table, bound to `PendingWriteStore`), and a one-time task of the feature that sends it. It needs no new module: the feature already depends on `core:background`.
+
+```kotlin
+// registration — repository/ProfileRepositoryImpl.kt (live code)
+override suspend fun save(profile: Profile): Result<Profile, RegistrationError> {
+    val requestKey = newRequestKey()
+    return when (val sent = service.create(profile.username, profile.email, registered = store.sentUsername(), requestKey = requestKey)) {
+        is Result.Success -> keep(profile.copy(status = ProfileStatus.Sent))
+        is Result.Failure -> if (sent.error.isTransient) queue(profile, requestKey) else Result.Failure(toRegistrationError(sent.error))
+    }
+}
+```
+
+1. **Send first, queue on a transient failure only.** Online, the save behaves as before, and the server's refusal still lands on the form. Only a failure a retry can fix (`DataError.isTransient`: no connection, a timeout, 429, a 5xx) queues the write.
+2. **One request key per write, kept across retries.** The write is queued with the key of the attempt that failed, so if that request did reach the server, the queued one is answered without a second save. The server (or the stand-in) answers a repeated key with its first answer; a real API takes it in an `Idempotency-Key` header.
+3. **The feature keeps its own status**, never the queue: registration keeps its profile as `Pending`, and the sender moves it to `Sent`, or to `Rejected` when the server refuses it later (`PendingWriteSender.onRejected`). The screen observes it.
+4. **The send is a feature task.** Its `TaskDefinition` has a long `RetryPolicy`, and its handler is `Outbox(kind, store).sendPending(sender).toTaskOutcome()`. Each queued save schedules it with `TaskConstraints.Connected` and `ExistingTaskPolicy.Replace` (a running send may have read the queue before the new write). Writes of one `kind` go oldest first; a transient failure stops the run and keeps the order.
+5. **The payload** is the feature's `@Serializable` write (`ProfileWrite`). It is stored: it only gains fields with defaults, and `kind` is never renamed after release.
+
+- **[Project]** Tests: `OutboxTest` covers the queue once. A feature's repository test uses `FakePendingWriteStore` and `FakeBackgroundScheduler` from `core:testing` and runs its handler directly: offline save, sent once when back online, still offline, a lost answer not saved twice, a later refusal (`ProfileRepositoryImplTest`). The table has `RoomPendingWriteStoreIntegrationTest`.
+
 ---
 
 ## Mappers
 
 ```kotlin
 // articles — mapper/ArticleMappers.kt (abridged)
-internal fun ArticleDto.toEntity(position: Int) = ArticleEntity(
+internal fun ArticleDto.toEntity(position: Int?) = ArticleEntity(
     id = id,
     title = title.trim(),
     imageUrl = imageUrl?.takeIf { it.isNotBlank() },

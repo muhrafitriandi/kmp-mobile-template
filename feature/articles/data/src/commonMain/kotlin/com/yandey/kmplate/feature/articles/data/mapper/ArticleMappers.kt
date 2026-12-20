@@ -34,6 +34,9 @@ internal fun ArticlePageStateEntity.toPageState() = PageState(nextKey = nextOffs
 
 internal fun PageState<Int>.toEntity() = ArticlePageStateEntity(nextOffset = nextKey, refreshedAtMillis = refreshedAt.toEpochMilliseconds())
 
+/** A search result, which isn't stored: through the entity, so it reads exactly like a cached article. */
+internal fun ArticleDto.toDomain() = toEntity(position = null).toDomain()
+
 internal fun ArticleEntity.toDomain() = Article(
     id = id,
     title = title,

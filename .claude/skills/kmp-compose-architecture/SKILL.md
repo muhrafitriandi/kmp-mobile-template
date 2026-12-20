@@ -71,19 +71,18 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             )
         },
     ) { contentPadding ->
-        StatefulContent(
-            state = state.articles,
-            emptyTitle = stringResource(Res.string.articles_list_empty_title),
-            emptyBody = stringResource(Res.string.articles_list_empty_body),
-            emptyIcon = AppIcons.CloudOff,
-            emptyActionLabel = stringResource(Res.string.articles_list_retry),
-            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
-            errorBody = stringResource(Res.string.articles_list_error_body),
-            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize(),
-        ) { articles ->
-            PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, contentPadding, onEvent)
+        Column(Modifier.fillMaxSize()) {
+            SearchField(
+                query = state.search.query,
+                onQueryChange = { onEvent(ArticleListUiEvent.SearchChanged(it)) },
+                placeholder = stringResource(Res.string.articles_search_placeholder),
+                trailing = SearchTrailing.Clear,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.S),
+            )
+            if (state.search.isActive) {
+                SearchResults(state.search, contentPadding, onEvent)
+            } else {
+                Feed(state, contentPadding, onEvent)
             }
         }
     }
@@ -253,25 +252,29 @@ Back handling inside a screen (unsaved changes) and system back: **kmp-navigatio
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code, abridged)
 @Composable
-private fun ArticleList(
+internal fun ArticleList(
     articles: List<ArticleUiModel>,
-    state: ArticleListUiState,
+    isLoadingMore: Boolean,
+    endReached: Boolean,
+    loadMoreError: UiText?,
     contentPadding: PaddingValues,
-    onEvent: (ArticleListUiEvent) -> Unit,
+    onLoadMore: () -> Unit,
+    onRetryLoadMore: () -> Unit,
+    onArticleClick: (Long) -> Unit,
 ) {
     PagedLazyColumn(
         items = articles,
         key = { it.id },
-        isLoadingMore = state.isLoadingMore,
-        endReached = state.endReached,
-        onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
-        loadMoreError = state.loadMoreError,
-        onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
+        isLoadingMore = isLoadingMore,
+        endReached = endReached,
+        onLoadMore = onLoadMore,
+        loadMoreError = loadMoreError,
+        onRetryLoadMore = onRetryLoadMore,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         // … endOfList: the end-of-feed line
     ) { article ->
-        ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }
+        ArticleRow(article) { onArticleClick(article.id) }
     }
 }
 
