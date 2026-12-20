@@ -5,10 +5,12 @@ import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HostTestBuilder
+import com.yandey.kmplate.convention.android.refuseDebugKeyFor
 import com.yandey.kmplate.convention.android.registerPrintAppVersionTask
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.env.GenerateEnvironmentValuesTask
+import com.yandey.kmplate.convention.env.buildOnlyEnvFileValues
 import com.yandey.kmplate.convention.env.registerEnvironmentValues
 import com.yandey.kmplate.convention.intVersion
 import com.yandey.kmplate.convention.library
@@ -53,6 +55,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         registerPrintAppVersionTask()
 
         val jvmTarget = libs.version(Versions.JVM_TARGET)
+        val releaseKey = resolveReleaseKey()
 
         extensions.configure<ApplicationExtension> {
             namespace = libs.version(Versions.NAMESPACE)
@@ -90,7 +93,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 kotlin.directories.add(BaselineProfileConfig.RELEASE_KOTLIN_SOURCES)
             }
 
-            val releaseSigning = releaseSigningConfig(this)
+            val releaseSigning = releaseSigningConfig(this, releaseKey)
             AppBuildType.all.forEach { type ->
                 buildTypes.getByName(type.name) {
                     isMinifyEnabled = type.isMinifyEnabled
@@ -116,6 +119,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             onVariants { variant ->
                 val environment = AppEnvironment.ofFlavor(variant.flavorName)
+                val shipsWithDebugKey = variant.buildType == AppBuildType.Release.name && releaseKey == ReleaseSigning.Key.Debug
+                if (environment.releaseNeedsUploadKey && shipsWithDebugKey) refuseDebugKeyFor(variant.name)
                 val generate = registerEnvironmentValues(variant.name, environment, EnvironmentCode.APP_VALUES_PROPERTY, EnvironmentCode.APP_VALUES_FILE)
                 variant.sources.kotlin?.addGeneratedSourceDirectory(generate, GenerateEnvironmentValuesTask::outputDirectory)
             }
@@ -131,18 +136,20 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         }
     }
 
-    /** Signed only when every signing env var is set. Otherwise the release build stays unsigned (CI release job fails). */
-    private fun Project.releaseSigningConfig(android: ApplicationExtension): ApkSigningConfig? {
-        fun env(name: String): String? = providers.environmentVariable(name).orNull
-        val keystorePath = env(ReleaseSigning.KEYSTORE_PATH) ?: return null
-        val keystorePassword = env(ReleaseSigning.KEYSTORE_PASSWORD) ?: return null
-        val alias = env(ReleaseSigning.KEY_ALIAS) ?: return null
-        val aliasPassword = env(ReleaseSigning.KEY_PASSWORD) ?: return null
-        return android.signingConfigs.create(ReleaseSigning.CONFIG_NAME) {
-            storeFile = file(keystorePath)
-            storePassword = keystorePassword
-            keyAlias = alias
-            keyPassword = aliasPassword
+    /** The upload key from environment variables, else from `env.properties`, or the debug key ([ReleaseSigning.key]). */
+    private fun Project.resolveReleaseKey(): ReleaseSigning.Key {
+        val fileValues = buildOnlyEnvFileValues()
+        return ReleaseSigning.key { name -> providers.environmentVariable(name).orNull ?: fileValues[name] }
+    }
+
+    /** A relative keystore path is resolved from the project root, where `env.properties` is. */
+    private fun Project.releaseSigningConfig(android: ApplicationExtension, key: ReleaseSigning.Key): ApkSigningConfig = when (key) {
+        ReleaseSigning.Key.Debug -> android.signingConfigs.getByName(ReleaseSigning.DEBUG_CONFIG_NAME)
+        is ReleaseSigning.Key.Upload -> android.signingConfigs.create(ReleaseSigning.CONFIG_NAME) {
+            storeFile = rootProject.file(key.keystorePath)
+            storePassword = key.keystorePassword
+            keyAlias = key.alias
+            keyPassword = key.aliasPassword
         }
     }
 }

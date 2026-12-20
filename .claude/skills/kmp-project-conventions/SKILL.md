@@ -102,7 +102,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 | Koin module | `<Feature><Layer>Module` | `ArticlesDataModule` |
 | UI state / event / effect | `<Screen>UiState` / `UiEvent` / `UiEffect` | `ArticleListUiState` |
 | Composables | `<Screen>Entry` (stateful), `<Screen>Screen` (stateless) | `ArticleListEntry` |
-| Route key | `<Destination>Route` | `ArticleDetailRoute` |
+| Route | one `sealed interface <Feature>Route` per feature; each destination is a member (`kmp-navigation`) | `ArticlesRoute.Detail` |
 | Mapper | `to<Target>()` extension | `toDomain()`, `toUiModel()` |
 | Fake / builder | `Fake<Interface>` / `a<Model>()` | `FakeArticleRepository`, `anArticle()` |
 | Packages | mirror the module path | `<base package>.feature.articles.data.remote` |

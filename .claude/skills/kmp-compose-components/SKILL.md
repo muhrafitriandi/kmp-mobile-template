@@ -348,7 +348,7 @@ fun ContentCard(
 
 | Visibility | When |
 |---|---|
-| `private` | Used only in the same file (live: `ArticleRow`, `FullScreenMessage` in `ArticleListScreen.kt`) |
+| `private` | Used only in the same file (live: `ArticleRow`, `ArticleListMenu` in `ArticleListScreen.kt`) |
 | `internal` | Used across files of one feature module (live: `ArticleListScreen`, `SampleArticles`) |
 | public (no modifier: Kotlin's default) | Only in `core:designsystem` (components) and `core:presentation` (shared helpers) |
 
