@@ -76,7 +76,7 @@ feature/<name>/data/
     │   │   └── <Noun>Store.kt                   (optional) @Single internal class <Noun>Store (+ <Noun>Preload)
     │   ├── mapper/<Noun>Mappers.kt              toEntity(), toDomain(), toRequest(), …
     │   ├── repository/<Noun>RepositoryImpl.kt   @Single internal
-    │   └── di/<Name>DataBindings.kt             (optional) public @Single binding functions for library types, no module class
+    │   └── di/<Name>DataModule.kt               @Module @ComponentScan @Configuration
     └── commonTest/…                             mappers, repository (fakes), remote impl (TestServer)
 ```
 
@@ -254,7 +254,7 @@ interface ArticleDao {
 1. Entity and DAO in `core/database/src/commonMain/…/core/database/<feature>/`.
 2. Add the entity to `@Database(entities = …)` and an `abstract fun <noun>Dao()` to `AppDatabase`.
 3. Bump `version`, add `AutoMigration(from = n, to = n + 1)` (or a manual `Migration`), and append the version to the KDoc log (`vN: …`).
-4. Add `@Single fun <noun>Dao(database: AppDatabase)` to `core:database`'s `di/DatabaseBindings.kt`, and `get<<Noun>Dao>()` to `KoinGraphContractTest`.
+4. Add `@Single fun <noun>Dao(database: AppDatabase)` to `CoreDatabaseModule`, and `get<<Noun>Dao>()` to `KoinGraphContractTest`.
 5. Build once so the new schema JSON is exported to `core/database/schemas/<AppDatabase FQN>/<version>.json`, and commit it. Migration tests build the old version from these files (`createExportedSchema<AppDatabase>(version = n)`), so no SQL is copied by hand.
 6. Tests: a DAO integration test and a migration test (**kmp-integration-testing** [DAO + in-memory Room](../kmp-integration-testing/SKILL.md#dao--in-memory-room), [Migration tests](../kmp-integration-testing/SKILL.md#migration-tests)).
 
@@ -339,7 +339,7 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 
 - **[Project]** The repository injects the store class (`<Noun>Store`) and maps to the domain itself; the store is the data source (it is the error boundary). The class only delegates to `factory.create(…)`: no `<Noun>StoreImpl` and no extra methods, unless the feature needs more than read-all / update-all over one file. A unit test builds it on a fake: `AppSettingsStore(FakeKeyValueStore(…).asFactory())`.
 - **[Project] One file per concern**, named `"<feature>_<name>.json"` from a constant (live: `SettingsFiles.APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION`), created **exactly once** by its `@Single` store class: a second store on the same file throws on its first read, until the first one's scope is cancelled. Each DataStore's scope is a child of the app scope, so a device test that starts the graph again cancels the `ApplicationScope` first (live: `KoinGraphTest.tearDown`). The factory rejects a name without the extension or with a `/`.
-- **[Project] Each store is its own class**, never a function returning `KeyValueStore<…>`. Koin keys a binding by its class without type arguments, so two `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). A class is its own key, needs no `@Named` string, and can stay `internal` (the compiler plugin registers internal classes, but skips internal top-level functions, see **kmp-di-koin**). Konsist `KoinBindingsTest` fails on a binding function with a generic return type and on a `KeyValueStore<…>` constructor parameter. The class is common code: no `androidMain` / `iosMain`, no path.
+- **[Project] Each store is its own class**, never a function returning `KeyValueStore<…>`. Koin keys a binding by its class without type arguments, so two `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). A class is its own key, needs no `@Named` string, and can stay `internal`. Konsist `KoinBindingsTest` fails on a binding function with a generic return type and on a `KeyValueStore<…>` constructor parameter. The class is common code: no `androidMain` / `iosMain`, no path.
 - **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (Android `filesDir`, not the cache directory; iOS Documents, the one Documents lookup). The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
 - **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (passed on through `createDataStore` to `DataStoreFactory.create`), with an integration test.
@@ -359,7 +359,7 @@ internal class AppSettingsPreload(store: AppSettingsStore) : Preload by store.pr
 
 - **[Project] Nothing else changes.** The repository, the use cases and the ViewModels read the store as before, with no null, no `isLoaded` flag and no wait of their own. `LaunchGate` (`:composeApp`) collects every `Preload` and keeps Android's splash screen up until all are done; `AppShell` draws nothing and creates no ViewModel until then. A ViewModel then starts its collection in `init` on `Dispatchers.Main.immediate`, and a store-backed flow delivers the stored value synchronously, so its first state is the stored one.
 - **[Project] Decide per file, not per key.** A DataStore file is read whole. Put the values the first frame shows in a small preloaded file, and everything else (any number of settings) in files that aren't preloaded. Those are still read eagerly at startup, long before a screen that shows them opens. The splash screen waits for the slowest preload, at most `LaunchGate.LIMIT` (1 s, then the app opens anyway and logs the late ones by name).
-- **[Project] Each `Preload` is its own class**, like the store: `@Single` on a class auto-binds it to `Preload`, so `getAll<Preload>()` collects every one. Functions returning `Preload` would all be one key and replace each other (Konsist `aPreload_isItsOwnClass`).
+- **[Project] Each `Preload` is its own class**, like the store: `@Single` on a class auto-binds it to `Preload`, so `getAll<Preload>()` collects every one. Functions returning `Preload` would all be one key and replace each other (Konsist `KoinBindingsTest.aCollectedType_isBoundByClassesAlone`: `LaunchGate` takes a `List<Preload>`).
 - **[Kotlin] Keep flows built on a preloaded store plain:** `map`, `combine`, `distinctUntilChanged`, no `flowOn` and no `stateIn` into another scope. A copy shared in another scope catches up a moment later, which brings the flash back (live: `AppearanceSource.appearance` is a `Flow`, not a `StateFlow`).
 - **[Project]** Other startup reads can be a `Preload` too (`Preload(name) { … }`, `core:common`), for example a flag in `SecureStore`: declare it the same way, as a class (`class FlagPreload(…) : Preload by Preload("flag") { … }`). Never block the main thread to get a value early instead.
 - **[Project] Tests:** a unit test uses `FakeKeyValueStore`, which has its value at once. The app UI tests run the real stores on files in a fresh `testAppDirectories()` (`core:testing`) and set their content with `setShellContent`, which waits for the shell to draw (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)).
@@ -553,11 +553,17 @@ kotlin {
 }
 ```
 
-The module has no Koin module class: `AppModule` in `:composeApp` scans the app's root package, so annotated classes here are registered as they are (**kmp-di-koin**).
+```kotlin
+// articles — di/ArticlesDataModule.kt
+@Module
+@ComponentScan("<base package>.feature.articles.data")
+@Configuration
+class ArticlesDataModule
+```
 
 - **[Project]** Add `projects.core.datastore` / `projects.core.security` only when the module uses them. Allowed dependencies of `feature:x:data`: its own domain, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`. Never presentation modules, UI cores, Compose or another feature (`checkModuleDependencies` fails `./gradlew check`; **kmp-module-structure**).
-- **[Project]** Annotations: data sources `@Factory`; repositories `@Single` when they hold state; a `KeyValueStore` file as its own `@Single` store class; anything else that needs construction logic as a public `@Single` function in `data/di/<Name>DataBindings.kt`.
-- **[Project]** Add the module to `:composeApp` (`implementation`) and `coverage/build.gradle.kts`, and make `KoinGraphContractTest` resolve what each new binding function provides (**kmp-di-koin**).
+- **[Project]** Annotations: data sources `@Factory`; repositories `@Single` when they hold state; a `KeyValueStore` file as its own `@Single` store class; anything else that needs construction logic as a `@Single` provider function in the module class.
+- **[Project]** Add the module to `:composeApp` (`implementation`) and `coverage/build.gradle.kts`, and make `KoinGraphContractTest` resolve what each new provider function provides (**kmp-di-koin**).
 
 ---
 
@@ -595,7 +601,7 @@ The module has no Koin module class: `AppModule` in `:composeApp` scans the app'
 | DataStore file | `"<feature>_<name>.json"` constant | `SettingsFiles.APP_SETTINGS` |
 | Mapper | `to<Target>()` extension | `toEntity()`, `toDomain()`, `toRequest()` |
 | Platform providers | `di/Platform<Name>DataBindings.{android,ios}.kt` | `PlatformSettingsDataBindings.android.kt` (illustrative) |
-| Binding functions | `di/<Name>DataBindings.kt` (only for a library type; none in the samples) | `SettingsDataBindings.kt` (illustrative) |
+| DI module | `<Name>DataModule` | `ArticlesDataModule` |
 
 ---
 
@@ -603,7 +609,7 @@ The module has no Koin module class: `AppModule` in `:composeApp` scans the app'
 
 - [ ] The domain interface, models and `<Feature>Error` exist first (**kmp-clean-architecture**, **kmp-error-handling**).
 - [ ] Request/response/DTO classes are `internal @Serializable` with `@SerialName` everywhere and defaults for optional fields; mappers have no `?: ""` / `?: emptyList()` fallbacks ([Network models](#network-models)).
-- [ ] Entities and DAO are in `core:database/<feature>/`, registered in `AppDatabase` (version bump + migration + KDoc log), the DAO provided in `DatabaseBindings.kt`, the schema JSON exported and committed ([Adding an entity](#adding-an-entity-or-a-table-to-an-existing-feature)).
+- [ ] Entities and DAO are in `core:database/<feature>/`, registered in `AppDatabase` (version bump + migration + KDoc log), the DAO provided in `CoreDatabaseModule`, the schema JSON exported and committed ([Adding an entity](#adding-an-entity-or-a-table-to-an-existing-feature)).
 - [ ] Every DAO function is `suspend` or returns `Flow`; multi-step writes are `@Transaction` ([Entities and DAOs](#entities-and-daos)).
 - [ ] Every data source and repository is an interface plus `…Impl`; no class is named after a library ([Data source vs repository](#data-source-vs-repository)).
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.

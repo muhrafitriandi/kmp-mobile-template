@@ -125,7 +125,7 @@ abstract class KoinGraphContractTest {
     fun everyDeclaredPeriodicTask_isCollected_andHasAHandler() {
         val periodic = koin.getAll<PeriodicTask>().map { it.definition.type }
 
-        // A declaration the scan skipped leaves no error, only a shorter list: name each one.
+        // A missing declaration (a package not scanned, two of one Koin key) leaves no error, only a shorter list: name each one.
         periodic.map { it.value } shouldContain "articles.refresh" // sample:articles
         periodic.map { it.value } shouldContain "demo.cleanup" // sample:backgroundtasks
         // Building the runner fails when two handlers share a type.

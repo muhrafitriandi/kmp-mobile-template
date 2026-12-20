@@ -105,6 +105,18 @@ kotlin {
     }
 }
 EOF
+write "$D/di/${Name}DomainModule.kt" <<EOF
+package $pkg.domain.di
+
+import org.koin.core.annotation.ComponentScan
+import org.koin.core.annotation.Configuration
+import org.koin.core.annotation.Module
+
+@Module
+@ComponentScan("$pkg.domain")
+@Configuration
+class ${Name}DomainModule
+EOF
 write "$D/model/${model}.kt" <<EOF
 package $pkg.domain.model
 
@@ -244,6 +256,18 @@ $data_dependencies
         }
     }
 }
+EOF
+write "$(dir data commonMain)/di/${Name}DataModule.kt" <<EOF
+package $pkg.data.di
+
+import org.koin.core.annotation.ComponentScan
+import org.koin.core.annotation.Configuration
+import org.koin.core.annotation.Module
+
+@Module
+@ComponentScan("$pkg.data")
+@Configuration
+class ${Name}DataModule
 EOF
 write "$(dir data commonMain)/repository/${model}RepositoryImpl.kt" <<EOF
 package $pkg.data.repository
@@ -544,6 +568,18 @@ if [ "$with_form" = 1 ]; then
     <string name="${name}_home_add">Add</string>
 EOF
 fi
+write "$P/di/${Name}PresentationModule.kt" <<EOF
+package $pkg.presentation.di
+
+import org.koin.core.annotation.ComponentScan
+import org.koin.core.annotation.Configuration
+import org.koin.core.annotation.Module
+
+@Module
+@ComponentScan("$pkg.presentation")
+@Configuration
+class ${Name}PresentationModule
+EOF
 if [ "$with_form" = 1 ]; then
   home_entry="${Name}HomeEntry(navigator)"
   entries_suppress=""

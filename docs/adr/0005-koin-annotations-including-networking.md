@@ -1,6 +1,6 @@
 # 0005. Koin annotations stay, including for networking
 
-- Status: Accepted; amended by [ADR 0025](0025-one-app-koin-module.md) (one app module, binding functions in `di` packages)
+- Status: Accepted
 - Date: 2026-12-05
 
 ## Context and problem statement

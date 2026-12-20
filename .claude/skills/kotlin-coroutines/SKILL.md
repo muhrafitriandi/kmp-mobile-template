@@ -299,10 +299,15 @@ class LegacyIndex(private val index: NonThreadSafeIndex, dispatchers: AppDispatc
 // coroutines/ApplicationScope.kt
 class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
 
-// di/CommonBindings.kt
-/** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
-@Single
-fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
+// di/CoreCommonModule.kt
+@Module
+@ComponentScan("<base package>.core.common")
+@Configuration
+class CoreCommonModule {
+    /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
+    @Single
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
+}
 ```
 
 Inject it by its type: no qualifier, so it can't be confused with another `CoroutineScope` (`kmp-di-koin`). A test passes `ApplicationScope(backgroundScope)`:

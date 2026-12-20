@@ -6,7 +6,7 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 
 /** The app's Kotlin sources (not build-logic, not generated code), as Konsist sees them. */
 internal object AppSources {
-    /** The app's root package: every module's package starts with it (PackageTest), and `AppModule` scans it (KoinBindingsTest). */
+    /** The app's root package: every module's package starts with it (PackageTest), and no module class scans it (KoinBindingsTest). */
     const val ROOT_PACKAGE = "com.yandey.kmplate"
 
     /** Same roots as `ArchitectureScope.SOURCE_GLOBS` in build-logic, which makes them test inputs. */

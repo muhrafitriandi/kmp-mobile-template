@@ -53,7 +53,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
    - [ ] `repository/<Name>Repository.kt`: `observe*(): Flow<…>` plus suspend commands returning `Result`.
    - [ ] `usecase/`: one `@Factory class <Verb><Noun>UseCase` per action, with `operator fun invoke`.
    - [ ] `validation/`: per-field error enums + `<Form>Validator`, if the feature has a form (`kmp-form-validation`).
-   - [ ] `<Name>DomainModule.kt` (root package): generated.
+   - [ ] `di/<Name>DomainModule.kt`: generated.
 2. **Testing support** (`feature/<name>/testing`)
    - [ ] `Fake<Name>Repository` backed by `MutableStateFlow`s, with configurable results.
    - [ ] `a<Model>(...)` builder functions with sensible defaults.
@@ -66,7 +66,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
    - [ ] `local/`: `<Name>LocalDataSource` + `…Impl` (Room via `safeDbCall`), plus a `<Name>Store` + `…Impl` (typed DataStore) if needed.
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
    - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns an `OfflineFirstPager` and its `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
-   - [ ] `<Name>DataModule.kt` (root package): generated; a store binding goes in it.
+   - [ ] `di/<Name>DataModule.kt`: generated; a DataStore file is a store class of its own in `local/` (**kmp-data-layer**).
    - [ ] `background/` (only for background, deferred or periodic work): `<Name>Tasks.kt` + one handler per task (`kmp-background-work`).
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
    - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
@@ -99,7 +99,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 | Errors | `<Feature>Error`, `<Name>RuleError` | `ArticlesError`, `ProfileRuleError` |
 | Validator / form field enum | `<Form>Validator` / `<Screen>Field` | `LoginValidator`, `LoginField` |
 | String resource | `<feature>_<screen>_<purpose>`, `<feature>_validation_<field>_<rule>`, `<feature>_error_<case>` | `auth_validation_username_required` |
-| Koin bindings | annotated classes; functions only in `di/<Name>Bindings.kt`, one `AppModule` for the app | `NetworkBindings.kt` |
+| Koin module | `<Feature><Layer>Module` | `ArticlesDataModule` |
 | UI state / event / effect | `<Screen>UiState` / `UiEvent` / `UiEffect` | `ArticleListUiState` |
 | Composables | `<Screen>Entry` (stateful), `<Screen>Screen` (stateless) | `ArticleListEntry` |
 | Route | one `sealed interface <Feature>Route` per feature; each destination is a member (`kmp-navigation`) | `ArticlesRoute.Detail` |

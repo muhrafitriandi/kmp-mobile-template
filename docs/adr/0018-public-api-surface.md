@@ -1,6 +1,6 @@
 # 0018. Public API surface: documented API in core, `internal` by default in features
 
-- Status: Accepted (by the owner, 2026-12-09); amended by the owner on 2026-12-13: no explicit-API mode (see [Amendment](#amendment-2026-12-13-no-explicit-api-mode)); amended by [ADR 0025](0025-one-app-koin-module.md): features have no Koin `@Module` class, and the public exception is now a binding function in the module's `di` package
+- Status: Accepted (by the owner, 2026-12-09); amended by the owner on 2026-12-13: no explicit-API mode (see [Amendment](#amendment-2026-12-13-no-explicit-api-mode))
 - Date: 2026-12-09
 
 ## Context and problem statement
