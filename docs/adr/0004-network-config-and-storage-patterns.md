@@ -1,6 +1,6 @@
 # 0004. Network, configuration, storage and UI patterns
 
-- Status: Accepted
+- Status: Accepted; the environment parts are amended by [ADR 0024](0024-environment-values-at-runtime.md) (BuildKonfig and the `.run/` configurations are gone)
 - Date: 2026-12-01
 
 ## Context and problem statement

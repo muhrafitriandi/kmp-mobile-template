@@ -382,7 +382,7 @@ Older versions of this skill and many KMP guides use different names and places.
 | `Result.Error(error)` | `Result.Failure(error)` (`Error` is the marker interface) |
 | `Result`, `DataError` in `core:domain` | `core:common` (`result/`) |
 | `enum class Network : DataError` with an HTTP status mapping only | `DataError.Network : Remote`, plus `DataError.Api` for the backend's error envelope |
-| `safeCall` / `platformSafeCall` as `expect`/`actual` try-catch, `HttpClient.get/post` wrappers, `constructRoute` with `BuildKonfig.BASE_URL` | `safeApiCall` / `safeRawApiCall` in `commonMain` + `expect fun Exception.platformNetworkError()`; the base URL is set once in `createHttpClient` (`kmp-network`) |
+| `safeCall` / `platformSafeCall` as `expect`/`actual` try-catch, `HttpClient.get/post` wrappers, `constructRoute` with a base-URL constant | `safeApiCall` / `safeRawApiCall` in `commonMain` + `expect fun Exception.platformNetworkError()`; the base URL is set once in `createHttpClient` (`kmp-network`) |
 | `e.printStackTrace()` in a catch block | Nothing (the error is the result); Ktor's logging plugin and Kermit log requests (`kmp-network`) |
 | `else -> UnknownError` in an error mapper | An exhaustive `when` with no `else` |
 | `DataError.toUiText()` | `DataError.toMessage()`; `toUiText()` only for form field errors |

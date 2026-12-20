@@ -621,7 +621,7 @@ class ArticlesDataModule
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
 - [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
-- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). Copy `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`AppSettingsStoreIntegrationTest`).
+- [ ] Each DataStore file: a file-name constant, a `KoinQualifiers` constant, one `@Single` provider in **both** `androidMain` and `iosMain` (`internal`). Copy `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
 - [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDevDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).

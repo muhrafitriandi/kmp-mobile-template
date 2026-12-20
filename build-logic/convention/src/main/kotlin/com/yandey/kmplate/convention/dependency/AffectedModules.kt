@@ -29,7 +29,6 @@ object AffectedModules {
     /** Paths outside every module that never change a test result. A trailing `/` is a folder. */
     val IGNORED_PATHS = listOf(
         ".claude/",
-        ".run/",
         "docs/",
         // The Xcode project: the iOS job builds it every time anyway; the Kotlin tests don't read it.
         "iosApp/",
