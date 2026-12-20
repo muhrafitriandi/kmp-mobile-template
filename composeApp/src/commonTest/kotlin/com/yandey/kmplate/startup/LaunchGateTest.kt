@@ -4,6 +4,7 @@ import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.loggerConfigInit
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.startup.Preload
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -33,7 +34,7 @@ class LaunchGateTest {
 
     private val log = RecordingLogWriter()
 
-    private fun TestScope.gate(vararg preloads: Preload) = LaunchGate(preloads.toList(), backgroundScope, Logger(loggerConfigInit(log)))
+    private fun TestScope.gate(vararg preloads: Preload) = LaunchGate(preloads.toList(), ApplicationScope(backgroundScope), Logger(loggerConfigInit(log)))
 
     @Test
     fun withNothingToPreload_theGateIsOpenFromTheStart() = runTest {

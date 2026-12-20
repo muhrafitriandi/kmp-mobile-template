@@ -37,9 +37,10 @@ internal fun interface WindowSubmitter {
 /**
  * The iOS scheduler's logic, in common code so the host tests and Kover see it: the persisted [TaskQueue] is the
  * source of truth, and every change submits both windows again. The platform part is only [WindowSubmitter] and the
- * launch handler that calls [runWindow].
+ * launch handler that calls [runWindow]. Open for that part alone: iOS binds `IosTaskQueueScheduler`, which only passes
+ * its dependencies, so the binding exists on iOS and nowhere else.
  */
-internal class TaskQueueScheduler(
+internal open class TaskQueueScheduler(
     private val store: KeyValueStore<TaskQueue>,
     private val submitter: WindowSubmitter,
     private val clock: Clock,

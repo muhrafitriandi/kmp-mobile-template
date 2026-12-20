@@ -26,7 +26,7 @@ Option 3.
 - **`Preload`** (`core:common`, `startup`) is one piece of work the first frame waits for: a name and a `suspend` block.
   - A preferences file becomes one with `KeyValueStore.preload(fileName)`. It waits for `awaitFirstRead()`, which returns only once `data` holds the read value. A missing file or a corrupt one also ends the read, with the default.
   - Other startup reads can be a `Preload` too, such as a secure-store flag.
-- **A feature declares it as a `@Single` binding, named by its file**, next to the store: `@Single @Named(SettingsFiles.APP_SETTINGS) fun appSettingsPreload(…): Preload = store.preload(SettingsFiles.APP_SETTINGS)`. The name is needed because unnamed bindings of the same class replace each other.
+- **A feature declares it as a `@Single` class of its own**, next to the store: `@Single internal class AppSettingsPreload(store: AppSettingsStore) : Preload by store.preload(SettingsFiles.APP_SETTINGS)`. A class is its own Koin key and is bound to `Preload` automatically; functions returning `Preload` would all be one key and replace each other. (Until KMP-4102 this was a `@Named` function; `Preload` is now an interface.)
 - **What to preload is decided per file, not per key.** A DataStore file is read whole, so preloading one key costs the same as preloading its file.
   - Values the first frame shows go in a small preloaded file.
   - Every other file is still read eagerly at startup and is ready long before the user opens a screen that shows it.

@@ -42,7 +42,7 @@ class ArticleRefreshHandlerTest {
 
     @Test
     fun theDeclarationNeedsANetworkAndRunsAboutEverySixHours() {
-        val task = articlesRefreshTask()
+        val task = ArticlesRefreshTask()
 
         task.definition shouldBe ArticleTasks.Refresh
         task.every shouldBe 6.hours

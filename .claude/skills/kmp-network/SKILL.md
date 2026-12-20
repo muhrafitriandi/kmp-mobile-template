@@ -22,7 +22,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 How to read its examples:
 - **`(live code)`** marks code in `core:network`, which every project keeps. **Abridged** blocks drop KDoc or lines marked `// …`. In code, `<base package>` stands for your project's root package.
 - **`articles`** examples (`Articles`, `ArticleRemoteDataSourceImpl`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
-- Every other name (`Comments`, `CreateCommentRequest`, `KoinQualifiers.AUTH_HTTP_CLIENT`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
+- Every other name (`Comments`, `CreateCommentRequest`, `AuthHttpClient`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
 
 Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotlinx-serialization 1.13.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
@@ -60,7 +60,7 @@ core/network/src/commonMain/kotlin/<base package>/core/network/
 ├── header/HeaderProvider.kt    fun interface HeaderProvider, CommonHeaders plugin, HttpHeaderNames
 ├── header/HeaderProviders.kt   built-in providers, DeviceInfo, expect currentLanguageTag() / currentDeviceInfo()
 ├── connectivity/               ConnectivityObserver, ConnectivityStatus
-└── di/CoreNetworkModule.kt     NetworkConfig, engine, the two config-based header providers, HttpClient
+└── di/CoreNetworkModule.kt     NetworkConfig, DeviceInfo, HttpClient
 
 core/network/src/{androidMain,iosMain}/kotlin/<base package>/core/network/
 ├── PlatformNetworkError.*.kt   actual platformNetworkError()
@@ -152,7 +152,7 @@ internal object HttpClientDefaults {
 Wiring:
 
 ```kotlin
-// core/network — di/CoreNetworkModule.kt (live code, abridged: class KDoc)
+// core/network — di/CoreNetworkModule.kt (live code, abridged: imports and the class KDoc)
 @Module
 @ComponentScan("<base package>.core.network")
 @Configuration
@@ -161,16 +161,11 @@ class CoreNetworkModule {
     @Single
     fun networkConfig(@Provided environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
 
-    @Single(binds = [HeaderProvider::class])
-    fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
-
     /** The OS and model from the platform; the app version from [AppInfo], never read from the platform a second time. */
     @Single
     fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
 
-    @Single(binds = [HeaderProvider::class])
-    fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
-
+    /** The app's one [HttpClient], built by [createHttpClient] with every bound [HeaderProvider]. */
     @Single
     fun httpClient(
         engine: HttpClientEngine,
@@ -222,19 +217,19 @@ fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): Ht
 
 ### More than one backend host
 
-**[Project]** One client per host. The default client is unqualified. Another host gets its own `@Named` client built by the same factory with a different `baseUrl`:
+**[Project]** One client per host. The default client is a plain `HttpClient`. Another host gets a type of its own, holding a client built by the same factory with a different `baseUrl`, so it is injected by type and no qualifier names it (**kmp-di-koin**):
 
 ```kotlin
 // Illustrative, not in this project
-// 1. NetworkConfig gets `val authBaseUrl: String`, read in from() as CoreNetworkEnvironment.authBaseUrl (<ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING)
-// 2. KoinQualifiers (core:common) gets `const val AUTH_HTTP_CLIENT = "auth_http_client"`
+// NetworkConfig gets `val authBaseUrl: String`, read in from() as CoreNetworkEnvironment.authBaseUrl (<ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING)
+class AuthHttpClient(val client: HttpClient)
+
 @Single
-@Named(KoinQualifiers.AUTH_HTTP_CLIENT)
-fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): HttpClient =
-    createHttpClient(engine, config.copy(baseUrl = config.authBaseUrl), headerProviders, tokens, logger)
+fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): AuthHttpClient =
+    AuthHttpClient(createHttpClient(engine, config.copy(baseUrl = config.authBaseUrl), headerProviders, tokens, logger))
 ```
 
-- **[Project]** The remote data source that needs it asks for `@Named(KoinQualifiers.AUTH_HTTP_CLIENT) client: HttpClient`. Qualifiers are constants, never literals (**kmp-di-koin**).
+- **[Project]** The remote data source that needs it asks for `auth: AuthHttpClient` and calls `auth.client`.
 - **[Project]** Pinning applies to the base URL host only, so a pinned second host needs its own engine. Never build absolute URLs by string concatenation in a data source.
 
 ---
@@ -455,7 +450,7 @@ Built-in providers live in `core:network` (`header/HeaderProviders.kt`):
 | `RequestIdHeaderProvider` | `X-Request-Id` | `Uuid.random()` per request, to match client and server logs |
 | `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, encoded once |
 
-- **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `CoreNetworkModule` (**kmp-di-koin** [When `binds` is needed](../kmp-di-koin/SKILL.md#when-binds-is-needed)). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
+- **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider(config: NetworkConfig)` and `DeviceInfoHeaderProvider(deviceInfo: DeviceInfo)` are `@Single` classes too, built from injected values. A header provider is never a provider function: two functions of one type are one Koin key app-wide, so the list would silently lose a header (**kmp-di-koin**). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
 - **[KMP]** `DeviceInfo` takes the OS and model from `currentDeviceInfo` (platform `actual`s) and the app version from the injected `AppInfo` (`core:common`), whose one binding in `core:observability` reads the package manager (Android) or `CFBundleShortVersionString` (iOS). The version is read once, never from config.
 - **[Project]** A header already set on the request (by a data source) is never overridden, and blank values are skipped.
 - **[Project] `Authorization` is never a header provider.** The `Auth` plugin owns it, including refresh.
@@ -547,7 +542,7 @@ interface ConnectivityObserver {
 ```
 
 - **[KMP]** Android (`androidMain`): `ConnectivityManager.registerDefaultNetworkCallback`, `AVAILABLE` only with `NET_CAPABILITY_INTERNET` **and** `NET_CAPABILITY_VALIDATED`, `UNAVAILABLE` on `onLost` / `onUnavailable`. iOS (`iosMain`): `nw_path_monitor` on a background dispatch queue, `AVAILABLE` when the path is `satisfied`.
-- **[Project]** Each is a separate `@Single ConnectivityObserverImpl` class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters) and `.distinctUntilChanged()`, and become a `StateFlow` with `stateIn(@Named(KoinQualifiers.APP_SCOPE) appScope, SharingStarted.Eagerly, UNKNOWN)`.
+- **[Project]** Each is a separate `@Single ConnectivityObserverImpl` class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters) and `.distinctUntilChanged()`, and become a `StateFlow` with `stateIn(appScope, SharingStarted.Eagerly, UNKNOWN)` on the injected `ApplicationScope`.
 - **[Project] Use it for UI and scheduling only:** an offline banner, or triggering a refresh when the status goes back to `AVAILABLE`.
 - **[Project] Never gate a request on it.** The status lags behind reality, and "connected" doesn't mean the API is reachable (captive portals, VPNs). The request itself is the only reliable check, and `safeApiCall` reports `NO_INTERNET` correctly.
 - **[Project]** ViewModels reach it through a use case, never directly: presentation may not depend on `core:network`. Nothing uses it yet; the first feature that needs it adds an `ObserveConnectivityUseCase` in a shared `domain:<name>` module, with the `ConnectivityObserver` adapter in a shared `data:<name>` module (**kmp-module-structure**).
@@ -613,7 +608,7 @@ internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interc
 | Header provider | `<Purpose>HeaderProvider` | `RequestIdHeaderProvider` |
 | Custom header name | `HttpHeaderNames.<NAME>` | `HttpHeaderNames.CLIENT_ID` |
 | Env key | `<ENV>_CORE_NETWORK_<KEY>_STRING` | `DEV_CORE_NETWORK_BASE_URL_STRING` |
-| Extra client qualifier | `KoinQualifiers.<HOST>_HTTP_CLIENT` | `AUTH_HTTP_CLIENT` (illustrative) |
+| Extra client type | `<Host>HttpClient` | `AuthHttpClient` (illustrative) |
 | Client-invented error code | `ApiErrorCodes.<NAME>` | `ApiErrorCodes.UNSUCCESSFUL` |
 
 ---

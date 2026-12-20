@@ -19699,19 +19699,15 @@ Lcom/yandey/kmplate/core/network/TokenProvider;
 Lcom/yandey/kmplate/core/network/connectivity/ConnectivityObserver;
 Lcom/yandey/kmplate/core/network/connectivity/ConnectivityObserverImpl;
 Lcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;
-HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$5qB81GwXrWyMwTNa9elpeQrdSSI(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$7oHct1bDqFQEjKmsEeu2N4B2wMg(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lio/ktor/client/engine/HttpClientEngine;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$EFBNi45AIgnr4jvqvEGRtjTLEao(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/RequestIdHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$RY7OabfG_Df5JqtR_3wyP1IVia0(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;
-HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$RuFItKnC_LTyY-HBNnXyqhTKZpk(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/DeviceInfoHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$XhXf_oC91LlfM_ycp--I2V4hAig(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/DeviceInfo;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$jduSx-fMur9PgC-jlUzeDyngeIo(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/NetworkConfig;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->$r8$lambda$otjmRoA9kdU_06yZ1apDT4mkraw(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lio/ktor/client/HttpClient;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$1(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$2(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/RequestIdHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$3(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/NetworkConfig;
-HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$4(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;
-HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$5(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/DeviceInfoHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$6(Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lio/ktor/client/HttpClient;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$7(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/yandey/kmplate/core/network/header/DeviceInfo;
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt;->module$lambda$0$8(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lio/ktor/client/engine/HttpClientEngine;
@@ -19748,8 +19744,6 @@ HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkM
 HSPLcom/yandey/kmplate/core/network/di/ComYandeyKmplateCoreNetworkDiCoreNetworkModuleModuleKt$$ExternalSyntheticLambda9;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 Lcom/yandey/kmplate/core/network/di/CoreNetworkModule;
 HSPLcom/yandey/kmplate/core/network/di/CoreNetworkModule;-><init>()V
-HSPLcom/yandey/kmplate/core/network/di/CoreNetworkModule;->clientIdHeaderProvider(Lcom/yandey/kmplate/core/network/NetworkConfig;)Lcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;
-HSPLcom/yandey/kmplate/core/network/di/CoreNetworkModule;->deviceInfoHeaderProvider(Lcom/yandey/kmplate/core/network/header/DeviceInfo;)Lcom/yandey/kmplate/core/network/header/DeviceInfoHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/di/CoreNetworkModule;->httpClient(Lio/ktor/client/engine/HttpClientEngine;Lcom/yandey/kmplate/core/network/NetworkConfig;Ljava/util/List;Lcom/yandey/kmplate/core/network/TokenProvider;Lco/touchlab/kermit/Logger;)Lio/ktor/client/HttpClient;
 HSPLcom/yandey/kmplate/core/network/di/CoreNetworkModule;->networkConfig()Lcom/yandey/kmplate/core/network/NetworkConfig;
 Lcom/yandey/kmplate/core/network/di/PlatformNetworkBindings_androidKt;
@@ -19765,7 +19759,7 @@ Lcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;
 HSPLcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;-><init>()V
 HSPLcom/yandey/kmplate/core/network/header/AcceptLanguageHeaderProvider;->provide(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 Lcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;
-HSPLcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;-><init>(Ljava/lang/String;)V
+HSPLcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;-><init>(Lcom/yandey/kmplate/core/network/NetworkConfig;)V
 HSPLcom/yandey/kmplate/core/network/header/ClientIdHeaderProvider;->provide(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 Lcom/yandey/kmplate/core/network/header/CommonHeadersConfig;
 HSPLcom/yandey/kmplate/core/network/header/CommonHeadersConfig;-><init>()V

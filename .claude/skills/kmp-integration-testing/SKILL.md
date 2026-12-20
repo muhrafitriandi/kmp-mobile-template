@@ -442,7 +442,7 @@ class JsonDataStoreIntegrationTest {
 ```
 
 - A unique file name per test instance, deleted afterwards.
-- **[Project]** A feature's store is tested through `KeyValueStoreFactory` on a fresh temp directory, the way Koin builds it, with `backgroundScope` as the app scope:
+- **[Project]** A feature's store class is tested on the real `DataStoreKeyValueStoreFactory` and a fresh temp directory, the way Koin builds it, with `backgroundScope` as the app scope:
 
 ```kotlin
 // feature/settings/data — commonTest/.../SettingsRepositoryIntegrationTest.kt (live code, abridged)
@@ -455,8 +455,9 @@ class JsonDataStoreIntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.repository() = SettingsRepositoryImpl(
-        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), backgroundScope)
-            .create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer),
+        AppSettingsStore(
+            DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope)),
+        ),
     )
 ```
 

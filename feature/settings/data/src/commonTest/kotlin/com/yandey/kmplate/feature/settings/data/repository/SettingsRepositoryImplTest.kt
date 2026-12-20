@@ -3,7 +3,9 @@ package com.yandey.kmplate.feature.settings.data.repository
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.datastore.FakeKeyValueStore
+import com.yandey.kmplate.core.testing.datastore.asFactory
 import com.yandey.kmplate.feature.settings.data.local.AppSettingsPreferences
+import com.yandey.kmplate.feature.settings.data.local.AppSettingsStore
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
@@ -14,7 +16,7 @@ import kotlin.test.Test
 
 class SettingsRepositoryImplTest {
     private val store = FakeKeyValueStore(AppSettingsPreferences())
-    private val repository = SettingsRepositoryImpl(store)
+    private val repository = SettingsRepositoryImpl(AppSettingsStore(store.asFactory()))
 
     @Test
     fun eachCommand_changesOnlyItsOwnSetting() = runTest {

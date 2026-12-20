@@ -43,14 +43,18 @@ interface KeyValueStore<T> {
 
 fun KeyValueStore<*>.preload(name: String): Preload = Preload(name) { awaitFirstRead() }
 
+interface KeyValueStoreFactory {
+    /** [fileName] follows `<feature>_<name>.json`. */
+    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T>
+}
+
 @Single
-class KeyValueStoreFactory(
+class DataStoreKeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
-    @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
-) {
-    /** [fileName] follows `<feature>_<name>.json`. */
-    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
+    private val appScope: ApplicationScope,
+) : KeyValueStoreFactory {
+    override fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
         return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)
@@ -106,11 +110,11 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 - `systemFileSystem` is `FileSystem.SYSTEM` in both androidMain and iosMain.
 - `safeDataStoreCall` turns an `IOException` into `DISK_FULL` or `UNKNOWN` (full code in **kmp-error-handling** [The boundary contract](../../kmp-error-handling/SKILL.md#the-boundary-contract)).
 - The directory is `AppDirectories`, bound by `:composeApp`: `filesDir` on Android, not the cache directory, which the system may delete; the Documents directory on iOS, which survives updates.
-- `CoreDataStoreModule` binds only the factory; each feature binds its own stores with it.
+- `core:datastore` binds only the factory (`DataStoreKeyValueStoreFactory`, auto-bound to `KeyValueStoreFactory`); each feature declares its own store classes on it. The factory is an interface so a unit test can hand a store class a fake: `FakeKeyValueStore(…).asFactory()`.
 
 ## A store, end to end
 
-The live store is `settings`' `KeyValueStore<AppSettingsPreferences>` (theme and dynamic color). The listing below is its shape, abridged; `onboardingDone` is illustrative. Everything is in `commonMain`.
+The live store is `settings`' `AppSettingsStore` (a `KeyValueStore<AppSettingsPreferences>`) (theme and dynamic color). The listing below is its shape, abridged; `onboardingDone` is illustrative. Everything is in `commonMain`.
 
 ```kotlin
 // local/AppSettingsPreferences.kt
@@ -127,11 +131,9 @@ internal object SettingsFiles {
     const val APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION   // "<feature>_<name>.json"
 }
 
-// di/SettingsDataModule.kt: the one binding, by type
-class SettingsDataModule {
-    @Single
-    internal fun appSettingsStore(factory: KeyValueStoreFactory): KeyValueStore<AppSettingsPreferences> = factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
-}
+// local/AppSettingsStore.kt: the store is its own class, so it is its own Koin key
+@Single
+internal class AppSettingsStore(factory: KeyValueStoreFactory) : KeyValueStore<AppSettingsPreferences> by factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
 
 // mapper/: enums stored as String, read with a safe fallback
 internal fun AppSettingsPreferences.toDomain() = AppSettings(
@@ -142,7 +144,7 @@ internal fun AppSettings.toPreferences() = AppSettingsPreferences(themeMode = th
 
 // repository/SettingsRepositoryImpl.kt: maps to the domain and DataError.Local to SettingsError
 @Factory
-internal class SettingsRepositoryImpl(private val store: KeyValueStore<AppSettingsPreferences>) : SettingsRepository {
+internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : SettingsRepository {
     override fun observeSettings(): Flow<AppSettings> = store.data.map { it.toDomain() }.distinctUntilChanged()
 
     private suspend fun update(transform: (AppSettings) -> AppSettings): EmptyResult<SettingsError> =
@@ -154,5 +156,5 @@ The live domain enum is `ThemePreference` (the snippet's `ThemeMode` stands for 
 
 ## Testing a store
 
-- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `data` and a `failure` switch (live: `SettingsRepositoryImplTest`).
-- **Integration** (device and simulator, `*IntegrationTest`): the real `KeyValueStoreFactory` with `AppDirectories` on a fresh temp directory and `backgroundScope` as the app scope (live: `SettingsRepositoryIntegrationTest`; the store itself: `KeyValueStoreIntegrationTest` in `core:datastore`).
+- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `data` and a `failure` switch, handed to the store class with `asFactory()` (live: `SettingsRepositoryImplTest`: `AppSettingsStore(store.asFactory())`).
+- **Integration** (device and simulator, `*IntegrationTest`): the real `DataStoreKeyValueStoreFactory` with `AppDirectories` on a fresh temp directory and `backgroundScope` as the app scope (live: `SettingsRepositoryIntegrationTest`; the store itself: `KeyValueStoreIntegrationTest` in `core:datastore`).

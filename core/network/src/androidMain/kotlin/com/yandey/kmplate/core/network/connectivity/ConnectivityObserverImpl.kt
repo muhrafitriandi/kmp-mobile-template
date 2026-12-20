@@ -4,8 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import com.yandey.kmplate.core.common.di.KoinQualifiers
-import kotlinx.coroutines.CoroutineScope
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +12,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
-import org.koin.core.annotation.Named
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 
@@ -21,7 +19,7 @@ import org.koin.core.annotation.Single
 @Single
 class ConnectivityObserverImpl(
     @Provided context: Context,
-    @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
+    appScope: ApplicationScope,
 ) : ConnectivityObserver {
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
 

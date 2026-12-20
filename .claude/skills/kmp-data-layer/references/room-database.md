@@ -72,7 +72,7 @@ class CoreDatabaseModule {
 ```
 
 - Android puts the file in the app's private database directory; iOS in the app's Documents directory (backed up, kept across updates).
-- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `CoreDatabaseModule` has one provider per DAO.
+- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `CoreDatabaseModule` has one provider per DAO, each resolved in `KoinGraphContractTest`.
 
 - **[KMP]** `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them, which is why the `expect` carries `@Suppress("KotlinNoActualForExpect")`.
 - **[Project]** `buildAppDatabase` is generic, so tests build their own `@Database` the same way (**kmp-integration-testing**).

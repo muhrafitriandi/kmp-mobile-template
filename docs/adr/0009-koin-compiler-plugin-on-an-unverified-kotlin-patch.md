@@ -1,6 +1,6 @@
 # 0009. Koin compiler plugin on an unverified Kotlin patch release
 
-- Status: Proposed
+- Status: Proposed; decision 1 superseded by [ADR 0025](0025-koin-module-classes-and-class-bindings.md) (the plugin is 1.2.4, checked by the runtime graph test)
 - Date: 2026-12-09
 
 ## Context and problem statement

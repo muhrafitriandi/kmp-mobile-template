@@ -289,25 +289,28 @@ class LegacyIndex(private val index: NonThreadSafeIndex, dispatchers: AppDispatc
 |---|---|---|
 | `viewModelScope` | The ViewModel | Screen work: observing, commands started by the user on this screen |
 | The caller's scope (`suspend fun`, `coroutineScope { }`) | The calling coroutine | Almost everything below the ViewModel: data sources, repositories and use cases are `suspend` and don't own a scope |
-| The app scope (`@Named(KoinQualifiers.APP_SCOPE) CoroutineScope`) | The process | App-wide state (`stateIn(appScope, Eagerly, …)`: `ConnectivityObserverImpl`, settings stores) and commands that must finish when the screen leaves |
+| The app scope (`ApplicationScope`, `core:common`) | The process | App-wide state (`stateIn(appScope, Eagerly, …)`: `ConnectivityObserverImpl`, settings stores) and commands that must finish when the screen leaves |
 | `rememberCoroutineScope()` | The composition | UI-only work (scroll, snackbar) in composables |
 | `GlobalScope` | Never: banned (Konsist) | n/a |
 
 ### The app scope (live code, `core:common`)
 
 ```kotlin
+// coroutines/ApplicationScope.kt
+class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
+
+// di/CoreCommonModule.kt
 @Module
 @ComponentScan("<base package>.core.common")
 @Configuration
 class CoreCommonModule {
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
-    @Named(KoinQualifiers.APP_SCOPE)
-    fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
 }
 ```
 
-Inject it with the qualifier constant, never a string literal (`kmp-di-koin`):
+Inject it by its type: no qualifier, so it can't be confused with another `CoroutineScope` (`kmp-di-koin`). A test passes `ApplicationScope(backgroundScope)`:
 
 ```kotlin
 // Illustrative: an upload that must finish even if the user leaves the screen
@@ -315,7 +318,7 @@ Inject it with the qualifier constant, never a string literal (`kmp-di-koin`):
 class UploadRepositoryImpl(
     private val remote: UploadRemoteDataSource,
     private val local: UploadLocalDataSource,
-    @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
+    private val appScope: ApplicationScope,
 ) : UploadRepository {
     override suspend fun submit(draft: Draft): EmptyResult<UploadError> =
         appScope.async {
@@ -449,7 +452,7 @@ fun sortsByRelevance_onTheTestScheduler() = runTest {
 | `suspend fun observeX(): Flow<T>` | Drop `suspend`: building a `Flow` doesn't suspend (Detekt `SuspendFunWithFlowReturnType`) |
 | `withContext(NonCancellable)` around business logic | Only for short cleanup in `finally`; atomic DB work is a `@Transaction` DAO method |
 | Calling app-scope work "atomic" | It only survives the screen; atomicity comes from a transaction |
-| `@Named("applicationScope")` or any string literal qualifier | `@Named(KoinQualifiers.APP_SCOPE)` |
+| `@Named("applicationScope") CoroutineScope`, or any qualifier on a scope | `ApplicationScope`, injected by type |
 | `GlobalScope.launch` | The injected app scope (or the caller's scope) |
 | `limitedParallelism(1)` expected to pin one thread | It serializes tasks, not threads; use `Mutex` for sections that suspend |
 | Calling `withLock` on a `Mutex` you already hold | `Mutex` isn't reentrant: restructure so the lock is taken once |
@@ -466,7 +469,7 @@ fun sortsByRelevance_onTheTestScheduler() = runTest {
 - [ ] `try`/`catch` around suspend calls exists only in error-boundary data sources (`safe*Call`, a store's boundary), with `catch (e: CancellationException) { throw e }` first and a test for it; no `runCatching`.
 - [ ] Independent calls whose latency matters run concurrently (`coroutineScope` + `async`); dependent or ordered calls stay sequential; `Result` failures are combined, not thrown.
 - [ ] `NonCancellable` only for short cleanup in `finally`; multi-write DB work is a `@Transaction` DAO method.
-- [ ] Work that must outlive the screen runs in the injected `@Named(KoinQualifiers.APP_SCOPE)` scope, with its failure behavior understood (`async` + `await` vs `launch`); no `GlobalScope`; a class-owned scope is cancelled with its owner.
+- [ ] Work that must outlive the screen runs in the injected `ApplicationScope`, with its failure behavior understood (`async` + `await` vs `launch`); no `GlobalScope`; a class-owned scope is cancelled with its owner.
 - [ ] Synchronization fits: `Mutex` for suspend critical sections (not reentrant, single instance), `limitedParallelism(1)` for one-at-a-time non-suspending access, `update { }` for single values.
 - [ ] Long CPU loops call `ensureActive()` (or `currentCoroutineContext().ensureActive()` in a plain `suspend fun`) or `yield()`.
 - [ ] One-shot callbacks use `suspendCancellableCoroutine` with a single resume and `invokeOnCancellation`; multi-shot ones use `callbackFlow` (kotlin-flows).

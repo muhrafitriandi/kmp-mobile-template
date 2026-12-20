@@ -1,16 +1,16 @@
 package com.yandey.kmplate.core.common.di
 
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
-import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 
-/** The Koin module of `core:common`: the dispatchers, the clock and the app scope. */
+/** The Koin module of `core:common`: the dispatchers, the clock and the [ApplicationScope]. */
 @Module
 @ComponentScan("com.yandey.kmplate.core.common")
 @Configuration
@@ -21,12 +21,5 @@ class CoreCommonModule {
 
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
-    @Named(KoinQualifiers.APP_SCOPE)
-    fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
-}
-
-/** Qualifier names, so a definition and its injection point can't drift apart. */
-object KoinQualifiers {
-    /** The process-wide `CoroutineScope`. */
-    const val APP_SCOPE: String = "app_scope"
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
 }

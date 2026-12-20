@@ -67,6 +67,13 @@ object NoTokens : TokenProvider {
     override suspend fun refresh(): BearerTokens? = null
 }
 
+/** A [NetworkConfig] for tests: [TEST_BASE_URL] and [TEST_CLIENT_ID] unless given. */
+fun testNetworkConfig(
+    baseUrl: String = TEST_BASE_URL,
+    clientId: String = TEST_CLIENT_ID,
+    logLevel: LogLevel = LogLevel.NONE,
+): NetworkConfig = NetworkConfig(baseUrl = baseUrl, clientId = clientId, logLevel = logLevel)
+
 /** The production client (`createHttpClient`) on top of [server]: the same plugins, envelope handling and retries as the app. */
 fun testHttpClient(
     server: TestServer,
@@ -78,7 +85,7 @@ fun testHttpClient(
     baseUrl: String = TEST_BASE_URL,
 ): HttpClient = createHttpClient(
     engine = server.engine(scope),
-    config = NetworkConfig(baseUrl = baseUrl, clientId = TEST_CLIENT_ID, logLevel = logLevel),
+    config = testNetworkConfig(baseUrl = baseUrl, logLevel = logLevel),
     headerProviders = headerProviders,
     tokens = tokens,
     logger = Logger(loggerConfigInit(logWriter, minSeverity = Severity.Verbose)),
