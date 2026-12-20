@@ -311,12 +311,14 @@
       text: '<span style="color:' + muted + ";" + font("labelSmall") + '">7:05</span>',
       switch: switchTrack(true, enabled, null, {}, null),
     }[v.trailingContent];
-    return '<div class="ds-list-row' + (v.clickable ? " ds-state" + stateClass(state) : "") + '" style="min-height:' + px(minHeight) + ";padding:8px " + px(pick(v.contentPadding, 16)) +
+    // Placeholder: each line of a text becomes a shimmer line (an inline background cloned per line), like ListRow(shimmer).
+    const text = (t) => v.placeholder ? '<span class="ds-shimmer-text" style="' + shimmerFill({}) + '">' + esc(t) + "</span>" : esc(t);
+    return '<div class="ds-list-row' + (v.clickable && !v.placeholder ? " ds-state" + stateClass(state) : "") + '"' + (v.placeholder ? ' aria-busy="true"' : "") + ' style="min-height:' + px(minHeight) + ";padding:8px " + px(pick(v.contentPadding, 16)) +
       ";background:" + role(pick(v.containerColor, "surface")) + ";--content:" + role("onSurface") + ";" + (v.showDivider ? "border-bottom:1px solid " + role("outlineVariant") + ";" : "") + (lines === 3 ? "align-items:flex-start;" : "") + '">' +
       leading + '<div class="ds-list-text">' +
-      (has(v.overline) ? '<span style="color:' + muted + ";" + font("labelSmall") + '">' + esc(v.overline) + "</span>" : "") +
-      '<span style="color:' + (enabled ? role(pick(v.headlineColor, "onSurface")) : disabledContent()) + ";" + font("bodyLarge") + '">' + esc(v.headline) + "</span>" +
-      (has(v.supportingText) ? '<span style="color:' + muted + ";" + font("bodyMedium") + '">' + esc(v.supportingText) + "</span>" : "") +
+      (has(v.overline) ? '<span style="color:' + muted + ";" + font("labelSmall") + '">' + text(v.overline) + "</span>" : "") +
+      '<span style="color:' + (enabled ? role(pick(v.headlineColor, "onSurface")) : disabledContent()) + ";" + font("bodyLarge") + '">' + text(v.headline) + "</span>" +
+      (has(v.supportingText) ? '<span style="color:' + muted + ";" + font("bodyMedium") + '">' + text(v.supportingText) + "</span>" : "") +
       "</div>" + trailing + "</div>";
   }
 
@@ -555,25 +557,6 @@
     const height = pick(v.height, 120);
     if (v.shape === "Circle") return shimmerBlock(v, px(Math.min(width, height)), px(Math.min(width, height)), "50%");
     return shimmerBlock(v, px(width), px(height), v.shape === "Rounded" ? px(pick(v.cornerRadius, 12)) : "0");
-  }
-
-  function shimmerTemplate(spec, v) {
-    const line = (w, h = 12) => shimmerBlock(v, w, px(h), "6px");
-    let body;
-    if (v.layout === "ListRow") {
-      body = Array.from({ length: v.rows }, () => '<div class="ds-skeleton-row">' + shimmerBlock(v, "40px", "40px", "50%") +
-        '<div class="ds-skeleton-text">' + line("70%", 14) + line("45%") + "</div></div>").join("");
-    } else if (v.layout === "Card") {
-      body = '<div class="ds-skeleton-card">' + shimmerBlock(v, "100%", "140px", "12px") + line("60%", 18) + line("90%") + line("75%") +
-        '<div class="ds-skeleton-actions">' + shimmerBlock(v, "88px", "40px", "20px") + "</div></div>";
-    } else if (v.layout === "Profile") {
-      body = '<div class="ds-skeleton-profile">' + shimmerBlock(v, "72px", "72px", "50%") + line("50%", 18) + line("35%") +
-        '<div class="ds-skeleton-stats">' + [0, 1, 2].map(() => shimmerBlock(v, "100%", "48px", "12px")).join("") + "</div></div>";
-    } else {
-      body = '<div class="ds-skeleton-article">' + line("85%", 24) + line("40%") +
-        Array.from({ length: v.rows }, () => '<div class="ds-skeleton-text">' + line("100%") + line("100%") + line("65%") + "</div>").join("") + "</div>";
-    }
-    return '<div class="ds-skeleton" aria-busy="true">' + body + "</div>";
   }
 
   // ---------- custom: containment ----------
@@ -1341,7 +1324,6 @@
     "count-badge": countBadge,
     "separator": separator,
     "shimmer": shimmer,
-    "shimmer-template": shimmerTemplate,
     "corner-badge": cornerBadge,
     "avatar": avatar,
     "avatar-group": avatarGroup,

@@ -194,7 +194,9 @@ internal fun ${prefix}Screen(state: ${prefix}UiState, onEvent: (${prefix}UiEvent
             onEmptyAction = { onEvent(${prefix}UiEvent.Back) },
             modifier = Modifier.fillMaxSize(),
         ) {
-            // The loaded content goes here: a list takes `contentPadding` (ScreenScaffold).
+            // The loaded content goes here: a list takes `contentPadding` (ScreenScaffold). While it loads, StatefulContent
+            // shows ListRow placeholders; content that looks different passes `loading = { Skeleton { shimmer -> … } }`
+            // with its own rows in their placeholder mode (`shimmer = shimmer`), so the skeleton lines up.
         }
     }
 }

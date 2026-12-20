@@ -26,7 +26,6 @@ window.DS_SPEC = {
     "LoadingMode": ["Blocking","Inline"],
     "ShimmerShape": ["Rectangle","Rounded","Circle","TextLines"],
     "ShimmerDirection": ["LeftToRight","RightToLeft","TopToBottom","BottomToTop"],
-    "ShimmerLayout": ["ListRow","Card","Profile","Article"],
     "Corner": ["TopStart","TopEnd","BottomStart","BottomEnd"],
     "CornerBadgeStyle": ["Triangle","Ribbon"],
     "AvatarContent": ["Initials","Image","Icon"],
@@ -2143,6 +2142,18 @@ window.DS_SPEC = {
           "kotlinFalse": "null"
         },
         {"name":"enabled","kind":"boolean","section":"State","kotlinType":"Boolean","default":true,"sample":true},
+        {
+          "name": "placeholder",
+          "kind": "boolean",
+          "section": "State",
+          "kotlinType": "Boolean",
+          "default": false,
+          "sample": false,
+          "kotlinName": "shimmer",
+          "kotlinTrue": "rememberShimmer()",
+          "kotlinFalse": "null",
+          "help": "The row as its own loading skeleton: each line of its text becomes a shimmer line. In Kotlin, pass the ShimmerState the skeleton's rows share (Skeleton { shimmer -> … } or rememberShimmer())."
+        },
         {
           "name": "containerColor",
           "kind": "color",
@@ -4570,112 +4581,6 @@ window.DS_SPEC = {
           "kotlin": "{f}f",
           "help": "% of the full width.",
           "appliesWhen": {"in":{"shape":["TextLines"]}}
-        },
-        {
-          "name": "effect",
-          "kind": "slot",
-          "section": "Style",
-          "kotlinType": "ShimmerEffect",
-          "options": [
-            {"id":"Sweep","label":"Sweep","kotlin":"ShimmerEffect.Sweep()"},
-            {"id":"Pulse","label":"Pulse","kotlin":"ShimmerEffect.Pulse()"},
-            {"id":"None","label":"None","kotlin":"ShimmerEffect.None"}
-          ],
-          "default": "Sweep",
-          "sample": "Sweep",
-          "help": "The theme's effect by default (AppTheme(shimmerEffect = …)). None is still, for reduced motion."
-        },
-        {
-          "name": "direction",
-          "kind": "enum",
-          "enum": "ShimmerDirection",
-          "section": "Style",
-          "group": "sweep",
-          "appliesWhen": {"in":{"effect":["Sweep"]}},
-          "kotlinType": "ShimmerDirection",
-          "default": "LeftToRight",
-          "sample": "LeftToRight"
-        },
-        {
-          "name": "angle",
-          "kind": "int",
-          "section": "Style",
-          "group": "sweep",
-          "appliesWhen": {"in":{"effect":["Sweep"]}},
-          "kotlinType": "Float",
-          "min": 0,
-          "max": 45,
-          "step": 1,
-          "default": 20,
-          "sample": 20,
-          "kotlin": "{v}f",
-          "help": "Tilt of the highlight band, in degrees."
-        },
-        {"name":"durationMillis","kind":"int","section":"Style","group":"sweep","appliesWhen":{"in":{"effect":["Sweep"]}},"kotlinType":"Int","min":600,"max":3000,"step":100,"default":1400,"sample":1400},
-        {
-          "name": "delayMillis",
-          "kind": "int",
-          "section": "Style",
-          "group": "sweep",
-          "appliesWhen": {"in":{"effect":["Sweep"]}},
-          "kotlinType": "Int",
-          "min": 0,
-          "max": 1500,
-          "step": 100,
-          "default": 0,
-          "sample": 0,
-          "help": "Pause between sweeps."
-        },
-        {
-          "name": "highlightWidth",
-          "kind": "int",
-          "section": "Style",
-          "group": "sweep",
-          "appliesWhen": {"in":{"effect":["Sweep"]}},
-          "kotlinType": "Int",
-          "min": 10,
-          "max": 80,
-          "step": 1,
-          "default": 40,
-          "sample": 40,
-          "help": "Width of the highlight band, % of the component."
-        },
-                {"name":"baseColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"baseColor","default":null,"sample":null},
-        {
-          "name": "highlightColor",
-          "kind": "color",
-          "section": "Colors",
-          "kotlinType": "Color",
-          "group": "colors",
-          "arg": "highlightColor",
-          "default": null,
-          "sample": null
-        }
-      ]
-    },
-    {
-      "id": "shimmer-template",
-      "name": "ShimmerTemplate",
-      "group": "Loading",
-      "custom": true,
-      "m3": "Custom: a layout of Shimmer placeholders",
-      "description": "A whole skeleton in one call: the layout of a list, card, profile or article, shimmering together.",
-      "callbacks": [],
-      "states": ["Enabled"],
-      "groups": {"colors":{"kotlinName":"colors","call":"ShimmerDefaults.colors"},"sweep":{"kotlinName":"effect","call":"ShimmerEffect.Sweep"}},
-      "params": [
-        {"name":"layout","kind":"enum","enum":"ShimmerLayout","section":"Style","kotlinType":"ShimmerLayout","default":"ListRow","sample":"ListRow"},
-        {
-          "name": "rows",
-          "kind": "int",
-          "section": "Layout",
-          "kotlinType": "Int",
-          "min": 1,
-          "max": 5,
-          "step": 1,
-          "default": 3,
-          "sample": 3,
-          "appliesWhen": {"in":{"layout":["ListRow","Article"]}}
         },
         {
           "name": "effect",

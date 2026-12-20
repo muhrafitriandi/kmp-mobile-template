@@ -804,8 +804,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import $base.core.designsystem.component.ListRow
 import $base.core.designsystem.component.PullToRefresh
+import $base.core.designsystem.component.ShimmerState
 import $base.core.designsystem.component.TopBar
 import $base.core.designsystem.layout.ScreenScaffold
+import $base.core.designsystem.layout.Skeleton
 import $base.core.designsystem.preview.AppPreviewWrapper
 import $base.core.designsystem.preview.PreviewRtl
 import $base.core.presentation.state.LoadState
@@ -835,14 +837,32 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 errorBody = stringResource(Res.string.${name}_home_error_body),
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
+                loading = { ${Name}Skeleton() },
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-                    items(rows, key = { it.id }) { row -> ListRow(headline = row.title, showDivider = true) }
+                    items(rows, key = { it.id }) { row -> ${model}Row(row) }
                 }
             }
         }
     }
 }
+
+/** The loading list: [${model}Row]s in their placeholder mode, where the loaded rows will be. */
+@Composable
+private fun ${Name}Skeleton() {
+    Skeleton { shimmer -> repeat(SKELETON_ROWS) { ${model}Row(placeholderRow, shimmer) } }
+}
+
+/** One row; with [shimmer], its placeholder (the skeleton is the real row, so it lines up). */
+@Composable
+private fun ${model}Row(row: ${model}UiModel, shimmer: ShimmerState? = null) {
+    ListRow(headline = row.title, showDivider = true, shimmer = shimmer)
+}
+
+private const val SKELETON_ROWS = 8
+
+// The skeleton's sample row: drawn as shimmer lines, never shown or read.
+private val placeholderRow = ${model}UiModel(0, "A row's title")
 
 private val previewRows = listOf(${model}UiModel(1, "First"), ${model}UiModel(2, "Second"))
 
