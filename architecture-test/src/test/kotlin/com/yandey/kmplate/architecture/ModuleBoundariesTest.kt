@@ -18,7 +18,8 @@ class ModuleBoundariesTest {
     @Test
     fun aFeaturesDatabasePackage_isUsedOnlyByThatFeaturesData() {
         AppSources.all
-            .filterNot { it.repoPath.startsWith(CORE_DATABASE) }
+            // The app's graph check resolves every binding, a feature's DAO too (KoinBindingsTest).
+            .filterNot { it.repoPath.startsWith(CORE_DATABASE) || it.name == GRAPH_CONTRACT }
             .assertTrue { file ->
                 file.imports
                     .mapNotNull { featurePackageOf(it.name) }
@@ -58,6 +59,7 @@ class ModuleBoundariesTest {
     }
 
     private companion object {
+        const val GRAPH_CONTRACT = "KoinGraphContractTest"
         const val CORE_DATABASE = "/core/database/"
         const val CORE_NAVIGATION = "/core/navigation/"
         const val DATABASE_PACKAGE = "com.yandey.kmplate.core.database."

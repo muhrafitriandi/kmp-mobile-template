@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.network
 
 import io.ktor.client.plugins.logging.LogLevel
 
-/** Everything the HTTP client needs per environment. Built from the app's environment once, in the DI provider (`CoreNetworkModule`). */
+/** Everything the HTTP client needs per environment. Built from the app's environment once, in its binding (`core.network.di.networkConfig`). */
 data class NetworkConfig(
     /** Absolute, ending with `/`; endpoint paths are relative. */
     val baseUrl: String,
@@ -13,7 +13,7 @@ data class NetworkConfig(
     /** SHA-256 SPKI pins (`sha256/…`) for the base URL host. Empty means no pinning; ship at least two when enabled. */
     val certificatePins: List<String> = emptyList(),
 ) {
-    /** Lets `CoreNetworkModule` add a factory that reads the environment. */
+    /** Lets the binding (`networkConfig`) add a factory that reads the environment. */
     companion object
 }
 

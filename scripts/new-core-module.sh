@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generates a core module, core/<name>, and registers it everywhere kmp-module-structure asks for.
 # Usage: scripts/new-core-module.sh <name> --for data|presentation
-#   <name>                one lowercase word, e.g. payments -> :core:payments, CorePaymentsModule
+#   <name>                one lowercase word, e.g. payments -> :core:payments (package <base>.core.payments)
 #   --for data            a data-side capability: feature and shared data modules may use it (CoreModules.FOR_DATA)
 #   --for presentation    a UI-side capability: feature presentation modules may use it (CoreModules.FOR_PRESENTATION)
 # A core module is for a self-contained concern with real surface area; a helper goes into an existing module. The
@@ -57,24 +57,6 @@ kotlin {
     }
 }
 EOF
-write "$src/Core${Name}Module.kt" <<EOF
-package $pkg
-
-import org.koin.core.annotation.ComponentScan
-import org.koin.core.annotation.Configuration
-import org.koin.core.annotation.Module
-
-/**
- * The bindings of \`core:$name\`. Keep the public API small: an interface and its factory, each with a KDoc (Detekt
- * requires it, ADR 0018); implementations are \`internal\`. Platform
- * implementations go in androidMain / iosMain with a binding there (kmp-di-koin).
- */
-@Module
-@ComponentScan
-@Configuration
-class Core${Name}Module
-EOF
-
 # --- Registration: dependency rules, settings, the app, coverage -------------------------------------------------------
 insert_after "$module_kind" '    const val DESIGNSYSTEM = "designsystem"' "    const val $CONST = \"$name\""
 CONST="$CONST" SET="$set_name" perl -pi -e 's/^(\s*val $ENV{SET} = setOf\(.*)\)$/$1, $ENV{CONST})/' "$module_kind"
@@ -126,8 +108,11 @@ format_sources
 cat <<EOF
 
 Generated core/$name and registered it: CoreModules.$CONST in $set_name (build-logic), DependencyRulesTest,
-settings.gradle.kts, :composeApp (Koin finds Core${Name}Module) and :coverage. The module graph is regenerated.
+settings.gradle.kts, :composeApp (its AppModule scans $pkg too) and :coverage. The module graph is regenerated.
 Next:
+  - Write its API in $src: an interface and its factory, each with a KDoc (Detekt requires it, ADR 0018);
+    implementations are internal classes with @Single / @Factory, platform ones in androidMain / iosMain. What can't be
+    annotated is a public top-level binding function in $pkg.di (kmp-di-koin); no module class
   - Fill in $adr and get it accepted before a feature uses the module
   - Update the dependency matrix in .claude/skills/kmp-module-structure/SKILL.md, then run node scripts/check-skills.mjs
   - Run ./gradlew check, and ./gradlew -p build-logic test for the rules test

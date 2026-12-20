@@ -3,8 +3,10 @@ package com.yandey.kmplate.feature.registration.data.repository
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.datastore.FakeKeyValueStore
+import com.yandey.kmplate.core.testing.datastore.asFactory
 import com.yandey.kmplate.feature.registration.data.local.ProfilePreferences
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
+import com.yandey.kmplate.feature.registration.data.local.ProfileStore
 import com.yandey.kmplate.feature.registration.data.local.StoredProfile
 import com.yandey.kmplate.feature.registration.data.local.TakenUsernamesLocalDataSource
 import com.yandey.kmplate.feature.registration.domain.model.Profile
@@ -17,7 +19,7 @@ import kotlin.test.Test
 
 class ProfileRepositoryImplTest {
     private val store = FakeKeyValueStore(ProfilePreferences())
-    private val repository = TakenUsernamesLocalDataSource().let { ProfileRepositoryImpl(store, it, ProfileServiceLocalDataSource(it)) }
+    private val repository = TakenUsernamesLocalDataSource().let { ProfileRepositoryImpl(ProfileStore(store.asFactory()), it, ProfileServiceLocalDataSource(it)) }
     private val theServersRefusal = RegistrationError.Rejected(
         listOf(DataError.Api.FieldError("username", ProfileServiceLocalDataSource.USERNAME_TAKEN_MESSAGE)),
     )

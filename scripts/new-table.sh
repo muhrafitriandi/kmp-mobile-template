@@ -36,9 +36,9 @@ read_base_package
 db="$base.core.database"
 src() { printf 'core/database/src/%s/kotlin/%s' "$1" "$(printf '%s' "$db" | tr . /)"; }
 database="$(src commonMain)/AppDatabase.kt"
-module="$(src commonMain)/CoreDatabaseModule.kt"
+bindings="$(src commonMain)/di/DatabaseBindings.kt"
 [ -e "$database" ] || fail "core:database has no AppDatabase.kt at $database"
-[ -e "$module" ] || fail "core:database has no CoreDatabaseModule.kt at $module"
+[ -e "$bindings" ] || fail "core:database has no DatabaseBindings.kt at $bindings"
 Entity="${model}Entity" Dao="${model}Dao"
 dao="$(printf '%s' "${model:0:1}" | tr '[:upper:]' '[:lower:]')${model:1}Dao" # Order -> orderDao
 entity_file="$(src commonMain)/$feature/$Entity.kt"
@@ -151,14 +151,16 @@ add_to_class_body "$database" AppDatabase <<EOF
     abstract fun $dao(): $Dao
 EOF
 
-# 3. Koin: one provider per DAO.
-add_to_class_body "$module" CoreDatabaseModule <<EOF
-
-    /** The \`$table\` table's DAO. */
-    @Single
-    fun $dao(database: AppDatabase): $Dao = database.$dao()
-EOF
-add_import "$module" "$db.$feature.$Dao"
+# 3. Koin: one binding function per DAO, public in core.database.di (kmp-di-koin).
+printf '\n/** The `%s` table'"'"'s DAO. */\n@Single\nfun %s(database: AppDatabase): %s = database.%s()\n' "$table" "$dao" "$Dao" "$dao" >> "$bindings"
+add_import "$bindings" "$db.$feature.$Dao"
+add_import "$bindings" "$db.AppDatabase"
+add_import "$bindings" "org.koin.core.annotation.Single"
+# The runtime graph test resolves what every binding function provides (Konsist checks it is listed).
+graph_test="$(find composeApp/src/commonTest -name KoinGraphContractTest.kt | head -n 1)"
+[ -n "$graph_test" ] || fail "no KoinGraphContractTest.kt in composeApp/src/commonTest"
+insert_after "$graph_test" "        koin.get<AppDatabase>()" "        koin.get<$Dao>()"
+add_import "$graph_test" "$db.$feature.$Dao"
 
 # 4. Tests: the DAO on an in-memory database, and the migration from the previous version.
 write "$(src commonTest)/$feature/${Dao}IntegrationTest.kt" <<EOF

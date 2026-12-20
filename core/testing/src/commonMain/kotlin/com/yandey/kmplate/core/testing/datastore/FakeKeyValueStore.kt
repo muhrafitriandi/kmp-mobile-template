@@ -3,7 +3,9 @@ package com.yandey.kmplate.core.testing.datastore
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.datastore.JsonDataStoreSerializer
 import com.yandey.kmplate.core.datastore.KeyValueStore
+import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -22,4 +24,14 @@ class FakeKeyValueStore<T>(initial: T) : KeyValueStore<T> {
         data.update(transform)
         return Result.Success(Unit)
     }
+}
+
+/**
+ * A [KeyValueStoreFactory] that hands this fake to every `create` call: the unit test of a class that takes a store
+ * class builds that class on it (`AppSettingsStore(store.asFactory())`) and keeps the fake to seed and inspect it.
+ */
+fun <T> FakeKeyValueStore<T>.asFactory(): KeyValueStoreFactory = object : KeyValueStoreFactory {
+    // The store class asks for the type this fake holds: the test builds the fake for that store.
+    @Suppress("UNCHECKED_CAST")
+    override fun <R> create(fileName: String, serializer: JsonDataStoreSerializer<R>): KeyValueStore<R> = this@asFactory as KeyValueStore<R>
 }

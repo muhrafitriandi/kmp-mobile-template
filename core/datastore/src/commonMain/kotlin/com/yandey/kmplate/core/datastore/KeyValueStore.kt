@@ -7,8 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * One typed preferences file (kmp-data-layer, "DataStore"): a `@Serializable` data class with defaults, read and written
- * as a whole. Bind one per file with [KeyValueStoreFactory.create], named by its file (`@Named(SettingsFiles.APP_SETTINGS)`)
- * on the binding and on the parameter: Koin keys a binding by class without type arguments, so two unnamed stores collide.
+ * as a whole. Each file is its own class (`@Single internal class AppSettingsStore(factory: KeyValueStoreFactory) :
+ * KeyValueStore<AppSettingsPreferences> by factory.create(…)`), injected by that class: Koin keys a binding by class
+ * without type arguments, so two bindings of `KeyValueStore<…>` itself would replace each other.
  */
 interface KeyValueStore<T> {
     /**
@@ -25,7 +26,7 @@ interface KeyValueStore<T> {
 }
 
 /**
- * This file, read before the app's first frame (ADR 0023): bind the result as a `@Single` [Preload] next to the store.
+ * This file, read before the app's first frame (ADR 0023): delegate a `@Single` [Preload] class next to the store to it.
  * [name] is the file's name, for the log line when the read outlasts the launch limit.
  */
 fun KeyValueStore<*>.preload(name: String): Preload = Preload(name) { awaitFirstRead() }
