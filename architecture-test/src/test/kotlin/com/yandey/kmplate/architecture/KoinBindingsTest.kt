@@ -100,6 +100,14 @@ class KoinBindingsTest {
         preloaded.filterNot { cls -> cls.annotations.any { it.name == SINGLE && PRELOAD_BINDING in it.text } }.map { it.name }.shouldBeEmpty()
     }
 
+    @Test
+    fun noBinding_isNamedByAString() {
+        // A string qualifier is a key the compiler can't check: a typo, or the same name for two types, finds another
+        // binding or none, and two generic stores under different names still look alike. Give the binding a type of its
+        // own instead: a class (`AppSettingsStore`) or a wrapper (`ApplicationScope`).
+        AppSources.production.filter { STRING_QUALIFIER.containsMatchIn(it.code()) }.map { it.repoPath }.shouldBeEmpty()
+    }
+
     private val scannedModules: List<KoClassDeclaration> by lazy {
         AppSources.productionClasses.filter { cls -> cls.hasAnnotationWithName(MODULE) && cls.hasAnnotationWithName(COMPONENT_SCAN) }
     }
@@ -156,6 +164,7 @@ class KoinBindingsTest {
         const val SINGLE = "Single"
         const val PRELOAD_BINDING = "Preload::class"
         val STORE_INJECTION = Regex("""\b($PRELOADED)?$STORE_TYPE<""")
+        val STRING_QUALIFIER = Regex("""@Named\b|\bnamed\s*\(""")
         val LIST_ELEMENT = Regex("""^List<(\w+)""")
         val STRING = Regex(""""([^"]+)"""")
         val SOURCE_SET = Regex("""/src/(\w+)/""")
