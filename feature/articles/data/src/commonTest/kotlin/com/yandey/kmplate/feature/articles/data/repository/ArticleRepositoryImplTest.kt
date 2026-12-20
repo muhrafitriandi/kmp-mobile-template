@@ -146,6 +146,42 @@ class ArticleRepositoryImplTest {
     }
 
     @Test
+    fun anArticleThatIsNotCached_isFetchedOnItsOwn_andCachedWithoutJoiningTheList() = runTest {
+        repository.refresh()
+
+        repository.refreshArticleIfStale(77) shouldBe Result.Success(Unit)
+
+        repository.observeArticle(77).first()?.title shouldBe "Article 77"
+        ids() shouldBe (1L..20L).toList()
+        remote.requestedIds shouldBe listOf(77L)
+        local.articles.value.first { it.id == 77L }.storedAtMillis shouldBe clock.now().toEpochMilliseconds()
+    }
+
+    @Test
+    fun aListedArticle_isAsFreshAsTheList_soOpeningItMakesNoCall_untilTheListIsOld() = runTest {
+        repository.refresh()
+
+        repository.refreshArticleIfStale(3)
+        remote.requestedIds shouldBe emptyList()
+
+        clock.advanceBy(15.minutes)
+        repository.refreshArticleIfStale(3)
+        remote.requestedIds shouldBe listOf(3L)
+        ids() shouldBe (1L..20L).toList() // refreshed in place: still listed
+    }
+
+    @Test
+    fun anArticleTheServerDoesntHave_isNotFound_andAFailureKeepsACachedOne() = runTest {
+        repository.refreshArticleIfStale(404) shouldBe Result.Failure(ArticlesError.NotFound)
+
+        repository.refresh()
+        clock.advanceBy(1.hours)
+        remote.failWith = DataError.Network.NO_INTERNET
+        repository.refreshArticleIfStale(3) shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+        repository.observeArticle(3).first()?.title shouldBe "Article 3"
+    }
+
+    @Test
     fun observeArticle_followsTheCache() = runTest {
         repository.observeArticle(3).first() shouldBe null
         repository.refresh()

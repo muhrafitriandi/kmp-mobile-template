@@ -88,4 +88,25 @@ class AppDatabaseMigrationIntegrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun version4To5_keepsTheListedArticles_asStale() = runTest {
+        val path = testDatabasePath("migration_4_5.db")
+        BundledSQLiteDriver().open(path).run {
+            createExportedSchema<AppDatabase>(version = 4)
+            execSQL(
+                "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position) " +
+                    "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0)",
+            )
+            close()
+        }
+
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            db.articleDao().observeAll().first().map { it.id to it.position } shouldBe listOf(7L to 0)
+            db.articleDao().articleById(7)?.storedAtMillis shouldBe 0
+        } finally {
+            db.close()
+        }
+    }
 }

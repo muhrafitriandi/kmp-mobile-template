@@ -18,12 +18,18 @@ import com.yandey.kmplate.core.database.backgroundtasks.TimerRunEntity
  * The app's one database. Every schema change bumps [AppDatabase]'s version with an auto-migration (or a manual `Migration`
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
  * v1: articles. v2: article_page_state. v3: task_run_log, v4: task_event in its place and timer_run (the background-tasks sample). // sample:articles
+ * v5: articles.stored_at_millis, and articles.position nullable (an article fetched on its own isn't listed). // sample:articles
  */
 @Database(
     // sample:start articles backgroundtasks
     entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class)],
+    version = 5,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class),
+        AutoMigration(from = 4, to = 5),
+    ],
     // sample:end
     // shell:articles entities = [PlaceholderEntity::class],
     // shell:articles version = 1,

@@ -14,9 +14,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** Serves [total] articles in pages, like the real API; [failWith] makes every call fail; [gate] holds calls until completed. */
-internal class FakeArticleRemoteDataSource(private val total: Int = 45) : ArticleRemoteDataSource {
+/**
+ * Serves [total] articles in pages, and each of them (and any id up to [lastId]) on its own, like the real API; [failWith]
+ * makes every call fail; [gate] holds calls until completed.
+ */
+internal class FakeArticleRemoteDataSource(
+    private val total: Int = 45,
+    private val lastId: Long = 100,
+) : ArticleRemoteDataSource {
     val requestedOffsets = mutableListOf<Int>()
+    val requestedIds = mutableListOf<Long>()
     var failWith: DataError.Remote? = null
     var gate: CompletableDeferred<Unit>? = null
     var running = 0
@@ -35,18 +42,25 @@ internal class FakeArticleRemoteDataSource(private val total: Int = 45) : Articl
         val next = if (offset + limit < total) "https://api.test.local/v4/articles/?offset=${offset + limit}" else null
         return Result.Success(ArticlePageResponse(next = next, results = ids.map(::dto)))
     }
+
+    override suspend fun fetchArticle(id: Long): Result<ArticleDto, DataError.Remote> {
+        requestedIds += id
+        gate?.await()
+        failWith?.let { return Result.Failure(it) }
+        return if (id in 1..lastId) Result.Success(dto(id)) else Result.Failure(DataError.Network.NOT_FOUND)
+    }
 }
 
 internal fun dto(id: Long, title: String = "Article $id") =
     ArticleDto(id = id, title = title, summary = "Summary $id", imageUrl = null, newsSite = "NASA", url = "https://example.com/$id", publishedAt = "2026-12-03T10:15:00Z")
 
-/** Room's behavior without Room: a replace drops everything, an append upserts by id. */
+/** Room's behavior without Room: a replace drops the listed articles, an append upserts by id, one saved article keeps its place. */
 internal class FakeArticleLocalDataSource : ArticleLocalDataSource {
     val articles = MutableStateFlow<List<ArticleEntity>>(emptyList())
     val state = MutableStateFlow<ArticlePageStateEntity?>(null)
     var failWith: DataError.Local? = null
 
-    override fun observeArticles(): Flow<List<ArticleEntity>> = articles.map { rows -> rows.sortedBy { it.position } }
+    override fun observeArticles(): Flow<List<ArticleEntity>> = articles.map { rows -> rows.filter { it.position != null }.sortedBy { it.position } }
 
     override fun observeArticle(id: Long): Flow<ArticleEntity?> = articles.map { rows -> rows.firstOrNull { it.id == id } }
 
@@ -55,7 +69,7 @@ internal class FakeArticleLocalDataSource : ArticleLocalDataSource {
     override suspend fun pageState(): Result<ArticlePageStateEntity?, DataError.Local> = failWith?.let { Result.Failure(it) } ?: Result.Success(state.value)
 
     override suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
-        this.articles.value = articles
+        this.articles.value = this.articles.value.filter { it.position == null && it.id !in articles.map(ArticleEntity::id) } + articles
         this.state.value = state
     }
 
@@ -63,6 +77,14 @@ internal class FakeArticleLocalDataSource : ArticleLocalDataSource {
         val ids = articles.map { it.id }.toSet()
         this.articles.value = this.articles.value.filterNot { it.id in ids } + articles
         this.state.value = state
+    }
+
+    override suspend fun storedAtMillis(id: Long): Result<Long?, DataError.Local> =
+        failWith?.let { Result.Failure(it) } ?: Result.Success(articles.value.firstOrNull { it.id == id }?.storedAtMillis)
+
+    override suspend fun saveArticle(article: ArticleEntity): EmptyResult<DataError.Local> = write {
+        val stored = articles.value.firstOrNull { it.id == article.id }
+        articles.value = articles.value.filterNot { it.id == article.id } + article.copy(position = stored?.position)
     }
 
     private fun write(block: () -> Unit): EmptyResult<DataError.Local> = failWith?.let { Result.Failure(it) } ?: Result.Success(block())

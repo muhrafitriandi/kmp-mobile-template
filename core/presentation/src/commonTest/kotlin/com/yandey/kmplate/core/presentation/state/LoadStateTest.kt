@@ -65,6 +65,18 @@ class LoadStateTest {
     }
 
     @Test
+    fun aLocalValue_isContent_andNoValue_keepsWhatIsShown_exceptContentThatIsGone() {
+        val error = LoadState.Error(UiText.Dynamic("offline"))
+
+        LoadState.Loading.withLocalValue("a") shouldBe LoadState.Content("a")
+        error.withLocalValue("a") shouldBe LoadState.Content("a")
+        LoadState.Loading.withLocalValue<String>(null) shouldBe LoadState.Loading
+        error.withLocalValue(null) shouldBe error
+        LoadState.Empty.withLocalValue<String>(null) shouldBe LoadState.Empty
+        LoadState.Content("a").withLocalValue(null) shouldBe LoadState.Empty
+    }
+
+    @Test
     fun aRefresh_showsLoadingUnlessContentIsShown_andEndsInEmptyWhenNothingArrived() {
         val error = LoadState.Error(UiText.Dynamic("offline"))
 

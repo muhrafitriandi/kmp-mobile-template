@@ -36,6 +36,17 @@ fun <T> LoadState<List<T>>.withLocalRows(rows: List<T>, refreshing: Boolean): Lo
 }
 
 /**
+ * An offline-first item (a detail screen, ADR 0011): the local source answered with [value]. A value is content; none
+ * keeps what is shown, so the screen's refresh decides between loading, empty and error, except that content which is
+ * gone (removed by a refresh) is [LoadState.Empty].
+ */
+fun <T> LoadState<T>.withLocalValue(value: T?): LoadState<T> = when {
+    value != null -> LoadState.Content(value)
+    this is LoadState.Content -> LoadState.Empty
+    else -> this
+}
+
+/**
  * An offline-first screen's refresh starts ([busy]: loading unless content is shown) or ends (still loading: nothing
  * arrived and nothing failed, so empty). Correct only when the refresh ends after the local source has answered once:
  * its job waits for `Observation.awaitFirstValue()` (kmp-presentation-mvi, "Offline-first lists").

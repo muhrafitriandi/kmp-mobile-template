@@ -393,6 +393,12 @@ internal class ArticleRepositoryImpl(
         cacheTtl = CACHE_TTL,
         clock = clock,
     )
+    private val article = OfflineFirstItem(
+        remote = ArticleRemoteItemSource(remote),
+        local = ArticleLocalItemStore(local),
+        cacheTtl = CACHE_TTL,
+        clock = clock,
+    )
 
     override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
 
@@ -405,6 +411,10 @@ internal class ArticleRepositoryImpl(
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = pager.refreshIfStale().mapError(::toArticlesError)
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
+
+    override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> = article.refreshIfStale(id).mapError { error ->
+        if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
+    }
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 
@@ -485,6 +495,30 @@ internal class ArticleRemotePageSource(private val remote: ArticleRemoteDataSour
 
 - **[Project]** Tests: the pager is covered once, with offset and cursor fake sources (`core/common/src/commonTest/.../paging/OfflineFirstPagerTest.kt`). A feature tests its repository with fake data sources (`ArticleRepositoryImplTest`), which runs its two adapters as well; it doesn't repeat the pager's ordering tests.
 - **[Project]** AndroidX Paging 3 needs an ADR first, including proof that it supports KMP with Room 3 at our versions.
+
+### Offline-first single item
+
+**[Project]** A detail screen's item is offline-first too, through `OfflineFirstItem<Key, Item>` in `core:common` (`cache/`), the pager's counterpart: it asks the server only when the item isn't stored, or was stored `cacheTtl` ago or longer, so a deep link to an item that was never listed (one past the first page) works. Like the pager, it needs neither Room nor Ktor:
+
+```kotlin
+// core/common — cache/OfflineFirstItem.kt (live code, abridged: KDoc)
+fun interface RemoteItemSource<Key : Any, Item> {
+    suspend fun fetch(key: Key): Result<Item, DataError.Remote>
+}
+
+interface LocalItemStore<Key : Any, Item> {
+    suspend fun storedAt(key: Key): Result<Instant?, DataError.Local>
+
+    suspend fun save(item: Item, storedAt: Instant): EmptyResult<DataError.Local>
+}
+```
+
+1. **Each stored item has a stored-at time** (`ArticleEntity.storedAtMillis`). An item from a page is as fresh as the list: the `LocalPageStore` stamps it with the page state's `refreshedAt`, so opening a listed item makes no call until the list is old.
+2. **An item fetched on its own isn't listed.** It goes in the same table with no `position`; the list query reads only rows with one (`WHERE position IS NOT NULL`), a refresh of the list deletes only those, and saving one that is listed keeps its place (`ArticleDao.upsertOne`, one `@Transaction`).
+3. `refreshIfStale(key)` asks the server for a missing, old or future-stamped item (`isFresh`); `refresh(key)` always does. Concurrent refreshes of one key share one request (`SingleFlight`). A failure stores nothing, so a cached copy stays.
+4. The repository exposes `observe<Item>(id)` from its DAO and one command, `refresh<Item>IfStale(id)`, and promotes the source's not-found (`DataError.Network.NOT_FOUND` for HTTP 404) to the feature's error (`ArticlesError.NotFound`), so the screen can say the item doesn't exist instead of "try again". The ViewModel's side: **kmp-presentation-mvi** [Offline-first items](../kmp-presentation-mvi/SKILL.md#offline-first-items).
+
+- **[Project]** Tests: `OfflineFirstItem` is covered once (`core/common/src/commonTest/.../cache/OfflineFirstItemTest.kt`); the repository test runs the feature's two adapters with fake data sources (`ArticleRepositoryImplTest`), and the DAO's integration test checks the unlisted rows (`ArticleDaoIntegrationTest`).
 
 ---
 

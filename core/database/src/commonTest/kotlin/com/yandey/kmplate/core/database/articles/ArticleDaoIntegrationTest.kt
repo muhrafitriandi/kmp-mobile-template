@@ -58,6 +58,28 @@ class ArticleDaoIntegrationTest {
     }
 
     @Test
+    fun anArticleFetchedOnItsOwn_isCachedButNotListed_andSurvivesARefreshOfTheList() = withDao { dao ->
+        dao.upsertOne(article(9, position = null, storedAt = 5))
+
+        dao.replaceAll(listOf(article(1, position = 0)), state(nextOffset = 1))
+
+        dao.observeAll().first().map { it.id } shouldBe listOf(1L)
+        dao.observeById(9).first()?.title shouldBe "Article 9"
+        dao.articleById(9)?.storedAtMillis shouldBe 5
+    }
+
+    @Test
+    fun aListedArticleFetchedOnItsOwn_keepsItsPlaceInTheList() = withDao { dao ->
+        dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
+
+        dao.upsertOne(article(1, position = null, title = "updated", storedAt = 9))
+
+        dao.observeAll().first().map { it.id to it.title } shouldBe listOf(1L to "updated", 2L to "Article 2")
+        dao.articleById(1)?.storedAtMillis shouldBe 9
+        dao.articleById(3).shouldBeNull()
+    }
+
+    @Test
     fun aNewDatabase_isEmpty() = withDao { dao ->
         dao.observeAll().first().shouldBeEmpty()
         dao.pageState().shouldBeNull()
@@ -66,8 +88,9 @@ class ArticleDaoIntegrationTest {
 
 internal fun article(
     id: Long,
-    position: Int,
+    position: Int?,
     title: String = "Article $id",
+    storedAt: Long = 1,
 ) = ArticleEntity(
     id = id,
     title = title,
@@ -77,6 +100,7 @@ internal fun article(
     url = "https://example.com/$id",
     publishedAtMillis = 1_700_000_000_000 + id,
     position = position,
+    storedAtMillis = storedAt,
 )
 
 private fun state(nextOffset: Int?, refreshedAt: Long = 1) = ArticlePageStateEntity(nextOffset = nextOffset, refreshedAtMillis = refreshedAt)

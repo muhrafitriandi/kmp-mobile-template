@@ -7,8 +7,10 @@ import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_link_unsupported
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_no_app
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_error_not_found
 
 internal fun ArticlesError.toMessage(): UiText = when (this) {
+    ArticlesError.NotFound -> UiText.Resource(Res.string.articles_error_not_found)
     is ArticlesError.Data -> error.toMessage()
 }
 

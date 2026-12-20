@@ -1,13 +1,16 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
+import com.yandey.kmplate.core.common.cache.OfflineFirstItem
 import com.yandey.kmplate.core.common.paging.OfflineFirstPager
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.mapError
 import com.yandey.kmplate.feature.articles.data.local.ArticleLocalDataSource
+import com.yandey.kmplate.feature.articles.data.local.ArticleLocalItemStore
 import com.yandey.kmplate.feature.articles.data.local.ArticleLocalPageStore
 import com.yandey.kmplate.feature.articles.data.mapper.toDomain
 import com.yandey.kmplate.feature.articles.data.remote.ArticleRemoteDataSource
+import com.yandey.kmplate.feature.articles.data.remote.ArticleRemoteItemSource
 import com.yandey.kmplate.feature.articles.data.remote.ArticleRemotePageSource
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
@@ -19,9 +22,10 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Offline-first (kmp-data-layer skill, "Offline-first pagination" section): Room is the source of truth, the server only
- * fills it. The [pager] from `core:common` does the ordering, single-flight refresh and TTL; this class adds the articles'
- * offset keys, its entities and its error type.
+ * Offline-first (kmp-data-layer skill, "Offline-first pagination" and "Offline-first single item" sections): Room is the
+ * source of truth, the server only fills it. The [pager] and the [article] helper from `core:common` do the ordering,
+ * single-flight refreshes and TTL; this class adds the articles' offset keys, its entities and its error type. An article
+ * that isn't listed (a deep link past the first page) is fetched on its own and stored without a place in the list.
  */
 @Single // owns the pager and its lock: one instance
 internal class ArticleRepositoryImpl(
@@ -37,6 +41,12 @@ internal class ArticleRepositoryImpl(
         cacheTtl = CACHE_TTL,
         clock = clock,
     )
+    private val article = OfflineFirstItem(
+        remote = ArticleRemoteItemSource(remote),
+        local = ArticleLocalItemStore(local),
+        cacheTtl = CACHE_TTL,
+        clock = clock,
+    )
 
     override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
 
@@ -49,6 +59,10 @@ internal class ArticleRepositoryImpl(
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = pager.refreshIfStale().mapError(::toArticlesError)
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
+
+    override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> = article.refreshIfStale(id).mapError { error ->
+        if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
+    }
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 

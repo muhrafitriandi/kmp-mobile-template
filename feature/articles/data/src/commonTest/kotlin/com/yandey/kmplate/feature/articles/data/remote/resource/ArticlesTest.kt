@@ -12,6 +12,11 @@ class ArticlesTest {
     }
 
     @Test
+    fun oneArticle_isItsIdUnderThePath_withTheTrailingSlash() {
+        href(Articles.ById(7)) shouldBe "v4/articles/7/"
+    }
+
+    @Test
     fun withoutParameters_onlyThePathIsLeft() {
         href(Articles()) shouldBe "v4/articles/"
     }

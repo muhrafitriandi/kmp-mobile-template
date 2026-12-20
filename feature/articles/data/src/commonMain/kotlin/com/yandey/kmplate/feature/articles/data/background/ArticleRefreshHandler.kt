@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.background.NoPayload
 import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
 import com.yandey.kmplate.core.background.toTaskOutcome
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.mapError
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
@@ -21,6 +22,9 @@ internal class ArticleRefreshHandler(private val repository: ArticleRepository) 
     override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = repository.refreshIfStale().mapError { error ->
         when (error) {
             is ArticlesError.Data -> error.error
+
+            // Only a single article's refresh finds none; the list's never does.
+            ArticlesError.NotFound -> DataError.Network.NOT_FOUND
         }
     }.toTaskOutcome()
 }

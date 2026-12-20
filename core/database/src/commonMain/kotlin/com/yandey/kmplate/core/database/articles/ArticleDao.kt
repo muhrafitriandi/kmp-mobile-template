@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 /** Reads for the UI are Flows; writes are suspend, and multi-step writes are one transaction (kmp-data-layer skill, "Room" section). */
 @Dao
 interface ArticleDao {
-    /** Every cached article, in the server's order. */
-    @Query("SELECT * FROM articles ORDER BY position")
+    /** Every listed article, in the server's order (not the ones fetched on their own). */
+    @Query("SELECT * FROM articles WHERE position IS NOT NULL ORDER BY position")
     fun observeAll(): Flow<List<ArticleEntity>>
 
     /** The cached article [id], or null when it isn't cached. */
@@ -25,10 +25,14 @@ interface ArticleDao {
     @Query("SELECT * FROM article_page_state WHERE id = ${ArticlePageStateEntity.SINGLE_ROW_ID}")
     suspend fun pageState(): ArticlePageStateEntity?
 
-    /** Page 1 of a refresh: the cache becomes exactly [articles]. */
+    /** The cached article [id], read once; null when it isn't cached. */
+    @Query("SELECT * FROM articles WHERE id = :id")
+    suspend fun articleById(id: Long): ArticleEntity?
+
+    /** Page 1 of a refresh: the list becomes exactly [articles]. Articles fetched on their own stay. */
     @Transaction
     suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity) {
-        deleteAll()
+        deleteListed()
         upsert(articles)
         upsertPageState(state)
     }
@@ -40,9 +44,18 @@ interface ArticleDao {
         upsertPageState(state)
     }
 
-    /** Empties the article cache. Only [replaceAll] calls it. */
-    @Query("DELETE FROM articles")
-    suspend fun deleteAll()
+    /**
+     * One article fetched on its own ([ArticleEntity.position] null): inserted, or updated in place. A listed article keeps
+     * its place in the list.
+     */
+    @Transaction
+    suspend fun upsertOne(article: ArticleEntity) {
+        upsert(listOf(article.copy(position = articleById(article.id)?.position)))
+    }
+
+    /** Empties the list. Only [replaceAll] calls it. */
+    @Query("DELETE FROM articles WHERE position IS NOT NULL")
+    suspend fun deleteListed()
 
     /** Inserts [articles], or updates the ones already cached. */
     @Upsert
