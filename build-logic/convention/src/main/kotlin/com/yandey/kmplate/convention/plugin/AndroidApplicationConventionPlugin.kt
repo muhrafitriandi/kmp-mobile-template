@@ -9,6 +9,7 @@ import com.yandey.kmplate.convention.android.registerPrintAppVersionTask
 import com.yandey.kmplate.convention.applyPlugins
 import com.yandey.kmplate.convention.dependency.registerModuleDependencyCheck
 import com.yandey.kmplate.convention.env.GenerateEnvironmentValuesTask
+import com.yandey.kmplate.convention.env.buildOnlyEnvFileValues
 import com.yandey.kmplate.convention.env.registerEnvironmentValues
 import com.yandey.kmplate.convention.intVersion
 import com.yandey.kmplate.convention.library
@@ -131,15 +132,21 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         }
     }
 
-    /** The upload key from the environment, or the debug key for local runs ([ReleaseSigning.key]). */
-    private fun Project.releaseSigningConfig(android: ApplicationExtension): ApkSigningConfig =
-        when (val key = ReleaseSigning.key { name -> providers.environmentVariable(name).orNull }) {
+    /**
+     * The upload key from environment variables, else from `env.properties`, or the debug key for local runs
+     * ([ReleaseSigning.key]). A relative keystore path is resolved from the project root, where `env.properties` is.
+     */
+    private fun Project.releaseSigningConfig(android: ApplicationExtension): ApkSigningConfig {
+        val fileValues = buildOnlyEnvFileValues()
+        val key = ReleaseSigning.key { name -> providers.environmentVariable(name).orNull ?: fileValues[name] }
+        return when (key) {
             ReleaseSigning.Key.Debug -> android.signingConfigs.getByName(ReleaseSigning.DEBUG_CONFIG_NAME)
             is ReleaseSigning.Key.Upload -> android.signingConfigs.create(ReleaseSigning.CONFIG_NAME) {
-                storeFile = file(key.keystorePath)
+                storeFile = rootProject.file(key.keystorePath)
                 storePassword = key.keystorePassword
                 keyAlias = key.alias
                 keyPassword = key.aliasPassword
             }
         }
+    }
 }
