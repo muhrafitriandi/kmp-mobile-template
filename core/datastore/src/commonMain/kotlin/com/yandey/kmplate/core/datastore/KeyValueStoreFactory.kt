@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.datastore
 
 import androidx.datastore.core.DataStore
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
-import com.yandey.kmplate.core.common.di.KoinQualifiers
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.asEmptyResult
@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
 /**
@@ -26,7 +25,7 @@ import org.koin.core.annotation.Single
 class KeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
-    @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
+    private val appScope: ApplicationScope,
 ) {
     /** [fileName] follows `<feature>_<name>.json`. */
     fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {

@@ -11,7 +11,7 @@ The real example: connectivity on Android, wrapped behind the common `Connectivi
 @Single
 class ConnectivityObserverImpl(
     @Provided context: Context,
-    @Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope,
+    appScope: ApplicationScope,
 ) : ConnectivityObserver {
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
 

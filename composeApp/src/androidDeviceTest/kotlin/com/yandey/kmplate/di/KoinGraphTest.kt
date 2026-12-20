@@ -7,7 +7,7 @@ import com.yandey.kmplate.core.background.BackgroundWork
 import com.yandey.kmplate.core.background.PeriodicTask
 import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
-import com.yandey.kmplate.core.common.di.KoinQualifiers
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
@@ -27,7 +27,6 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -35,7 +34,6 @@ import kotlinx.coroutines.test.runTest
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
-import org.koin.core.qualifier.named
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -49,7 +47,7 @@ class KoinGraphTest {
     /** Cancels the app scope first: it owns every DataStore, and the next test's graph opens the same files again. */
     @AfterTest
     fun tearDown() = runTest {
-        GlobalContext.get().get<CoroutineScope>(named(KoinQualifiers.APP_SCOPE)).coroutineContext.job.cancelAndJoin()
+        GlobalContext.get().get<ApplicationScope>().coroutineContext.job.cancelAndJoin()
         stopKoin()
     }
 
@@ -59,7 +57,7 @@ class KoinGraphTest {
 
         koin.get<AppDispatchers>()
         koin.get<Clock>()
-        koin.get<CoroutineScope>(named(KoinQualifiers.APP_SCOPE))
+        koin.get<ApplicationScope>()
         koin.get<Logger>()
         koin.get<CrashReporter>()
         koin.get<Analytics>()

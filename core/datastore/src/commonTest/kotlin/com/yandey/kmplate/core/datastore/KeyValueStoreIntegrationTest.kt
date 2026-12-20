@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.datastore
 
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import io.kotest.matchers.shouldBe
@@ -28,7 +29,8 @@ class KeyValueStoreIntegrationTest {
     @AfterTest
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
-    private fun TestScope.factory() = KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), backgroundScope)
+    private fun TestScope.factory() =
+        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
 
     @Test
     fun anUpdate_isObserved_andWrittenToTheNamedFileInTheAppDirectory() = runTest {

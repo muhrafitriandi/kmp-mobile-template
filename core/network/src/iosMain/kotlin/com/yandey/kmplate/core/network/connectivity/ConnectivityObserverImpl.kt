@@ -1,7 +1,6 @@
 package com.yandey.kmplate.core.network.connectivity
 
-import com.yandey.kmplate.core.common.di.KoinQualifiers
-import kotlinx.coroutines.CoroutineScope
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -9,7 +8,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
-import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import platform.Network.nw_path_get_status
 import platform.Network.nw_path_monitor_cancel
@@ -24,7 +22,7 @@ private const val MONITOR_QUEUE_LABEL = "com.yandey.kmplate.connectivity"
 
 /** One instance per app ([appScope] lives as long as the process). Path updates arrive on a background queue. */
 @Single
-class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver {
+class ConnectivityObserverImpl(appScope: ApplicationScope) : ConnectivityObserver {
     override val status: StateFlow<ConnectivityStatus> = callbackFlow {
         val monitor = nw_path_monitor_create()
         nw_path_monitor_set_update_handler(monitor) { path ->

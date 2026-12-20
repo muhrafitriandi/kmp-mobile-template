@@ -106,7 +106,7 @@ class ArticlesDataModule
 | A provider function that joins a multibinding | return the **concrete** type with `binds = [Interface::class]`. Two functions returning the interface itself would collide |
 | Platform-specific binding | an annotated class or top-level function in `androidMain` / `iosMain`, inside the scanned package |
 | ViewModel | `@KoinViewModel` on the class; `koinViewModel<T>()` in the screen's `Entry` |
-| Two bindings of the same type | `@Named(KoinQualifiers.X)` on the definition and the parameter. Qualifier names are constants (`KoinQualifiers` in `core:common`, e.g. `APP_SCOPE`; a feature's own in the feature), never literals |
+| Two bindings of the same type | give one its **own type**, so it is injected by type alone: `ApplicationScope` (`core:common`) wraps the process-wide `CoroutineScope` (`class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope`). No qualifier names it, and a typo can't compile. `@Named` stays only where Koin can't tell types apart (the next two rows), with a constant owned by the module that defines the binding, never a literal |
 | A binding of a generic type (`KeyValueStore<T>`) | **always** `@Named`, on the definition and the parameter: Koin keys a binding by its class without type arguments, so `KeyValueStore<A>` and `KeyValueStore<B>` are the same key and the second silently replaces the first. A store is named by its file constant (**kmp-data-layer**). Enforced by Konsist `KoinBindingsTest` |
 | A `Preload` (a file read before the first frame) | `@Single @Named(<its file constant>)`: every `Preload` is the same class, so unnamed ones replace each other and `LaunchGate` gets only one (**kmp-data-layer** [Preloaded stores](../kmp-data-layer/SKILL.md#preloaded-stores)). Enforced by Konsist `KoinBindingsTest` |
 | Runtime-only type (Android `Context`, the app's `EnvironmentConfig`) | `@Provided` on the parameter, registered when Koin starts (`androidContext(...)`, `initKoin(environment)`) |
@@ -156,20 +156,18 @@ internal class ArticleDetailViewModel(
     // …
 }
 
+// core/common — coroutines/ApplicationScope.kt (live code, abridged)
+class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
+
 // core/common — di/CoreCommonModule.kt (live code, abridged)
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
-    @Named(KoinQualifiers.APP_SCOPE)
-    fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.default)
-
-/** Qualifier names, so a definition and its injection point can't drift apart. */
-object KoinQualifiers {
-    const val APP_SCOPE: String = "app_scope"
-}
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope =
+        ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
 
 // core/network — iosMain/.../connectivity/ConnectivityObserverImpl.kt (live code, abridged)
 @Single
-class ConnectivityObserverImpl(@Named(KoinQualifiers.APP_SCOPE) appScope: CoroutineScope) : ConnectivityObserver {
+class ConnectivityObserverImpl(appScope: ApplicationScope) : ConnectivityObserver {
     // …
 }
 ```
@@ -238,7 +236,7 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 
 | Module | Bindings (live code) |
 | --- | --- |
-| `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `@Named(APP_SCOPE) CoroutineScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
+| `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `ApplicationScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
 | `core:observability` | `Logger` (min severity per environment from `CoreObservabilityEnvironment`: Debug / Info / Warn), `CrashReporter`, `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
 | `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id as classes; X-Client-Id, X-Device-Info as `binds` functions), `DeviceInfo` (from the injected `AppInfo`), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `AppDatabase` (platform function, built with `buildAppDatabase`), one `@Single` provider per DAO (`articleDao`) |
@@ -371,8 +369,8 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 | `singleOf(::Impl) { bind<Interface>() }` | `@Single` on `Impl` | one instance for the app's lifetime, or anything holding state |
 | `factoryOf(::Impl)` | `@Factory` on `Impl` | a new instance per injection; stateless classes (use cases, data sources) |
 | `viewModelOf(::MyViewModel)` / `viewModel { }` | `@KoinViewModel` on the class, created with `koinViewModel()` in the screen's `Entry` | scoped to the back-stack entry |
-| `single { … }` / `factory { … }` (setup code, qualifiers) | a `@Single` / `@Factory` function in the module class, `@Named(KoinQualifiers.X)` | construction logic, more than one binding of a type |
-| `single(named("io")) { … }` with a string literal | `@Named(KoinQualifiers.X)` with a constant | qualifiers |
+| `single { … }` / `factory { … }` (setup code, qualifiers) | a `@Single` / `@Factory` function in the module class; a second binding of a type gets its own type (`ApplicationScope`) | construction logic, more than one binding of a type |
+| `single(named("io")) { … }`, `@Named("applicationScope")` | a type of its own (`ApplicationScope`); `@Named` with a constant only for generic types and `Preload`s | qualifiers |
 | `val notesDataModule = module { … }` per layer | one `@Module @ComponentScan @Configuration class NotesDataModule` per Gradle module | |
 | `expect val platformModule: Module` + `includes(platformModule)` | annotated top-level functions / classes in `androidMain` / `iosMain`, found by the scan | platform bindings |
 | `single { createDataStore(androidContext()) }` | `@Provided context: Context` parameter | Android `Context` |
@@ -393,7 +391,7 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 | The app's root module | `AppModule` (`:composeApp`) | `AppModule` |
 | Platform bindings file | `Platform<Name>Bindings.<platform>.kt` | `PlatformDatabaseBindings.android.kt` |
 | Provider function | the noun it provides, lowerCamelCase | `appDatabase`, `articleDao` |
-| Qualifier | a constant in `KoinQualifiers`, used with `@Named` | `KoinQualifiers.APP_SCOPE` |
+| A second binding of a type | a type of its own, named for its role | `ApplicationScope` |
 
 ---
 
@@ -404,6 +402,6 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 - [ ] Classes are annotated `@Single` / `@Factory` / `@KoinViewModel` (no `binds` on a class with one interface); provider functions only for construction logic.
 - [ ] Use cases and data sources `@Factory`; repositories and anything with state `@Single`.
 - [ ] Platform bindings exist in **both** `androidMain` and `iosMain` (`di/Platform<Name>Bindings.*.kt` for functions).
-- [ ] Qualifiers use `KoinQualifiers` constants.
+- [ ] No two bindings share a type: a second one gets its own type (`ApplicationScope`); `@Named` with a constant only for generic types and `Preload`s.
 - [ ] The module is an `implementation` dependency of `:composeApp`, and `./gradlew :androidApp:assembleDevDebug` passes (graph check).
 - [ ] `KoinGraphTest` resolves any new binding nothing else resolves yet, and the header count is current; it passes on a device.

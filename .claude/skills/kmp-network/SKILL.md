@@ -22,7 +22,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 How to read its examples:
 - **`(live code)`** marks code in `core:network`, which every project keeps. **Abridged** blocks drop KDoc or lines marked `// …`. In code, `<base package>` stands for your project's root package.
 - **`articles`** examples (`Articles`, `ArticleRemoteDataSourceImpl`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
-- Every other name (`Comments`, `CreateCommentRequest`, `KoinQualifiers.AUTH_HTTP_CLIENT`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
+- Every other name (`Comments`, `CreateCommentRequest`, `AuthHttpClient`, `authBaseUrl`, `EnvelopeTokenCapture`) is **illustrative**.
 
 Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotlinx-serialization 1.13.0. Your project's `gradle/libs.versions.toml` is authoritative; never trust a version number from this text.
 
@@ -222,19 +222,19 @@ fun httpClientEngine(config: NetworkConfig, interceptors: List<Interceptor>): Ht
 
 ### More than one backend host
 
-**[Project]** One client per host. The default client is unqualified. Another host gets its own `@Named` client built by the same factory with a different `baseUrl`:
+**[Project]** One client per host. The default client is a plain `HttpClient`. Another host gets a type of its own, holding a client built by the same factory with a different `baseUrl`, so it is injected by type and no qualifier names it (**kmp-di-koin**):
 
 ```kotlin
 // Illustrative, not in this project
-// 1. NetworkConfig gets `val authBaseUrl: String`, read in from() as CoreNetworkEnvironment.authBaseUrl (<ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING)
-// 2. KoinQualifiers (core:common) gets `const val AUTH_HTTP_CLIENT = "auth_http_client"`
+// NetworkConfig gets `val authBaseUrl: String`, read in from() as CoreNetworkEnvironment.authBaseUrl (<ENV>_CORE_NETWORK_AUTH_BASE_URL_STRING)
+class AuthHttpClient(val client: HttpClient)
+
 @Single
-@Named(KoinQualifiers.AUTH_HTTP_CLIENT)
-fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): HttpClient =
-    createHttpClient(engine, config.copy(baseUrl = config.authBaseUrl), headerProviders, tokens, logger)
+fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProviders: List<HeaderProvider>, tokens: TokenProvider, logger: Logger): AuthHttpClient =
+    AuthHttpClient(createHttpClient(engine, config.copy(baseUrl = config.authBaseUrl), headerProviders, tokens, logger))
 ```
 
-- **[Project]** The remote data source that needs it asks for `@Named(KoinQualifiers.AUTH_HTTP_CLIENT) client: HttpClient`. Qualifiers are constants, never literals (**kmp-di-koin**).
+- **[Project]** The remote data source that needs it asks for `auth: AuthHttpClient` and calls `auth.client`.
 - **[Project]** Pinning applies to the base URL host only, so a pinned second host needs its own engine. Never build absolute URLs by string concatenation in a data source.
 
 ---
@@ -547,7 +547,7 @@ interface ConnectivityObserver {
 ```
 
 - **[KMP]** Android (`androidMain`): `ConnectivityManager.registerDefaultNetworkCallback`, `AVAILABLE` only with `NET_CAPABILITY_INTERNET` **and** `NET_CAPABILITY_VALIDATED`, `UNAVAILABLE` on `onLost` / `onUnavailable`. iOS (`iosMain`): `nw_path_monitor` on a background dispatch queue, `AVAILABLE` when the path is `satisfied`.
-- **[Project]** Each is a separate `@Single ConnectivityObserverImpl` class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters) and `.distinctUntilChanged()`, and become a `StateFlow` with `stateIn(@Named(KoinQualifiers.APP_SCOPE) appScope, SharingStarted.Eagerly, UNKNOWN)`.
+- **[Project]** Each is a separate `@Single ConnectivityObserverImpl` class behind the common interface, not `expect`/`actual`. Both run in `callbackFlow`, `.conflate()` (a status: only the latest matters) and `.distinctUntilChanged()`, and become a `StateFlow` with `stateIn(appScope, SharingStarted.Eagerly, UNKNOWN)` on the injected `ApplicationScope`.
 - **[Project] Use it for UI and scheduling only:** an offline banner, or triggering a refresh when the status goes back to `AVAILABLE`.
 - **[Project] Never gate a request on it.** The status lags behind reality, and "connected" doesn't mean the API is reachable (captive portals, VPNs). The request itself is the only reliable check, and `safeApiCall` reports `NO_INTERNET` correctly.
 - **[Project]** ViewModels reach it through a use case, never directly: presentation may not depend on `core:network`. Nothing uses it yet; the first feature that needs it adds an `ObserveConnectivityUseCase` in a shared `domain:<name>` module, with the `ConnectivityObserver` adapter in a shared `data:<name>` module (**kmp-module-structure**).
@@ -613,7 +613,7 @@ internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interc
 | Header provider | `<Purpose>HeaderProvider` | `RequestIdHeaderProvider` |
 | Custom header name | `HttpHeaderNames.<NAME>` | `HttpHeaderNames.CLIENT_ID` |
 | Env key | `<ENV>_CORE_NETWORK_<KEY>_STRING` | `DEV_CORE_NETWORK_BASE_URL_STRING` |
-| Extra client qualifier | `KoinQualifiers.<HOST>_HTTP_CLIENT` | `AUTH_HTTP_CLIENT` (illustrative) |
+| Extra client type | `<Host>HttpClient` | `AuthHttpClient` (illustrative) |
 | Client-invented error code | `ApiErrorCodes.<NAME>` | `ApiErrorCodes.UNSUCCESSFUL` |
 
 ---

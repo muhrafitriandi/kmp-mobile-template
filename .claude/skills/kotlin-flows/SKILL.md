@@ -206,7 +206,7 @@ The live code of each layer is in **kmp-data-layer** [Repository (offline-first)
 - **[Kotlin]** `WhileSubscribed` keeps the last value by default (`replayExpirationMillis = Long.MAX_VALUE`). A returning collector first sees the stale value, then fresh ones. Pass `replayExpirationMillis = 0` to reset to `initialValue` instead.
 - **[Kotlin] The stop timeout is a subscription-lifecycle policy:** it keeps the upstream running through short gaps between one collector leaving and the next arriving, so the upstream isn't torn down and restarted. Such gaps come from any lifecycle that briefly stops collection: an Android configuration change, the UI dropping below `STARTED` for a moment on either platform (`collectAsStateWithLifecycle` stops collecting there), a navigation transition. `5_000` is a widely used convention (it comes from Android guidance), not a Kotlin rule. **[Project]** Where this project uses `WhileSubscribed`, it uses `5_000` for consistency. Whether to use `WhileSubscribed` at all still depends on who owns the state, what the upstream costs while running, and how it is subscribed (table above).
 - **[Kotlin]** The suspending overload `stateIn(scope)` (no `started`, no `initialValue`) waits for the first upstream value and then shares eagerly. Use it when there is no meaningful initial value.
-- **[Kotlin]** The `scope` decides the lifetime. `viewModelScope` dies with the ViewModel. The app scope (`@Named(KoinQualifiers.APP_SCOPE) CoroutineScope`, `core:common`, `SupervisorJob` + `default` dispatcher) lives as long as the process. Never use `GlobalScope` (Konsist rule).
+- **[Kotlin]** The `scope` decides the lifetime. `viewModelScope` dies with the ViewModel. The app scope (`ApplicationScope`, `core:common`, `SupervisorJob` + `default` dispatcher) lives as long as the process. Never use `GlobalScope` (Konsist rule).
 
 ### In ViewModels: this project's default is `collectIntoState`
 
@@ -229,7 +229,7 @@ A read-only derived state outside `MviViewModel` (a shared helper, a non-MVI cla
 val summary: StateFlow<CartSummary> = combine(cart.observeItems(), prices.observePrices()) { items, prices ->
     CartSummary.of(items, prices)
 }.stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5_000), initialValue = CartSummary.Empty)
-// scope: the owner's lifetime, e.g. the injected @Named(KoinQualifiers.APP_SCOPE) scope for an app-wide helper
+// scope: the owner's lifetime, e.g. the injected ApplicationScope for an app-wide helper
 ```
 
 ### Outside ViewModels: app-scoped state

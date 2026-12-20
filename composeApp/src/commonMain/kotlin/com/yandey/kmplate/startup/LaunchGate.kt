@@ -1,16 +1,14 @@
 package com.yandey.kmplate.startup
 
 import co.touchlab.kermit.Logger
-import com.yandey.kmplate.core.common.di.KoinQualifiers
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.startup.Preload
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -25,7 +23,7 @@ import kotlin.time.Duration.Companion.seconds
 @Single
 class LaunchGate(
     preloads: List<Preload>,
-    @Named(KoinQualifiers.APP_SCOPE) scope: CoroutineScope,
+    scope: ApplicationScope,
     logger: Logger,
 ) {
     private val open = MutableStateFlow(preloads.isEmpty())

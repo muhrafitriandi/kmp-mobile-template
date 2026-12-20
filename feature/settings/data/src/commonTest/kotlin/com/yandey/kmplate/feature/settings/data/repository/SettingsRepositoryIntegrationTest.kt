@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.settings.data.repository
 
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
@@ -33,7 +34,7 @@ class SettingsRepositoryIntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.repository() = SettingsRepositoryImpl(
-        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), backgroundScope)
+        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
             .create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer),
     )
 

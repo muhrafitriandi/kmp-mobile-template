@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.datastore
 
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -11,7 +12,7 @@ import kotlin.test.Test
 class KeyValueStoreFactoryTest {
     @Test
     fun aNameWithoutTheJsonExtension_orAPath_isRejected() = runTest {
-        val factory = KeyValueStoreFactory(AppDirectories("/data/app"), TestAppDispatchers(StandardTestDispatcher(testScheduler)), backgroundScope)
+        val factory = KeyValueStoreFactory(AppDirectories("/data/app"), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
 
         listOf("settings", "settings.txt", "../settings.json", "dir/settings.json", " ", ".json/x").forEach { name ->
             withClue("name=[$name]") { shouldThrow<IllegalArgumentException> { factory.create(name, TestSettingsSerializer) } }

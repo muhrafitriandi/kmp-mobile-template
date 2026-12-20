@@ -455,7 +455,7 @@ class JsonDataStoreIntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.repository() = SettingsRepositoryImpl(
-        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), backgroundScope)
+        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
             .create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer),
     )
 ```

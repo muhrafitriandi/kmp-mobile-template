@@ -47,7 +47,7 @@ fun KeyValueStore<*>.preload(name: String): Preload = Preload(name) { awaitFirst
 class KeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
-    @Named(KoinQualifiers.APP_SCOPE) private val appScope: CoroutineScope,
+    private val appScope: ApplicationScope,
 ) {
     /** [fileName] follows `<feature>_<name>.json`. */
     fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {

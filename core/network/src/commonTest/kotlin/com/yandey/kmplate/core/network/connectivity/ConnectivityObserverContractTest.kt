@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.network.connectivity
 
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
@@ -18,9 +19,9 @@ import kotlin.test.Test
  * `ConnectivityObserverTest` subclasses it. The device or simulator must be online, as CI's are.
  */
 abstract class ConnectivityObserverContractTest {
-    protected abstract fun createObserver(appScope: CoroutineScope): ConnectivityObserver
+    protected abstract fun createObserver(appScope: ApplicationScope): ConnectivityObserver
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val appScope = ApplicationScope(CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     @AfterTest
     fun stopObserving() = appScope.cancel()
