@@ -17,6 +17,7 @@ import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.feature.registration.domain.model.NewProfile
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
+import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseCase
 import com.yandey.kmplate.feature.registration.presentation.mapper.RegistrationApiFields
 import com.yandey.kmplate.feature.registration.presentation.mapper.toField
 import com.yandey.kmplate.feature.registration.presentation.mapper.toUiModel
@@ -30,6 +31,7 @@ import org.koin.core.annotation.KoinViewModel
 internal class CreateProfileViewModel(
     private val registration: RegistrationForm,
     private val createProfile: CreateProfileUseCase,
+    observeProfile: ObserveProfileUseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<CreateProfileUiState, CreateProfileUiEvent, CreateProfileUiEffect>(
     CreateProfileUiState(form = registration.schema.initialState()),
@@ -38,6 +40,8 @@ internal class CreateProfileViewModel(
 
     init {
         schema.runAsyncChecks(viewModelScope, state, form = { it.form }) { change -> updateState { copy(form = change(form)) } }
+        // A profile saved offline is sent later: the confirmation follows it from pending to sent, or refused.
+        collectIntoState(observeProfile()) { kept -> copy(savedProfile = savedProfile?.let { shown -> kept?.takeIf { it.username == shown.username }?.toUiModel() ?: shown }) }
     }
 
     override fun onEvent(event: CreateProfileUiEvent) = when (event) {

@@ -141,7 +141,9 @@ graph TD
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
+    feature_registration_data --> core_background
     feature_registration_data --> core_datastore
+    feature_registration_data --> core_network
     feature_registration_data --> feature_registration_domain
     feature_registration_domain --> core_common
     feature_registration_presentation --> core_designsystem

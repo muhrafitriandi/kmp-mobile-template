@@ -13,4 +13,14 @@ import kotlinx.serialization.Serializable
 internal class Articles(
     val limit: Int? = null,
     val offset: Int? = null,
-)
+    /** Only articles whose title or summary contains these words. */
+    val search: String? = null,
+) {
+    /** `GET v4/articles/{id}/`: one article; HTTP 404 when there is none. */
+    @Serializable
+    @Resource("{id}/")
+    class ById(
+        val id: Long,
+        val parent: Articles = Articles(),
+    )
+}

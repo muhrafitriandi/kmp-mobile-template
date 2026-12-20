@@ -19,4 +19,8 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
     override suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity) = safeDbCall { dao.replaceAll(articles, state) }
 
     override suspend fun appendPage(articles: List<ArticleEntity>, state: ArticlePageStateEntity) = safeDbCall { dao.appendPage(articles, state) }
+
+    override suspend fun storedAtMillis(id: Long) = safeDbCall { dao.articleById(id)?.storedAtMillis }
+
+    override suspend fun saveArticle(article: ArticleEntity) = safeDbCall { dao.upsertOne(article) }
 }

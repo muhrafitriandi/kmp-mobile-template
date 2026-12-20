@@ -59,6 +59,7 @@ Each screen gets its own package containing:
 | `<Screen>ViewModel.kt` | `internal`, `@KoinViewModel`, extends `MviViewModel`, depends on **use cases only** (plus app services such as `UserMessageController`, and its `<Form>Form`) |
 | `<Screen>Entry.kt` | `internal`; the only composable that knows about the ViewModel and the `Navigator`; collects state and effects |
 | `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable. Its previews are at the bottom of the same file |
+| `<Screen>List.kt` or another sibling (only when the screen file outgrows Detekt's function limit) | `internal` composables the screen draws in more than one place; live: `list/ArticleList.kt` (the feed and the search results) |
 | `<Form>Form.kt` (screens with a form only) | the `<Form>Field` enum and the `<Form>Form` (its `FormSchema` and `Field` handles), **kmp-form-validation**; live: `create/RegistrationForm.kt` |
 
 Everything in a feature's `presentation` module is `internal` but its Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks` (Konsist: `PublicApiTest.features_areInternalByDefault`, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
@@ -216,11 +217,11 @@ internal class ArticleListViewModel(
 
 Rules:
 - **[Project]** ViewModels extend `MviViewModel` and are named `<Screen>ViewModel` (Konsist: `NamingTest.viewModels_extendMviViewModel_andSayViewModel`).
-- **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam articleId: Long, observeArticle: ObserveArticleUseCase)`, created with `koinViewModel { parametersOf(route.articleId) }`).
+- **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam private val articleId: Long, observeArticle: ObserveArticleUseCase, …)`, created with `koinViewModel { parametersOf(route.articleId) }`).
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
 - **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests run in `runViewModelTest`, which replaces Main (`kmp-unit-testing`).
 - **[Project]** Ignore events that make no sense now. A second `Refresh` while one runs, or a `LoadMore` while one runs, is handled by `launchSingle` ([Duplicate and concurrent events](#duplicate-and-concurrent-events)); a condition on the *content* (`hasMore`: nothing listed, end reached) is a derived state property the ViewModel checks first. Never guard with a busy flag (`if (state.value.isRefreshing) return`): two events in one frame both pass it (Konsist: `CodingRulesTest.viewModels_guardWithLaunchSingle_neverWithABusyFlag`).
-- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init` (or a property initializer, when a refresh waits for it: [Offline-first lists](#offline-first-lists)), never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState`, map the flow first: `collectIntoState(observeArticle(id).map { it?.toUiModel() }.asLoadState()) { copy(article = it) }` (live: `ArticleDetailViewModel`).
+- **[Project]** Observing flows: `collectIntoState(flow) { value -> copy(…) }` in `init` (or a property initializer, when a refresh waits for it: [Offline-first lists](#offline-first-lists)), never a hand-written `onEach { updateState }.launchIn(viewModelScope)` (Konsist: `ScreenStateTest.viewModels_collectIntoState_neverLaunchIn`). Collection stops when the ViewModel is cleared (`kotlin-flows` [In ViewModels](../kotlin-flows/SKILL.md#in-viewmodels-this-projects-default-is-collectintostate)). For a `LoadState` of data that is only observed, map the flow first: `collectIntoState(observeX().map { it?.toUiModel() }.asLoadState()) { copy(x = it) }`; data that is also refreshed from the network uses the reducers of [Offline-first lists](#offline-first-lists) and [Offline-first items](#offline-first-items).
 - The ViewModel never resolves text: it puts `UiText` in state or effects ([UiText](#uitext-corepresentation)).
 
 ### Duplicate and concurrent events
@@ -230,7 +231,8 @@ Rules:
 | Work | Helper | Second event while it runs |
 | --- | --- | --- |
 | Submit, refresh, load more, retry, delete | `launchSingle(key) { … }` | ignored |
-| Search or filter input, a setting tapped again, anything where a newer value makes older work useless (live: `SettingsHomeViewModel.save`, one key per setting) | `launchLatest(key) { … }` | cancels the running job, then starts |
+| A server search as the user types | `PagedSearch` ([Search](#search)) | waits for typing to pause, cancels the running search |
+| Filter input, a setting tapped again, anything where a newer value makes older work useless (live: `SettingsHomeViewModel.save`, one key per setting) | `launchLatest(key) { … }` | cancels the running job, then starts |
 | Navigation (`ArticleClicked` → `OpenArticle`) | none: the navigator ignores a second push within its window (`kmp-navigation`) | |
 
 - **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, LOAD_MORE }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a load-more during a refresh).
@@ -427,14 +429,17 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             modifier = Modifier.fillMaxSize(),
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, contentPadding, onEvent)
+                ArticleList(
+                    articles = articles,
+                    // … the paging flags and events
+                )
             }
         }
 ```
 
 | Situation | State | UI |
 | --- | --- | --- |
-| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: a skeleton of `ListRow` placeholders, the screen's own rows in a `Skeleton` (live: `ArticleListScreen`), or `loading = {}` when the value comes from the local cache in a frame (live: `ArticleDetailScreen`) |
+| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: a skeleton of `ListRow` placeholders, the screen's own rows in a `Skeleton` (live: `ArticleListScreen`), the screen's own layout in its placeholder mode while an item loads from the server (live: `ArticleDetailScreen`, `if (state.isRefreshing)`), or `loading = {}` when the value always comes from the local cache in a frame |
 | Loaded, nothing there | `LoadState.Empty` | `StatefulContent`: `EmptyState` with the screen's title, body and action |
 | Failed, nothing to show | `LoadState.Error(message)` | `StatefulContent`: full-screen message with Retry (`onRetry`) |
 | Refresh with content visible | `Content` + `isRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
@@ -457,6 +462,36 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 - `withRefresh(false)` is correct only after the local source has answered, so the refresh waits for it: keep the `Observation` that `collectIntoState` returns and call `awaitFirstValue()` after the network call, before judging its result (`state.value.articles is LoadState.Content`). It returns at once after the first value, and also when the flow ends without one.
 
 The test makes the local read answer after the refresh (`readGate` in the feature's fake repository) and checks the state stays `Loading` until the rows arrive (live: `ArticleListViewModelTest.aStalenessCheckThatEndsBeforeTheCacheIsRead_staysLoading_untilTheCachedArticlesArrive`).
+
+### Offline-first items
+
+**[Project]** A detail screen observes one item from the local source and asks the server only when it isn't cached or is old (the repository's `refresh<Item>IfStale(id)`, built on `OfflineFirstItem`: **kmp-data-layer** [Offline-first single item](../kmp-data-layer/SKILL.md#offline-first-single-item)). That's how a deep link to an item that was never listed works. The shape (live: `ArticleDetailViewModel`):
+
+- The reducer is `LoadState<T>.withLocalValue(value)`: a value is content; none keeps what is shown, so the refresh decides; content that is gone is `Empty`. Keep the `Observation` and start the refresh after `awaitFirstValue()`, so a cached item shows at once and only a missing one shows the skeleton.
+- The refresh's busy flag is `isRefreshing` (ADR 0011: a flag next to the `LoadState`, never `isLoading`), and the screen's loading slot shows its own layout in placeholder mode only while it's set (`loading = { if (state.isRefreshing) <Item>Skeleton() }`). The slot is drawn only without content, and the refresh starts after the cache answered, so no skeleton flashes for a cached item.
+- On failure, over content it's a message; the feature's not-found error is `Empty` (the server has no such item); anything else is `Error` with a retry event. The success needs no reducer: the stored item arrives through the observed flow.
+
+### Search
+
+**[Project]** A search bar that asks the server as the user types uses `PagedSearch` and `SearchState` from `core:presentation` (`search/`). Don't hand-write the debounce, the cancellation or the paging per screen. The shape (live: `ArticleListViewModel`):
+
+```kotlin
+// UiState: val search: SearchState<ArticleUiModel> = SearchState()
+private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
+    scope = viewModelScope,
+    firstKey = 0,
+    state = { state.value.search },
+    update = { change -> updateState { copy(search = change(search)) } },
+    toMessage = { it.toMessage() },
+) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
+```
+
+- **Events:** `SearchChanged(query)` → `onQueryChange`; the results' load-more and its footer retry → `loadMore()`; the error screen's retry → `retry()`. The field shows `search.query` at once; the search starts `SEARCH_DEBOUNCE` after the last keystroke.
+- **What the helper guarantees:** a new query cancels the search or page load still running for the old one, so only the latest query's results land; the old results stay shown until then (`isSearching` is set); a blank query asks nothing and clears them; spaces around the same words are the same search.
+- **Results:** `results` is a `LoadState` (ADR 0011): `Loading` until the first page of a query with nothing shown, then content, empty or an error. A failure is the error screen, not a message, because the results shown belong to another query.
+- **Screen:** `SearchField(trailing = SearchTrailing.Clear)` above the content; while `search.isActive` the results (a `StatefulContent` with the list's own skeleton and a `PagedLazyColumn`) replace the usual content, with an indeterminate `ProgressBar` over shown results while `isSearching`.
+- **Data:** the search is a plain server call that returns a `Page` and stores nothing (**kmp-data-layer** [Search](../kmp-data-layer/SKILL.md#search)).
+- **Tests:** the helper is covered once with virtual time (`PagedSearchTest`); a screen's ViewModel test types, advances `SEARCH_DEBOUNCE` and checks the call and the results (`ArticleListViewModelTest`).
 
 ---
 

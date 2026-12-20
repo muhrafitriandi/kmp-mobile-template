@@ -26,10 +26,13 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
+import com.yandey.kmplate.core.designsystem.component.ShimmerState
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
+import com.yandey.kmplate.core.designsystem.component.shimmer
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
+import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -38,7 +41,9 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.state.contentOrNull
+import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_back
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
@@ -80,47 +85,75 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
             emptyIcon = AppIcons.Info,
             emptyActionLabel = stringResource(Res.string.articles_detail_not_found_back),
             onEmptyAction = { onEvent(ArticleDetailUiEvent.Back) },
+            errorBody = stringResource(Res.string.articles_detail_error_body),
+            onRetry = { onEvent(ArticleDetailUiEvent.Retry) },
             modifier = Modifier.fillMaxSize(),
-            // Loading from the local cache takes a frame: nothing to show yet.
-            loading = {},
+            // A cached article arrives in a frame: the skeleton is only for one loaded from the server.
+            loading = { if (state.isRefreshing) ArticleSkeleton(contentPadding) },
         ) { article ->
             ArticleContent(article, contentPadding, Modifier.fillMaxSize()) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
         }
     }
 }
 
+/** The article loading from the server: [ArticleContent] in its placeholder mode, where the article will be. */
+@Composable
+private fun ArticleSkeleton(contentPadding: PaddingValues) {
+    Skeleton { shimmer -> ArticleContent(PlaceholderArticle, contentPadding, Modifier, shimmer, onReadOnSite = {}) }
+}
+
+/** The article; with [shimmer], its placeholder (the skeleton is the real layout, so it lines up). */
 @Composable
 private fun ArticleContent(
     article: ArticleUiModel,
     contentPadding: PaddingValues,
     modifier: Modifier,
+    shimmer: ShimmerState? = null,
     onReadOnSite: () -> Unit,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        if (article.imageUrl != null) {
+        if (article.imageUrl != null || shimmer != null) {
             // Decorative: the title below says what the article is.
             AsyncImage(
                 model = article.imageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO).clip(ShapeTokens.Large).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO).clip(ShapeTokens.Large).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .shimmer(shimmer, ShapeTokens.Large),
             )
         }
         Text(
             article.title,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.semantics { heading() }.shimmer(shimmer),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
+            modifier = Modifier.shimmer(shimmer),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(article.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        BoxButton(text = stringResource(Res.string.articles_detail_read_on_site, article.siteName), onClick = onReadOnSite, trailingIcon = AppIcons.Link)
+        Text(article.summary, modifier = Modifier.shimmer(shimmer), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        BoxButton(
+            text = stringResource(Res.string.articles_detail_read_on_site, article.siteName),
+            onClick = onReadOnSite,
+            modifier = Modifier.shimmer(shimmer, ShapeTokens.Small),
+            trailingIcon = AppIcons.Link,
+        )
     }
 }
+
+// The skeleton's sample article: typical lengths, drawn as shimmer, never shown or read.
+private val PlaceholderArticle = ArticleUiModel(
+    id = 0,
+    title = "A typical headline of a space news article, about this long",
+    summary = "A summary of two or three lines, about as long as the ones the server sends for most of its articles today.",
+    imageUrl = null,
+    siteName = "SpaceNews",
+    publishedLabel = "3 Dec 2026",
+    url = "",
+)
 
 @PreviewScreenSizes
 @PreviewFontScale
@@ -130,6 +163,20 @@ private fun ArticleContent(
 @Composable
 private fun ArticleDetailContentPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Content(SampleArticles.first())), onEvent = {})
+}
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+private fun ArticleDetailLoadingPreview() {
+    ArticleDetailScreen(ArticleDetailUiState(isRefreshing = true), onEvent = {})
+}
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+private fun ArticleDetailErrorPreview() {
+    ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = {})
 }
 
 @Preview

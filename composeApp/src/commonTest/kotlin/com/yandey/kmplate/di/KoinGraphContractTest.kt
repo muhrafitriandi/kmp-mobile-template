@@ -10,10 +10,12 @@ import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
+import com.yandey.kmplate.core.common.sync.PendingWriteStore
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
+import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.network.NetworkConfig
@@ -96,6 +98,8 @@ abstract class KoinGraphContractTest {
         koin.get<ArticleDao>() // sample:articles
         koin.get<TaskEventDao>() // sample:backgroundtasks
         koin.get<TimerRunDao>() // sample:backgroundtasks
+        koin.get<PendingWriteDao>()
+        koin.get<PendingWriteStore>()
         koin.get<DeepLinkInbox>()
         koin.get<UserMessageController>()
         koin.getAll<PeriodicTask>()

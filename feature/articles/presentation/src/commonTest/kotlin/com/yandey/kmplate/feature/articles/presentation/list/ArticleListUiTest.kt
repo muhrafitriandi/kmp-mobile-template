@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.presentation.search.SearchState
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
@@ -23,6 +24,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_title
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getPluralString
@@ -135,5 +137,52 @@ class ArticleListUiTest {
         onNodeWithText(getString(Res.string.articles_list_retry)).performClick()
 
         events shouldBe listOf(ArticleListUiEvent.RetryLoadMore)
+    }
+
+    private fun searching(results: LoadState<List<ArticleUiModel>>) =
+        ArticleListUiState(articles = LoadState.Content(listOf(article(1))), search = SearchState(query = "mars", results = results))
+
+    @Test
+    fun aSearch_showsItsResults_inPlaceOfTheFeed_andAClickOpensOne() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<ArticleListUiEvent>()
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(searching(LoadState.Content(listOf(article(7)))), onEvent = { events += it }) } }
+
+        onNodeWithText("mars").assertIsDisplayed()
+        onNodeWithText("Article 1").assertDoesNotExist()
+        onNodeWithText("Article 7").performClick()
+
+        events.last() shouldBe ArticleListUiEvent.ArticleClicked(7)
+    }
+
+    @Test
+    fun aSearch_whileItsFirstPageLoads_showsPlaceholders() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        mainClock.autoAdvance = false // the shimmer animates forever
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(searching(LoadState.Loading), onEvent = {}) } }
+
+        onNodeWithContentDescription("Loading").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSearchWithNoMatches_saysSo() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(searching(LoadState.Empty), onEvent = {}) } }
+
+        onNodeWithText(getString(Res.string.articles_search_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aFailedSearch_fillsTheResults_andRetrySearchesAgain() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<ArticleListUiEvent>()
+        setContent {
+            AppTheme(dynamicColor = false) { ArticleListScreen(searching(LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = { events += it }) }
+        }
+
+        onNodeWithText("No internet connection").assertIsDisplayed()
+        onNodeWithText(getString(Res.string.articles_list_retry)).performClick()
+
+        events shouldBe listOf(ArticleListUiEvent.RetrySearch)
     }
 }

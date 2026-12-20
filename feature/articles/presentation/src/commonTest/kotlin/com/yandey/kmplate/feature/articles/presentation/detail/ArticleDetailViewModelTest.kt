@@ -1,6 +1,7 @@
 package com.yandey.kmplate.feature.articles.presentation.detail
 
 import app.cash.turbine.test
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.platform.ExternalActionError
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -10,13 +11,18 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
+import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleUseCase
+import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticleUseCase
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_link_unsupported
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_no_app
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_error_not_found
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -35,12 +41,15 @@ class ArticleDetailViewModelTest {
     private val externalActions = FakeExternalActions()
     private val messages = UserMessageController()
 
-    private fun viewModel(id: Long) = ArticleDetailViewModel(id, ObserveArticleUseCase(repository), externalActions, messages)
+    private val noInternet = ArticlesError.Data(DataError.Network.NO_INTERNET)
+
+    private fun viewModel(id: Long) = ArticleDetailViewModel(id, ObserveArticleUseCase(repository), RefreshArticleUseCase(repository), externalActions, messages)
 
     @Test
-    fun aCachedArticle_isShown_andFollowsUpdates() = runViewModelTest {
+    fun aCachedArticle_isShown_andFollowsUpdates_andIsRefreshedOnlyIfStale() = runViewModelTest {
         val vm = viewModel(7)
         vm.state.value.article.contentOrNull()?.title shouldBe "Starship"
+        repository.calls shouldBe listOf("${FakeArticleRepository.REFRESH_ARTICLE_IF_STALE} 7")
 
         repository.articles.value = listOf(anArticle(id = 7, title = "Starship, updated"))
 
@@ -48,8 +57,51 @@ class ArticleDetailViewModelTest {
     }
 
     @Test
-    fun anArticleThatIsNotCached_isNotFound() = runViewModelTest {
+    fun anArticleThatIsNotCached_isLoadedFromTheServer_likeADeepLinkPastTheFirstPage() = runViewModelTest {
+        repository.server += anArticle(id = 99, title = "Older news")
+
+        viewModel(99).state.value.article.contentOrNull()?.title shouldBe "Older news"
+    }
+
+    @Test
+    fun whileAnArticleThatIsNotCachedLoads_theSkeletonShows_butNotForACachedOne() = runViewModelTest {
+        repository.gate = CompletableDeferred()
+
+        val missing = viewModel(99)
+        val cached = viewModel(7)
+
+        missing.state.value shouldBe ArticleDetailUiState(article = LoadState.Loading, isRefreshing = true)
+        cached.state.value.article.contentOrNull()?.title shouldBe "Starship" // content: the loading slot isn't drawn
+        repository.gate?.complete(Unit)
+        missing.state.value.isRefreshing shouldBe false
+    }
+
+    @Test
+    fun anArticleTheServerDoesntHave_isNotFound() = runViewModelTest {
         viewModel(99).state.value.article shouldBe LoadState.Empty
+    }
+
+    @Test
+    fun aFailureWithNothingCached_fillsTheScreen_andRetryLoadsIt() = runViewModelTest {
+        repository.nextResult = Result.Failure(noInternet)
+        repository.server += anArticle(id = 99, title = "Older news")
+        val vm = viewModel(99)
+        vm.state.value.article.shouldBeInstanceOf<LoadState.Error>()
+
+        repository.nextResult = Result.Success(Unit)
+        vm.onEvent(ArticleDetailUiEvent.Retry)
+
+        vm.state.value.article.contentOrNull()?.title shouldBe "Older news"
+    }
+
+    @Test
+    fun aFailureOverACachedArticle_isAMessage_andTheArticleStays() = runViewModelTest {
+        repository.nextResult = Result.Failure(ArticlesError.NotFound)
+
+        val vm = viewModel(7)
+
+        vm.state.value.article.contentOrNull()?.title shouldBe "Starship"
+        messages.current.first()!!.text shouldBe UiText.Resource(Res.string.articles_error_not_found)
     }
 
     @Test
@@ -97,6 +149,7 @@ class ArticleDetailViewModelTest {
 
     @Test
     fun theActions_withoutAnArticle_doNothing() = runViewModelTest {
+        repository.nextResult = Result.Failure(noInternet)
         val vm = viewModel(99)
 
         vm.onEvent(ArticleDetailUiEvent.ReadOnSite)

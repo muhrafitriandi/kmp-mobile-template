@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -33,6 +34,7 @@ import com.yandey.kmplate.core.presentation.form.FormPasswordField
 import com.yandey.kmplate.core.presentation.form.FormState
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_age
@@ -49,6 +51,10 @@ import com.yandey.kmplate.feature.registration.presentation.generated.resources.
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_body
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_done
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_title
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_pending_body
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_pending_title
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_rejected_body
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_rejected_title
 import com.yandey.kmplate.feature.registration.presentation.model.ProfileUiModel
 import org.jetbrains.compose.resources.stringResource
 
@@ -177,10 +183,25 @@ private fun ProfileCreated(
     onEvent: (CreateProfileUiEvent) -> Unit,
     modifier: Modifier,
 ) {
+    val summary = stringResource(Res.string.registration_created_body, profile.username, profile.email)
     EmptyState(
-        title = stringResource(Res.string.registration_created_title),
-        body = stringResource(Res.string.registration_created_body, profile.username, profile.email),
-        icon = AppIcons.CheckCircle,
+        title = stringResource(
+            when (profile.status) {
+                ProfileStatus.Sent -> Res.string.registration_created_title
+                ProfileStatus.Pending -> Res.string.registration_pending_title
+                ProfileStatus.Rejected -> Res.string.registration_rejected_title
+            },
+        ),
+        body = when (profile.status) {
+            ProfileStatus.Sent -> summary
+            ProfileStatus.Pending -> stringResource(Res.string.registration_pending_body, summary)
+            ProfileStatus.Rejected -> stringResource(Res.string.registration_rejected_body, summary)
+        },
+        icon = when (profile.status) {
+            ProfileStatus.Sent -> AppIcons.CheckCircle
+            ProfileStatus.Pending -> AppIcons.CloudOff
+            ProfileStatus.Rejected -> AppIcons.Error
+        },
         primaryActionLabel = stringResource(Res.string.registration_created_another),
         onPrimaryActionClick = { onEvent(CreateProfileUiEvent.CreateAnother) },
         secondaryActionLabel = stringResource(Res.string.registration_created_done),
@@ -217,6 +238,14 @@ private fun CreateProfileErrorsPreview() {
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun CreateProfileSavedPreview() {
-    val saved = ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36)
+    val saved = ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent)
+    CreateProfileScreen(CreateProfileUiState(form = previewForm(), savedProfile = saved), onEvent = {}, focus = rememberFormFocus())
+}
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+private fun CreateProfileSavedOfflinePreview() {
+    val saved = ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Pending)
     CreateProfileScreen(CreateProfileUiState(form = previewForm(), savedProfile = saved), onEvent = {}, focus = rememberFormFocus())
 }

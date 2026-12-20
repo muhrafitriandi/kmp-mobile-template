@@ -9,6 +9,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.state.LoadState
+import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_back
@@ -49,5 +50,30 @@ class ArticleDetailUiTest {
         onNodeWithText(getString(Res.string.articles_detail_not_found_back)).performClick()
 
         events shouldBe listOf(ArticleDetailUiEvent.Back)
+    }
+
+    @Test
+    fun anArticleLoadingFromTheServer_showsItsSkeleton() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        mainClock.autoAdvance = false // the shimmer animates forever
+        setContent { AppTheme(dynamicColor = false) { ArticleDetailScreen(ArticleDetailUiState(isRefreshing = true), onEvent = {}) } }
+
+        onNodeWithContentDescription("Loading").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFailureWithNothingCached_offersRetry() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<ArticleDetailUiEvent>()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = { events += it })
+            }
+        }
+
+        onNodeWithText("No internet connection").assertIsDisplayed()
+        onNodeWithText("Retry").performClick() // StatefulContent's button; the test devices run in English
+
+        events shouldBe listOf(ArticleDetailUiEvent.Retry)
     }
 }

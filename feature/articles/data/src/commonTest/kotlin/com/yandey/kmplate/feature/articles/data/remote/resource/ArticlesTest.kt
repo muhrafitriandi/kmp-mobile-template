@@ -12,6 +12,16 @@ class ArticlesTest {
     }
 
     @Test
+    fun aSearch_isTheLastQueryParameter_encoded() {
+        href(Articles(limit = 20, offset = 0, search = "moon base")) shouldBe "v4/articles/?limit=20&offset=0&search=moon+base"
+    }
+
+    @Test
+    fun oneArticle_isItsIdUnderThePath_withTheTrailingSlash() {
+        href(Articles.ById(7)) shouldBe "v4/articles/7/"
+    }
+
+    @Test
     fun withoutParameters_onlyThePathIsLeft() {
         href(Articles()) shouldBe "v4/articles/"
     }

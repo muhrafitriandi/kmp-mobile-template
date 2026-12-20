@@ -17,7 +17,10 @@ internal class ArticleLocalPageStore(private val local: ArticleLocalDataSource) 
 
     override suspend fun pageState(): Result<PageState<Int>?, DataError.Local> = local.pageState().map { it?.toPageState() }
 
-    override suspend fun replaceAll(items: List<ArticleEntity>, state: PageState<Int>): EmptyResult<DataError.Local> = local.replaceAll(items, state.toEntity())
+    override suspend fun replaceAll(items: List<ArticleEntity>, state: PageState<Int>): EmptyResult<DataError.Local> = local.replaceAll(items.storedAt(state), state.toEntity())
 
-    override suspend fun append(items: List<ArticleEntity>, state: PageState<Int>): EmptyResult<DataError.Local> = local.appendPage(items, state.toEntity())
+    override suspend fun append(items: List<ArticleEntity>, state: PageState<Int>): EmptyResult<DataError.Local> = local.appendPage(items.storedAt(state), state.toEntity())
+
+    // A listed article is as fresh as the list: the time page one was loaded (older than the page itself, so never too fresh).
+    private fun List<ArticleEntity>.storedAt(state: PageState<Int>) = map { it.copy(storedAtMillis = state.refreshedAt.toEpochMilliseconds()) }
 }

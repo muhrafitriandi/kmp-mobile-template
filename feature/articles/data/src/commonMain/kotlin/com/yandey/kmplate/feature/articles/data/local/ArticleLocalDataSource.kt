@@ -20,4 +20,10 @@ internal interface ArticleLocalDataSource {
     suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local>
 
     suspend fun appendPage(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local>
+
+    /** When article [id] was last stored, in epoch millis; null when it isn't cached. */
+    suspend fun storedAtMillis(id: Long): Result<Long?, DataError.Local>
+
+    /** One article fetched on its own; a listed one keeps its place in the list. */
+    suspend fun saveArticle(article: ArticleEntity): EmptyResult<DataError.Local>
 }

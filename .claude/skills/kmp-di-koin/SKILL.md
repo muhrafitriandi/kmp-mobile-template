@@ -132,7 +132,7 @@ On a class with one interface, `binds` changes nothing: leave it out. `binds` ne
 // feature/articles/data (live code, abridged: class bodies left out)
 @Single // owns the pager and its lock: one instance
 internal class ArticleRepositoryImpl(
-    remote: ArticleRemoteDataSource,
+    private val remote: ArticleRemoteDataSource,
     private val local: ArticleLocalDataSource,
     clock: Clock,
 ) : ArticleRepository {
@@ -153,8 +153,10 @@ class RefreshArticlesUseCase(private val repository: ArticleRepository) {
 // feature/articles/presentation (live code, abridged)
 @KoinViewModel
 internal class ArticleDetailViewModel(
-    @InjectedParam articleId: Long,
+    @InjectedParam private val articleId: Long,
     observeArticle: ObserveArticleUseCase,
+    private val refreshArticle: RefreshArticleUseCase,
+    // …
 ) : MviViewModel<ArticleDetailUiState, ArticleDetailUiEvent, ArticleDetailUiEffect>(ArticleDetailUiState()) {
     // …
 }

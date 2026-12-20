@@ -393,6 +393,12 @@ internal class ArticleRepositoryImpl(
         cacheTtl = CACHE_TTL,
         clock = clock,
     )
+    private val article = OfflineFirstItem(
+        remote = ArticleRemoteItemSource(remote),
+        local = ArticleLocalItemStore(local),
+        cacheTtl = CACHE_TTL,
+        clock = clock,
+    )
 
     override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
 
@@ -405,6 +411,10 @@ internal class ArticleRepositoryImpl(
     override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = pager.refreshIfStale().mapError(::toArticlesError)
 
     override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
+
+    override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> = article.refreshIfStale(id).mapError { error ->
+        if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
+    }
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 
@@ -486,13 +496,77 @@ internal class ArticleRemotePageSource(private val remote: ArticleRemoteDataSour
 - **[Project]** Tests: the pager is covered once, with offset and cursor fake sources (`core/common/src/commonTest/.../paging/OfflineFirstPagerTest.kt`). A feature tests its repository with fake data sources (`ArticleRepositoryImplTest`), which runs its two adapters as well; it doesn't repeat the pager's ordering tests.
 - **[Project]** AndroidX Paging 3 needs an ADR first, including proof that it supports KMP with Room 3 at our versions.
 
+### Offline-first single item
+
+**[Project]** A detail screen's item is offline-first too, through `OfflineFirstItem<Key, Item>` in `core:common` (`cache/`), the pager's counterpart: it asks the server only when the item isn't stored, or was stored `cacheTtl` ago or longer, so a deep link to an item that was never listed (one past the first page) works. Like the pager, it needs neither Room nor Ktor:
+
+```kotlin
+// core/common — cache/OfflineFirstItem.kt (live code, abridged: KDoc)
+fun interface RemoteItemSource<Key : Any, Item> {
+    suspend fun fetch(key: Key): Result<Item, DataError.Remote>
+}
+
+interface LocalItemStore<Key : Any, Item> {
+    suspend fun storedAt(key: Key): Result<Instant?, DataError.Local>
+
+    suspend fun save(item: Item, storedAt: Instant): EmptyResult<DataError.Local>
+}
+```
+
+1. **Each stored item has a stored-at time** (`ArticleEntity.storedAtMillis`). An item from a page is as fresh as the list: the `LocalPageStore` stamps it with the page state's `refreshedAt`, so opening a listed item makes no call until the list is old.
+2. **An item fetched on its own isn't listed.** It goes in the same table with no `position`; the list query reads only rows with one (`WHERE position IS NOT NULL`), a refresh of the list deletes only those, and saving one that is listed keeps its place (`ArticleDao.upsertOne`, one `@Transaction`).
+3. `refreshIfStale(key)` asks the server for a missing, old or future-stamped item (`isFresh`); `refresh(key)` always does. Concurrent refreshes of one key share one request (`SingleFlight`). A failure stores nothing, so a cached copy stays.
+4. The repository exposes `observe<Item>(id)` from its DAO and one command, `refresh<Item>IfStale(id)`, and promotes the source's not-found (`DataError.Network.NOT_FOUND` for HTTP 404) to the feature's error (`ArticlesError.NotFound`), so the screen can say the item doesn't exist instead of "try again". The ViewModel's side: **kmp-presentation-mvi** [Offline-first items](../kmp-presentation-mvi/SKILL.md#offline-first-items).
+
+- **[Project]** Tests: `OfflineFirstItem` is covered once (`core/common/src/commonTest/.../cache/OfflineFirstItemTest.kt`); the repository test runs the feature's two adapters with fake data sources (`ArticleRepositoryImplTest`), and the DAO's integration test checks the unlisted rows (`ArticleDaoIntegrationTest`).
+
+### Search
+
+**[Project]** A server search isn't offline-first: its results are an answer to one query, not data to keep, so they aren't stored and don't touch the cached list. The repository has one stateless command that returns a `Page` of domain models, keyed like the list's pages:
+
+```kotlin
+// articles — repository/ArticleRepositoryImpl.kt (live code)
+override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
+    remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
+        .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
+        .mapError(::toArticlesError)
+```
+
+- The query is one more parameter of the list's resource (`Articles(search = …)`, left out when null), so the list and the search share the remote call and its paging rule (`nextOffset`).
+- A result maps to the domain through the entity (`ArticleDto.toDomain()`), so it reads exactly like a cached article; opening one that isn't cached loads it ([Offline-first single item](#offline-first-single-item)).
+- The ViewModel's side (debounce, cancellation, paging the results): **kmp-presentation-mvi** [Search](../kmp-presentation-mvi/SKILL.md#search).
+
+
+### Offline writes
+
+**[Project]** A save that must reach the server even when the device is offline goes through the outbox ([ADR 0027](../../../docs/adr/0027-offline-writes-outbox.md)): `Outbox` in `core:common` (`sync/`), its queue in `AppDatabase` (the `pending_writes` table, bound to `PendingWriteStore`), and a one-time task of the feature that sends it. It needs no new module: the feature already depends on `core:background`.
+
+```kotlin
+// registration — repository/ProfileRepositoryImpl.kt (live code)
+override suspend fun save(profile: Profile): Result<Profile, RegistrationError> {
+    val requestKey = newRequestKey()
+    return when (val sent = service.create(profile.username, profile.email, registered = store.sentUsername(), requestKey = requestKey)) {
+        is Result.Success -> keep(profile.copy(status = ProfileStatus.Sent))
+        is Result.Failure -> if (sent.error.isTransient) queue(profile, requestKey) else Result.Failure(toRegistrationError(sent.error))
+    }
+}
+```
+
+1. **Send first, queue on a transient failure only.** Online, the save behaves as before, and the server's refusal still lands on the form. Only a failure a retry can fix (`DataError.isTransient`: no connection, a timeout, 429, a 5xx) queues the write.
+2. **One request key per write, kept across retries.** The write is queued with the key of the attempt that failed, so if that request did reach the server, the queued one is answered without a second save. The server (or the stand-in) answers a repeated key with its first answer; a real API takes it in an `Idempotency-Key` header.
+3. **The feature keeps its own status**, never the queue: registration keeps its profile as `Pending`, and the sender moves it to `Sent`, or to `Rejected` when the server refuses it later (`PendingWriteSender.onRejected`). The screen observes it.
+4. **The send is a feature task.** Its `TaskDefinition` has a long `RetryPolicy`, and its handler is `Outbox(kind, store).sendPending(sender).toTaskOutcome()`. Each queued save schedules it with `TaskConstraints.Connected` and `ExistingTaskPolicy.Replace` (a running send may have read the queue before the new write). Writes of one `kind` go oldest first; a transient failure stops the run and keeps the order.
+5. **The payload** is the feature's `@Serializable` write (`ProfileWrite`). It is stored: it only gains fields with defaults, and `kind` is never renamed after release.
+
+- **[Project]** Tests: `OutboxTest` covers the queue once. A feature's repository test uses `FakePendingWriteStore` and `FakeBackgroundScheduler` from `core:testing` and runs its handler directly: offline save, sent once when back online, still offline, a lost answer not saved twice, a later refusal (`ProfileRepositoryImplTest`). The table has `RoomPendingWriteStoreIntegrationTest`.
+
 ---
 
 ## Mappers
 
 ```kotlin
 // articles — mapper/ArticleMappers.kt (abridged)
-internal fun ArticleDto.toEntity(position: Int) = ArticleEntity(
+internal fun ArticleDto.toEntity(position: Int?) = ArticleEntity(
     id = id,
     title = title.trim(),
     imageUrl = imageUrl?.takeIf { it.isNotBlank() },

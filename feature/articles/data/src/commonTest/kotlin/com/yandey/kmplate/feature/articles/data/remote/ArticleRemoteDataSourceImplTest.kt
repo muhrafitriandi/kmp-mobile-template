@@ -30,6 +30,16 @@ class ArticleRemoteDataSourceImplTest {
     }
 
     @Test
+    fun aSearch_isSentWithThePage() = runTest {
+        val server = TestServer({ respondJson(PAGE) })
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+
+        source.fetchPage(offset = 0, limit = 20, search = "starship")
+
+        server.requests.single().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/?limit=20&offset=0&search=starship"
+    }
+
+    @Test
     fun aServerError_becomesANetworkError() = runTest {
         val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }), this))
 
@@ -50,7 +60,20 @@ class ArticleRemoteDataSourceImplTest {
         source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.NOT_FOUND)
     }
 
+    @Test
+    fun oneArticle_isRequestedByItsId_andParsed_andAMissingOneIsNotFound() = runTest {
+        val server = TestServer({ request -> if (request.url.encodedPath.endsWith("/7/")) respondJson(ARTICLE) else respondJson("{}", HttpStatusCode.NotFound) })
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+
+        (source.fetchArticle(7) as Result.Success).data.title shouldBe "Starship"
+        source.fetchArticle(8) shouldBe Result.Failure(DataError.Network.NOT_FOUND)
+        server.requests.first().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/7/"
+    }
+
     private companion object {
+        const val ARTICLE = """{"id":7,"title":"Starship","url":"https://example.com/7","image_url":null,"news_site":"NASA",
+            "summary":"Flight","published_at":"2026-12-03T10:15:00Z"}"""
+
         // The real API's shape, with fields the app ignores (authors, launches, …) and a null image.
         const val PAGE = """{"count":1,"next":"https://api.test.local/v4/articles/?limit=20&offset=60","previous":null,"results":[
             {"id":1,"title":"Starship","authors":[{"name":"A","socials":null}],"url":"https://example.com/1","image_url":null,
