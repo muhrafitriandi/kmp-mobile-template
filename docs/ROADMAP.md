@@ -1485,29 +1485,29 @@ Goal: no string identifiers in the DI setup, without leaving Koin annotations.
 Found (owner's item 6): the app's coroutine scope is injected with `@Named(KoinQualifiers.APP_SCOPE)` in nine places, and all 21 Koin module classes name their package as a string in `@ComponentScan("…")`. A typo in either isn't caught where it's written.
 
 - [x] KMP-4101: a typed `ApplicationScope` replaces `@Named(APP_SCOPE)` (`KeyValueStoreFactory`, the connectivity observers, `BackgroundWorkImpl`, `LaunchGate` and its provider) (#198: `class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope` in `core:common`, bound by `CoreCommonModule.applicationScope`; seven injection points take it by type, tests wrap their scope, and `KoinQualifiers`, which held only `APP_SCOPE`, is gone. `kmp-di-koin` now says a second binding of a type gets a type of its own; `@Named` stays for generic types and `Preload`s until Phase 42)
-- [x] KMP-4102: no module class per module: one `AppModule` in `:composeApp` scans the root package, and binding functions live in each module's `di` package (ADR 0025). The generators, skills and baseline profiles follow (#199, reworked on the owner's request after review: the first version moved each of the 21 module classes to its module's root package.
-  - The Koin compiler plugin is now 1.2.4; 1.2.3 compiled cross-module binding functions but never registered them. The 21 module classes are gone.
-  - Binding functions are public top-level functions in `<module>/di/<Name>Bindings.kt`, because the plugin silently skips an `internal` one (in the experiment, both periodic tasks dropped out of `List<PeriodicTask>` with a green build).
-  - Every member of a list is a class of its own: the device and simulator graph test showed that 1.2.4 drops `binds` from a function of another module (X-Client-Id and X-Device-Info left `List<HeaderProvider>`), and that two functions returning `PeriodicTask` are one Koin key (`articles.refresh` was replaced; the per-module classes very likely had the same collision, the CI leftover below). The header providers are `@Single` classes, `PeriodicTask` is an interface and each task a class (`ArticlesRefreshTask`, `DemoCleanupTask`).
-  - Bindings of generic or internal types became classes: `AppSettingsStore`, `AppSettingsPreload`, `ProfileStore`, `TaskQueueStore`, `IosTaskQueueScheduler`. `KeyValueStoreFactory` and `Preload` became interfaces, and no `@Named` is left in main code.
-  - Guarded by Konsist `KoinBindingsTest` (where a binding function lives, public, never called by hand, no `binds`, one per type, never a list member or a generic type, resolved in the graph test; store and preload classes) and by `KoinGraphContractTest`, which `KoinGraphTest` runs on the device and the simulator.
-  - The generated Android Koin module registers the same definitions and binding types as before (`HeaderProvider` ×5, `PeriodicTask` ×3, `Preload` ×2, `BackgroundTaskHandler` ×7), apart from the new store, preload, task and header provider classes)
+- [x] KMP-4102: Koin module classes stay, one per Gradle module in its `di` package with its package named in `@ComponentScan` (owner's decision after review, ADR 0025); what the compiler can't check is checked by Konsist and by the running graph (#199).
+  - Two designs were tried first and reverted on the owner's request: moving the 21 module classes to each module's root package, then one `AppModule` over the root package with public binding functions in `di` packages. The second showed what the compile-time check can't see: plugin 1.2.4 skips an `internal` top-level function of another module and drops its `binds` (X-Client-Id and X-Device-Info left `List<HeaderProvider>`), with a green build.
+  - Kept from that work: every member of a list is a class of its own, because Koin keys a binding by type app-wide, so two functions returning `PeriodicTask` are one key (`articles.refresh` was replaced, the CI leftover below). The header providers are `@Single` classes, `PeriodicTask` is an interface and each task a class (`ArticlesRefreshTask`, `DemoCleanupTask`).
+  - Bindings of generic types are classes: `AppSettingsStore`, `AppSettingsPreload`, `ProfileStore`, `TaskQueueStore` (and `IosTaskQueueScheduler`). `KeyValueStoreFactory` and `Preload` are interfaces, and no `@Named` is left in main code.
+  - The Koin compiler plugin is 1.2.4, checked by the runtime graph test.
+  - Guarded by Konsist `KoinBindingsTest` (a module class sits in a `di` package and scans its module's package; `:composeApp` scans only its own packages, all of them that bind something; every module that binds something has a module class; no provider function returns a generic type, a list member or another's type; stores are classes; what each provider function provides is resolved in the graph test) and by `KoinGraphContractTest`, which `KoinGraphTest` runs on the device and the simulator. The generators write the module classes and the graph-test lines.
 - [x] KMP-41xx: close-out
 
-**Verify:** one `@ComponentScan` is left, in `AppModule` (re-scoped by the owner in KMP-4102), `KoinQualifiers.APP_SCOPE` is gone, and `KoinGraphTest`, `check` and the scaffold check pass. (The rule that keeps string qualifiers out lands in KMP-4204, once the preference stores stop using them.)
+**Verify:** `KoinQualifiers.APP_SCOPE` is gone, and `KoinGraphTest`, `check` and the scaffold check pass. (Re-scoped by the owner in KMP-4102: the `@ComponentScan` package strings stay, checked by Konsist instead of the compiler. The rule that keeps string qualifiers out lands in KMP-4204, once the preference stores stop using them.)
 
 Result (2026-12-20):
 - **Verified here:**
-  - One `@ComponentScan` is left, `AppModule`'s over the root package (Konsist `theOneComponentScan_isTheAppModules_overTheRootPackage`), no `@Named` is left in main code, and `APP_SCOPE` / `KoinQualifiers` appear only in this roadmap's history and old reviews.
+  - Each module class sits in its `di` package and scans its module's package (Konsist `KoinBindingsTest`, each rule failed on a planted violation), no `@Named` is left in main code, and `APP_SCOPE` / `KoinQualifiers` appear only in this roadmap's history and old reviews.
   - `check :androidApp:assembleDevDebug` and the scaffold check pass locally and in CI. The Koin compiler plugin checks the whole graph at build time.
   - `KoinGraphTest` and the UI tests run on the emulator (`Android device`), and the simulator tests and the Xcode app build pass (`iOS`), on both PRs.
 - **CI (last run of each PR):**
   - #198 (a921bbd): CI 50586749349, Scaffold 50586749338, Android device 50586749350, iOS 50586749374.
-  - #199 (76ba511): CI 50587512745, Scaffold 50587512688, Android device 50587512980, iOS 50587512758.
+  - #199 (77b9471): CI 50611311017, Scaffold 50611311016, Android device 50611311047 (iOS cancelled by the next run).
+  - #198 after #199 merged into it (eb781ac, the same code): CI 50613520640, Scaffold 50613520499, iOS 50613520470, Android device 50613520542 (attempt 2: attempt 1 stopped in Gradle setup on Maven Central's `429 Too Many Requests`, before any test).
 
 Owner steps:
 - [ ] Delete the Phase 41 branches (`KMP-4101`, `KMP-4102`, and this close-out once merged)
-- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): KMP-4102 updated them by hand for the moved and removed Koin classes
+- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): KMP-4102 updated them by hand for the changed Koin bindings
 
 ## Phase 42: Preferences that scale
 
