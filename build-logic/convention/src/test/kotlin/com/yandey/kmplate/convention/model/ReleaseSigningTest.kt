@@ -36,4 +36,15 @@ class ReleaseSigningTest {
         val blank = all + (ReleaseSigning.KEY_PASSWORD to "")
         assertFailsWith<IllegalStateException> { ReleaseSigning.key(blank::get) }
     }
+
+    @Test
+    fun onlyProdShipsSoOnlyItsReleaseRefusesTheDebugKey() {
+        assertEquals(listOf(AppEnvironment.PROD), AppEnvironment.entries.filter { it.releaseNeedsUploadKey })
+    }
+
+    @Test
+    fun theRefusalNamesTheVariantAndEveryVariable() {
+        val message = ReleaseSigning.debugKeyRefused("prodRelease")
+        (listOf("prodRelease", "env.properties") + ReleaseSigning.VARIABLES).forEach { assertTrue(it in message, it) }
+    }
 }
