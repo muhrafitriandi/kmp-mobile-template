@@ -39,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
 
 ```kotlin
 // core/database — commonMain/DatabaseBuilder.kt (live code, abridged: KDoc left out)
-fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildAppDatabase(dispatchers: AppDispatchers): T = setDriver(BundledSQLiteDriver())
+fun <T : RoomDatabase> RoomDatabase.Builder<T>.buildDatabase(dispatchers: AppDispatchers): T = setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(dispatchers.io)
     .build()
 
@@ -47,33 +47,45 @@ object DatabaseFiles {
     const val APP_DATABASE: String = "app.db"
 }
 
-// androidMain — DatabaseBuilder.android.kt (live code, abridged)
-inline fun <reified T : RoomDatabase> databaseBuilder(context: Context, fileName: String = DatabaseFiles.APP_DATABASE): RoomDatabase.Builder<T> {
-    // …
+// commonMain — DatabaseFactory.kt (live code, abridged: KDoc left out)
+expect class DatabaseFactory {
+    inline fun <reified T : RoomDatabase> create(fileName: String): T
 }
 
-// iosMain — DatabaseBuilder.ios.kt (live code)
-inline fun <reified T : RoomDatabase> databaseBuilder(path: String): RoomDatabase.Builder<T> = Room.databaseBuilder<T>(name = path)
-
-// androidMain — di/PlatformDatabaseBindings.android.kt (live code)
+// androidMain — DatabaseFactory.android.kt (live code, abridged)
 @Single
-fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+actual class DatabaseFactory(
+    @Provided context: Context,
+    @PublishedApi internal val dispatchers: AppDispatchers,
+) {
+    @PublishedApi internal val context: Context = context.applicationContext
 
-// iosMain — di/PlatformDatabaseBindings.ios.kt (live code): the file in the app's Documents directory (AppDirectories)
+    actual inline fun <reified T : RoomDatabase> create(fileName: String): T =
+        Room.databaseBuilder<T>(context = context, name = context.getDatabasePath(fileName).absolutePath).buildDatabase(dispatchers)
+}
+
+// iosMain — DatabaseFactory.ios.kt (live code)
 @Single
-fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
-    databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
+actual class DatabaseFactory(
+    @PublishedApi internal val directories: AppDirectories,
+    @PublishedApi internal val dispatchers: AppDispatchers,
+) {
+    actual inline fun <reified T : RoomDatabase> create(fileName: String): T = Room.databaseBuilder<T>(name = directories.file(fileName)).buildDatabase(dispatchers)
+}
 
 // commonMain — di/CoreDatabaseModule.kt (live code, abridged)
 class CoreDatabaseModule {
+    @Single
+    fun appDatabase(factory: DatabaseFactory): AppDatabase = factory.create(DatabaseFiles.APP_DATABASE)
+
     @Single
     fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
 }
 ```
 
 - Android puts the file in the app's private database directory; iOS in the app's Documents directory (backed up, kept across updates).
-- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `CoreDatabaseModule` has one provider per DAO, each resolved in `KoinGraphContractTest`.
+- `DatabaseFactory` is the only platform code: the binding of a database is common code, one `@Single` function per database. `create` is inline with a reified type because Room finds the database's generated constructor (`@ConstructedBy`) that way. `CoreDatabaseModule` has one provider per DAO, each resolved in `KoinGraphContractTest`.
 
 - **[KMP]** `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them, which is why the `expect` carries `@Suppress("KotlinNoActualForExpect")`.
-- **[Project]** `buildAppDatabase` is generic, so tests build their own `@Database` the same way (**kmp-integration-testing**).
-- **[Project]** There is **one** `AppDatabase` for the app. Never call `Dispatchers.IO` or build a second database in a feature.
+- **[Project]** `buildDatabase` is generic, so tests build their own `@Database` the same way (**kmp-integration-testing**).
+- **[Project]** There is **one** `AppDatabase` by default ([ADR 0026](../../../../docs/adr/0026-one-database-by-default.md)). A second one is a `@Database` class in `core:database`, opened with `factory.create(DatabaseFiles.<NAME>)` in a `@Single` function, never built by hand or in a feature. Never call `Dispatchers.IO`.

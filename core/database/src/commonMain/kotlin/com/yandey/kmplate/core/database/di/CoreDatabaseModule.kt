@@ -1,6 +1,8 @@
 package com.yandey.kmplate.core.database.di
 
 import com.yandey.kmplate.core.database.AppDatabase
+import com.yandey.kmplate.core.database.DatabaseFactory
+import com.yandey.kmplate.core.database.DatabaseFiles
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
@@ -9,12 +11,17 @@ import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 
-/** The one `AppDatabase` (built in androidMain / iosMain) and its DAOs, one provider per DAO. */
+/** The app's `AppDatabase`, opened by the platform's [DatabaseFactory], and its DAOs, one provider per DAO. */
 @Module
 @ComponentScan("com.yandey.kmplate.core.database")
 @Configuration
 class CoreDatabaseModule {
+    /** The app's one database by default (ADR 0026). */
+    @Single
+    fun appDatabase(factory: DatabaseFactory): AppDatabase = factory.create(DatabaseFiles.APP_DATABASE)
+
     // sample:start articles
+
     /** The articles feature's DAO. */
     @Single
     fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()

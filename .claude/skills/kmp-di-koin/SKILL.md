@@ -195,14 +195,27 @@ fun appInfo(@Provided environment: EnvironmentConfig): AppInfo = AppInfo(
     environment = environment.name,
 )
 
-// core/database — androidMain/.../di/PlatformDatabaseBindings.android.kt (live code)
+// core/database — androidMain/.../DatabaseFactory.android.kt (live code, abridged): an annotated actual class
 @Single
-fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDatabase = databaseBuilder<AppDatabase>(context).buildAppDatabase(dispatchers)
+actual class DatabaseFactory(
+    @Provided context: Context,
+    @PublishedApi internal val dispatchers: AppDispatchers,
+) {
+    // …
+}
 
-// core/database — iosMain/.../di/PlatformDatabaseBindings.ios.kt (live code)
+// core/database — iosMain/.../DatabaseFactory.ios.kt (live code, abridged)
 @Single
-fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
-    databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
+actual class DatabaseFactory(
+    @PublishedApi internal val directories: AppDirectories,
+    @PublishedApi internal val dispatchers: AppDispatchers,
+) {
+    // …
+}
+
+// core/database — commonMain/.../di/CoreDatabaseModule.kt (live code): the database itself is bound in common code
+@Single
+fun appDatabase(factory: DatabaseFactory): AppDatabase = factory.create(DatabaseFiles.APP_DATABASE)
 
 // composeApp — iosMain/.../di/PlatformAppBindings.ios.kt (live code, abridged): where the app keeps its files
 @Single
@@ -241,7 +254,7 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `ApplicationScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
 | `core:observability` | `Logger` (min severity per environment from `CoreObservabilityEnvironment`: Debug / Info / Warn), `CrashReporter`, `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
 | `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id, X-Client-Id, X-Device-Info; each a `@Single` class), `DeviceInfo` (from the injected `AppInfo`), `ConnectivityObserver` (platform class), `HttpClient` |
-| `core:database` | `AppDatabase` (platform function, built with `buildAppDatabase`), one `@Single` provider per DAO (`articleDao`) |
+| `core:database` | `DatabaseFactory` (an `expect` class, `@Single` on each `actual`), `AppDatabase` (`factory.create(DatabaseFiles.APP_DATABASE)`), one `@Single` provider per DAO (`articleDao`) |
 | `core:datastore` | `KeyValueStoreFactory` (`DataStoreKeyValueStoreFactory`); each store is its feature's own class built with it |
 | `core:security` | `SecureStore` (platform class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |
@@ -397,7 +410,7 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 | Koin module of a core module | `Core<Name>Module` | `CoreNetworkModule`, `CoreDatabaseModule` |
 | Koin module of a feature layer | `<Feature><Layer>Module` | `ArticlesDataModule`, `ArticlesPresentationModule` |
 | The app's root module | `AppModule` (`:composeApp`) | `AppModule` |
-| Platform bindings file | `Platform<Name>Bindings.<platform>.kt` | `PlatformDatabaseBindings.android.kt` |
+| Platform bindings file | `Platform<Name>Bindings.<platform>.kt` | `PlatformNetworkBindings.android.kt` |
 | Provider function | the noun it provides, lowerCamelCase | `appDatabase`, `articleDao` |
 | A store (preloaded or not) | `<Name>Store` | `AppSettingsStore`, `ProfileStore` |
 | A second binding of a type | a type of its own, named for its role | `ApplicationScope` |

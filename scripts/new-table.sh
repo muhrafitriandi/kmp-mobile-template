@@ -170,7 +170,7 @@ write "$(src commonTest)/$feature/${Dao}IntegrationTest.kt" <<EOF
 package $db.$feature
 
 import $db.AppDatabase
-import $db.buildAppDatabase
+import $db.buildDatabase
 import $base.core.testing.coroutines.TestAppDispatchers
 import $base.core.testing.database.inMemoryDatabaseBuilder
 import io.kotest.matchers.shouldBe
@@ -185,7 +185,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ${Dao}IntegrationTest {
     private fun withDao(block: suspend TestScope.($Dao) -> Unit) = runTest {
-        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             block(db.$dao())
         } finally {
@@ -221,7 +221,7 @@ package $db.$feature
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import $db.AppDatabase
-import $db.buildAppDatabase
+import $db.buildDatabase
 import $db.createExportedSchema
 import $base.core.testing.coroutines.TestAppDispatchers
 import $base.core.testing.database.fileDatabaseBuilder
@@ -247,7 +247,7 @@ class $test_class {
             close()
         }
 
-        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             db.$dao().observeAll().first() shouldBe emptyList()
         } finally {
