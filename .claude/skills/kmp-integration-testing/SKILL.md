@@ -1,7 +1,7 @@
 ---
 name: kmp-integration-testing
 description: |
-  Integration testing for this KMP (Android + iOS) project - real production classes wired together, with test doubles only at the boundaries that leave the device: TestServer + testHttpClient (MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildAppDatabase for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule, which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests, contract tests for platform implementations, and the failure modes worth testing. Use it when writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore or the clock. Trigger on "integration test", "IntegrationTest", "in-memory Room", "migration test", "MockEngine", "TestServer", "test offline-first", "test the DAO", "test DataStore", "contract test", or "test with a real database".
+  Integration testing for this KMP (Android + iOS) project - real production classes wired together, with test doubles only at the boundaries that leave the device: TestServer + testHttpClient (MockEngine under the real createHttpClient) for HTTP, inMemoryDatabaseBuilder / fileDatabaseBuilder + buildDatabase for Room, a temp file for DataStore, TestClock for time, all from core:testing. Covers the *IntegrationTest naming rule, which tests run on the host JVM, an Android device and the iOS simulator (no Robolectric), the android.device.test plugin, Room migration tests, contract tests for platform implementations, and the failure modes worth testing. Use it when writing or reviewing tests that touch a database, network, file system, DataStore, Keychain/Keystore or the clock. Trigger on "integration test", "IntegrationTest", "in-memory Room", "migration test", "MockEngine", "TestServer", "test offline-first", "test the DAO", "test DataStore", "contract test", or "test with a real database".
 ---
 
 # KMP Integration Testing
@@ -28,7 +28,7 @@ Versions in use when this skill was last checked: Ktor 3.6.2, Room 3.0.3 (`andro
 ## Principles
 
 - **[Testing] Real inside the device, fake only at its boundary:** HTTP through `TestServer`, Room in memory or in a temp file, time through `TestClock` ([What "boundary" means](#what-boundary-means-the-rule)).
-- **[Project] Production wiring under test:** `testHttpClient` builds the real `createHttpClient`, `buildAppDatabase` the real database ([Tools](#tools)).
+- **[Project] Production wiring under test:** `testHttpClient` builds the real `createHttpClient`, `buildDatabase` the real database ([Tools](#tools)).
 - **[Project] Written once in `commonTest`,** run on the host, an Android device and the iOS simulator; no Robolectric ([Where integration tests live and run](#where-integration-tests-live-and-run), [No Robolectric](#no-robolectric)).
 - **[KMP] One contract test per `expect`/`actual` interface,** subclassed per platform ([Contract tests](#contract-tests-for-platform-implementations)).
 
@@ -78,7 +78,7 @@ commonTest.dependencies {
 | Coroutines | `kotlinx-coroutines-test` (`runTest`, `TestScope`, `StandardTestDispatcher`, `UnconfinedTestDispatcher`) |
 | Flows | Turbine (`flow.test { awaitItem() }`) |
 | Network boundary | `TestServer`, `testHttpClient(server, this)`, `respondJson(...)`, `TEST_BASE_URL`, `NoTokens`, `RecordingLogWriter` (`core.testing.network`; Ktor `ktor-client-mock` underneath) |
-| Storage boundary | `inMemoryDatabaseBuilder<T>()`, `testDatabasePath(name)`, `fileDatabaseBuilder<T>(path)` (`core.testing.database`), finished with `buildAppDatabase(...)` from `core:database` |
+| Storage boundary | `inMemoryDatabaseBuilder<T>()`, `testDatabasePath(name)`, `fileDatabaseBuilder<T>(path)` (`core.testing.database`), finished with `buildDatabase(...)` from `core:database` |
 | Dispatchers | `TestAppDispatchers(dispatcher)` (`core.testing.coroutines`) |
 | Time | `TestClock` (`core.testing.time`; starts at 2026-01-01, moves only with `advanceBy` / `now = …`) |
 | Runners | Android host JVM (`testAndroidHostTest`), Android device (`connectedAndroidDeviceTest`), iOS simulator (`iosSimulatorArm64Test`) |
@@ -92,7 +92,7 @@ commonTest.dependencies {
 | Boundary | Replacement |
 |---|---|
 | Network (HTTP) | `TestServer` + `testHttpClient(server, this)`: Ktor `MockEngine` under the **production** `createHttpClient` (same plugins, envelope handling, headers and retries; no tokens; base URL `TEST_BASE_URL`) |
-| Storage (Room) | `inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(...)`: an in-memory Room database built per platform, finished like production (bundled driver, query dispatcher) |
+| Storage (Room) | `inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(...)`: an in-memory Room database built per platform, finished like production (bundled driver, query dispatcher) |
 | Storage that must be reopened (migrations) | `testDatabasePath(name)` + `fileDatabaseBuilder<AppDatabase>(path)` |
 | DataStore / files | a uniquely named file under okio's `FileSystem.SYSTEM_TEMPORARY_DIRECTORY`, deleted in `@AfterTest` (okio comes with `core:datastore`) |
 | Keychain / Keystore | the real platform store on the device / simulator, cleared before and after each test |
@@ -138,14 +138,14 @@ Stop when you cannot name another collaboration failure mode without changing th
 
 ## DAO + in-memory Room
 
-The in-memory builder is the only platform-specific part (Android needs a `Context`, iOS does not), and it already lives in `core:testing` as `expect inline fun <reified T : RoomDatabase> inMemoryDatabaseBuilder()`. **[Project]** Finish it exactly like production, with `buildAppDatabase(dispatchers)` from `core:database` (bundled driver + query dispatcher), passing test dispatchers:
+The in-memory builder is the only platform-specific part (Android needs a `Context`, iOS does not), and it already lives in `core:testing` as `expect inline fun <reified T : RoomDatabase> inMemoryDatabaseBuilder()`. **[Project]** Finish it exactly like production, with `buildDatabase(dispatchers)` from `core:database` (bundled driver + query dispatcher), passing test dispatchers:
 
 ```kotlin
 // core/database — commonTest/.../articles/ArticleDaoIntegrationTest.kt (live code)
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArticleDaoIntegrationTest {
     private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = runTest {
-        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             block(db.articleDao())
         } finally {
@@ -198,7 +198,7 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
         close()
     }
 
-    val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+    val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
     try {
         db.articleDao().observeAll().first().map { it.id to it.title } shouldBe listOf(7L to "Starship")
         db.articleDao().pageState().shouldBeNull()
@@ -209,7 +209,8 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 ```
 
 - **[Project]** The old version comes from the schema Room exported, never from hand-copied SQL: `createExportedSchema<AppDatabase>(version = n)` (`core:database` `commonTest`) runs that version's tables, indices, views and Room's setup, then sets `user_version`. The `room` convention plugin writes every committed `schemas/<database>/<version>.json` into the generated `exportedSchemas` (`generateExportedSchemas`, in the build directory), so the device and the simulator have it without reading files.
-- One test per version bump: `scripts/new-table.sh` writes it for a new table (`<Model>MigrationIntegrationTest`); for another change, copy one with `version = <old>`. Room exports the new version's JSON when the database compiles; commit it, because the next bump's test builds from it.
+- Each database has its own versions, schema folder and migration tests: `createExportedSchema<CacheDatabase>(version = n)` builds another database's old version the same way, and the test opens it with that database's builder.
+- One test per version bump: `scripts/new-table.sh` writes it for a new table (`<Model>MigrationIntegrationTest`, also with `--database`); for another change, copy one with `version = <old>`. Room exports the new version's JSON when the database compiles; commit it, because the next bump's test builds from it.
 - `room3-testing`'s `MigrationTestHelper` isn't used: its constructors differ per platform and need the schema files at runtime.
 
 ---
@@ -314,7 +315,7 @@ Wire the full data layer to test offline-first behavior end-to-end. Only `MockEn
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArticleRepositoryIntegrationTest {
     private fun withRepository(server: TestServer, block: suspend TestScope.(ArticleRepositoryImpl, AppDatabase) -> Unit) = runTest {
-        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             val repository = ArticleRepositoryImpl(
                 remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this)),
@@ -538,7 +539,7 @@ Run on demand, only when asked.
 |---|---|
 | Real network hitting a real server | `TestServer` + `testHttpClient`. |
 | A hand-built `HttpClient(MockEngine) { install(ContentNegotiation) }` | `testHttpClient(server, this)`: the production client, so envelope handling, headers and retries are tested too. |
-| A hand-built Room builder (`setDriver(...)`, `setQueryCoroutineContext(...)`) | `inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(...))`, finished like production. |
+| A hand-built Room builder (`setDriver(...)`, `setQueryCoroutineContext(...)`) | `inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(...))`, finished like production. |
 | A new `expect fun testDatabaseBuilder()` per module | The one in `core:testing`. |
 | `MockWebServer`, `AndroidJUnit4`, `ApplicationProvider`, `InstrumentationRegistry` or `java.*` in `commonTest` | JVM/Android-only: they don't compile for iOS. Platform bits live in `core:testing` or in a platform test source set. |
 | A Room or file test named `*Test` | `*IntegrationTest`, or it breaks the host run (CI). |
@@ -555,7 +556,7 @@ Run on demand, only when asked.
 
 - [ ] It crosses a real boundary and fakes nothing inside the device; otherwise it's a unit test.
 - [ ] `commonTest`, with `implementation(projects.core.testing)`.
-- [ ] HTTP through `TestServer` + `testHttpClient(server, this)`; Room through `inMemoryDatabaseBuilder` / `fileDatabaseBuilder` + `buildAppDatabase`; files in a unique temp path; time through `TestClock`.
+- [ ] HTTP through `TestServer` + `testHttpClient(server, this)`; Room through `inMemoryDatabaseBuilder` / `fileDatabaseBuilder` + `buildDatabase`; files in a unique temp path; time through `TestClock`.
 - [ ] Every database closed and every file deleted, per test.
 - [ ] Named `*IntegrationTest` when it needs the device (Room, files, Keystore); `*Test` when it only uses `TestServer` / `TestClock`. Method names without spaces.
 - [ ] The module applies `android.device.test` when it has an `*IntegrationTest`.

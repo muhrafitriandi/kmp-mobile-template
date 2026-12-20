@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Adds a Room table to AppDatabase: the entity, its DAO, the AppDatabase entries, the Koin binding and the tests.
-# Usage: scripts/new-table.sh <feature> <Model> [--table <name>]
+# Adds a Room table to a database (AppDatabase by default): the entity, its DAO, the database entries, the Koin binding and
+# the tests.
+# Usage: scripts/new-table.sh <feature> <Model> [--table <name>] [--database <Name>Database [--reason "<why>"]]
 #   <feature>       one lowercase word, the package under core.database: orders -> core/database/.../orders/
 #   <Model>         the row's class prefix: Order -> OrderEntity, OrderDao, orderDao()
 #   --table order   the table name (default: <Model> in snake_case, OrderLine -> order_line)
+#   --database CacheDatabase  another database (ADR 0026). Its first table creates it: the @Database class at version 1,
+#                   its file (DatabaseFiles.CACHE_DATABASE = "cache.db") and its binding through DatabaseFactory. Creating
+#                   one needs --reason, the ADR 0026 reason it isn't AppDatabase, written into its KDoc.
 # The first table of the empty shell (after remove-samples.sh) takes the placeholder's place, and the version stays 1:
-# nothing has shipped yet. Every later table bumps the version with an auto-migration and gets a migration test, built
-# from the schema Room exported for the old version, so build once and commit core/database/schemas first.
+# nothing has shipped yet. Every later table bumps the database's version with an auto-migration and gets a migration
+# test, built from the schema Room exported for the old version, so build once and commit core/database/schemas first.
 # Run it from any directory, on a clean git tree (a failed run is undone with git checkout), after remove-samples.sh if you
 # remove the samples. Then ./gradlew check. Guide: kmp-data-layer "Adding an entity".
 set -euo pipefail
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/scaffold.sh
 . "$root/scripts/lib/scaffold.sh"
@@ -19,10 +23,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 2 ] || usage
 feature="$1" model="$2"
 shift 2
-table=""
+table="" Database="AppDatabase" reason=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --table) [ $# -ge 2 ] || usage; table="$2"; shift 2 ;;
+    --database) [ $# -ge 2 ] || usage; Database="$2"; shift 2 ;;
+    --reason) [ $# -ge 2 ] || usage; reason="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -30,41 +36,58 @@ done
 [[ "$model" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "<Model> must be a class name such as Order"
 [ -n "$table" ] || table="$(printf '%s' "$model" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')"
 [[ "$table" =~ ^[a-z][a-z0-9_]*$ ]] || fail "--table must be lowercase snake_case, e.g. order_line"
+[[ "$Database" =~ ^[A-Z][A-Za-z0-9]*Database$ ]] || fail "--database must be a class name ending in Database, e.g. CacheDatabase"
 
 cd "$root"
 read_base_package
 db="$base.core.database"
 src() { printf 'core/database/src/%s/kotlin/%s' "$1" "$(printf '%s' "$db" | tr . /)"; }
-database="$(src commonMain)/AppDatabase.kt"
+database="$(src commonMain)/$Database.kt"
 module="$(src commonMain)/di/CoreDatabaseModule.kt"
-[ -e "$database" ] || fail "core:database has no AppDatabase.kt at $database"
+files="$(src commonMain)/DatabaseBuilder.kt"
 [ -e "$module" ] || fail "core:database has no CoreDatabaseModule.kt at $module"
+new_database=0
+if [ ! -e "$database" ]; then
+  [ "$Database" != AppDatabase ] || fail "core:database has no AppDatabase.kt at $database"
+  [ -n "$reason" ] || fail "$Database doesn't exist yet: creating it needs --reason, why it can't be AppDatabase (ADR 0026: a different lifecycle, a cache that's safe to throw away, different security needs)"
+  [ -e "$files" ] || fail "core:database has no DatabaseBuilder.kt (DatabaseFiles) at $files"
+  new_database=1
+else
+  [ -z "$reason" ] || fail "--reason is only for creating a database; $Database exists"
+fi
+database_binding="$(printf '%s' "${Database:0:1}" | tr '[:upper:]' '[:lower:]')${Database:1}" # CacheDatabase -> cacheDatabase
+file_constant="$(printf '%s' "$Database" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:lower:]' '[:upper:]')" # CACHE_DATABASE
+file_name="$(printf '%s' "${Database%Database}" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]').db" # cache.db
 Entity="${model}Entity" Dao="${model}Dao"
 dao="$(printf '%s' "${model:0:1}" | tr '[:upper:]' '[:lower:]')${model:1}Dao" # Order -> orderDao
 entity_file="$(src commonMain)/$feature/$Entity.kt"
 dao_file="$(src commonMain)/$feature/$Dao.kt"
 for file in "$entity_file" "$dao_file"; do [ ! -e "$file" ] || fail "$file already exists"; done
-! grep -q "fun $dao()" "$database" || fail "AppDatabase already has $dao()"
+! grep -rq "fun $dao()" "$(src commonMain)" --include='*Database.kt' || fail "a database already has $dao()"
 ! grep -rqE "tableName = \"$table\"" core/database/src/commonMain || fail "a table named $table already exists"
 
 # The @Database lines in effect: a line that is code, not a "// shell:" or other comment.
 active() { grep -nE "^[[:space:]]*$1" "$database" | head -n 1 || true; }
-entities_line="$(active 'entities = \[')"
-[ -n "$entities_line" ] || fail "AppDatabase has no 'entities = [...]' line"
-version_line="$(active 'version = [0-9]+,')"
-[ -n "$version_line" ] || fail "AppDatabase has no 'version = <n>,' line"
-version="$(printf '%s' "$version_line" | sed -E 's/.*version = ([0-9]+),.*/\1/')"
-# With the samples still in, the lists are sample code: remove-samples.sh would take the table out of AppDatabase again.
-in_sample_block="$(head -n "${entities_line%%:*}" "$database" | awk '/\/\/ sample:start/ { open++ } /\/\/ sample:end/ { open-- } END { print (open > 0) }')"
-first_table=0
-if [ "$version" = 1 ] && printf '%s' "$entities_line" | grep -q 'PlaceholderEntity::class'; then first_table=1; fi
+# A new database starts at version 1 with this table: nothing to migrate.
+version=1 first_table=1 in_sample_block=0
+if [ "$new_database" = 0 ]; then
+  entities_line="$(active 'entities = \[')"
+  [ -n "$entities_line" ] || fail "$Database has no 'entities = [...]' line"
+  version_line="$(active 'version = [0-9]+,')"
+  [ -n "$version_line" ] || fail "$Database has no 'version = <n>,' line"
+  version="$(printf '%s' "$version_line" | sed -E 's/.*version = ([0-9]+),.*/\1/')"
+  # With the samples still in, the lists are sample code: remove-samples.sh would take the table out of AppDatabase again.
+  in_sample_block="$(head -n "${entities_line%%:*}" "$database" | awk '/\/\/ sample:start/ { open++ } /\/\/ sample:end/ { open-- } END { print (open > 0) }')"
+  first_table=0
+  if [ "$version" = 1 ] && printf '%s' "$entities_line" | grep -q 'PlaceholderEntity::class'; then first_table=1; fi
+fi
 next=$((version + 1))
-schema_dir="core/database/schemas/$db.AppDatabase"
+schema_dir="core/database/schemas/$db.$Database"
 if [ "$first_table" = 0 ] && [ ! -e "$schema_dir/$version.json" ]; then
   fail "$schema_dir/$version.json is missing: build once (./gradlew :core:database:kspAndroidMain) so Room exports version $version, commit it, then run this again"
 fi
 
-# Rewrites one line of AppDatabase (by its line number) with a perl substitution.
+# Rewrites one line of the database (by its line number) with a perl substitution.
 edit_line() {
   local number="$1" expression="$2"
   perl -i -pe "s{$expression} if \$. == $number" "$database"
@@ -118,15 +141,63 @@ interface $Dao {
 }
 EOF
 
-# 2. AppDatabase: the entity, the version and its migration, the DAO.
-entities_number="${entities_line%%:*}"
-version_number="${version_line%%:*}"
-if [ "$first_table" = 1 ]; then
+# 2. The database: the entity, the version and its migration, the DAO. A new one is written whole, with its file name and
+#    its binding through DatabaseFactory (ADR 0026).
+if [ "$new_database" = 1 ]; then
+  write "$database" <<EOF
+package $db
+
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import $db.$feature.$Dao
+import $db.$feature.$Entity
+
+/**
+ * A database apart from \`AppDatabase\` (ADR 0026): $reason
+ * Every schema change bumps its version with an auto-migration and a migration test; schemas are exported to
+ * \`core/database/schemas\`. Opened once, by its binding in \`CoreDatabaseModule\`, in the file \`$file_name\`.
+ * v1: $table ($feature).
+ */
+@Database(
+    entities = [$Entity::class],
+    version = 1,
+)
+@ConstructedBy(${Database}Constructor::class)
+abstract class $Database : RoomDatabase() {
+    /** The \`$table\` table. */
+    abstract fun $dao(): $Dao
+}
+
+/** Room's generated constructor for [$Database]; Room writes the \`actual\`s. */
+@Suppress("KotlinNoActualForExpect")
+expect object ${Database}Constructor : RoomDatabaseConstructor<$Database> {
+    /** Creates the database instance; Room generates the body. */
+    override fun initialize(): $Database
+}
+EOF
+  insert_before_closing_brace "$files" <<EOF
+
+    /** The file of [$Database]. */
+    const val $file_constant: String = "$file_name"
+EOF
+  add_to_class_body "$module" CoreDatabaseModule <<EOF
+
+    /** [$Database], apart from \`AppDatabase\` (ADR 0026). */
+    @Single
+    fun $database_binding(factory: DatabaseFactory): $Database = factory.create(DatabaseFiles.$file_constant)
+EOF
+  add_import "$module" "$db.$Database"
+elif [ "$first_table" = 1 ]; then
+  entities_number="${entities_line%%:*}"
   edit_line "$entities_number" "PlaceholderEntity::class}{$Entity::class"
   perl -i -ne "print unless m{^import \\Q$db\\E\\.placeholder\\.PlaceholderEntity\$}" "$database"
   rm -f "$(src commonMain)/placeholder/PlaceholderEntity.kt"
   rmdir "$(src commonMain)/placeholder" 2>/dev/null || true
 else
+  entities_number="${entities_line%%:*}"
+  version_number="${version_line%%:*}"
   edit_line "$entities_number" "\\][ \\t]*,[ \\t]*\$}{, $Entity::class],"
   edit_line "$version_number" "version = $version,}{version = $next,"
   migration="AutoMigration(from = $version, to = $next)"
@@ -143,20 +214,22 @@ else
   l=" * v$next: $table ($feature)." awk '!done && $0 == " */" { print ENVIRON["l"]; done = 1 } { print }' "$database" > "$tmp"
   replace_keeping_ending "$database" "$tmp"
 fi
-add_import "$database" "$db.$feature.$Entity"
-add_import "$database" "$db.$feature.$Dao"
-add_to_class_body "$database" AppDatabase <<EOF
+if [ "$new_database" = 0 ]; then
+  add_import "$database" "$db.$feature.$Entity"
+  add_import "$database" "$db.$feature.$Dao"
+  add_to_class_body "$database" "$Database" <<EOF
 
     /** The \`$table\` table. */
     abstract fun $dao(): $Dao
 EOF
+fi
 
 # 3. Koin: one provider per DAO.
 add_to_class_body "$module" CoreDatabaseModule <<EOF
 
     /** The \`$table\` table's DAO. */
     @Single
-    fun $dao(database: AppDatabase): $Dao = database.$dao()
+    fun $dao(database: $Database): $Dao = database.$dao()
 EOF
 add_import "$module" "$db.$feature.$Dao"
 # The runtime graph test resolves what every binding function provides (Konsist checks it is listed).
@@ -164,13 +237,17 @@ graph_test="$(find composeApp/src/commonTest -name KoinGraphContractTest.kt | he
 [ -n "$graph_test" ] || fail "no KoinGraphContractTest.kt in composeApp/src/commonTest"
 insert_after "$graph_test" "        koin.get<AppDatabase>()" "        koin.get<$Dao>()"
 add_import "$graph_test" "$db.$feature.$Dao"
+if [ "$new_database" = 1 ]; then
+  insert_after "$graph_test" "        koin.get<AppDatabase>()" "        koin.get<$Database>()"
+  add_import "$graph_test" "$db.$Database"
+fi
 
 # 4. Tests: the DAO on an in-memory database, and the migration from the previous version.
 write "$(src commonTest)/$feature/${Dao}IntegrationTest.kt" <<EOF
 package $db.$feature
 
-import $db.AppDatabase
-import $db.buildAppDatabase
+import $db.$Database
+import $db.buildDatabase
 import $base.core.testing.coroutines.TestAppDispatchers
 import $base.core.testing.database.inMemoryDatabaseBuilder
 import io.kotest.matchers.shouldBe
@@ -181,11 +258,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/** \`$Dao\` on a real in-memory \`AppDatabase\`, on a device and the iOS simulator. */
+/** \`$Dao\` on a real in-memory \`$Database\`, on a device and the iOS simulator. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ${Dao}IntegrationTest {
     private fun withDao(block: suspend TestScope.($Dao) -> Unit) = runTest {
-        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = inMemoryDatabaseBuilder<$Database>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             block(db.$dao())
         } finally {
@@ -220,8 +297,8 @@ if [ "$first_table" = 0 ]; then
 package $db.$feature
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import $db.AppDatabase
-import $db.buildAppDatabase
+import $db.$Database
+import $db.buildDatabase
 import $db.createExportedSchema
 import $base.core.testing.coroutines.TestAppDispatchers
 import $base.core.testing.database.fileDatabaseBuilder
@@ -234,20 +311,20 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 /**
- * \`AppDatabase\` $version → $next adds \`$table\`, on a device and the iOS simulator: a database written as version $version
- * (from the schema Room exported) opens with the current \`AppDatabase\`. Add rows of the older tables to check they survive.
+ * \`$Database\` $version → $next adds \`$table\`, on a device and the iOS simulator: a database written as version $version
+ * (from the schema Room exported) opens with the current \`$Database\`. Add rows of the older tables to check they survive.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class $test_class {
     @Test
     fun version${version}To${next}_addsAnEmpty${model}Table() = runTest {
-        val path = testDatabasePath("migration_${version}_$next.db")
+        val path = testDatabasePath("${file_name%.db}_migration_${version}_$next.db")
         BundledSQLiteDriver().open(path).run {
-            createExportedSchema<AppDatabase>(version = $version)
+            createExportedSchema<$Database>(version = $version)
             close()
         }
 
-        val db = fileDatabaseBuilder<AppDatabase>(path).buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = fileDatabaseBuilder<$Database>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             db.$dao().observeAll().first() shouldBe emptyList()
         } finally {
@@ -259,10 +336,13 @@ EOF
 fi
 
 format_sources
-if [ "$first_table" = 1 ]; then
+if [ "$new_database" = 1 ]; then
+  echo "Created $Database ($file_name, version 1) with $table ($Entity, $Dao), bound in CoreDatabaseModule."
+  echo "Build once so Room exports its schema to core/database/schemas, and commit it with the change."
+elif [ "$first_table" = 1 ]; then
   echo "Added $table ($Entity, $Dao) in place of the placeholder; AppDatabase stays at version 1."
 else
-  echo "Added $table ($Entity, $Dao); AppDatabase is now version $next (auto-migration from $version)."
+  echo "Added $table ($Entity, $Dao); $Database is now version $next (auto-migration from $version)."
   echo "Build once so Room exports $schema_dir/$next.json, and commit it with the change."
 fi
 echo "Next: replace the columns and queries with yours, then ./gradlew check."

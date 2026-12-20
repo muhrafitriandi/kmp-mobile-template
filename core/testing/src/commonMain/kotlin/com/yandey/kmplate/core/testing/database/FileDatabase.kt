@@ -8,5 +8,5 @@ import androidx.room3.RoomDatabase
  */
 expect fun testDatabasePath(fileName: String): String
 
-/** A Room builder on the file at [path] (from [testDatabasePath]); finish it with `buildAppDatabase` and `close()` it. */
+/** A Room builder on the file at [path] (from [testDatabasePath]); finish it with `buildDatabase` and `close()` it. */
 expect inline fun <reified T : RoomDatabase> fileDatabaseBuilder(path: String): RoomDatabase.Builder<T>

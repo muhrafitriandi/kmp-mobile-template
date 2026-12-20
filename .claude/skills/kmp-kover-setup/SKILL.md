@@ -101,7 +101,7 @@ val DEVICE_ONLY_CLASSES = listOf(
     "<base package>.core.network.header.PlatformInfo_androidKt",
     // Context-based paths and bindings.
     "<base package>.core.network.di.PlatformNetworkBindings_androidKt",
-    "<base package>.core.database.DatabaseBuilder_androidKt",
+    "<base package>.core.database.DatabaseFactory",
     "<base package>.core.datastore.DataStorePath_androidKt",
     // WorkManager's database and executors: BackgroundSchedulerImplTest on a device (work-testing).
     "<base package>.core.background.BackgroundSchedulerImpl*",
@@ -118,7 +118,7 @@ val DEVICE_ONLY_CLASSES = listOf(
 Rules for adding an exclusion:
 - **[Project] Never exclude a whole shipped module.** Exclude only the specific classes that can't run on the host, each with a one-line reason comment, as above.
 - **[Kover]** androidMain code that only uses JVM APIs (the OkHttp engine, `platformNetworkError`) **stays measured**: it runs on the host.
-- **[Project]** commonMain code that's only exercised by device integration tests (e.g. `buildAppDatabase`) **stays measured** and simply shows as uncovered. Prefer a host test if one is possible.
+- **[Project]** commonMain code that's only exercised by device integration tests (e.g. `buildDatabase`) **stays measured** and simply shows as uncovered. Prefer a host test if one is possible.
 - **[Project]** Adding an exclusion just to get over the floor is not allowed. Write the test instead.
 
 ---
@@ -180,7 +180,7 @@ dependencies {
 | --- | --- | --- |
 | Exclusion list | `CoverageConfig.<CATEGORY>` | `DEVICE_ONLY_CLASSES` |
 | Coverage layer | `CoverageLayer("<layer>", <floor or null>, <package regexes>)` | `CoverageLayer("domain", 95, …)` |
-| androidMain top-level file class | `<File>_androidKt` | `DatabaseBuilder_androidKt` |
+| androidMain top-level file class | `<File>_androidKt` | `DataStorePath_androidKt` |
 | Design-system component file class | `<Component>Kt` | `PillButtonKt` |
 
 ---

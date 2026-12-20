@@ -3,7 +3,7 @@ package com.yandey.kmplate.core.database.backgroundtasks
 // sample:file backgroundtasks
 
 import com.yandey.kmplate.core.database.AppDatabase
-import com.yandey.kmplate.core.database.buildAppDatabase
+import com.yandey.kmplate.core.database.buildDatabase
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.database.inMemoryDatabaseBuilder
 import io.kotest.matchers.nulls.shouldBeNull
@@ -19,7 +19,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimerRunDaoIntegrationTest {
     private fun withDao(block: suspend TestScope.(TimerRunDao) -> Unit) = runTest {
-        val db = inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             block(db.timerRunDao())
         } finally {

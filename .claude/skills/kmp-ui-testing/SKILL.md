@@ -64,7 +64,7 @@ Which libraries are allowed is decided in `kmp-project-conventions` [Approved st
 | Assertions | Compose semantics assertions (`assertIsDisplayed`, `assertIsNotEnabled`, `assertIsOn`, `assertCountEquals`, …); Kotest assertions (`shouldBe`) for non-UI values such as captured events |
 | Fakes and builders | `Fake<Noun>Repository`, `a<Model>(…)` from `:feature:<name>:testing` (**kmp-unit-testing** [Fakes, not mocks](../kmp-unit-testing/SKILL.md#fakes-not-mocks)) |
 | Network boundary (E2E) | Ktor `MockEngine` (from `core:testing`), bound in place of the app's `HttpClientEngine` |
-| Storage boundary (E2E) | In-memory Room: `inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(…)` from `core:testing` |
+| Storage boundary (E2E) | In-memory Room: `inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(…)` from `core:testing` |
 | Runner | iOS simulator (`iosSimulatorArm64Test`) + Android device test (`connectedAndroidDeviceTest`, `AndroidJUnitRunner`) |
 
 **[Project] Setup is one plugin: `convention.compose.ui.test`** (`kmp-build-logic`). `cmp.feature` applies it, so every feature `presentation` module has it; `:composeApp` and `core:designsystem` apply it explicitly. Any other module with UI tests adds it after `cmp.library` / `cmp.application`. It:
@@ -418,7 +418,7 @@ fun setUp() {
                     }
                 }
             }
-            single<AppDatabase> { inMemoryDatabaseBuilder<AppDatabase>().buildAppDatabase(get()) }   // core:testing; get() = AppDispatchers
+            single<AppDatabase> { inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(get()) }   // core:testing; get() = AppDispatchers
         },
     )
 }

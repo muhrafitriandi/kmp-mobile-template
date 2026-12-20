@@ -189,7 +189,7 @@ object CoverageConfig {
         "com.yandey.kmplate.core.network.header.PlatformInfo_androidKt",
         // Context-based paths and bindings.
         "com.yandey.kmplate.core.network.di.PlatformNetworkBindings_androidKt",
-        "com.yandey.kmplate.core.database.DatabaseBuilder_androidKt",
+        "com.yandey.kmplate.core.database.DatabaseFactory",
         "com.yandey.kmplate.core.datastore.DataStorePath_androidKt",
         // WorkManager's database and executors: BackgroundSchedulerImplTest on a device (work-testing).
         "com.yandey.kmplate.core.background.BackgroundSchedulerImpl*",
