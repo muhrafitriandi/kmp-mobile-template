@@ -23,7 +23,7 @@ How to read its examples:
 - **`articles`** modules (`feature/articles/*`) are the reference feature. A project builds its first feature from them, then deletes them; the examples stay valid as the shape to copy.
 - Every other name (a `staging` environment, `CORE_NETWORK_DB_VERSION_INT`, `…_PINNING_ENABLED_BOOLEAN`, `:core:network:mock`) is **illustrative**. `<base package>` (also the app id) and `<App name>` stand for your project's root package and display name.
 
-Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, BuildKonfig 0.24.1, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
+Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose Multiplatform 1.12.2, Koin compiler plugin 1.2.3, ktlint 1.8.0 (ktlint-gradle 14.2.0), Detekt 2.0.0-alpha.7, Kover 0.9.11, Dokka 2.3.0. Your project's `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties` are authoritative; never trust a version number from this text.
 
 ---
 
@@ -216,8 +216,8 @@ kotlin {
 
 **[Project]** An environment is `dev`, `qa` or `prod`, defined once in `AppEnvironment` (build-logic) and selected per platform ([ADR 0024](../../../docs/adr/0024-environment-values-at-runtime.md)):
 - **Android:** a product flavor of `:androidApp` (dimension `environment`): `devDebug`, `qaDebug`, `prodRelease`, … Android Studio's Build Variants panel and Run button pick it, like any Android app. `dev` is the default variant.
-- **iOS:** the Xcode scheme (`<App name> Dev|QA|Prod`). Its configuration passes the environment to Gradle as `-Pbuildkonfig.flavor=<key>`, which builds the framework with that environment's values.
-- **The property `buildkonfig.flavor`** (default `dev` in `gradle.properties`) is what iOS builds and `:composeApp`'s tests use, and the environment whose keys every module's accessor is checked against while the build is configured. An Android build takes its values from its flavor, not from the property.
+- **iOS:** the Xcode scheme (`<App name> Dev|QA|Prod`). Its configuration passes the environment to Gradle as `-Papp.environment=<key>`, which builds the framework with that environment's values.
+- **The property `app.environment`** (default `dev` in `gradle.properties`) is what iOS builds and `:composeApp`'s tests use, and the environment whose keys every module's accessor is checked against while the build is configured. An Android build takes its values from its flavor, not from the property.
 
 **[KMP]** The KMP library modules have no flavors: the AGP KMP library plugin is single-variant by design (no build types, no flavors), which is why they only show `androidMain` in Build Variants. That's why no module holds its values: a module reads them at runtime from the `EnvironmentConfig` the app passes to Koin, so one compiled library serves every flavor.
 
@@ -230,10 +230,10 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
    ├── each KMP module with `environment` → <Scope>Environment: its keys' names and types (no values)
    ├── :androidApp (android.application)  → a flavor per key: applicationIdSuffix + app_name + buildEnvironment (that key's values)
    │                                         → <AppName>Application: initKoin(buildEnvironment)
-   ├── :composeApp (cmp.application)      → for -Pbuildkonfig.flavor=<key>: buildEnvironment in iosMain (initKoin() on iOS)
+   ├── :composeApp (cmp.application)      → for -Papp.environment=<key>: buildEnvironment in iosMain (initKoin() on iOS)
    │                                         and testEnvironment in commonTest (the app tests' Koin)
    └── generateIosEnvironmentConfigs      → iosApp/Configuration/{Dev,QA,Prod}.xcconfig (committed)
-            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)
+            └── Xcode configurations Debug-<Env>/Release-<Env> → build phase runs Gradle with -Papp.environment=$(<APP_NAME>_ENVIRONMENT)
 ```
 
 - **[Project]** The values are generated per environment and only when a build needs them (`generate<Variant>EnvironmentValues`), so `qaDebug` needs only `QA_` (and global) keys. An unknown or wrongly cased property value (`staging`, `QA`) fails configuration with the allowed keys and where to set them (`AppEnvironment.parse`).
@@ -311,7 +311,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 | --- | --- | --- |
 | App id | base id from the catalog + the flavor's `applicationIdSuffix` `.dev` / `.qa` / none | `PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_ID)` in `Config.xcconfig`; the full id comes from the generated `<Env>.xcconfig` |
 | App name | the flavor's `resValue("string", "app_name", …)` with " Dev" / " QA" | `INFOPLIST_KEY_CFBundleDisplayName = $(APP_DISPLAY_NAME)`, from the generated `<Env>.xcconfig` (`PRODUCT_NAME` stays the fixed target name) |
-| Selecting the env | the product flavor (`dev`, `qa`, `prod`): Build Variants, or the flavor's Gradle task | the Xcode configuration (`Debug-QA`, `Release-Prod`, …) sets `<APP_NAME>_ENVIRONMENT`; the build phase passes `-Pbuildkonfig.flavor=$(<APP_NAME>_ENVIRONMENT)` |
+| Selecting the env | the product flavor (`dev`, `qa`, `prod`): Build Variants, or the flavor's Gradle task | the Xcode configuration (`Debug-QA`, `Release-Prod`, …) sets `<APP_NAME>_ENVIRONMENT`; the build phase passes `-Papp.environment=$(<APP_NAME>_ENVIRONMENT)` |
 
 ### Android release build
 
