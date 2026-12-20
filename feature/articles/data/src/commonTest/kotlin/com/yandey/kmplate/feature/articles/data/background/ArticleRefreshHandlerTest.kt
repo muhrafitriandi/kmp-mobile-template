@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.feature.articles.data.di.articlesRefreshTask
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import io.kotest.matchers.collections.shouldContainExactly

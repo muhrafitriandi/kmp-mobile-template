@@ -9,10 +9,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 /** Rejected names fail before any file is touched, so this runs on the host too. */
-class KeyValueStoreFactoryTest {
+class DataStoreKeyValueStoreFactoryTest {
     @Test
     fun aNameWithoutTheJsonExtension_orAPath_isRejected() = runTest {
-        val factory = KeyValueStoreFactory(AppDirectories("/data/app"), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
+        val factory = DataStoreKeyValueStoreFactory(AppDirectories("/data/app"), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
 
         listOf("settings", "settings.txt", "../settings.json", "dir/settings.json", " ", ".json/x").forEach { name ->
             withClue("name=[$name]") { shouldThrow<IllegalArgumentException> { factory.create(name, TestSettingsSerializer) } }

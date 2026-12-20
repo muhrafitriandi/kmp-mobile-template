@@ -99,7 +99,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 | Errors | `<Feature>Error`, `<Name>RuleError` | `ArticlesError`, `ProfileRuleError` |
 | Validator / form field enum | `<Form>Validator` / `<Screen>Field` | `LoginValidator`, `LoginField` |
 | String resource | `<feature>_<screen>_<purpose>`, `<feature>_validation_<field>_<rule>`, `<feature>_error_<case>` | `auth_validation_username_required` |
-| Koin module | `<Feature><Layer>Module` | `ArticlesDataModule` |
+| Koin bindings | annotated classes; functions only in `di/<Name>Bindings.kt`, one `AppModule` for the app | `ArticlesDataBindings.kt` |
 | UI state / event / effect | `<Screen>UiState` / `UiEvent` / `UiEffect` | `ArticleListUiState` |
 | Composables | `<Screen>Entry` (stateful), `<Screen>Screen` (stateless) | `ArticleListEntry` |
 | Route | one `sealed interface <Feature>Route` per feature; each destination is a member (`kmp-navigation`) | `ArticlesRoute.Detail` |

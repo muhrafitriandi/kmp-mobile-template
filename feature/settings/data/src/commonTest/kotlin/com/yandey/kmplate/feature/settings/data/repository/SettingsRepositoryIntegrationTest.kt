@@ -3,9 +3,9 @@ package com.yandey.kmplate.feature.settings.data.repository
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
-import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
+import com.yandey.kmplate.core.datastore.DataStoreKeyValueStoreFactory
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
-import com.yandey.kmplate.feature.settings.data.local.AppSettingsSerializer
+import com.yandey.kmplate.feature.settings.data.local.AppSettingsStore
 import com.yandey.kmplate.feature.settings.data.local.SettingsFiles
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
@@ -34,8 +34,9 @@ class SettingsRepositoryIntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.repository() = SettingsRepositoryImpl(
-        KeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
-            .create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer),
+        AppSettingsStore(
+            DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope)),
+        ),
     )
 
     @Test

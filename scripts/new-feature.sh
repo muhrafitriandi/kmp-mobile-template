@@ -105,18 +105,6 @@ kotlin {
     }
 }
 EOF
-write "$D/${Name}DomainModule.kt" <<EOF
-package $pkg.domain
-
-import org.koin.core.annotation.ComponentScan
-import org.koin.core.annotation.Configuration
-import org.koin.core.annotation.Module
-
-@Module
-@ComponentScan
-@Configuration
-class ${Name}DomainModule
-EOF
 write "$D/model/${model}.kt" <<EOF
 package $pkg.domain.model
 
@@ -256,18 +244,6 @@ $data_dependencies
         }
     }
 }
-EOF
-write "$(dir data commonMain)/${Name}DataModule.kt" <<EOF
-package $pkg.data
-
-import org.koin.core.annotation.ComponentScan
-import org.koin.core.annotation.Configuration
-import org.koin.core.annotation.Module
-
-@Module
-@ComponentScan
-@Configuration
-class ${Name}DataModule
 EOF
 write "$(dir data commonMain)/repository/${model}RepositoryImpl.kt" <<EOF
 package $pkg.data.repository
@@ -421,12 +397,9 @@ if [ "$with_background" = 1 ]; then
 package $pkg.data.background
 
 import $base.core.background.NoPayload
-import $base.core.background.PeriodicTask
-import $base.core.background.TaskConstraints
 import $base.core.background.TaskDefinition
 import $base.core.background.TaskType
 import kotlinx.serialization.serializer
-import org.koin.core.annotation.Single
 import kotlin.time.Duration.Companion.hours
 
 /** The $name feature's background work. Persisted by type: never rename one after release (kmp-background-work). */
@@ -437,13 +410,22 @@ internal object ${Name}Tasks {
     /** About every 12 hours: a lower bound on both platforms, never a promise. */
     val SYNC_EVERY = 12.hours
 }
+EOF
+  write "$(dir data commonMain)/di/${Name}DataBindings.kt" <<EOF
+package $pkg.data.di
+
+import $base.core.background.PeriodicTask
+import $base.core.background.TaskConstraints
+import $pkg.data.background.${Name}Tasks
+import org.koin.core.annotation.Single
 
 /**
- * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. For work that
- * runs once (an upload), delete this and enqueue a OneTimeTask through BackgroundScheduler from the repository.
+ * Declared, not scheduled from a call site: \`BackgroundWork.start()\` schedules it again at every launch. Public: the
+ * app's scan registers it from :composeApp (kmp-di-koin). For work that runs once (an upload), delete this and enqueue
+ * a OneTimeTask through BackgroundScheduler from the repository.
  */
 @Single
-internal fun ${name}SyncTask(): PeriodicTask = PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
+fun ${name}SyncTask(): PeriodicTask = PeriodicTask(${Name}Tasks.Sync, every = ${Name}Tasks.SYNC_EVERY, constraints = TaskConstraints.Connected)
 EOF
   write "$(dir data commonMain)/background/${Name}SyncHandler.kt" <<EOF
 package $pkg.data.background
@@ -486,6 +468,7 @@ import $base.core.background.TaskContext
 import $base.core.background.TaskOutcome
 import $base.core.common.result.DataError
 import $base.core.common.result.Result
+import $pkg.data.di.${name}SyncTask
 import $pkg.domain.model.${Name}Error
 import $pkg.testing.Fake${model}Repository
 import io.kotest.matchers.collections.shouldContainExactly
@@ -567,18 +550,6 @@ if [ "$with_form" = 1 ]; then
     <string name="${name}_home_add">Add</string>
 EOF
 fi
-write "$P/${Name}PresentationModule.kt" <<EOF
-package $pkg.presentation
-
-import org.koin.core.annotation.ComponentScan
-import org.koin.core.annotation.Configuration
-import org.koin.core.annotation.Module
-
-@Module
-@ComponentScan
-@Configuration
-class ${Name}PresentationModule
-EOF
 if [ "$with_form" = 1 ]; then
   home_entry="${Name}HomeEntry(navigator)"
   entries_suppress=""

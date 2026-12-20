@@ -1,0 +1,165 @@
+package com.yandey.kmplate.di
+
+import co.touchlab.kermit.Logger
+import com.yandey.kmplate.core.background.BackgroundScheduler
+import com.yandey.kmplate.core.background.BackgroundWork
+import com.yandey.kmplate.core.background.PeriodicTask
+import com.yandey.kmplate.core.background.TaskRunner
+import com.yandey.kmplate.core.common.app.AppInfo
+import com.yandey.kmplate.core.common.coroutines.AppDispatchers
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.startup.Preload
+import com.yandey.kmplate.core.common.storage.AppDirectories
+import com.yandey.kmplate.core.database.AppDatabase
+import com.yandey.kmplate.core.database.articles.ArticleDao
+import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
+import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
+import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
+import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.network.NetworkConfig
+import com.yandey.kmplate.core.network.TokenProvider
+import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
+import com.yandey.kmplate.core.network.header.ClientIdHeaderProvider
+import com.yandey.kmplate.core.network.header.DeviceInfo
+import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
+import com.yandey.kmplate.core.network.header.HeaderProvider
+import com.yandey.kmplate.core.observability.Analytics
+import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
+import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.security.SecureStore
+import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
+import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
+import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
+import com.yandey.kmplate.startup.LaunchGate
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.runTest
+import org.koin.core.Koin
+import org.koin.core.context.stopKoin
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.time.Clock
+
+/**
+ * The app's Koin graph as it runs. The compiler plugin checks at build time that every parameter has a binding; whether
+ * a binding is registered at all, and whether a list holds every member (`List<PeriodicTask>`), shows only in a graph
+ * that runs. Each platform's `KoinGraphTest` starts the real graph the way its app does and runs these. Every binding
+ * function's type is resolved here (`KoinBindingsTest` fails when one is missing).
+ */
+abstract class KoinGraphContractTest {
+    /** Starts the app's graph on this platform, without background work, and returns it. */
+    protected abstract fun startGraph(): Koin
+
+    private lateinit var koin: Koin
+
+    @BeforeTest
+    fun start() {
+        koin = startGraph()
+    }
+
+    /** Cancels the app scope first: it owns every DataStore, and the next test's graph opens the same files again. */
+    @AfterTest
+    fun tearDown() = runTest {
+        koin.get<ApplicationScope>().coroutineContext.job.cancelAndJoin()
+        stopKoin()
+    }
+
+    @Test
+    fun everyBindingFunction_resolves() {
+        koin.get<Clock>()
+        koin.get<ApplicationScope>()
+        koin.get<Logger>()
+        koin.get<AppInfo>()
+        koin.get<AppDirectories>()
+        koin.get<NetworkConfig>()
+        koin.get<DeviceInfo>()
+        koin.get<ClientIdHeaderProvider>()
+        koin.get<DeviceInfoHeaderProvider>()
+        koin.get<HttpClientEngine>()
+        koin.get<HttpClient>()
+        koin.get<TaskRunner>()
+        koin.get<AppDatabase>()
+        koin.get<ArticleDao>() // sample:articles
+        koin.get<TaskEventDao>() // sample:backgroundtasks
+        koin.get<TimerRunDao>() // sample:backgroundtasks
+        koin.get<DeepLinkInbox>()
+        koin.get<UserMessageController>()
+        koin.getAll<PeriodicTask>()
+    }
+
+    @Test
+    fun theFoundationBindings_resolve() {
+        koin.get<AppDispatchers>()
+        koin.get<CrashReporter>()
+        koin.get<Analytics>()
+        koin.get<SecureStore>()
+        koin.get<ConnectivityObserver>()
+        koin.get<TokenProvider>()
+        koin.get<KeyValueStoreFactory>()
+        koin.get<BackgroundWork>()
+        koin.get<LaunchGate>()
+        koin.get<ArticleRepository>() // sample:articles
+        koin.get<SettingsRepository>() // sample:settings
+        koin.get<ProfileRepository>() // sample:registration
+    }
+
+    // sample:start settings registration
+    @Test
+    fun eachStore_isItsOwnFile_soReadingOneNeverMeetsAnotherType() = runTest {
+        // Koin ignores type arguments: two KeyValueStore<…> bindings replaced each other and the app crashed on launch.
+        koin.get<SettingsRepository>().observeSettings().first()
+        koin.get<ProfileRepository>().observeProfile().first()
+    }
+    // sample:end
+
+    @Test
+    fun everyDeclaredPeriodicTask_isCollected_andHasAHandler() {
+        val periodic = koin.getAll<PeriodicTask>().map { it.definition.type }
+
+        // A declaration the scan skipped leaves no error, only a shorter list: name each one.
+        periodic.map { it.value } shouldContain "articles.refresh" // sample:articles
+        periodic.map { it.value } shouldContain "demo.cleanup" // sample:backgroundtasks
+        // Building the runner fails when two handlers share a type.
+        koin.get<TaskRunner>().definitions.map { it.type }.toSet() shouldContainAll periodic
+    }
+
+    @Test
+    fun everyHeaderProvider_isCollected() {
+        koin.getAll<HeaderProvider>().size shouldBe EXPECTED_HEADER_PROVIDERS
+    }
+
+    // sample:start settings
+    @Test
+    fun theSettingsSample_isTheOneAppearanceSource() {
+        koin.getAll<AppearanceSource>().size shouldBe 1
+    }
+
+    @Test
+    fun theSettingsFile_isReadBeforeTheFirstFrame() {
+        koin.getAll<Preload>().map { it.name } shouldContain "settings_app.json"
+    }
+    // sample:end
+
+    @Test
+    fun singletons_areShared() {
+        koin.get<HttpClient>() shouldBeSameInstanceAs koin.get<HttpClient>()
+        koin.get<SecureStore>() shouldBeSameInstanceAs koin.get<SecureStore>()
+        koin.get<KeyValueStoreFactory>() shouldBeSameInstanceAs koin.get<KeyValueStoreFactory>()
+        koin.get<BackgroundScheduler>() shouldBeSameInstanceAs koin.get<BackgroundScheduler>()
+        koin.get<AppDatabase>() shouldBeSameInstanceAs koin.get<AppDatabase>()
+    }
+
+    private companion object {
+        /** Accept-Language, X-Client-Id, X-Request-Id, X-Device-Info. */
+        const val EXPECTED_HEADER_PROVIDERS = 4
+    }
+}

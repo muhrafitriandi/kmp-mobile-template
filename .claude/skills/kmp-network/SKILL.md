@@ -60,7 +60,7 @@ core/network/src/commonMain/kotlin/<base package>/core/network/
 ├── header/HeaderProvider.kt    fun interface HeaderProvider, CommonHeaders plugin, HttpHeaderNames
 ├── header/HeaderProviders.kt   built-in providers, DeviceInfo, expect currentLanguageTag() / currentDeviceInfo()
 ├── connectivity/               ConnectivityObserver, ConnectivityStatus
-└── CoreNetworkModule.kt        NetworkConfig, engine, the two config-based header providers, HttpClient
+└── di/NetworkBindings.kt       NetworkConfig, DeviceInfo, the two config-based header providers, HttpClient
 
 core/network/src/{androidMain,iosMain}/kotlin/<base package>/core/network/
 ├── PlatformNetworkError.*.kt   actual platformNetworkError()
@@ -152,34 +152,32 @@ internal object HttpClientDefaults {
 Wiring:
 
 ```kotlin
-// core/network — CoreNetworkModule.kt (live code, abridged: class KDoc)
-@Module
-@ComponentScan
-@Configuration
-class CoreNetworkModule {
-    /** The only place the app's [EnvironmentConfig] is read for networking. */
-    @Single
-    fun networkConfig(@Provided environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
+// core/network — di/NetworkBindings.kt (live code, abridged: imports and the file comment)
+/** The only place the app's [EnvironmentConfig] is read for networking. */
+@Single
+fun networkConfig(@Provided environment: EnvironmentConfig): NetworkConfig = NetworkConfig.from(CoreNetworkEnvironment(environment))
 
-    @Single(binds = [HeaderProvider::class])
-    fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
+/** Sends the client id from [NetworkConfig] on every request. */
+@Single(binds = [HeaderProvider::class])
+fun clientIdHeaderProvider(config: NetworkConfig): ClientIdHeaderProvider = ClientIdHeaderProvider(config.clientId)
 
-    /** The OS and model from the platform; the app version from [AppInfo], never read from the platform a second time. */
-    @Single
-    fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
+/** The OS and model from the platform; the app version from [AppInfo], never read from the platform a second time. */
+@Single
+fun deviceInfo(appInfo: AppInfo): DeviceInfo = currentDeviceInfo(appVersion = appInfo.version)
 
-    @Single(binds = [HeaderProvider::class])
-    fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
+/** Sends [DeviceInfo] on every request. */
+@Single(binds = [HeaderProvider::class])
+fun deviceInfoHeaderProvider(deviceInfo: DeviceInfo): DeviceInfoHeaderProvider = DeviceInfoHeaderProvider(deviceInfo)
 
-    @Single
-    fun httpClient(
-        engine: HttpClientEngine,
-        config: NetworkConfig,
-        headerProviders: List<HeaderProvider>,
-        tokens: TokenProvider,
-        logger: Logger,
-    ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger)
-}
+/** The app's one [HttpClient], built by [createHttpClient] with every bound [HeaderProvider]. */
+@Single
+fun httpClient(
+    engine: HttpClientEngine,
+    config: NetworkConfig,
+    headerProviders: List<HeaderProvider>,
+    tokens: TokenProvider,
+    logger: Logger,
+): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger)
 ```
 
 ```kotlin
@@ -455,7 +453,7 @@ Built-in providers live in `core:network` (`header/HeaderProviders.kt`):
 | `RequestIdHeaderProvider` | `X-Request-Id` | `Uuid.random()` per request, to match client and server logs |
 | `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, encoded once |
 
-- **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `CoreNetworkModule` (**kmp-di-koin** [When `binds` is needed](../kmp-di-koin/SKILL.md#when-binds-is-needed)). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
+- **[Project]** `AcceptLanguageHeaderProvider` and `RequestIdHeaderProvider` are plain `@Single` classes. `ClientIdHeaderProvider` and `DeviceInfoHeaderProvider` need a value, so they are `@Single(binds = [HeaderProvider::class])` functions in `di/NetworkBindings.kt` (**kmp-di-koin** [When `binds` is needed](../kmp-di-koin/SKILL.md#when-binds-is-needed)). The `httpClient` provider collects them all through its `List<HeaderProvider>` parameter.
 - **[KMP]** `DeviceInfo` takes the OS and model from `currentDeviceInfo` (platform `actual`s) and the app version from the injected `AppInfo` (`core:common`), whose one binding in `core:observability` reads the package manager (Android) or `CFBundleShortVersionString` (iOS). The version is read once, never from config.
 - **[Project]** A header already set on the request (by a data source) is never overridden, and blank values are skipped.
 - **[Project] `Authorization` is never a header provider.** The `Auth` plugin owns it, including refresh.

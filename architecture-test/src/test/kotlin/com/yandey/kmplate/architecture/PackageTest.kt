@@ -18,11 +18,10 @@ class PackageTest {
     /** `/core/network/src/…` → `com.yandey.kmplate.core.network`; the app modules use the root package. */
     private fun expectedPackage(projectPath: String): String {
         val modulePath = projectPath.removePrefix("/").substringBefore("/src/")
-        return if (modulePath in APP_MODULES) BASE_PACKAGE else BASE_PACKAGE + "." + modulePath.replace("/", ".")
+        return if (modulePath in APP_MODULES) AppSources.ROOT_PACKAGE else AppSources.ROOT_PACKAGE + "." + modulePath.replace("/", ".")
     }
 
     private companion object {
-        const val BASE_PACKAGE = "com.yandey.kmplate"
         val APP_MODULES = setOf("composeApp", "androidApp")
     }
 }

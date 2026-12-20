@@ -44,7 +44,7 @@ The `articles` modules are the **reference feature**: `scripts/new-feature.sh` g
 :composeApp                    shared KMP app (library, not application): @KoinApplication, App() (theme + NavigationHost with the start route), iOS MainViewController
 iosApp/                        Xcode project; uses :composeApp as the ComposeApp framework (not a Gradle module)
 
-:core:common                   Result, Error, DataError, validation rules (Validator, Rules…), AppDispatchers, AppInfo, the Clock binding (CoreCommonModule)
+:core:common                   Result, Error, DataError, validation rules (Validator, Rules…), AppDispatchers, AppInfo, the Clock binding (di/CommonBindings.kt)
 :core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (from the app's `EnvironmentConfig`), certificate pinning when pins are set
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
@@ -147,7 +147,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `PlacementTest.*` | `core:common` imports only the stdlib, coroutines, datetime, serialization and Koin annotations, and has no platform source sets; `core:designsystem` imports no lifecycle, Flow, Navigation 3, `core:presentation` or `core:navigation` types |
 | `ModuleBoundariesTest.*` | entities and DAOs sit in `core.database.<feature>`, and only that feature's `data` module imports the package; `core:navigation` imports no feature, and `route/` holds one `<Feature>Route` file per feature (ADR 0015); `androidx.work.*` and `platform.BackgroundTasks.*` only in `core:background`'s `androidMain` / `iosMain` (ADR 0017) |
 | `BackgroundWorkTest.*` | a `BackgroundTaskHandler` is an `internal` `@Factory` in a feature `data` module's `background` package; `TaskDefinition`s are declared in `data/background/<Feature>Tasks.kt`; a `…Payload` in a `background` package is `@Serializable` (ADR 0017) |
-| `PublicApiTest.*` | a feature's `data` and `presentation` modules are `internal` but for the Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any` ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)) |
+| `PublicApiTest.*` | a feature's `data` and `presentation` modules are `internal` but for binding functions (`di/`), `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any` ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)) |
 | `DeadCodeTest.*` | every public declaration in `core` (top level, and members of top-level objects) is used by other production code, used in its own file, or named by a test; Koin-annotated declarations count as used; `core:testing` and `core:designsystem` (a catalog held to the spec by its parity tests) are out of scope; an exception is listed in `EXCEPTIONS` with its reason |
 | `CodingRulesTest.*` | no redundant `public` (it is the default; ADR 0018), no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
 
@@ -223,7 +223,7 @@ Every PR is checked against this list, and a phase close-out lists any exception
 | --- | --- |
 | Something only one feature uses | that feature's modules (the layer comes from `kmp-clean-architecture`) |
 | A domain model or rule needed by 2+ features | a new `:domain:<name>` (plus `:data:<name>` if it needs storage) |
-| A Room entity or DAO | `core:database`, in the feature's package (`articles/ArticleDao.kt`), registered in `AppDatabase` and `CoreDatabaseModule` |
+| A Room entity or DAO | `core:database`, in the feature's package (`articles/ArticleDao.kt`), registered in `AppDatabase` and `di/DatabaseBindings.kt` |
 | Any route (a screen destination) | `core:navigation` (`route/<Feature>Route.kt`, one sealed group per feature), registered in `RouteSerializers.kt` |
 | Navigation mechanics (back stack, restoration, ViewModel scoping, routes without an entry) | `core:navigation` (`NavigationHost`); only the start route, the `<feature>Entries` calls and what to do with a refused route (`onRefusedRoute`, logged) are in `:composeApp` |
 | A reusable composable, color or icon, or a string a shared component shows | `core:designsystem` |
@@ -282,17 +282,17 @@ Older versions of this skill and many KMP guides use a different module set. Non
 | Core module | `:core:<name>`, registered in `CoreModules` (`ModuleKind.kt`) | `:core:network` |
 | Package | `<base package>` + the module path (Konsist `PackageTest`) | `<base package>.feature.articles.data` |
 | Test-only modules | `:core:testing`, `:feature:<name>:testing` | `:feature:articles:testing` |
-| Koin module class per module | **kmp-di-koin** [Naming](../kmp-di-koin/SKILL.md#naming) | `ArticlesDataModule` |
+| Koin binding functions | **kmp-di-koin** [Naming](../kmp-di-koin/SKILL.md#naming) | `di/ArticlesDataBindings.kt` |
 
 ---
 
 ## Checklist: adding a feature's modules
 
-**[Project]** Generate them: `scripts/new-feature.sh <name> [--with-form] [--with-background-task] [--remote <path>] [--model <Model>]` (one lowercase word). It writes the four modules in the shape below, with their plugins, dependencies and Koin module classes: a model, `<Name>Error`, a repository interface with its observe and refresh use cases, an in-memory implementation, a fake and a builder in `testing`, and a list screen on `LoadState` with tests and a copy of its strings for every app language (`AppLanguages.supported`). With `--remote` the `data` module also gets the serialization plugin, `core:network` and its first resource (`remote/resource/<Name>.kt`) with a URL test. `--with-background-task` adds the serialization plugin, `core:background` and a periodic sync of the repository in `data/background/` (`<Name>Tasks.kt`, `<Name>SyncHandler.kt`, with tests; **kmp-background-work**). `--with-form` adds a `create` screen with a validated form; `scripts/new-screen.sh <name> <screen> [--with-form]` adds a screen to an existing feature the same way:
+**[Project]** Generate them: `scripts/new-feature.sh <name> [--with-form] [--with-background-task] [--remote <path>] [--model <Model>]` (one lowercase word). It writes the four modules in the shape below, with their plugins and dependencies (no Koin module class: `AppModule` scans every module): a model, `<Name>Error`, a repository interface with its observe and refresh use cases, an in-memory implementation, a fake and a builder in `testing`, and a list screen on `LoadState` with tests and a copy of its strings for every app language (`AppLanguages.supported`). With `--remote` the `data` module also gets the serialization plugin, `core:network` and its first resource (`remote/resource/<Name>.kt`) with a URL test. `--with-background-task` adds the serialization plugin, `core:background` and a periodic sync of the repository in `data/background/` (`<Name>Tasks.kt`, `<Name>SyncHandler.kt`, with tests; **kmp-background-work**). `--with-form` adds a `create` screen with a validated form; `scripts/new-screen.sh <name> <screen> [--with-form]` adds a screen to an existing feature the same way:
 
 - [ ] Generated: `include(...)` lines, the `:composeApp` dependencies and the `<name>Entries` call in `App()` (the first feature on the empty shell also becomes the start route), the `kover(…)` lines, the `<Name>Route` group with its `RouteSerializers` and `RouteSerializersTest` lines, and the regenerated module graph. It reads the base package from the code, so it works after `rename-template.sh`, and stops with an error if an anchor line it edits is missing.
 - [ ] Run `./gradlew check` right away: the untouched output passes it.
 - [ ] Add only the dependencies the matrix allows as the feature grows (`data` → `core:network`, `core:database`, `core:datastore`, …). No dependency on another feature: reach its screens through its route.
-- [ ] Entities and DAOs go in `core:database` (`AppDatabase`, `CoreDatabaseModule`, a migration); a DataStore file is one `KeyValueStore<<Noun>Preferences>` binding in the feature's `data` module class (`feature:settings`), common code only.
+- [ ] Entities and DAOs go in `core:database` (`AppDatabase`, `di/DatabaseBindings.kt`, a migration); a DataStore file is one `@Single internal class <Noun>Store : KeyValueStore<<Noun>Preferences>` in the feature's `data/local/` (`feature:settings`), common code only.
 - [ ] Add the feature's `testing` to `:composeApp` `commonTest` when the app tests need its fakes.
 - [ ] Then follow the feature checklist in `kmp-project-conventions` [Adding a new feature: checklist](../kmp-project-conventions/SKILL.md#2-adding-a-new-feature-checklist).

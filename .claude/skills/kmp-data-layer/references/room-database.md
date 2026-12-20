@@ -64,15 +64,13 @@ fun appDatabase(@Provided context: Context, dispatchers: AppDispatchers): AppDat
 fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
     databaseBuilder<AppDatabase>(directories.file(DatabaseFiles.APP_DATABASE)).buildAppDatabase(dispatchers)
 
-// commonMain — CoreDatabaseModule.kt (live code, abridged)
-class CoreDatabaseModule {
-    @Single
-    fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
-}
+// commonMain — di/DatabaseBindings.kt (live code, abridged)
+@Single
+fun articleDao(database: AppDatabase): ArticleDao = database.articleDao()
 ```
 
 - Android puts the file in the app's private database directory; iOS in the app's Documents directory (backed up, kept across updates).
-- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `CoreDatabaseModule` has one provider per DAO.
+- `PlatformDatabaseBindings.ios.kt` is the same as Android's without the context. `DatabaseBindings.kt` has one public provider per DAO, each resolved in `KoinGraphContractTest`.
 
 - **[KMP]** `AppDatabaseConstructor` has no hand-written `actual`s: Room's KSP processor generates them, which is why the `expect` carries `@Suppress("KotlinNoActualForExpect")`.
 - **[Project]** `buildAppDatabase` is generic, so tests build their own `@Database` the same way (**kmp-integration-testing**).

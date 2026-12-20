@@ -61,7 +61,7 @@ Each screen gets its own package containing:
 | `<Screen>Screen.kt` | `internal`; stateless: `(state, onEvent)` in, UI out; previewable and UI-testable. Its previews are at the bottom of the same file |
 | `<Form>Form.kt` (screens with a form only) | the `<Form>Field` enum and the `<Form>Form` (its `FormSchema` and `Field` handles), **kmp-form-validation**; live: `create/RegistrationForm.kt` |
 
-Everything in a feature's `presentation` module is `internal` but its Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks` (Konsist: `PublicApiTest.features_areInternalByDefault`, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
+Everything in a feature's `presentation` module is `internal` but `<feature>Entries` and `<feature>DeepLinks` (and a binding function in `di/`, if it has one) (Konsist: `PublicApiTest.features_areInternalByDefault`, [ADR 0018](../../../docs/adr/0018-public-api-surface.md)).
 
 A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toUiModel()`, `toMessage()`), `navigation/` (`<feature>Entries`, **kmp-navigation**) and `di/` (its Koin module, **kmp-di-koin**). Live: `feature/articles/presentation/{list,detail,model,mapper,navigation,di}`; a screen with a form: `feature/registration/presentation/create/`.
 

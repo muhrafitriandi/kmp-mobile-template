@@ -28,6 +28,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0022](0022-core-platform.md) | `core:platform` and the Phase 35 platform services | Proposed |
 | [0023](0023-preload-what-the-first-frame-shows.md) | Preload what the first frame shows | Proposed |
 | [0024](0024-environment-values-at-runtime.md) | Environment values reach the shared code at runtime | Proposed |
+| [0025](0025-one-app-koin-module.md) | One app Koin module; binding functions in each module's `di` package | Proposed |
 
 ## Writing an ADR
 

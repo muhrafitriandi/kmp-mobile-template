@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskEventLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTimerRunLocalDataSource
+import com.yandey.kmplate.feature.backgroundtasks.data.di.demoCleanupTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Cancelled
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.TaskEventKind.Failed

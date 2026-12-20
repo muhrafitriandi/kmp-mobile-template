@@ -87,7 +87,7 @@ What enforces the "must not import" row:
 - **[Architecture]** Composables never format anything. ViewModels never see a DTO.
 - **[Project]** Route keys and saved state carry IDs and primitives only, never domain models.
 - **[Project]** IDs stay plain (`Long`, `String`) in domain models. A value class per ID (`ArticleId`) is adopted only when a function takes two IDs of different kinds, or a review finds one passed where another belongs: the Phase 25 review found neither (Phase 27 decision).
-- **[Project]** Time comes from the injected `kotlin.time.Clock`; `Clock.System` appears only in `CoreCommonModule` (`CodingRulesTest.time_comesFromTheInjectedClock_neverClockSystem`).
+- **[Project]** Time comes from the injected `kotlin.time.Clock`; `Clock.System` appears only in `core:common`'s `di/CommonBindings.kt` (`CodingRulesTest.time_comesFromTheInjectedClock_neverClockSystem`).
 
 ---
 

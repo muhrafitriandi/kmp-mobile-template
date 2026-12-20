@@ -1,6 +1,7 @@
 package com.yandey.kmplate.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import com.lemonappdev.konsist.api.provider.KoContainingDeclarationProvider
 import com.lemonappdev.konsist.api.provider.KoNameProvider
 import com.lemonappdev.konsist.api.provider.modifier.KoVisibilityModifierProvider
@@ -15,7 +16,8 @@ import kotlin.test.Test
 class PublicApiTest {
     @Test
     fun features_areInternalByDefault() {
-        // Public only for what other modules must see: the Koin module, `<feature>Entries` and deep-link parsers.
+        // Public only for what other modules must see: binding functions (the app's scan calls them, KoinBindingsTest),
+        // `<feature>Entries` and deep-link parsers.
         // `domain` (used by data and presentation) and `testing` (fakes and builders for tests) are public by design.
         val leaks = AppSources.production
             .filter { it.repoPath.startsWith(FEATURES) && OPEN_LAYERS.none { layer -> layer in it.repoPath } }
@@ -52,8 +54,9 @@ class PublicApiTest {
 
     private fun Any.isAllowedPublicInAFeature(): Boolean {
         val name = (this as? KoNameProvider)?.name.orEmpty()
-        val annotations = (this as? com.lemonappdev.konsist.api.provider.KoAnnotationProvider)?.annotations?.map { it.name }.orEmpty()
-        return MODULE_ANNOTATION in annotations || name.endsWith(ENTRIES) || name.endsWith(DEEP_LINKS)
+        // A binding function must be public for the compiler plugin to register it (ADR 0025); an annotated class needn't be.
+        val isBindingFunction = this is KoFunctionDeclaration && this.annotations.any { it.name in BINDING_ANNOTATIONS }
+        return isBindingFunction || name.endsWith(ENTRIES) || name.endsWith(DEEP_LINKS)
     }
 
     /** Public, and inside nothing that is internal or private. */
@@ -73,7 +76,7 @@ class PublicApiTest {
     private companion object {
         const val FEATURES = "/feature/"
         val OPEN_LAYERS = listOf("/domain/", "/testing/")
-        const val MODULE_ANNOTATION = "Module"
+        val BINDING_ANNOTATIONS = listOf("Single", "Factory", "KoinViewModel")
         const val ENTRIES = "Entries"
         const val DEEP_LINKS = "DeepLinks"
         val ANY_COLLECTION = Regex("""\b(Iterable|Collection|List|MutableList|Set|MutableSet|Map|MutableMap|Array|Sequence|Flow|StateFlow)<[^>]*\bAny\b""")

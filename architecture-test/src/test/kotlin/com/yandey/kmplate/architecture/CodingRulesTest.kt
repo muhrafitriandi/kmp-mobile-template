@@ -135,8 +135,8 @@ class CodingRulesTest {
          */
         val DISPATCHER_OWNERS = setOf("AppDispatchers", "ObserveEffects", "ViewModelTesting")
 
-        /** `CoreCommonModule.clock()` is the one `Clock` binding. */
-        val CLOCK_OWNERS = setOf("CoreCommonModule")
+        /** `clock()` in `core.common.di` is the one `Clock` binding. */
+        val CLOCK_OWNERS = setOf("CommonBindings")
 
         val APP_VERSION_OWNERS = setOf("PlatformObservabilityBindings.android", "PlatformObservabilityBindings.ios")
         val APP_VERSION_READS = listOf(".versionName", "\"CFBundleShortVersionString\"")
