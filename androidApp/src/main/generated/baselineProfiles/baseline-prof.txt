@@ -19606,13 +19606,6 @@ HSPLcom/yandey/kmplate/core/navigation/route/SettingsRoute$Home;-><clinit>()V
 HSPLcom/yandey/kmplate/core/navigation/route/SettingsRoute$Home;-><init>()V
 Lcom/yandey/kmplate/core/navigation/route/SettingsRoute$Home$$ExternalSyntheticLambda0;
 HSPLcom/yandey/kmplate/core/navigation/route/SettingsRoute$Home$$ExternalSyntheticLambda0;-><init>()V
-Lcom/yandey/kmplate/core/network/BuildKonfig;
-HSPLcom/yandey/kmplate/core/network/BuildKonfig;-><clinit>()V
-HSPLcom/yandey/kmplate/core/network/BuildKonfig;-><init>()V
-HSPLcom/yandey/kmplate/core/network/BuildKonfig;->getBASE_URL()Ljava/lang/String;
-HSPLcom/yandey/kmplate/core/network/BuildKonfig;->getCERT_PINS()Ljava/lang/String;
-HSPLcom/yandey/kmplate/core/network/BuildKonfig;->getCLIENT_ID()Ljava/lang/String;
-HSPLcom/yandey/kmplate/core/network/BuildKonfig;->getHTTP_LOG_LEVEL()Ljava/lang/String;
 Lcom/yandey/kmplate/core/network/HttpClientDefaults;
 HSPLcom/yandey/kmplate/core/network/HttpClientDefaults;-><clinit>()V
 HSPLcom/yandey/kmplate/core/network/HttpClientDefaults;-><init>()V
@@ -19700,7 +19693,6 @@ HSPLcom/yandey/kmplate/core/network/NetworkConfig$Companion;-><init>()V
 HSPLcom/yandey/kmplate/core/network/NetworkConfig$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 Lcom/yandey/kmplate/core/network/NetworkConfigKt;
 HSPLcom/yandey/kmplate/core/network/NetworkConfigKt;-><clinit>()V
-HSPLcom/yandey/kmplate/core/network/NetworkConfigKt;->fromBuildKonfig(Lcom/yandey/kmplate/core/network/NetworkConfig$Companion;)Lcom/yandey/kmplate/core/network/NetworkConfig;
 HSPLcom/yandey/kmplate/core/network/NetworkConfigKt;->parseCertificatePins(Ljava/lang/String;)Ljava/util/List;
 HSPLcom/yandey/kmplate/core/network/NetworkConfigKt;->parseLogLevel(Ljava/lang/String;)Lio/ktor/client/plugins/logging/LogLevel;
 Lcom/yandey/kmplate/core/network/TokenProvider;
@@ -19824,10 +19816,6 @@ Lcom/yandey/kmplate/core/observability/AnalyticsImpl;
 Lcom/yandey/kmplate/core/observability/AppInfo;
 Lcom/yandey/kmplate/core/observability/AppLoggerKt;
 HSPLcom/yandey/kmplate/core/observability/AppLoggerKt;->createAppLogger(Lco/touchlab/kermit/Severity;[Lco/touchlab/kermit/LogWriter;)Lco/touchlab/kermit/Logger;
-Lcom/yandey/kmplate/core/observability/BuildKonfig;
-HSPLcom/yandey/kmplate/core/observability/BuildKonfig;-><clinit>()V
-HSPLcom/yandey/kmplate/core/observability/BuildKonfig;-><init>()V
-HSPLcom/yandey/kmplate/core/observability/BuildKonfig;->getMIN_LOG_SEVERITY()Ljava/lang/String;
 Lcom/yandey/kmplate/core/observability/CrashReporter;
 Lcom/yandey/kmplate/core/observability/CrashReporterImpl;
 HSPLcom/yandey/kmplate/core/observability/CrashReporterImpl;-><clinit>()V
