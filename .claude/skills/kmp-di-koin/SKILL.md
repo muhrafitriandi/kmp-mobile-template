@@ -162,8 +162,7 @@ class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
 // core/common — di/CoreCommonModule.kt (live code, abridged)
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
-    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope =
-        ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
 
 // core/network — iosMain/.../connectivity/ConnectivityObserverImpl.kt (live code, abridged)
 @Single

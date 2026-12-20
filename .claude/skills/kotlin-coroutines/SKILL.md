@@ -306,8 +306,7 @@ class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope
 class CoreCommonModule {
     /** Lives as long as the process: for work that must outlive a screen (StateFlow caches, connectivity). */
     @Single
-    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope =
-        ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default))
 }
 ```
 
