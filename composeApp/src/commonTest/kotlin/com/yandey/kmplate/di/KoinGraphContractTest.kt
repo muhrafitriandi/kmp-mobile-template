@@ -34,16 +34,21 @@ import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.startup.LaunchGate
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
+import org.koin.dsl.bind
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -150,6 +155,24 @@ abstract class KoinGraphContractTest {
     // sample:end
 
     @Test
+    fun twoUnnamedPreloads_bothReachTheLaunchGate() = runTest {
+        val awaited = MutableStateFlow(emptySet<String>())
+        koin.loadModules(
+            listOf(
+                module {
+                    single { ThemePreload(awaited) } bind Preload::class
+                    single { BiometricsPreload(awaited) } bind Preload::class
+                },
+            ),
+        )
+
+        koin.get<LaunchGate>().isOpen.first { it }
+
+        awaited.value shouldContainExactlyInAnyOrder setOf("theme", "biometrics")
+        koin.getAll<Preload>().map { it.name } shouldContainAll listOf("theme", "biometrics", "settings_app.json") // sample:settings
+    }
+
+    @Test
     fun singletons_areShared() {
         koin.get<HttpClient>() shouldBeSameInstanceAs koin.get<HttpClient>()
         koin.get<SecureStore>() shouldBeSameInstanceAs koin.get<SecureStore>()
@@ -157,6 +180,21 @@ abstract class KoinGraphContractTest {
         koin.get<BackgroundScheduler>() shouldBeSameInstanceAs koin.get<BackgroundScheduler>()
         koin.get<AppDatabase>() shouldBeSameInstanceAs koin.get<AppDatabase>()
     }
+
+    /** A preload with no Koin name, like a preloaded store, that records when the gate awaits it. Each is a class of its own: Koin keys a binding by its type. */
+    private abstract class RecordingPreload(
+        override val name: String,
+        private val awaited: MutableStateFlow<Set<String>>,
+    ) : Preload {
+        override suspend fun await() {
+            // The gate awaits its preloads side by side.
+            awaited.update { it + name }
+        }
+    }
+
+    private class ThemePreload(awaited: MutableStateFlow<Set<String>>) : RecordingPreload("theme", awaited)
+
+    private class BiometricsPreload(awaited: MutableStateFlow<Set<String>>) : RecordingPreload("biometrics", awaited)
 
     private companion object {
         /** Accept-Language, X-Client-Id, X-Request-Id, X-Device-Info. */
