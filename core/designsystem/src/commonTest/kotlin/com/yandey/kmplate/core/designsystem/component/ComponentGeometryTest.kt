@@ -75,5 +75,5 @@ class ComponentGeometryTest {
     }
 
     private fun look(direction: ShimmerDirection = ShimmerDirection.LeftToRight, delayMillis: Int = 0) =
-        ShimmerLook(direction, angle = 0f, durationMillis = 1_000, delayMillis = delayMillis, highlightWidth = 40, animated = true, base = Color.Gray, highlight = Color.White)
+        ShimmerEffect.Sweep(durationMillis = 1_000, delayMillis = delayMillis, direction = direction, angle = 0f)
 }

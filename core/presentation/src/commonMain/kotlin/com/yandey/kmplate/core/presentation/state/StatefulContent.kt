@@ -10,9 +10,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.component.EmptyState
-import com.yandey.kmplate.core.designsystem.component.ShimmerLayout
-import com.yandey.kmplate.core.designsystem.component.ShimmerTemplate
+import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.presentation.generated.resources.Res
@@ -21,17 +21,23 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.presentation.text.asString
 import org.jetbrains.compose.resources.stringResource
 
-/** Shimmer rows of the default loading state: enough to fill a phone screen. */
-private const val LOADING_ROWS = 6
+/** Placeholder rows of the default loading state: enough to fill a phone screen. */
+private const val LOADING_ROWS = 8
+
+// The default skeleton's sample text: drawn as shimmer lines, never shown or read, so not a string resource.
+private const val PLACEHOLDER_HEADLINE = "A row's headline text"
+private const val PLACEHOLDER_SUPPORTING = "A shorter line of supporting text"
 
 /**
- * Draws a [LoadState] (ADR 0011), so every screen's loading, empty and error UI looks the same: a list-row shimmer, an
+ * Draws a [LoadState] (ADR 0011), so every screen's loading, empty and error UI looks the same: a skeleton, an
  * [EmptyState] with [emptyTitle], or a full-screen [LoadState.Error] with a retry button (when [onRetry] is given). The
  * screen draws only [content]. Secondary work (refresh, load more) stays inside [content], over the value.
  *
  * @param emptyActionLabel the empty state's button, e.g. "Retry" or "Back", shown when [onEmptyAction] is given too
  * @param errorBody a line under the error message, e.g. what retrying does
- * @param loading replaces the shimmer, e.g. `{}` when the value comes from a local cache in a frame
+ * @param loading the skeleton: `ListRow` placeholders by default. A screen whose rows look different passes a
+ *   [Skeleton] of its own rows in their placeholder mode, so it lines up with the loaded list; `{}` when the value
+ *   comes from a local cache in a frame.
  */
 @Composable
 fun <T> StatefulContent(
@@ -44,7 +50,7 @@ fun <T> StatefulContent(
     onEmptyAction: (() -> Unit)? = null,
     errorBody: String? = null,
     onRetry: (() -> Unit)? = null,
-    loading: @Composable () -> Unit = { ShimmerTemplate(Modifier.padding(Spacing.L), layout = ShimmerLayout.ListRow, rows = LOADING_ROWS) },
+    loading: @Composable () -> Unit = { ListRowSkeleton() },
     content: @Composable (T) -> Unit,
 ) {
     Box(modifier) {
@@ -71,6 +77,14 @@ fun <T> StatefulContent(
                 modifier = Modifier.fillMaxSize().padding(Spacing.L),
             )
         }
+    }
+}
+
+/** The default skeleton: two-line list rows, a list's `Spacing.S` from the top like a loaded one. */
+@Composable
+private fun ListRowSkeleton() {
+    Skeleton(Modifier.padding(top = Spacing.S)) { shimmer ->
+        repeat(LOADING_ROWS) { ListRow(headline = PLACEHOLDER_HEADLINE, supportingText = PLACEHOLDER_SUPPORTING, shimmer = shimmer) }
     }
 }
 

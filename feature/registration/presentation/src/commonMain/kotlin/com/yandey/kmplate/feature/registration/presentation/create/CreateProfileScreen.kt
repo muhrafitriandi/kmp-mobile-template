@@ -3,13 +3,12 @@ package com.yandey.kmplate.feature.registration.presentation.create
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -22,6 +21,7 @@ import com.yandey.kmplate.core.designsystem.component.PillButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -58,7 +58,7 @@ internal fun CreateProfileScreen(
     onEvent: (CreateProfileUiEvent) -> Unit,
     focus: FormFocus<RegistrationField>,
 ) {
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = stringResource(Res.string.registration_create_title),
@@ -67,13 +67,13 @@ internal fun CreateProfileScreen(
                 navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+    ) { contentPadding ->
+        Box(Modifier.fillMaxSize()) {
             val saved = state.savedProfile
             if (saved != null) {
-                ProfileCreated(saved, onEvent)
+                ProfileCreated(saved, onEvent, Modifier.padding(contentPadding))
             } else {
-                ProfileForm(state, onEvent, focus)
+                ProfileForm(state, onEvent, focus, contentPadding)
             }
             LoadingOverlay(visible = state.form.submitting, message = stringResource(Res.string.registration_create_saving))
         }
@@ -85,13 +85,14 @@ private fun ProfileForm(
     state: CreateProfileUiState,
     onEvent: (CreateProfileUiEvent) -> Unit,
     focus: FormFocus<RegistrationField>,
+    contentPadding: PaddingValues,
 ) {
     val form = state.form
     val changed = { field: RegistrationField -> { text: String -> onEvent(CreateProfileUiEvent.FieldChanged(field, text)) } }
     val blurred = { field: RegistrationField -> { onEvent(CreateProfileUiEvent.FieldBlurred(field)) } }
     val submit = { onEvent(CreateProfileUiEvent.Submit) }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(Spacing.L),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L),
         verticalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         FormInputField(
@@ -171,7 +172,11 @@ private fun PasswordFields(
 }
 
 @Composable
-private fun ProfileCreated(profile: ProfileUiModel, onEvent: (CreateProfileUiEvent) -> Unit) {
+private fun ProfileCreated(
+    profile: ProfileUiModel,
+    onEvent: (CreateProfileUiEvent) -> Unit,
+    modifier: Modifier,
+) {
     EmptyState(
         title = stringResource(Res.string.registration_created_title),
         body = stringResource(Res.string.registration_created_body, profile.username, profile.email),
@@ -180,7 +185,7 @@ private fun ProfileCreated(profile: ProfileUiModel, onEvent: (CreateProfileUiEve
         onPrimaryActionClick = { onEvent(CreateProfileUiEvent.CreateAnother) },
         secondaryActionLabel = stringResource(Res.string.registration_created_done),
         onSecondaryActionClick = { onEvent(CreateProfileUiEvent.Back) },
-        modifier = Modifier.fillMaxSize().padding(Spacing.L),
+        modifier = modifier.fillMaxSize().padding(Spacing.L),
     )
 }
 

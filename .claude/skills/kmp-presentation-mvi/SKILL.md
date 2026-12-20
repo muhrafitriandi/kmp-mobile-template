@@ -424,17 +424,17 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, onEvent)
+                ArticleList(articles, state, contentPadding, onEvent)
             }
         }
 ```
 
 | Situation | State | UI |
 | --- | --- | --- |
-| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: list-row shimmer, or `loading = {}` when the value comes from the local cache in a frame (live: `ArticleDetailScreen`) |
+| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: a skeleton of `ListRow` placeholders, the screen's own rows in a `Skeleton` (live: `ArticleListScreen`), or `loading = {}` when the value comes from the local cache in a frame (live: `ArticleDetailScreen`) |
 | Loaded, nothing there | `LoadState.Empty` | `StatefulContent`: `EmptyState` with the screen's title, body and action |
 | Failed, nothing to show | `LoadState.Error(message)` | `StatefulContent`: full-screen message with Retry (`onRetry`) |
 | Refresh with content visible | `Content` + `isRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |

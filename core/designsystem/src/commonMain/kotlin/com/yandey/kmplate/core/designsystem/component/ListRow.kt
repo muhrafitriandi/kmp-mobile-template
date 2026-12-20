@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -16,10 +17,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -60,6 +68,10 @@ private val PlainListItemInset = 16.dp
  * One row of a list (M3 ListItem): optional [overline], [headline], [supportingText] and leading/trailing content. The
  * row grows to two or three lines with its text. With [onClick] the whole row is one touch target. [showDivider] draws
  * a [Separator] under it. [contentPadding] sets the row's inner start/end inset.
+ *
+ * With [shimmer] the row is its own loading skeleton: it keeps its layout, draws each line of its texts as a shimmer
+ * line, isn't clickable and is hidden from screen readers. Its leading and trailing content stay the caller's, who
+ * draws them with the same shimmer (`Modifier.shimmer`), so a row with sample text is the skeleton of a loaded one.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -75,26 +87,27 @@ fun ListRow(
     enabled: Boolean = true,
     colors: ListRowColors = ListRowDefaults.colors(),
     contentPadding: PaddingValues? = null,
+    shimmer: ShimmerState? = null,
 ) {
     val itemColors = ListItemDefaults.colors(
         containerColor = colors.containerColor,
         headlineColor = colors.headlineColor,
         supportingColor = colors.supportingColor,
     )
-    val overlineContent = overline?.let { @Composable { Text(it) } }
-    val supportingContent = supportingText?.let { @Composable { Text(it) } }
-    Column(modifier) {
+    val overlineContent = overline?.let { @Composable { RowText(it, shimmer) } }
+    val supportingContent = supportingText?.let { @Composable { RowText(it, shimmer) } }
+    Column(if (shimmer == null) modifier else modifier.clearAndSetSemantics {}) {
         if (onClick != null) {
             ListItem(
                 onClick = onClick,
-                enabled = enabled,
+                enabled = enabled && shimmer == null,
                 leadingContent = leadingContent,
                 trailingContent = trailingContent,
                 overlineContent = overlineContent,
                 supportingContent = supportingContent,
                 colors = itemColors,
                 contentPadding = contentPadding ?: ListItemDefaults.ContentPadding,
-            ) { Text(headline) }
+            ) { RowText(headline, shimmer) }
         } else {
             // shortcut: M3's non-clickable ListItem has a fixed 16 dp inset, so a smaller contentPadding can't shrink it;
             // switch to the expressive overload (which takes contentPadding) if M3 adds a non-clickable one.
@@ -106,7 +119,7 @@ fun ListRow(
                 )
             } ?: PaddingValues(0.dp)
             ListItem(
-                headlineContent = { Text(headline) },
+                headlineContent = { RowText(headline, shimmer) },
                 // The extra inset sits outside the ListItem, so it gets the row's container color too.
                 modifier = Modifier.background(colors.containerColor.takeOrElse { MaterialTheme.colorScheme.surface }).padding(extra),
                 overlineContent = overlineContent,
@@ -118,6 +131,17 @@ fun ListRow(
         }
         if (showDivider) Separator()
     }
+}
+
+/** [text] as usual, or with [shimmer] one shimmer line where each line of the text would be. */
+@Composable
+private fun RowText(text: String, shimmer: ShimmerState?) {
+    if (shimmer == null) {
+        Text(text)
+        return
+    }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(text, onTextLayout = { layout = it }, modifier = Modifier.drawWithContent { layout?.let { drawShimmerLines(it, shimmer) } })
 }
 
 @PreviewLightDark
@@ -145,5 +169,22 @@ private fun ListRowInteractivePreview() {
         ListRow(headline = "Wi-Fi", onClick = {}, trailingContent = { Switch(checked = true, onCheckedChange = null) })
         ListRow(headline = "Remember me", onClick = {}, leadingContent = { Checkbox(checked = true, onCheckedChange = null) })
         ListRow(headline = "Unavailable", supportingText = "Disabled row", onClick = {}, enabled = false)
+    }
+}
+
+@PreviewLightDark
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+private fun ListRowPlaceholderPreview() {
+    val shimmer = rememberShimmer(ShimmerEffect.None)
+    Column {
+        ListRow(headline = "Glacier hike", supportingText = "Saturday · 6.4 km", shimmer = shimmer, showDivider = true)
+        ListRow(
+            headline = "Glacier hike",
+            overline = "Weekend",
+            supportingText = "Saturday · 6.4 km loop with a steep climb to the viewpoint and a lake swim after.",
+            leadingContent = { Avatar(initials = "AL", modifier = Modifier.shimmer(shimmer, CircleShape)) },
+            shimmer = shimmer,
+        )
     }
 }

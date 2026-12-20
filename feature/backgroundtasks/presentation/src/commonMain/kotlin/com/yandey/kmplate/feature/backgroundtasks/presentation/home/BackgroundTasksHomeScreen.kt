@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +34,7 @@ import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.designsystem.format.deviceHourCycle
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -73,7 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The tasks, each with its status, its actions and, under them, its timeline: what happened after each tap. */
 @Composable
 internal fun BackgroundTasksHomeScreen(state: BackgroundTasksHomeUiState, onEvent: (BackgroundTasksHomeUiEvent) -> Unit) {
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = stringResource(Res.string.backgroundtasks_home_title),
@@ -82,8 +82,8 @@ internal fun BackgroundTasksHomeScreen(state: BackgroundTasksHomeUiState, onEven
                 navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
             )
         },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+    ) { contentPadding ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
             item(key = "note") {
                 InlineBanner(
                     title = stringResource(Res.string.backgroundtasks_platform_note_title),

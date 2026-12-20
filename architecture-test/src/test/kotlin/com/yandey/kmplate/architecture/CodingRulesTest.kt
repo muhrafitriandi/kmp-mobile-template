@@ -68,6 +68,14 @@ class CodingRulesTest {
     }
 
     @Test
+    fun screens_useScreenScaffold_neverMaterialScaffold() {
+        // ScreenScaffold handles the system bars, the home indicator and the keyboard the same way on every screen (KMP-4401).
+        AppSources.production
+            .filterNot { it.name == SCREEN_SCAFFOLD }
+            .assertFalse { file -> file.imports.any { it.name == MATERIAL_SCAFFOLD } }
+    }
+
+    @Test
     fun filesUsingOurResult_neverMixInKotlinResult() {
         AppSources.all
             .filter { file -> file.imports.any { it.name == OUR_RESULT } }
@@ -145,6 +153,10 @@ class CodingRulesTest {
 
         /** The one place that themes previews (kmp-compose-components, "Previews"). */
         const val PREVIEW_WRAPPER = "AppPreviewWrapper"
+
+        /** `core:designsystem`'s screen frame, the one wrapper of Material's `Scaffold`. */
+        const val SCREEN_SCAFFOLD = "ScreenScaffold"
+        const val MATERIAL_SCAFFOLD = "androidx.compose.material3.Scaffold"
 
         const val OUR_RESULT = "com.yandey.kmplate.core.common.result.Result"
         const val KOTLIN_RESULT = "kotlin.Result"

@@ -117,10 +117,10 @@ fun NoteFilterInput(
 
 ## Design System Reuse
 
-**[Project]** `:core:designsystem` is the single source of truth for shared UI primitives: buttons, cards, text fields, bars, dialogs, loaders (all 59 are in the spec, `docs/design-system/index.html`). Before building a component, check it. If one exists, use it; if it's close, extend it through parameters or slots (spec and Kotlin together) rather than creating a near-duplicate in a feature.
+**[Project]** `:core:designsystem` is the single source of truth for shared UI primitives: buttons, cards, text fields, bars, dialogs, loaders (all 58 are in the spec, `docs/design-system/index.html`). Before building a component, check it. If one exists, use it; if it's close, extend it through parameters or slots (spec and Kotlin together) rather than creating a near-duplicate in a feature.
 
 - **[Project]** A component used by two features moves to `core:designsystem` (and into the spec); a component used by one feature stays `internal` in that feature ([Component Decomposition & Visibility](#component-decomposition--visibility)).
-- **[Project] State-bound building blocks live in `core:presentation`, not in the design system.** `StatefulContent` (draws a `LoadState`), `PagedLazyColumn` (a paged list with its footers) and `UserMessageHost` (the app's message queue) know screen-state types, so they can't be in the stateless `core:designsystem` (ADR 0011, `PlacementTest`). They are drawn **only** from design-system components: `ShimmerTemplate`, `EmptyState`, `ProgressRing`, `InlineBanner` (the load-more retry row), `MessageBar`. A new look for one of those states is a design-system change (spec first), never a one-off inside `core:presentation`.
+- **[Project] State-bound building blocks live in `core:presentation`, not in the design system.** `StatefulContent` (draws a `LoadState`), `PagedLazyColumn` (a paged list with its footers) and `UserMessageHost` (the app's message queue) know screen-state types, so they can't be in the stateless `core:designsystem` (ADR 0011, `PlacementTest`). They are drawn **only** from design-system components: a `Skeleton` of `ListRow` placeholders, `EmptyState`, `ProgressRing`, `InlineBanner` (the load-more retry row), `MessageBar`. A new look for one of those states is a design-system change (spec first), never a one-off inside `core:presentation`.
 
 ---
 
@@ -290,7 +290,7 @@ Text(text = title, color = Color(0xFF1C1B1F))
 
 ### AppTheme, theme mode and dynamic color
 
-**[Project]** `AppTheme(themeMode, dynamicColor)` (`core:designsystem`, `theme/AppTheme.kt`) is the only place that picks a color scheme: Material 3 Expressive, with `AppTheme.extendedColors` for success, warning and info. `App()` uses the defaults (system mode, dynamic color); previews and UI tests use `AppTheme(dynamicColor = false)`. Dynamic color exists only on Android 12+, so never rely on it in a design decision. Full detail: [references/theme.md](references/theme.md).
+**[Project]** `AppTheme(themeMode, dynamicColor, shimmerEffect)` (`core:designsystem`, `theme/AppTheme.kt`) is the only place that picks a color scheme: Material 3 Expressive, with `AppTheme.extendedColors` for success, warning and info. `App()` uses the defaults (system mode, dynamic color); previews and UI tests use `AppTheme(dynamicColor = false)`. Dynamic color exists only on Android 12+, so never rely on it in a design decision. Full detail: [references/theme.md](references/theme.md).
 
 ### Tokens
 
@@ -439,6 +439,25 @@ fun LoadingOverlay(
 - `Inline` draws only the indicator, centered in its parent, for a region that is loading (a card, a list footer).
 - **[Project]** It is drawn **inside** the screen's layout (a `Box` on top of the content), not as a platform `Dialog`: a dialog window can't be tested reliably with `runComposeUiTest` and steals accessibility focus.
 - **[Compose]** It announces `message`, or the design system's "Loading" (`cd_loading`), via `clearAndSetSemantics { contentDescription = … }`, so the touch-swallowing layer isn't announced as a button.
+
+## Loading placeholders (shimmer)
+
+**[Project]** A shimmer is a `ShimmerEffect` (`component/Shimmer.kt`), one shared animation and the elements it covers. Nobody draws gradients or runs an animation for a placeholder:
+
+```kotlin
+// core/designsystem — component/Shimmer.kt (live code, signatures)
+@Composable
+fun rememberShimmer(effect: ShimmerEffect = AppTheme.shimmerEffect, colors: ShimmerColors = ShimmerDefaults.colors()): ShimmerState {
+
+fun Modifier.shimmer(shimmer: ShimmerState?, shape: Shape = ShimmerDefaults.shape): Modifier = if (shimmer == null) {
+```
+
+- **Presets:** `ShimmerEffect.Sweep(colors, durationMillis, delayMillis, easing, direction, angle, highlightWidth)` moves a band across each placeholder (`colors` are the band's; a rainbow is a list of colors), `Pulse(color, durationMillis, easing)` fades the whole placeholder to the highlight and back, `None` stays the base color (reduced motion). A custom effect implements only `brush(progress, size, base, highlight)` (and `cycleMillis` to change its pace).
+- **The theme sets the default:** `AppTheme(shimmerEffect = …)` (default `Sweep()`), read as `AppTheme.shimmerEffect`. Pass an effect to one shimmer only when that one differs.
+- **One animation per skeleton:** `rememberShimmer` runs one clock, shared by every `Modifier.shimmer(shimmer)` it is passed to, so the skeleton moves as one. An effect that doesn't move (`None`) runs none.
+- **Any element becomes a placeholder:** `Modifier.shimmer(shimmer)` keeps the element's size and place, draws the shimmer in `shape` instead of its content, and hides it from screen readers; with `null` the element is drawn as usual. The skeleton's container says "Loading" once (`cd_loading`).
+- **A skeleton is the real layout:** a loading list draws its own row in its placeholder mode, with sample text, inside `Skeleton { shimmer -> … }` (`layout/Skeleton.kt`: one shared shimmer, "Loading" once, rows past its bounds cut off). `ListRow(shimmer = shimmer)` keeps its layout and draws each line of its texts as a shimmer line; the row's own leading or trailing content takes `Modifier.shimmer(shimmer, shape)`. A row component of a feature gets the same `shimmer: ShimmerState? = null` parameter (live: `ArticleRow` and `ArticleListSkeleton` in `ArticleListScreen.kt`), so the skeleton lines up with a loaded row and can't drift from it. There are no fixed skeleton layouts.
+- `Shimmer` (a block, an avatar, lines of text, for a placeholder with no real layout to borrow) is built on the same two calls.
 
 ---
 

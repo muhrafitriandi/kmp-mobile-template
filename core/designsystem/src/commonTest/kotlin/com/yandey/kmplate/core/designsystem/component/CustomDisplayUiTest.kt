@@ -1,6 +1,8 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import kotlin.test.Test
@@ -59,19 +62,38 @@ class CustomDisplayUiTest {
     }
 
     @Test
-    fun shimmerAndTemplate_announceLoadingOnce_each() = runComposeUiTest {
+    fun shimmerAndSkeleton_announceLoadingOnce_each() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         mainClock.autoAdvance = false
         setContent {
             AppTheme(dynamicColor = false) {
                 Column {
                     Shimmer(shape = ShimmerShape.TextLines)
-                    ShimmerTemplate(layout = ShimmerLayout.Profile)
+                    Skeleton { shimmer -> repeat(3) { ListRow(headline = "Placeholder row", supportingText = "Placeholder text", shimmer = shimmer) } }
                 }
             }
         }
 
         onAllNodesWithContentDescription("Loading").assertCountEquals(2)
+        onNodeWithText("Placeholder row").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlaceholder_hidesItsContentFromScreenReaders_andANullShimmer_showsIt() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        mainClock.autoAdvance = false
+        setContent {
+            AppTheme(dynamicColor = false) {
+                val shimmer = rememberShimmer()
+                Column {
+                    Text("Placeholder title", Modifier.shimmer(shimmer))
+                    Text("Real title", Modifier.shimmer(null))
+                }
+            }
+        }
+
+        onNodeWithText("Placeholder title").assertDoesNotExist()
+        onNodeWithText("Real title").assertIsDisplayed()
     }
 
     @Test

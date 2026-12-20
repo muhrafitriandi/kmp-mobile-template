@@ -369,10 +369,10 @@ The screen that uses it, following **kmp-form-validation** (`FormState`, one `Fi
 // Illustrative — feature/<name>/presentation, login/LoginScreen.kt
 @Composable
 internal fun LoginScreen(state: LoginUiState, onEvent: (LoginUiEvent) -> Unit) {
-    Scaffold { padding ->
+    ScreenScaffold(topBar = { TopBar(title = stringResource(Res.string.login_title)) }) { contentPadding ->
         Box(Modifier.fillMaxSize()) {
             AdaptiveFormLayout(
-                modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+                modifier = Modifier.padding(contentPadding),
                 header = { Text(stringResource(Res.string.login_title), style = MaterialTheme.typography.headlineMedium) },
                 logo = { Image(painterResource(Res.drawable.login_logo), contentDescription = null) },  // decorative
             ) {
@@ -453,13 +453,12 @@ This one branches only on one element, so `if (!configuration.isMobile || config
 
 ## Window insets and the safe area
 
-**[KMP]** Both apps draw edge to edge: Android calls `enableEdgeToEdge()` in `MainActivity`, and iOS shows the Compose view with `.ignoresSafeArea()` in `ContentView.swift`. Content goes under the status bar, navigation bar, notch, Dynamic Island and home indicator unless something pads it.
+**[KMP]** Both apps draw edge to edge: Android calls `enableEdgeToEdge()` in `MainActivity` (the bars are fully transparent, `SystemBarsFollowTheme`), and iOS shows the Compose view with `.ignoresSafeArea()` in `ContentView.swift`. Content goes under the status bar, navigation bar, notch, Dynamic Island and home indicator unless something pads it.
 
-- **[Compose]** **Inside a `Scaffold`** (the normal case): the `Scaffold`'s content padding already contains the system bars and the safe area. Pass it as the layout's `modifier` (`Modifier.padding(padding)`); the layout does nothing else.
-- **[Compose]** **Forms** add the keyboard: `Modifier.padding(padding).consumeWindowInsets(padding).imePadding()`. `consumeWindowInsets(padding)` stops `imePadding()` from counting the navigation bar a second time.
-- **[Compose]** **No `Scaffold`** (a full-screen layout used as the screen root): the layout's caller applies `Modifier.safeDrawingPadding()` (plus `imePadding()` for forms). The layout itself never decides.
+- **[Project]** **Inside `ScreenScaffold`** (every screen, **kmp-compose-architecture** [Screen anatomy](../kmp-compose-architecture/SKILL.md#screen-anatomy)): the top bar, the side cutouts and the keyboard are already handled, so forms add no `imePadding()`. The content lambda's `contentPadding` is the navigation bar or home indicator: a layout that scrolls puts it inside its scroll; one that doesn't takes it as `Modifier.padding(contentPadding)`. The layout does nothing else.
+- **[Compose]** **No `ScreenScaffold`** (a full-screen layout used as the screen root): the layout's caller applies `Modifier.safeDrawingPadding()` (plus `imePadding()` for forms). The layout itself never decides.
 - **[Compose]** Never `consumeWindowInsets(…)` without also applying padding for those insets somewhere above: consuming only marks insets as handled, it moves nothing, so the content stays under the bars.
-- **[Compose]** In `MOBILE_LANDSCAPE` the display cutout and navigation bar are on the **sides**; `safeDrawingPadding()` / `Scaffold` padding handle that. Don't hard-code start/end padding for it.
+- **[Compose]** In `MOBILE_LANDSCAPE` the display cutout and navigation bar are on the **sides**; `safeDrawingPadding()` / `ScreenScaffold` handle that. Don't hard-code start/end padding for it.
 
 ---
 
@@ -555,6 +554,6 @@ When Figma mockups are provided (Figma MCP), examine **all device-variant frames
 - [ ] `when (configuration)` is exhaustive with no `else`; configurations with the same structure share a branch; each branch builds a different tree.
 - [ ] `modifier` on each branch's root; slot scopes match the branches; tokens and named constants only.
 - [ ] No screen state in the layout; holders that must survive a switch (`ScrollState`) are created above the `when`.
-- [ ] Insets come from the caller (`Scaffold` padding, `imePadding()` for forms, `safeDrawingPadding()` without a `Scaffold`); nothing consumed without padding.
+- [ ] Insets come from the caller (`ScreenScaffold` and its `contentPadding`, `safeDrawingPadding()` without it); nothing consumed without padding.
 - [ ] Two routes side by side → ADR + kmp-navigation, not a layout.
 - [ ] A `private` preview per branch with explicit `configuration`, a matching `widthDp`/`heightDp` and `@PreviewWrapper(AppPreviewWrapper::class)`; UI tests per branch for what appears or disappears.

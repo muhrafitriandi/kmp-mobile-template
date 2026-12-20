@@ -1,7 +1,7 @@
 ---
 name: kmp-compose-architecture
 description: |
-  Screen-level Compose Multiplatform architecture for this KMP (Android + iOS) project - screen anatomy (Scaffold, StatefulContent over a LoadState, design-system components only), stability and recomposition under strong skipping, state ownership between the ViewModel and Compose-owned holders (LazyListState, SnackbarHostState, rememberSaveable), side effects (ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), the CompositionLocal rule, lazy layouts, deferred state reads, text input, and screen previews. Use it when structuring a screen, optimizing recomposition, deciding who owns a piece of state, or adding a side effect. For single components see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split see kmp-presentation-mvi. Trigger on "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "snapshotFlow", "derivedStateOf", "rememberSaveable", "CompositionLocal", "LazyColumn performance", or "state ownership".
+  Screen-level Compose Multiplatform architecture for this KMP (Android + iOS) project - screen anatomy (ScreenScaffold, StatefulContent over a LoadState, design-system components only), stability and recomposition under strong skipping, state ownership between the ViewModel and Compose-owned holders (LazyListState, SnackbarHostState, rememberSaveable), side effects (ObserveEffects, LifecycleStartEffect, snapshotFlow, rememberUpdatedState), the CompositionLocal rule, lazy layouts, deferred state reads, text input, and screen previews. Use it when structuring a screen, optimizing recomposition, deciding who owns a piece of state, or adding a side effect. For single components see kmp-compose-components; for the Contract, ViewModel and Entry/Screen split see kmp-presentation-mvi. Trigger on "recomposition", "stability", "@Stable", "@Immutable", "strong skipping", "LaunchedEffect", "snapshotFlow", "derivedStateOf", "rememberSaveable", "CompositionLocal", "LazyColumn performance", or "state ownership".
 ---
 
 # KMP Compose Screen Architecture
@@ -29,14 +29,14 @@ Versions in use when this skill was last checked: Kotlin 2.4.21, Compose Multipl
 | --- | --- | --- |
 | `Composable`, `remember`, `LaunchedEffect`, `derivedStateOf`, `snapshotFlow` | `org.jetbrains.compose.runtime:runtime` | `cmp.library` |
 | `LazyColumn`, `Box`, `Modifier.*`, Compose locals | `org.jetbrains.compose.ui:ui` + `org.jetbrains.compose.foundation:foundation` (bundle `compose-ui`) | `cmp.feature` |
-| `Scaffold`, `SnackbarHostState`, `MaterialTheme` | `org.jetbrains.compose.material3:material3` (`api` of `core:designsystem`) | `cmp.feature` (through `core:designsystem`) |
+| `SnackbarHostState`, `MaterialTheme` | `org.jetbrains.compose.material3:material3` (`api` of `core:designsystem`) | `cmp.feature` (through `core:designsystem`) |
 | `collectAsStateWithLifecycle`, `LocalLifecycleOwner`, `LifecycleStartEffect`, `LifecycleResumeEffect`, `repeatOnLifecycle` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
 | `@Preview` (`androidx.compose.ui.tooling.preview.Preview`) | `org.jetbrains.compose.ui:ui-tooling-preview` (`ui-tooling` on the Android runtime classpath only) | `cmp.library` |
 | `stringResource`, `Res.string.*` (the module's own generated `Res`) | `org.jetbrains.compose.components:components-resources` | the feature's `build.gradle.kts` (live: `libs.compose.components.resources`); the API is also reachable through `core:designsystem` |
 | `AsyncImage` | `io.coil-kt.coil3:coil-compose` + `io.coil-kt.coil3:coil-network-ktor3` (the network fetcher; without it remote URLs don't load) | the feature's `build.gradle.kts`, when it shows remote images (live: `feature/articles/presentation`; `kmp-build-logic`) |
 | `AppTheme`, tokens (`Spacing`, `ShapeTokens`), `AppIcons`, all components | `core:designsystem` | `cmp.feature` |
 | `ObserveEffects`, `UiText.asString()` | `core:presentation` | `cmp.feature` |
-| `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:designsystem` | `cmp.feature` |
+| `ScreenScaffold`, `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:designsystem` (`layout`) | `cmp.feature` |
 
 **[KMP]** Adding an `androidx.compose:*` or `androidx.lifecycle:*` Maven coordinate to `commonMain` breaks the iOS build. Only the imports are `androidx.*`.
 
@@ -63,14 +63,14 @@ Each screen is an `internal` stateful `<Screen>Entry` (ViewModel, `Navigator`, e
 // feature/articles — list/ArticleListScreen.kt (live code)
 @Composable
 internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
-    Scaffold(
+    ScreenScaffold(
         topBar = {
             TopBar(
                 title = stringResource(Res.string.articles_list_title),
                 actions = { ArticleListMenu(open = state.menuOpen, onEvent = onEvent) },
             )
         },
-    ) { padding ->
+    ) { contentPadding ->
         StatefulContent(
             state = state.articles,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
@@ -80,10 +80,10 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) { articles ->
             PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(articles, state, onEvent)
+                ArticleList(articles, state, contentPadding, onEvent)
             }
         }
     }
@@ -91,10 +91,10 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 ```
 
 - **[Project]** The signature is `(state, onEvent)`. No ViewModel, no `Navigator`, no navigation lambdas, no `SnackbarHostState`: messages are shown by `UserMessageHost` at the app root (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)).
-- **[Project]** Build screens from `core:designsystem` components (`TopBar`, `MessageBar`, `EmptyState`, `ShimmerTemplate`, `PullToRefresh`, `ListRow`, `InputField`, `LoadingOverlay`, …) and tokens (`Spacing`, `ShapeTokens`, `MaterialTheme.colorScheme`). Raw Material 3 is allowed only for scaffolding that has no design-system wrapper (`Scaffold`, `Text`). The `core:presentation` building blocks that bind state to those components are used as they are: `StatefulContent` (a `LoadState`), `PagedLazyColumn` (a paged list). Need a missing component? Add it to the spec and `core:designsystem` (**kmp-compose-components**), not inside the feature.
-- **[Compose]** Apply the `Scaffold` padding once, on the content root.
-- **[KMP]** Both apps draw edge to edge (`enableEdgeToEdge()` in `MainActivity`; `.ignoresSafeArea()` in `ContentView.swift`). `Scaffold` puts the system bars, the iOS safe area and the notch into that padding, so the content stays out of them. A screen without a `Scaffold` (full-screen media, a custom sheet) must apply `Modifier.safeDrawingPadding()` or `windowInsetsPadding(…)` itself; text fields near the bottom also need `imePadding()`.
-- **[Project]** Content that loads is a `LoadState` handed to `StatefulContent`, which draws loading, empty and error the same way in every screen; the Screen passes the texts and draws only the content slot. No Screen writes its own `when` over loading / error / empty flags, or its own full-screen message composable. Secondary work (pull to refresh, load-more footers) is drawn inside the content slot from the UiState's flags.
+- **[Project]** Build screens from `core:designsystem` components (`TopBar`, `MessageBar`, `EmptyState`, `Skeleton`, `PullToRefresh`, `ListRow`, `InputField`, `LoadingOverlay`, …) and tokens (`Spacing`, `ShapeTokens`, `MaterialTheme.colorScheme`). Raw Material 3 is allowed only where the design system has no wrapper (`Text`). Every screen's frame is `ScreenScaffold`, never Material's `Scaffold` (Konsist `screens_useScreenScaffold_neverMaterialScaffold`). The `core:presentation` building blocks that bind state to those components are used as they are: `StatefulContent` (a `LoadState`), `PagedLazyColumn` (a paged list). Need a missing component? Add it to the spec and `core:designsystem` (**kmp-compose-components**), not inside the feature.
+- **[KMP]** Both apps draw edge to edge (`enableEdgeToEdge()` in `MainActivity`, then `SystemBarsFollowTheme` with fully transparent bars; `.ignoresSafeArea()` in `ContentView.swift`). `ScreenScaffold` handles the insets one way for every screen: the content starts below the `TopBar` (which pads itself below the status bar), clear of the side cutouts, and shrinks above the keyboard, so forms need no `imePadding()`. The bottom edge is the content's: it reaches behind the navigation bar (Android, gesture and 3-button alike) and the home indicator (iPhone).
+- **[Project]** The content lambda gets that bottom area as `contentPadding`. A list or a scrolling column puts it **inside** its scroll, so it scrolls behind the bar and its last item still ends above it: `LazyColumn(contentPadding = contentPadding)`, `PagedLazyColumn(contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()))`, `Modifier.verticalScroll(…).padding(contentPadding).padding(Spacing.L)` (live: the five sample screens). Content that doesn't scroll pads by it. Never `Modifier.padding(contentPadding)` on the scrolling container itself: the content would stop above the bar. A floating button goes in `ScreenScaffold(floatingButton = …)`, which keeps it above the bar and the keyboard. A screen without a frame (full-screen media) applies `Modifier.safeDrawingPadding()` itself.
+- **[Project]** Content that loads is a `LoadState` handed to `StatefulContent`, which draws loading, empty and error the same way in every screen; the Screen passes the texts and draws only the content slot. No Screen writes its own `when` over loading / error / empty flags, or its own full-screen message composable. Secondary work (pull to refresh, load-more footers) is drawn inside the content slot from the UiState's flags. The loading slot is a skeleton of the real rows: `StatefulContent`'s default is `ListRow` placeholders; a list of other rows passes `loading = { Skeleton { shimmer -> … } }` with its own row in its placeholder mode (live: `ArticleListSkeleton`; **kmp-compose-components**, Loading placeholders).
 - **[Compose]** Split the screen into `private` sub-composables in the same file (`ArticleList`, `ArticleRow`, `ArticleContent`). Each takes the narrowest parameters it needs (`article: ArticleUiModel`, `onClick: () -> Unit`), not the whole state, unless it really reads most of it.
 - **[Project]** No magic numbers: file-level `private const val` / `private val` (live: `ThumbnailSize = 56.dp`, `IMAGE_ASPECT_RATIO`; `LOAD_MORE_THRESHOLD` in `PagedLazyColumn`), or design tokens.
 - **[Compose]** Every screen-level root takes the full size it is given (`fillMaxSize()`); sizes inside follow **kmp-compose-components** [Sizing](../kmp-compose-components/SKILL.md#sizing).
@@ -256,6 +256,7 @@ Back handling inside a screen (unsaved changes) and system back: **kmp-navigatio
 private fun ArticleList(
     articles: List<ArticleUiModel>,
     state: ArticleListUiState,
+    contentPadding: PaddingValues,
     onEvent: (ArticleListUiEvent) -> Unit,
 ) {
     PagedLazyColumn(
@@ -267,6 +268,7 @@ private fun ArticleList(
         loadMoreError = state.loadMoreError,
         onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
         modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         // … endOfList: the end-of-feed line
     ) { article ->
         ArticleRow(article) { onEvent(ArticleListUiEvent.ArticleClicked(article.id)) }
@@ -447,7 +449,7 @@ private fun ArticleListLoadingPreview() {
 ## Checklist: screen structure
 
 - [ ] The Screen is `(state, onEvent)`, `internal`, stateless, with no ViewModel, `Navigator` or navigation lambdas.
-- [ ] `Scaffold` + design-system components and tokens only; padding applied once; no magic numbers.
+- [ ] `ScreenScaffold` + design-system components and tokens only; `contentPadding` inside the scroll; no magic numbers.
 - [ ] One `when` over derived UiState flags picks loading / error / empty / content.
 - [ ] Sub-composables are `private` and take narrow parameters (UI models, lambdas).
 - [ ] UI models are `@Immutable`; UiState unannotated; no `@Stable` on plain data classes; no immutable-collections library.
