@@ -318,7 +318,16 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 | `DataStoreFiles.EXTENSION` | `".json"` |
 | `safeDataStoreCall { }` | the error boundary: `IOException` → `DataError.Local` (`KeyValueStore.update` already uses it) |
 
-A new store is a data class with defaults, its serializer object, a file-name constant and **one store class**:
+A new store is a data class with defaults, its serializer object, a file-name constant and **one store class**.
+
+**[Project]** Generate it: `scripts/new-store.sh <feature> <Name> [--preload]` writes, in `feature/<feature>/data/local/`:
+- `<Name>Preferences` with one field to replace, `<Name>Serializer`, and `<Name>Files` naming `"<feature>_<name>.json"` (it stops if another store uses that file);
+- `<Name>Store` (`@Single`; with `--preload` a `PreloadedKeyValueStore` bound with `@Single(binds = [Preload::class])`);
+- `<Name>StoreTest` on the host (the file's format round trip, the store on `FakeKeyValueStore`) and `<Name>StoreIntegrationTest` on a real file (device and simulator);
+- the data module's serialization and device test plugins and its `core:datastore` / `core:testing` dependencies, when they are missing.
+
+Then give the stored class your fields and inject the store into the repository that owns the concern. The scaffold check (`scripts/ci-scaffold.sh`) generates one store of each kind.
+
 
 ```kotlin
 // feature/registration/data — local/ProfileStore.kt (live code, abridged: imports and KDoc)
@@ -615,7 +624,7 @@ class ArticlesDataModule
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
 - [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
-- [ ] Each DataStore file: a file-name constant and one `@Single internal class <Noun>Store` in common code (a `PreloadedKeyValueStore` if the first frame shows it). Copy `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
+- [ ] Each DataStore file: a file-name constant and one `@Single internal class <Noun>Store` in common code (a `PreloadedKeyValueStore` if the first frame shows it), from `scripts/new-store.sh <feature> <Name> [--preload]` or copied from `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
 - [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDevDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).
