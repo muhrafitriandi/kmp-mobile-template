@@ -3,30 +3,35 @@ package com.yandey.kmplate.core.datastore
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.startup.Preload
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * One typed preferences file (kmp-data-layer, "DataStore"): a `@Serializable` data class with defaults, read and written
- * as a whole. Each file is its own class (`@Single internal class AppSettingsStore(factory: KeyValueStoreFactory) :
- * KeyValueStore<AppSettingsPreferences> by factory.create(…)`), injected by that class: Koin keys a binding by class
- * without type arguments, so two bindings of `KeyValueStore<…>` itself would replace each other.
+ * as a whole. Each file is its own class (`@Single internal class ProfileStore(factory: KeyValueStoreFactory) :
+ * KeyValueStore<ProfilePreferences> by factory.create(…)`), injected by that class: Koin keys a binding by class without
+ * type arguments, so two bindings of `KeyValueStore<…>` itself would replace each other. A file the first frame shows is
+ * a [PreloadedKeyValueStore] instead.
  */
 interface KeyValueStore<T> {
-    /**
-     * The stored value. The default until the file is read, and after an unreadable file was reset to the default. A file
-     * the first frame shows is read before it ([preload]): then [data] holds the stored value from the first frame.
-     */
-    val data: StateFlow<T>
+    /** The stored value, then every change. Its first value comes from the file, never a placeholder: a missing or unreadable file gives the default. */
+    val data: Flow<T>
 
-    /** Returns once the file has been read and [data] holds its value (or, for a file that can't be read, the default). */
-    suspend fun awaitFirstRead()
+    /** The stored value now: waits for the file's first read when it hasn't happened yet. */
+    suspend fun current(): T
 
     /** Writes `transform(current)` atomically: concurrent updates run one after another, none is lost. */
     suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local>
 }
 
 /**
- * This file, read before the app's first frame (ADR 0023): delegate a `@Single` [Preload] class next to the store to it.
- * [name] is the file's name, for the log line when the read outlasts the launch limit.
+ * A file read before the app's first frame (ADR 0023), for a value the first frame shows (the theme). It is its own
+ * [Preload]: a `@Single(binds = [Preload::class])` class delegating to `KeyValueStoreFactory.createPreloaded` (Koin binds
+ * only the interfaces a class names), and `LaunchGate` waits for it. Only once that read is done does [value] hold the stored value; [data] waits for it.
  */
-fun KeyValueStore<*>.preload(name: String): Preload = Preload(name) { awaitFirstRead() }
+interface PreloadedKeyValueStore<T> :
+    KeyValueStore<T>,
+    Preload {
+    /** The stored value, for a synchronous read after the launch gate. The default before the file is read. */
+    val value: StateFlow<T>
+}

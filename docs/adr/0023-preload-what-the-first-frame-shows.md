@@ -24,12 +24,12 @@ The first fix (#174, first version) made "not read yet" a state of its own: `App
 Option 3.
 
 - **`Preload`** (`core:common`, `startup`) is one piece of work the first frame waits for: a name and a `suspend` block.
-  - A preferences file becomes one with `KeyValueStore.preload(fileName)`. It waits for `awaitFirstRead()`, which returns only once `data` holds the read value. A missing file or a corrupt one also ends the read, with the default.
+  - A preferences file becomes one when its store is a `PreloadedKeyValueStore` (`KeyValueStoreFactory.createPreloaded`, since KMP-4201): the store is itself the `Preload`, and its `await()` returns only once `value` holds the read value. A missing file or a corrupt one also ends the read, with the default.
   - Other startup reads can be a `Preload` too, such as a secure-store flag.
-- **A feature declares it as a `@Single` class of its own**, next to the store: `@Single internal class AppSettingsPreload(store: AppSettingsStore) : Preload by store.preload(SettingsFiles.APP_SETTINGS)`. A class is its own Koin key and is bound to `Preload` automatically; functions returning `Preload` would all be one key and replace each other. (Until KMP-4102 this was a `@Named` function; `Preload` is now an interface.)
+- **A feature declares it as a `@Single(binds = [Preload::class])` class of its own**: `internal class AppSettingsStore(factory: KeyValueStoreFactory) : PreloadedKeyValueStore<AppSettingsPreferences> by factory.createPreloaded(…)`. A class is its own Koin key; `binds` is needed because Koin binds a class only to the interfaces it names, and `Preload` is inherited through `PreloadedKeyValueStore`; functions returning `Preload` would all be one key and replace each other. (Until KMP-4102 this was a `@Named` function, until KMP-4201 a separate `AppSettingsPreload` class.)
 - **What to preload is decided per file, not per key.** A DataStore file is read whole, so preloading one key costs the same as preloading its file.
   - Values the first frame shows go in a small preloaded file.
-  - Every other file is still read eagerly at startup and is ready long before the user opens a screen that shows it.
+  - Every other file is read when first used. Its `data` waits for the file and `current()` too, so nothing reads a placeholder (KMP-4201).
 - **`LaunchGate`** (`:composeApp`, `startup`) receives every `Preload` through Koin. It runs them side by side, from the moment it is first asked for, and exposes `isOpen`.
   - With none declared, it is open from the start. That is the empty shell after `remove-samples.sh`.
   - After `LaunchGate.LIMIT` (1 s) it opens anyway and logs the late preloads by name, so a slow or broken file never keeps the app closed.

@@ -59,7 +59,7 @@ class TaskQueueSchedulerTest {
         scheduler.enqueue(OneTimeTask(item, ItemPayload("42"), uniqueKey = "42", initialDelay = 1.minutes, constraints = TaskConstraints.Connected)) shouldBe
             Result.Success(Unit)
 
-        val task = store.data.value.tasks.single()
+        val task = store.value.value.tasks.single()
         task.name shouldBe "test.item:42"
         task.payloadJson shouldBe """{"id":"42","note":""}"""
         task.network shouldBe true
@@ -115,7 +115,7 @@ class TaskQueueSchedulerTest {
         scheduler.enqueue(OneTimeTask(refresh, NoPayload))
 
         scheduler.runWindow(Window.Refresh, runner)
-        val queued = store.data.value.tasks.single()
+        val queued = store.value.value.tasks.single()
         attempts += queued.attempt
 
         attempts shouldContainExactly listOf(2)
@@ -144,18 +144,18 @@ class TaskQueueSchedulerTest {
         window.cancel()
         runCurrent()
 
-        val task = store.data.value.tasks.single()
+        val task = store.value.value.tasks.single()
         task.running shouldBe false
         task.attempt shouldBe 1
     }
 
     @Test
     fun recoverReleasesTasksOfADeadProcess() = runTest {
-        store.data.value = TaskQueue(listOf(QueuedTask("1", "a", "test.refresh", "{}", 0, running = true)))
+        store.value.value = TaskQueue(listOf(QueuedTask("1", "a", "test.refresh", "{}", 0, running = true)))
 
         scheduler.recover()
 
-        store.data.value.status("a") shouldBe TaskStatus.Pending
+        store.value.value.status("a") shouldBe TaskStatus.Pending
     }
 
     @Test
@@ -163,12 +163,12 @@ class TaskQueueSchedulerTest {
         val runner = testRunner(listOf(handler(refresh) { TaskOutcome.Success }))
         scheduler.schedule(PeriodicTask(refresh, every = 6.hours))
         scheduler.schedule(PeriodicTask(refresh, every = 6.hours))
-        store.data.value.tasks.size shouldBe 1
+        store.value.value.tasks.size shouldBe 1
 
         scheduler.runWindow(Window.Refresh, runner)
         clock.advanceBy(10.seconds)
 
-        store.data.value.tasks.single().earliestMillis shouldBe now - 10_000 + 6.hours.inWholeMilliseconds
+        store.value.value.tasks.single().earliestMillis shouldBe now - 10_000 + 6.hours.inWholeMilliseconds
         scheduler.observe(refresh.type).first() shouldBe TaskStatus.Pending
     }
 

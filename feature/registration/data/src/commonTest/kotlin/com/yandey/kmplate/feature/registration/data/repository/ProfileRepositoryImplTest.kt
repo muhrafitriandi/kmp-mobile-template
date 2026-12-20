@@ -32,7 +32,7 @@ class ProfileRepositoryImplTest {
         repository.save(ada) shouldBe Result.Success(Unit)
 
         repository.observeProfile().first() shouldBe ada
-        store.data.value shouldBe ProfilePreferences(StoredProfile(username = "ada_lovelace", email = "ada@example.com", age = 36))
+        store.value.value shouldBe ProfilePreferences(StoredProfile(username = "ada_lovelace", email = "ada@example.com", age = 36))
     }
 
     @Test

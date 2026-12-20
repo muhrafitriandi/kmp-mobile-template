@@ -34,18 +34,23 @@ abstract class JsonDataStoreSerializer<T>(
 }
 
 interface KeyValueStore<T> {
-    val data: StateFlow<T>
+    val data: Flow<T>
 
-    suspend fun awaitFirstRead()
+    suspend fun current(): T
 
     suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local>
 }
 
-fun KeyValueStore<*>.preload(name: String): Preload = Preload(name) { awaitFirstRead() }
+interface PreloadedKeyValueStore<T> :
+    KeyValueStore<T>,
+    Preload {
+    val value: StateFlow<T>
+}
 
 interface KeyValueStoreFactory {
-    /** [fileName] follows `<feature>_<name>.json`. */
     fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T>
+
+    fun <T> createPreloaded(fileName: String, serializer: JsonDataStoreSerializer<T>): PreloadedKeyValueStore<T>
 }
 
 @Single
@@ -54,35 +59,57 @@ class DataStoreKeyValueStoreFactory(
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
 ) : KeyValueStoreFactory {
-    override fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> {
+    override fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> =
+        DataStoreKeyValueStore(dataStore(fileName, serializer), serializer.defaultValue)
+
+    override fun <T> createPreloaded(fileName: String, serializer: JsonDataStoreSerializer<T>): PreloadedKeyValueStore<T> =
+        PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer), serializer.defaultValue, appScope, name = fileName)
+
+    private fun <T> dataStore(fileName: String, serializer: JsonDataStoreSerializer<T>): DataStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
-        return DataStoreKeyValueStore(createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }, serializer.defaultValue, appScope)
+        return createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }
     }
 }
 
-internal class DataStoreKeyValueStore<T>(
+internal open class DataStoreKeyValueStore<T>(
     private val dataStore: DataStore<T>,
+    private val defaultValue: T,
+) : KeyValueStore<T> {
+    override val data: Flow<T> = dataStore.data.catch { if (it is IOException) emit(defaultValue) else throw it }
+
+    override suspend fun current(): T = data.first()
+
+    override suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local> = safeDataStoreCall { dataStore.updateData { transform(it) } }.asEmptyResult()
+}
+
+internal class PreloadedDataStoreKeyValueStore<T>(
+    dataStore: DataStore<T>,
     defaultValue: T,
     scope: CoroutineScope,
-) : KeyValueStore<T> {
+    override val name: String,
+) : DataStoreKeyValueStore<T>(dataStore, defaultValue),
+    PreloadedKeyValueStore<T> {
     private val state = MutableStateFlow(defaultValue)
     private val firstRead = CompletableDeferred<Unit>()
 
-    override val data: StateFlow<T> = state.asStateFlow()
+    override val value: StateFlow<T> = state.asStateFlow()
+
+    override val data: Flow<T> = flow {
+        firstRead.await()
+        emitAll(state)
+    }
 
     init {
         scope.launch {
-            dataStore.data.collect {
+            super.data.collect {
                 state.value = it
                 firstRead.complete(Unit)
             }
         }.invokeOnCompletion { firstRead.complete(Unit) }
     }
 
-    override suspend fun awaitFirstRead() = firstRead.await()
-
-    override suspend fun update(transform: (T) -> T): EmptyResult<DataError.Local> = safeDataStoreCall { dataStore.updateData { transform(it) } }.asEmptyResult()
+    override suspend fun await() = firstRead.await()
 }
 
 internal fun <T> createDataStore(
@@ -114,7 +141,7 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 
 ## A store, end to end
 
-The live store is `settings`' `AppSettingsStore` (a `KeyValueStore<AppSettingsPreferences>`) (theme and dynamic color). The listing below is its shape, abridged; `onboardingDone` is illustrative. Everything is in `commonMain`.
+The live store is `settings`' `AppSettingsStore` (theme and dynamic color, preloaded: the first frame shows them). The listing below is its shape, abridged; `onboardingDone` is illustrative. Everything is in `commonMain`.
 
 ```kotlin
 // local/AppSettingsPreferences.kt
@@ -131,9 +158,12 @@ internal object SettingsFiles {
     const val APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION   // "<feature>_<name>.json"
 }
 
-// local/AppSettingsStore.kt: the store is its own class, so it is its own Koin key
-@Single
-internal class AppSettingsStore(factory: KeyValueStoreFactory) : KeyValueStore<AppSettingsPreferences> by factory.create(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
+// local/AppSettingsStore.kt: the store is its own class, so it is its own Koin key; preloaded, so it is a Preload too.
+// A store the first frame doesn't show is a KeyValueStore<…> by factory.create(…) instead. binds: Koin binds only the
+// interfaces a class names, and the class names PreloadedKeyValueStore, not Preload.
+@Single(binds = [Preload::class])
+internal class AppSettingsStore(factory: KeyValueStoreFactory) :
+    PreloadedKeyValueStore<AppSettingsPreferences> by factory.createPreloaded(SettingsFiles.APP_SETTINGS, AppSettingsSerializer)
 
 // mapper/: enums stored as String, read with a safe fallback
 internal fun AppSettingsPreferences.toDomain() = AppSettings(
@@ -156,5 +186,5 @@ The live domain enum is `ThemePreference` (the snippet's `ThemeMode` stands for 
 
 ## Testing a store
 
-- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `data` and a `failure` switch, handed to the store class with `asFactory()` (live: `SettingsRepositoryImplTest`: `AppSettingsStore(store.asFactory())`).
-- **Integration** (device and simulator, `*IntegrationTest`): the real `DataStoreKeyValueStoreFactory` with `AppDirectories` on a fresh temp directory and `backgroundScope` as the app scope (live: `SettingsRepositoryIntegrationTest`; the store itself: `KeyValueStoreIntegrationTest` in `core:datastore`).
+- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `value` and a `failure` switch, for both kinds of store, handed to the store class with `asFactory()` (live: `SettingsRepositoryImplTest`: `AppSettingsStore(store.asFactory())`).
+- **Integration** (device and simulator, `*IntegrationTest`): the real `DataStoreKeyValueStoreFactory` with `AppDirectories` on a fresh temp directory and `backgroundScope` as the app scope (live: `SettingsRepositoryIntegrationTest`, `ProfileRepositoryIntegrationTest`; the store itself: `KeyValueStoreIntegrationTest` in `core:datastore`).

@@ -57,7 +57,7 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 | `compileSafety` (on by default) checks every definition's dependencies; dependencies bound in another Gradle module are accepted there and checked where Koin starts | A module compiles on its own; the full graph is checked in `:composeApp` |
 | `strictSafety` turns itself on in the module that calls `startKoin` | `:composeApp` re-checks the whole graph on every build (`./gradlew :androidApp:assembleDevDebug` or any `:composeApp` compile) |
 | `@ComponentScan("<package>")` finds every annotated class **and top-level function** under that package, in every source set of the module | Platform bindings in `androidMain`/`iosMain` need no `expect`/`actual` module class; a module class can be empty |
-| `@Single` / `@Factory` on a **class** registers the class **and every interface it implements** | `AppDispatchersImpl` with plain `@Single` resolves as `AppDispatchers`; no `binds` needed |
+| `@Single` / `@Factory` on a **class** registers the class **and every interface it names as a supertype**, not the interfaces those extend | `AppDispatchersImpl` with plain `@Single` resolves as `AppDispatchers`; no `binds` needed. A preloaded store names `PreloadedKeyValueStore`, which extends `Preload`, so it needs `binds = [Preload::class]` (KMP-4201, checked in the bytecode; Konsist `aPreloadedStore_isBoundAsAPreload`) |
 | A provider **function** is registered only under its declared return type | A function returning a concrete type needs `binds` to be found as an interface |
 | Koin keys a definition by its type (and qualifier) **across the whole app**: two functions with the same return type, even in different module classes, are one key, and the second **replaces** the first | Every member of a list (`HeaderProvider`, `PeriodicTask`, `Preload`, `BackgroundTaskHandler`) is a class of its own; no two binding functions return the same type (Konsist `KoinBindingsTest`). Two `PeriodicTask` functions lost `articles.refresh` this way, found by `KoinGraphTest` (KMP-4102) |
 | The compile-time check proves every parameter has a binding, not that a package is scanned or that a list holds every member | A wrong `@ComponentScan` string or a short list passes the build: Konsist checks the scan packages, `KoinGraphTest` checks the running graph |
@@ -110,8 +110,8 @@ class ArticlesDataModule
 | Platform-specific binding | an annotated class or top-level function in `androidMain` / `iosMain`, inside the scanned package |
 | ViewModel | `@KoinViewModel` on the class; `koinViewModel<T>()` in the screen's `Entry` |
 | Two bindings of the same type | give one its **own type**, so it is injected by type alone: `ApplicationScope` (`core:common`) wraps the process-wide `CoroutineScope` (`class ApplicationScope(scope: CoroutineScope) : CoroutineScope by scope`). No qualifier names it, and a typo can't compile |
-| A binding of a generic type (`KeyValueStore<T>`) | its **own class**: Koin keys a binding by its class without type arguments, so `KeyValueStore<A>` and `KeyValueStore<B>` would be one key and the second would silently replace the first. A store is `@Single internal class <Name>Store(factory: KeyValueStoreFactory) : KeyValueStore<…> by factory.create(…)`, injected as itself (**kmp-data-layer**). No binding function returns a generic type, and no constructor takes a `KeyValueStore<…>` (Konsist `KoinBindingsTest`) |
-| A `Preload` (a file read before the first frame) | its own `@Single` class, `internal class AppSettingsPreload(store: AppSettingsStore) : Preload by store.preload(…)`: functions returning `Preload` would be one key, and `LaunchGate` would get only one (**kmp-data-layer** [Preloaded stores](../kmp-data-layer/SKILL.md#preloaded-stores)) |
+| A binding of a generic type (`KeyValueStore<T>`) | its **own class**: Koin keys a binding by its class without type arguments, so `KeyValueStore<A>` and `KeyValueStore<B>` would be one key and the second would silently replace the first. A store is `@Single internal class <Name>Store(factory: KeyValueStoreFactory) : KeyValueStore<…> by factory.create(…)`, injected as itself (**kmp-data-layer**). No binding function returns a generic type, and no constructor takes a `KeyValueStore<…>` or `PreloadedKeyValueStore<…>` (Konsist `KoinBindingsTest`) |
+| A `Preload` (a file read before the first frame) | its own `@Single` class: a preloaded store is one itself (`internal class AppSettingsStore(factory) : PreloadedKeyValueStore<…> by factory.createPreloaded(…)`), any other read delegates to `Preload(name) { … }`. Functions returning `Preload` would be one key, and `LaunchGate` would get only one (**kmp-data-layer** [Preloaded stores](../kmp-data-layer/SKILL.md#preloaded-stores)) |
 | Runtime-only type (Android `Context`, the app's `EnvironmentConfig`) | `@Provided` on the parameter, registered when Koin starts (`androidContext(...)`, `initKoin(environment)`) |
 | Navigation arguments for a ViewModel | `@InjectedParam` on the parameter + `koinViewModel { parametersOf(id) }` |
 | Collecting implementations (request headers, periodic tasks) | `@Single` on each implementing class + a `List<HeaderProvider>` parameter. Navigation entries are not collected through Koin: `:composeApp` calls each feature's `<feature>Entries(navigator)` (`kmp-navigation`) |
@@ -122,7 +122,7 @@ class ArticlesDataModule
 
 Only in two cases:
 1. **A provider function** whose return type is concrete but must also be found as an interface. Never for a member of a list: that is a class.
-2. **A class** that must be found as a type it doesn't get automatically: several interfaces of which only some should be injectable (`binds` replaces the automatic list), or an open superclass (the iOS `@Single(binds = [TaskQueueScheduler::class]) class IosTaskQueueScheduler`).
+2. **A class** that must be found as a type it doesn't get automatically: several interfaces of which only some should be injectable (`binds` replaces the automatic list), an open superclass (the iOS `@Single(binds = [TaskQueueScheduler::class]) class IosTaskQueueScheduler`), or an interface it only inherits (a preloaded store's `@Single(binds = [Preload::class])`).
 
 On a class with one interface, `binds` changes nothing: leave it out. `binds` never hides the class itself (`SecureStoreImpl` stays injectable). "Depend on the interface, not the `Impl`" is a review convention; Konsist checks only that every `…Impl` implements the interface it's named after (`NamingTest.everyImpl_implementsTheInterfaceItIsNamedAfter`).
 
@@ -399,7 +399,7 @@ This project uses no `module { }` DSL. Many guides (and older versions of this s
 | The app's root module | `AppModule` (`:composeApp`) | `AppModule` |
 | Platform bindings file | `Platform<Name>Bindings.<platform>.kt` | `PlatformDatabaseBindings.android.kt` |
 | Provider function | the noun it provides, lowerCamelCase | `appDatabase`, `articleDao` |
-| A store, a preload | `<Name>Store`, `<Name>Preload` | `AppSettingsStore`, `AppSettingsPreload` |
+| A store (preloaded or not) | `<Name>Store` | `AppSettingsStore`, `ProfileStore` |
 | A second binding of a type | a type of its own, named for its role | `ApplicationScope` |
 
 ---

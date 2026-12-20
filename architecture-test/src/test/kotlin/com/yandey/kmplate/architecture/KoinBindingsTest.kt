@@ -84,10 +84,20 @@ class KoinBindingsTest {
 
     @Test
     fun aStore_isItsOwnClass_andInjectedAsIt() {
-        val stores = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.startsWith(STORE_TYPE) } }
+        val stores = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.removePrefix(PRELOADED).startsWith(STORE_TYPE) } }
         stores.shouldNotBeEmpty() // sample:settings
 
         injectedParameters.assertFalse { STORE_INJECTION.containsMatchIn(it.type.text) }
+    }
+
+    @Test
+    fun aPreloadedStore_isBoundAsAPreload() {
+        // Koin binds a class to the interfaces it names, not to the ones they extend: without `binds`, LaunchGate's
+        // List<Preload> would miss the file and the first frame would show its default.
+        val preloaded = AppSources.productionClasses.filter { it.isBinding() && it.parents().any { parent -> parent.name.startsWith(PRELOADED + STORE_TYPE) } }
+        preloaded.shouldNotBeEmpty() // sample:settings
+
+        preloaded.filterNot { cls -> cls.annotations.any { it.name == SINGLE && PRELOAD_BINDING in it.text } }.map { it.name }.shouldBeEmpty()
     }
 
     private val scannedModules: List<KoClassDeclaration> by lazy {
@@ -142,7 +152,10 @@ class KoinBindingsTest {
         const val COMPOSE_APP = "/composeApp/"
         const val ANDROID_APP = "/androidApp/"
         const val STORE_TYPE = "KeyValueStore"
-        val STORE_INJECTION = Regex("""\b$STORE_TYPE<""")
+        const val PRELOADED = "Preloaded"
+        const val SINGLE = "Single"
+        const val PRELOAD_BINDING = "Preload::class"
+        val STORE_INJECTION = Regex("""\b($PRELOADED)?$STORE_TYPE<""")
         val LIST_ELEMENT = Regex("""^List<(\w+)""")
         val STRING = Regex(""""([^"]+)"""")
         val SOURCE_SET = Regex("""/src/(\w+)/""")
