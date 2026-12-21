@@ -2,6 +2,9 @@ package com.yandey.kmplate
 
 // sample:file articles (remove-samples.sh deletes this file with the samples it drives)
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -9,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import com.yandey.kmplate.core.testing.ui.WindowOfSize
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.core.testing.ui.waitPastTheDoubleTapGuard
 import com.yandey.kmplate.core.testing.ui.withoutPlatformAccessibilityChecks
@@ -115,6 +121,43 @@ class AppUiTest {
 
         onNodeWithText("Summary of article 1").assertIsDisplayed()
         onNodeWithText("Summary of article 2").assertDoesNotExist()
+    }
+
+    @Test
+    fun onATablet_theListAndTheArticleAreSideBySide_theSelectionOutlivesARotation_andBackClosesTheArticle() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var window by mutableStateOf(TabletLandscape)
+        setShellContent { WindowOfSize(window) { App() } }
+        onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
+        onNodeWithText("Select an article").assertIsDisplayed()
+
+        onNodeWithText("Starship clears its 12th flight").performClick()
+        onNodeWithText("Summary of article 1").assertIsDisplayed()
+        onNodeWithText("Europa Clipper sends first images").assertIsDisplayed()
+
+        // Another article takes the open one's place beside the list.
+        waitPastTheDoubleTapGuard()
+        onNodeWithText("Europa Clipper sends first images").performClick()
+        onNodeWithText("Summary of article 2").assertIsDisplayed()
+        onNodeWithText("Summary of article 1").assertDoesNotExist()
+
+        // Turned to portrait the article covers the list, and back in landscape both are there again.
+        window = TabletPortrait
+        onNodeWithText("Summary of article 2").assertIsDisplayed()
+        onNodeWithText("Starship clears its 12th flight").assertDoesNotExist()
+        window = TabletLandscape
+        onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
+        onNodeWithText("Summary of article 2").assertIsDisplayed()
+
+        // Back closes the article, not the list.
+        onNodeWithContentDescription("Back").performClick()
+        onNodeWithText("Select an article").assertIsDisplayed()
+        onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
+    }
+
+    private companion object {
+        val TabletLandscape = DpSize(1280.dp, 800.dp)
+        val TabletPortrait = DpSize(800.dp, 1280.dp)
     }
 }
 

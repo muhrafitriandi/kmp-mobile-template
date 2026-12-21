@@ -7,6 +7,13 @@ interface Navigator {
     /** Ignored when [route] has no entry, is already on top, or comes right after another push (a second tap in the same gesture). */
     fun goTo(route: NavRoute)
 
+    /**
+     * Like [goTo], but when the route on top is of the same type as [route], [route] takes its place instead of going on
+     * top: another article picked in a list + detail layout ([ListDetail]) replaces the open one, so Back closes the
+     * detail instead of stepping through every article seen. With another type on top it is [goTo].
+     */
+    fun goToInPlace(route: NavRoute)
+
     /** `false` at the root: nothing is popped and the platform handles back. */
     fun goBack(): Boolean
 
