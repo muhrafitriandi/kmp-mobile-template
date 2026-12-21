@@ -159,7 +159,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 ```
 
 - **[Project]** Effects go through a `Channel`, not a `SharedFlow`: an effect sent while nobody collects (rotation, screen in the background) waits in the buffer, and each effect is delivered **at most once**, to one collector. It is not "never lost": pending sends die with `viewModelScope`, and an effect received just as the collector is cancelled is gone (`kotlin-flows` [Channel](../kotlin-flows/SKILL.md#channel-for-one-off-effects-this-projects-effect-pipe)). Don't use effects for anything that must survive that; make it state.
-- **[MVI]** Never expose a `MutableStateFlow` or write `_state.value = …`; `updateState { copy(…) }` is the only way to change state.
+- **[MVI]** Never expose a `MutableStateFlow` or write `_state.value = …`; `updateState { copy(…) }` is the only way to change state. A ViewModel has no public `var` and no public mutable holder (`MutableList`, `Channel`, `mutableStateOf`) either (Konsist: `BugRulesTest.viewModels_neverExposeMutableState`).
 
 ```kotlin
 // feature/articles — list/ArticleListViewModel.kt (live code)

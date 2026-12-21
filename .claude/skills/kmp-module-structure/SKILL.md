@@ -149,7 +149,8 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `BackgroundWorkTest.*` | a `BackgroundTaskHandler` is an `internal` `@Factory` in a feature `data` module's `background` package; `TaskDefinition`s are declared in `data/background/<Feature>Tasks.kt`; a `…Payload` in a `background` package is `@Serializable` (ADR 0017) |
 | `PublicApiTest.*` | a feature's `data` and `presentation` modules are `internal` but for the Koin `@Module` class, `<feature>Entries` and `<feature>DeepLinks`; no public API takes or returns a collection of `Any` ([ADR 0018](../../../docs/adr/0018-public-api-surface.md)) |
 | `DeadCodeTest.*` | every public declaration in `core` (top level, and members of top-level objects) is used by other production code, used in its own file, or named by a test; Koin-annotated declarations count as used; `core:testing` and `core:designsystem` (a catalog held to the spec by its parity tests) are out of scope; an exception is listed in `EXCEPTIONS` with its reason |
-| `CodingRulesTest.*` | no redundant `public` (it is the default; ADR 0018), no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` (except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
+| `CodingRulesTest.*` | no redundant `public` (it is the default; ADR 0018), no `Dispatchers.` (except `AppDispatchers`, `ObserveEffects`), no `Clock.System` or platform clock (`System.currentTimeMillis`, `Instant.now()`, `NSDate()`; except `CoreCommonModule`), no `GlobalScope`, no `runCatching`, no `kotlin.Result` next to ours |
+| `BugRulesTest.*` | a ViewModel exposes no `var` and no mutable holder (`MutableStateFlow`, `MutableList`, `Channel`, `mutableStateOf`…); no `!!` in shipped code; a Room database is built only by `DatabaseFactory` (`core:testing`'s builders for tests) |
 
 ---
 
