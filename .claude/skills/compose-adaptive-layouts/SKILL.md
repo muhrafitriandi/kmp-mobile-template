@@ -465,7 +465,10 @@ This one branches only on one element, so `if (!configuration.isMobile || config
 ## List + detail
 
 - **[Project]** **Within one route** (a filter panel beside results, settings categories beside a page, both driven by one ViewModel): an `AdaptiveSplitLayout` with two slots, side by side when `configuration.isWideScreen`, stacked or with the secondary pane hidden otherwise. The selection is screen state in the ViewModel.
-- **[Project]** **Across routes** (a list route and a detail route, like `ArticlesRoute.List` / `ArticlesRoute.Detail`): don't fake it with a layout that composes two Entries. Showing two back-stack entries side by side is a Navigation 3 scene strategy (or Material 3's `ListDetailPaneScaffold`). Neither artifact is in this project's catalog, and the approved stack lists only "Material 3 adaptive window size classes", so adding them needs an ADR (`docs/adr/`) and the `kmp-build-logic` add-a-library workflow; how `NavigationHost` would use it is **kmp-navigation**'s call.
+- **[Project]** **Across routes** (a list route and a detail route, like `ArticlesRoute.List` / `ArticlesRoute.Detail`): never a layout that composes two Entries. The back stack draws them: mark the entries with `ListDetail.list { placeholder }` and `ListDetail.detail()`, open the detail with `navigator.goToInPlace(…)`, and `App()` passes `NavigationHost(twoPanes = currentDeviceConfiguration().isWideScreen)`. Live: articles, side by side on `TABLET_LANDSCAPE` and `DESKTOP`, one at a time otherwise, with `NoArticleSelected` in the empty detail pane. How it works (scenes, Back, ViewModels) is **kmp-navigation** [List + detail](../kmp-navigation/SKILL.md#list--detail-two-panes).
+  - **The selection survives a layout change** because it is the back stack (`[List, Detail(7)]`), not screen state: turning the tablet to portrait shows article 7 alone, and turning it back shows both again. Keep it out of the ViewModels.
+  - **Back** closes the detail pane first; the detail keeps its top-bar back button in both layouts.
+  - **Test on a tablet-size window from any device:** `WindowOfSize(DpSize(1280.dp, 800.dp)) { App() }` (`core:testing`) makes `currentDeviceConfiguration()` see a tablet in landscape; changing the size in the test turns it (live: `AppUiTest.onATablet_theListAndTheArticleAreSideBySide_theSelectionOutlivesARotation_andBackClosesTheArticle`).
 
 ---
 
@@ -555,5 +558,5 @@ When Figma mockups are provided (Figma MCP), examine **all device-variant frames
 - [ ] `modifier` on each branch's root; slot scopes match the branches; tokens and named constants only.
 - [ ] No screen state in the layout; holders that must survive a switch (`ScrollState`) are created above the `when`.
 - [ ] Insets come from the caller (`ScreenScaffold` and its `contentPadding`, `safeDrawingPadding()` without it); nothing consumed without padding.
-- [ ] Two routes side by side → ADR + kmp-navigation, not a layout.
+- [ ] Two routes side by side → `ListDetail` entry metadata and `goToInPlace` (kmp-navigation), not a layout.
 - [ ] A `private` preview per branch with explicit `configuration`, a matching `widthDp`/`heightDp` and `@PreviewWrapper(AppPreviewWrapper::class)`; UI tests per branch for what appears or disappears.

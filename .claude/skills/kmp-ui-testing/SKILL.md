@@ -127,6 +127,7 @@ A UI test is done when it is green on **both**.
 
 - **[Compose]** The checks run only on interactions. A state test that only asserts what is displayed checks nothing. Its screen still gets checked through the tests that click on it.
 - **[Compose]** The check lets a frame pass before each `perform*` (seen on the emulator). Input that must land in one frame (`mainClock.autoAdvance = false`, live: `AppUiTest.twoRowsTappedInOneFrame_openOneDetailScreen`) goes inside `withoutPlatformAccessibilityChecks { }`, with a comment saying why. The checks are back on right after the block.
+- **[Project]** The navigator ignores a push within 300 ms of the last screen being shown, on the real clock (**kmp-navigation**). A test that opens a screen and right away taps something on it that opens the next one calls `waitPastTheDoubleTapGuard()` (`core:testing`, `ui/`) before that tap, as a person would wait; a fast simulator otherwise taps inside the window and the next screen never opens (live: `AppUiTest.thePickedCountry_comesBackToTheForm_andFillsItsField`). Back is never held back, so it needs no wait.
 - **[Project]** Don't switch the checks off for a failing component. Fix the component (`kmp-compose-components`, Accessibility). If the framework is wrong, write a test-specific suppression with a comment that says why.
 
 ## Synchronization — the v2 dispatcher rules

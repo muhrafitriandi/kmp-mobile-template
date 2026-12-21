@@ -1,7 +1,7 @@
 ---
 name: kmp-navigation
 description: |
-  Navigation 3 for this KMP (Android + iOS) project - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "back button", "NavController", or "NavHost".
+  Navigation 3 for this KMP (Android + iOS) project - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "screen result", "return a value", "picker", "back button", "NavController", or "NavHost".
 ---
 
 # KMP Navigation (Navigation 3)
@@ -72,8 +72,27 @@ interface Navigator {
     /** Ignored when [route] has no entry, is already on top, or comes right after another push (a second tap in the same gesture). */
     fun goTo(route: NavRoute)
 
+    /**
+     * Like [goTo], but when the route on top is of the same type as [route], [route] takes its place instead of going on
+     * top: another article picked in a list + detail layout ([ListDetail]) replaces the open one, so Back closes the
+     * detail instead of stepping through every article seen. With another type on top it is [goTo].
+     */
+    fun goToInPlace(route: NavRoute)
+
     /** `false` at the root: nothing is popped and the platform handles back. */
     fun goBack(): Boolean
+
+    /**
+     * Like [goBack], and hands [result] to the screen under this one, which reads it with [ObserveResults]. At the root
+     * nothing is popped and the result is dropped.
+     */
+    fun <T> goBack(key: ResultKey<T>, result: T): Boolean
+
+    /**
+     * The results for [key] sent back to the screen that collects this, each delivered once. One waits in saved state
+     * until it is read; [replaceAll] and a deep link drop the ones nobody read. Screens use [ObserveResults].
+     */
+    fun <T> results(key: ResultKey<T>): Flow<T>
 
     /** Clears the back stack and shows [route], e.g. after sign-in. Ignored when [route] has no entry. */
     fun replaceAll(route: NavRoute)
@@ -88,6 +107,9 @@ fun NavigationHost(
     onRouteShown: (NavRoute) -> Unit = {},
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
+    routeSerializers: SerializersModule = EmptySerializersModule(),
+    twoPanes: Boolean = false,
+    paneSeparator: @Composable () -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     // …
@@ -103,6 +125,8 @@ Internal:
 | --- | --- |
 | `NavigationHost.kt` | `rememberSerializable(…, NavBackStackSerializer(PolymorphicSerializer(NavRoute::class))) { NavBackStack(startRoute) }`, one `entryProvider` built from `entries`, `NavDisplay` with `rememberSaveableStateHolderNavEntryDecorator` + `rememberViewModelStoreNavEntryDecorator` (`lifecycle-viewmodel-navigation3`: a ViewModel per entry, cleared when popped) |
 | `BackStackNavigator.kt` | the only class that changes the back stack. It works on a plain `MutableList<NavRoute>`, an `isRegistered` check and an `onRefused` callback, so `BackStackNavigatorTest` needs no Compose |
+| `ScreenResults.kt` | `ResultKey`, `ObserveResults`, and `PendingResults`: results sent back and not read yet, as JSON by key name, saved next to the back stack (`rememberSaveable`) so process death between send and read loses nothing ([Screen results](#screen-results)) |
+| `ListDetail.kt` | `ListDetail.list { placeholder }` / `ListDetail.detail()` entry metadata, and `ListDetailSceneStrategy`, the Navigation 3 scene that draws a list and the detail on top of it side by side when `NavigationHost(twoPanes = true)` ([List + detail](#list--detail-two-panes)) |
 | `RouteSerializers.kt` | the serializers of every route, for Android process death and iOS restoration (no reflection on iOS). `RouteSerializersTest` round-trips every route and checks that a route outside the registered groups fails loudly instead of being dropped |
 
 ## A feature's entries
@@ -110,8 +134,8 @@ Internal:
 ```kotlin
 // feature:articles:presentation — navigation/ArticlesEntries.kt (live code)
 fun EntryProviderScope<NavRoute>.articlesEntries(navigator: Navigator) {
-    entry<ArticlesRoute.List> { ArticleListEntry(navigator) }
-    entry<ArticlesRoute.Detail> { route -> ArticleDetailEntry(route, navigator) }
+    entry<ArticlesRoute.List>(metadata = ListDetail.list { NoArticleSelected() }) { ArticleListEntry(navigator) }
+    entry<ArticlesRoute.Detail>(metadata = ListDetail.detail()) { route -> ArticleDetailEntry(route, navigator) }
 }
 ```
 
@@ -122,7 +146,8 @@ fun EntryProviderScope<NavRoute>.articlesEntries(navigator: Navigator) {
 // ArticleListEntry (live code)
 ObserveEffects(viewModel.effects) { effect ->
     when (effect) {
-        is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
+        // In place: on a wide window another article replaces the open one beside the list, so Back closes it.
+        is ArticleListUiEffect.OpenArticle -> navigator.goToInPlace(ArticlesRoute.Detail(effect.id))
 
         // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
         ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
@@ -184,6 +209,7 @@ fun App() = AppShell(
 - **Route without an entry** (a feature's `…Entries` not called in `App()`, a bad deep link). `goTo` and `replaceAll` refuse it, the user stays where they are, and the route goes to `onRefusedRoute`, which `App()` logs as a warning with the `Navigation` tag (Logcat / Console.app) and records as a crash breadcrumb. Whether a route has an entry is asked of the same `entryProvider` that `NavDisplay` uses (its fallback marks the entry), so there is no separate registry to keep in sync.
 - **Start route without an entry** is a programming error and fails fast (`require` in `NavigationHost`).
 - **Restored route whose screen was removed** in an app update: a restored back stack that still holds it renders an empty entry instead of crashing.
+- **A screen that catches Back.** Only to ask before losing something: an edited form uses `UnsavedChangesGuard` (**kmp-form-validation** [Unsaved changes](../kmp-form-validation/SKILL.md#unsaved-changes)), which catches system back and the iOS swipe only while the form is edited and sends the screen's own `Back` event. Never catch Back to navigate somewhere else.
 - **Back at the root.** `goBack()` with one entry left does nothing and returns `false`. `NavDisplay`'s `onBack` then lets the platform handle it (Android finishes the activity, iOS has no root back). Never pop the last route, because an empty back stack renders nothing.
 - **Double taps.** `goTo` ignores a route equal to the current top; that is not a refusal and is not reported. It also ignores any push until the previous one has been drawn (the host calls `onPushShown()` on the next frame) and for 300 ms after that, so two different rows tapped at once open one screen. The window starts when the screen is drawn, not when it was pushed: taps reach `goTo` through each screen's effects one after the other, and on a slow device drawing the new screen can take longer than 300 ms, which would let the queued second tap through. A test that taps twice in one frame (`mainClock.autoAdvance = false`) relies on this: the second tap is handled right after the first screen's frame, well inside the window. `replaceAll` adds the new route before trimming, so the stack is never empty.
 
@@ -204,6 +230,45 @@ For a **multi-step flow** whose steps edit one draft (sign-up wizard, checkout):
 
 Never use a global object as navigation or flow state.
 
+### Screen results
+
+A screen that exists to pick something (a country, a contact, a date) hands the choice back to the screen that opened it; it never writes to that screen's ViewModel or a shared store. Live: registration's country picker fills the form's country field.
+
+1. **A key**, declared next to the screen that sends it: `internal val CountryPicked = ResultKey<String>("registration.country")`. The name is unique in the app; the type is `@Serializable` or built in, because the result waits in saved state.
+2. **The sender** pops itself with the result: `navigator.goBack(CountryPicked, code)`. A picker with nothing to load needs no ViewModel (`CountryPickerEntry` calls the navigator from its Screen's callbacks); one that loads its options has one and sends an effect, like any other navigation.
+3. **The receiver's Entry** reads it next to `ObserveEffects` and hands it to its ViewModel as an ordinary event:
+
+```kotlin
+// CreateProfileEntry.kt (live code, abridged)
+ObserveResults(navigator, CountryPicked) { code -> viewModel.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.COUNTRY, code)) }
+```
+
+- **Once each.** A result is taken out as it is read: a recomposition or a second reader never sees it again. The same value sent twice is delivered twice.
+- **Process death.** A result sent and not read yet is saved with the back stack and delivered after the restore (`ProcessDeathUiTest`). What the receiver does with it is its own state: keep it where the rest of the screen's state is kept.
+- **Dropped** at the root (nothing to go back to), by `replaceAll` and by a deep link: nobody is left to read it.
+- The picker gets the current choice as a route argument (`RegistrationRoute.PickCountry(selected)`), never by reading the form.
+
+### List + detail (two panes)
+
+A feature with a list route and a detail route shows both side by side on a wide window (a tablet in landscape, a desktop window) and one at a time on a phone. Live: articles. How the window is classified is **compose-adaptive-layouts**; this is how the back stack draws it.
+
+1. **Mark the two entries** with metadata; nothing else in the feature changes:
+
+```kotlin
+// ArticlesEntries.kt (live code)
+entry<ArticlesRoute.List>(metadata = ListDetail.list { NoArticleSelected() }) { ArticleListEntry(navigator) }
+entry<ArticlesRoute.Detail>(metadata = ListDetail.detail()) { route -> ArticleDetailEntry(route, navigator) }
+```
+
+2. **Open the detail with `goToInPlace`** (`ArticleListEntry` above): with a detail already open beside the list, the new one takes its place, so Back closes the detail instead of stepping through every article seen. On a phone the list is on top when a row is tapped, so it is a plain push.
+3. **The app decides when there are two panes:** `App()` passes `NavigationHost(twoPanes = currentDeviceConfiguration().isWideScreen, paneSeparator = { Separator(orientation = Orientation.Vertical) })`. `core:navigation` never reads the window itself (it can't see `core:designsystem`).
+
+- **The selection is the back stack.** `[List, Detail(7)]` is "article 7 selected", whatever the window: turning the tablet, resizing the window, process death and a deep link (`<scheme>://articles/7`) all keep it. Nothing is stored in a ViewModel for it.
+- **Back** closes the detail pane and leaves the list beside its placeholder; Back again leaves the list. On a phone it is the usual one screen at a time. The detail keeps its back button in both layouts, so iOS has a visible way back too.
+- **Scenes.** `ListDetailSceneStrategy` (a Navigation 3 `SceneStrategy`) returns a two-pane scene only when `twoPanes` and the top entries are a list (with or without its detail); anything else, like another screen over the detail, falls back to one pane. The scene's key is the list entry, so opening, closing or switching the detail redraws one pane in place instead of animating a new screen in. Each entry keeps its own ViewModel and saved state in either layout.
+- **Not used:** Material 3's `ListDetailPaneScaffold` and the `material3-adaptive-navigation3` artifact. The scene is about 80 lines on `navigation3-ui`, which the project already has, and a new artifact would need an ADR.
+- **Tests:** `ListDetailSceneStrategyTest` (host: which entries make which scene), `BackStackNavigatorTest` (`goToInPlace`), `NavigationHostUiTest` (side by side, the selection across a size change, Back) and `AppUiTest` on a tablet-size window (`WindowOfSize` from `core:testing`).
+
 ---
 
 ## Coming from another style
@@ -218,13 +283,15 @@ Common Navigation 3 patterns in Android-only codebases, and their form here ([AD
 | `safeEntry` + global `NavRegistry` (refuse unregistered destinations) | Same behavior, no global state: the `entryProvider` itself answers, and `onRefusedRoute` reports |
 | Global `object NavStateHolder` with a hard-coded root | Rejected: lost on process death, shared between tests. The back stack is restorable and the root is a parameter |
 | Objects in routes (`Dashboard(login: LoginNav)`) | Rejected: IDs and primitives only |
+| `ListDetailPaneScaffold` / `rememberListDetailSceneStrategy()` (Material 3 adaptive) for a list and its detail | `ListDetail.list { }` / `ListDetail.detail()` entry metadata and `NavigationHost(twoPanes = …)` ([List + detail](#list--detail-two-panes)) |
+| `previousBackStackEntry?.savedStateHandle?.set("key", value)` (Navigation 2), a result callback in the route, or a shared "result" `StateFlow` | `navigator.goBack(key, result)` + `ObserveResults(navigator, key)`: typed, once each, saved across process death ([Screen results](#screen-results)) |
 
 ---
 
 ## Platform behavior
 
 - **[KMP] Back**: Android system back and predictive back reach `NavDisplay`'s `onBack`. On iOS, Compose Multiplatform handles the swipe-back gesture. iOS has no system back button, so **every non-root screen needs a visible back button** in its top bar. Live: `ArticleDetailScreen`'s top bar has `navigationIcon = AppIcons.ArrowBack`, which sends `ArticleDetailUiEvent.Back`; the ViewModel answers with `ArticleDetailUiEffect.NavigateBack`, and the Entry calls `navigator.goBack()`.
-- **[KMP] Intercepting back** inside a screen (unsaved changes): use the multiplatform back handler (`org.jetbrains.compose.ui:ui-backhandler`), never `androidx.activity.compose.BackHandler`. **[Project]** It is part of Compose Multiplatform but not yet in this project's version catalog: the first module that needs it adds it through the `kmp-build-logic` "add a library" workflow, versioned with `compose-multiplatform`.
+- **[KMP] Intercepting back** inside a screen (unsaved changes): `UnsavedChangesGuard` in `core:presentation`, on the multiplatform `navigationevent` API that Navigation 3 itself uses (`NavigationBackHandler`), never `androidx.activity.compose.BackHandler` ([Safety nets](#safety-nets)).
 - **[Project] Deep links** (`<scheme>://<feature>/…`; `<scheme>` is the app identifier in lowercase, set by the rename script):
   - Each feature owns a `DeepLinkParser` next to its entries (`articlesDeepLinks`: `<scheme>://articles` → `[List]`, `<scheme>://articles/{id}` → `[List, Detail(id)]`). It returns the **whole back stack**, so back stays in the app, or `null` for a link that isn't its own or is malformed. `App()` lists the parsers, one line per feature, like the entries.
   - The platform entry points only hand the URL over: `openDeepLink(url)` in `:composeApp` (Android `MainActivity`: the launch intent when `savedInstanceState == null`, then `addOnNewIntentListener`, `launchMode="singleTask"` + a `VIEW`/`BROWSABLE` intent-filter; iOS `.onOpenURL` + `CFBundleURLTypes`). It puts the link in the `DeepLinkInbox` (buffered, so a link that starts the app waits for the first frame).
@@ -272,5 +339,7 @@ Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuil
 - [ ] Add an `entry<…> { … }` in the feature's `<feature>Entries`. A new feature also gets one `<feature>Entries(navigator = it)` line in `App()`; otherwise every `goTo` to it is refused and logged as "No entry for …".
 - [ ] The `Entry` creates the ViewModel with `koinViewModel` (with `parametersOf(route.…)` for arguments) and maps effects to `Navigator` calls in `ObserveEffects`.
 - [ ] Non-root screens have a visible back button that ends in `navigator.goBack()`.
+- [ ] A screen that picks something sends it back with a `ResultKey` (`navigator.goBack(key, result)`), and the screen under reads it with `ObserveResults` in its Entry.
+- [ ] A list and its detail are marked with `ListDetail.list { placeholder }` / `ListDetail.detail()`, and the list opens the detail with `navigator.goToInPlace` ([List + detail](#list--detail-two-panes)).
 - [ ] Multi-step flows share data through a flow-scoped store, not a global object.
 - [ ] A navigating UI test, if the screen is reachable from the start route, goes through `App()` (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)); `Navigator` logic itself is covered by `BackStackNavigatorTest`.

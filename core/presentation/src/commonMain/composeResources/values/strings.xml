@@ -38,4 +38,8 @@
     <string name="common_validation_invalid">Check this field</string>
     <string name="common_validation_unavailable">Couldn\'t check this now. It will be checked when you submit.</string>
     <string name="common_validation_checking">Checking…</string>
+    <string name="common_unsaved_changes_title">Discard changes?</string>
+    <string name="common_unsaved_changes_text">What you\'ve entered here will be lost.</string>
+    <string name="common_unsaved_changes_discard">Discard</string>
+    <string name="common_unsaved_changes_keep_editing">Keep editing</string>
 </resources>

@@ -26,4 +26,6 @@
     <plurals name="articles_list_end">
         <item quantity="other">Sudah semua: %1$d artikel</item>
     </plurals>
+    <string name="articles_detail_none_title">Pilih artikel</string>
+    <string name="articles_detail_none_body">Pilih satu dari daftar untuk membacanya di sini.</string>
 </resources>

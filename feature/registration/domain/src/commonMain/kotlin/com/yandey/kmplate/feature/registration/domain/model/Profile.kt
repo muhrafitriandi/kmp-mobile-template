@@ -6,6 +6,8 @@ data class Profile(
     val email: String,
     val age: Int,
     val status: ProfileStatus,
+    /** An ISO 3166-1 alpha-2 code, or null when none was chosen. */
+    val country: String? = null,
 )
 
 /** Where a profile is: on the server, or saved on the device until it can be sent (ADR 0027). */
@@ -26,4 +28,6 @@ data class NewProfile(
     val email: String,
     val age: Int,
     val password: String,
+    /** An ISO 3166-1 alpha-2 code, or null when none was chosen. */
+    val country: String? = null,
 )

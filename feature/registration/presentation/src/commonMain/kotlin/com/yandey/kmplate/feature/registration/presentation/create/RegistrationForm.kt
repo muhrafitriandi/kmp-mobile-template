@@ -11,7 +11,7 @@ import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailab
 import com.yandey.kmplate.feature.registration.presentation.mapper.registrationMessage
 import org.koin.core.annotation.Factory
 
-internal enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
+internal enum class RegistrationField { USERNAME, EMAIL, AGE, COUNTRY, PASSWORD, CONFIRM_PASSWORD }
 
 /**
  * The registration form, declared once from the domain's [RegistrationRules] (kmp-form-validation): which fields it has, the
@@ -24,6 +24,9 @@ internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val username = schema.text(RegistrationField.USERNAME, RegistrationRules.username, async = usernameAvailability)
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)
     val age = schema.text(RegistrationField.AGE, RegistrationRules.ageText)
+
+    /** Filled by the country picker (a screen result), never typed. */
+    val country = schema.text(RegistrationField.COUNTRY, RegistrationRules.country)
     val password = schema.text(RegistrationField.PASSWORD, RegistrationRules.password)
     val confirmPassword = schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
         Rules.sameAs(form.text(RegistrationField.PASSWORD))
@@ -31,5 +34,5 @@ internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
 
     /** The parsed values as the use case's input: the username and email normalized, the age an `Int`. */
     fun newProfile(values: ValidForm<RegistrationField>): NewProfile =
-        NewProfile(username = values[username], email = values[email], age = values[age], password = values[password])
+        NewProfile(username = values[username], email = values[email], age = values[age], password = values[password], country = values[country])
 }

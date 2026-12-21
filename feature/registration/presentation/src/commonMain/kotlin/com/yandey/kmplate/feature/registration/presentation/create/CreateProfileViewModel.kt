@@ -46,11 +46,25 @@ internal class CreateProfileViewModel(
 
     override fun onEvent(event: CreateProfileUiEvent) = when (event) {
         is CreateProfileUiEvent.FieldChanged -> updateState { copy(form = form.onChange(schema, event.field, event.text)) }
+
         is CreateProfileUiEvent.FieldBlurred -> updateState { copy(form = form.onBlur(schema, event.field)) }
+
         is CreateProfileUiEvent.PasswordVisibilityChanged -> updateState { copy(passwordVisible = event.visible) }
+
+        CreateProfileUiEvent.PickCountry -> sendEffect(CreateProfileUiEffect.OpenCountryPicker(state.value.form[RegistrationField.COUNTRY].text.ifBlank { null }))
+
         CreateProfileUiEvent.Submit -> submit()
+
         CreateProfileUiEvent.CreateAnother -> updateState { CreateProfileUiState(form = schema.initialState()) }
-        CreateProfileUiEvent.Back -> sendEffect(CreateProfileUiEffect.NavigateBack)
+
+        CreateProfileUiEvent.Back -> if (state.value.hasUnsavedChanges) updateState { copy(confirmingDiscard = true) } else sendEffect(CreateProfileUiEffect.NavigateBack)
+
+        CreateProfileUiEvent.DiscardChanges -> {
+            updateState { copy(confirmingDiscard = false) }
+            sendEffect(CreateProfileUiEffect.NavigateBack)
+        }
+
+        CreateProfileUiEvent.KeepEditing -> updateState { copy(confirmingDiscard = false) }
     }
 
     private fun submit() {

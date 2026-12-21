@@ -5,6 +5,17 @@
     <string name="registration_create_username_helper">%1$d to %2$d characters: a–z, 0–9, _ and .</string>
     <string name="registration_create_email">Email</string>
     <string name="registration_create_age">Age</string>
+    <string name="registration_country">Country</string>
+    <string name="registration_country_none">No country</string>
+    <string name="registration_country_title">Choose your country</string>
+    <string name="registration_country_id">Indonesia</string>
+    <string name="registration_country_my">Malaysia</string>
+    <string name="registration_country_sg">Singapore</string>
+    <string name="registration_country_us">United States</string>
+    <string name="registration_country_gb">United Kingdom</string>
+    <string name="registration_country_de">Germany</string>
+    <string name="registration_country_jp">Japan</string>
+    <string name="registration_country_au">Australia</string>
     <string name="registration_create_password">Password</string>
     <string name="registration_create_password_helper">At least %1$d characters, with a digit</string>
     <string name="registration_create_confirm_password">Confirm password</string>

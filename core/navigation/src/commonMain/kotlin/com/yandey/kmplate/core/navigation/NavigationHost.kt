@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -37,8 +38,10 @@ import kotlinx.serialization.modules.plus
  * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
  * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
  * ([resolveDeepLink]). [routeSerializers] adds routes from outside this module to the ones the back stack can save and
- * restore: tests use it for the fake feature in `core:testing`, an app never needs it. The back stack, its restoration,
- * ViewModel scoping and the refusal of routes without an entry are the same for every app.
+ * restore: tests use it for the fake feature in `core:testing`, an app never needs it. With [twoPanes] (a wide window, the
+ * app decides), a list entry and the detail on top of it ([ListDetail]) are drawn side by side, with [paneSeparator]
+ * between them. The back stack, its restoration, screen results ([ResultKey]), ViewModel scoping and the refusal of routes
+ * without an entry are the same for every app.
  */
 @Composable
 fun NavigationHost(
@@ -49,12 +52,16 @@ fun NavigationHost(
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
     routeSerializers: SerializersModule = EmptySerializersModule(),
+    twoPanes: Boolean = false,
+    paneSeparator: @Composable () -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val backStack = rememberSerializable(
         configuration = remember(routeSerializers) { SavedStateConfiguration { serializersModule = routeSerializersModule + routeSerializers } },
         serializer = NavBackStackSerializer(PolymorphicSerializer(NavRoute::class)),
     ) { NavBackStack(startRoute) }
+    // Results sent back and not read yet are saved with the back stack, so process death between the two loses neither.
+    val results = rememberSaveable(saver = PendingResults.Saver) { PendingResults() }
 
     val currentOnRefusedRoute by rememberUpdatedState(onRefusedRoute)
     val currentOnRouteShown by rememberUpdatedState(onRouteShown)
@@ -62,12 +69,13 @@ fun NavigationHost(
         snapshotFlow { backStack.lastOrNull() }.filterNotNull().distinctUntilChanged().collect { currentOnRouteShown(it) }
     }
     val frameScope = rememberCoroutineScope()
-    val (navigator, provideEntry) = remember(backStack) {
+    val (navigator, provideEntry) = remember(backStack, results) {
         // The entries need the navigator, and the navigator asks the entries whether a route exists: one is read lazily.
         lateinit var provider: (NavRoute) -> NavEntry<NavRoute>
         lateinit var navigator: BackStackNavigator
         navigator = BackStackNavigator(
             backStack = backStack,
+            results = results,
             isRegistered = { route -> provider(route).contentKey != Unregistered },
             onRefused = { route -> currentOnRefusedRoute(route) },
             // A push counts as shown once the next frame is drawn (in a test with autoAdvance off, not before it advances).
@@ -88,6 +96,8 @@ fun NavigationHost(
         deepLinks.collect { url -> navigator.replaceStack(resolveDeepLink(url, currentParsers, startRoute)) }
     }
 
+    val currentSeparator by rememberUpdatedState(paneSeparator)
+    val sceneStrategy = remember(twoPanes) { ListDetailSceneStrategy<NavRoute>(twoPanes) { currentSeparator() } }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -99,6 +109,8 @@ fun NavigationHost(
         ),
         // A route restored after an app update removed its screen renders nothing instead of crashing.
         entryProvider = provideEntry,
+        // One pane unless the window is wide and the top entries are a list and its detail.
+        sceneStrategies = listOf(sceneStrategy),
     )
 }
 

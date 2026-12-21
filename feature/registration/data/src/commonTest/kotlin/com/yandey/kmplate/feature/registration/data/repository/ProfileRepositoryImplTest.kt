@@ -66,6 +66,14 @@ class ProfileRepositoryImplTest {
     }
 
     @Test
+    fun theChosenCountry_isKeptWithTheProfile() = runTest {
+        repository.save(ada.copy(country = "JP"))
+
+        repository.observeProfile().first() shouldBe sentAda.copy(country = "JP")
+        store.value.value.profile?.country shouldBe "JP"
+    }
+
+    @Test
     fun aListedName_andTheSavedProfilesName_areTaken() = runTest {
         TakenUsernamesLocalDataSource.TAKEN.forEach { repository.isUsernameAvailable(it) shouldBe Result.Success(false) }
         repository.isUsernameAvailable("ada_lovelace") shouldBe Result.Success(true)

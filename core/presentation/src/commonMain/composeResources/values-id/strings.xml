@@ -36,4 +36,8 @@
     <string name="common_validation_invalid">Periksa isian ini</string>
     <string name="common_validation_unavailable">Belum bisa diperiksa sekarang. Akan diperiksa saat dikirim.</string>
     <string name="common_validation_checking">Memeriksa…</string>
+    <string name="common_unsaved_changes_title">Buang perubahan?</string>
+    <string name="common_unsaved_changes_text">Yang sudah Anda isi di sini akan hilang.</string>
+    <string name="common_unsaved_changes_discard">Buang</string>
+    <string name="common_unsaved_changes_keep_editing">Lanjut mengisi</string>
 </resources>

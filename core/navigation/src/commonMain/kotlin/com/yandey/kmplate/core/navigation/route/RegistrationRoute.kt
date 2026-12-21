@@ -9,4 +9,8 @@ sealed interface RegistrationRoute : NavRoute {
     /** The create-profile form. */
     @Serializable
     data object CreateProfile : RegistrationRoute
+
+    /** Picks the profile's country and sends it back to the form ([selected] is the current choice, or null). */
+    @Serializable
+    data class PickCountry(val selected: String? = null) : RegistrationRoute
 }

@@ -77,6 +77,9 @@ data class FormState<K : Enum<K>>(
     /** Valid, no async check running, and not already submitting: what the submit button's `enabled` reads. */
     val canSubmit: Boolean get() = isValid && fields.values.none { it.isValidating } && !submitting
 
+    /** The user changed a field: leaving now would throw the edits away ([UnsavedChangesGuard]). */
+    val edited: Boolean get() = fields.values.any { it.dirty }
+
     /** The first invalid field in declaration order: where the screen moves focus after a failed submit. */
     val firstInvalidField: K? get() = fields.entries.firstOrNull { it.value.error != null }?.key
 }

@@ -1,7 +1,7 @@
 ---
 name: kmp-form-validation
 description: |
-  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (Validator, Rules, Normalize, ValidationError in core:common, combined with then/and/all), the use case validating again, FormSchema / FormState / FieldState and pure reducers in core:presentation, cross-field rules, ErrorDisplay, canSubmit and validatedValues(), one FieldChanged event, default messages per ValidationError, errors in InputField / PasswordField, backend field errors (DataError.Api) on the right input, string names, and the live registration sample. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "Validator", "Rules", "FormSchema", "FormState", "field error", "FormField", "ValidationResult", "isValid", "canSubmit", "required field", "min length", "submit button", "FieldChanged", "cross-field", "confirm password", "isError", "server validation error", or "VALIDATION_ERROR".
+  Forms and input validation for this KMP (Android + iOS) project - typed rules in the domain (Validator, Rules, Normalize, ValidationError in core:common, combined with then/and/all), the use case validating again, FormSchema / FormState / FieldState and pure reducers in core:presentation, cross-field rules, ErrorDisplay, canSubmit and validatedValues(), one FieldChanged event, default messages per ValidationError, errors in InputField / PasswordField, backend field errors (DataError.Api) on the right input, string names, and the live registration sample. Use it when building a form, a login/register/profile screen, a validator or a field error, or showing server validation errors. Trigger on "form", "validation", "validator", "Validator", "Rules", "FormSchema", "FormState", "field error", "FormField", "ValidationResult", "isValid", "canSubmit", "required field", "submit button", "FieldChanged", "cross-field", "confirm password", "isError", "server validation error", "unsaved changes", or "VALIDATION_ERROR".
 ---
 
 # KMP Forms & Validation
@@ -98,7 +98,7 @@ A form is declared once as a `FormSchema<K>`, where `K` is the screen's field en
 
 ```kotlin
 // feature/registration/presentation — create/RegistrationForm.kt (live code, abridged: KDoc)
-internal enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
+internal enum class RegistrationField { USERNAME, EMAIL, AGE, COUNTRY, PASSWORD, CONFIRM_PASSWORD }
 
 @Factory
 internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
@@ -106,15 +106,18 @@ internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val username = schema.text(RegistrationField.USERNAME, RegistrationRules.username, async = usernameAvailability)
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)
     val age = schema.text(RegistrationField.AGE, RegistrationRules.ageText)
+    val country = schema.text(RegistrationField.COUNTRY, RegistrationRules.country)
     val password = schema.text(RegistrationField.PASSWORD, RegistrationRules.password)
     val confirmPassword = schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
         Rules.sameAs(form.text(RegistrationField.PASSWORD))
     }
 
     fun newProfile(values: ValidForm<RegistrationField>): NewProfile =
-        NewProfile(username = values[username], email = values[email], age = values[age], password = values[password])
+        NewProfile(username = values[username], email = values[email], age = values[age], password = values[password], country = values[country])
 }
 ```
+
+- A field filled from another screen (the country, picked on its own screen) is still a text field of the form: the screen's result arrives as its `FieldChanged`, so the rules, the parsed value and the submit treat it like a typed one (**kmp-navigation** [Screen results](../kmp-navigation/SKILL.md#screen-results)).
 
 - **[Project]** `<Form>Field` and `<Form>Form` live together in `<Form>Form.kt`, next to the screen's Contract, never inside it: the Contract holds only UiState, events and effects, and a form shared by two screens (create and edit) needs its own file anyway.
 - **[Project]** The form is a `@Factory` class when a field has an async check (the validator is injected), else an `object`. The ViewModel takes it as a constructor parameter, so a test builds it with fakes.
@@ -348,6 +351,27 @@ A backend can reject input the client accepted (a username taken by now, a passw
 - **[Project]** Any other failure is a message from the feature's mapper (its `Data` case delegates to `core:presentation`'s `DataError.toMessage()`), **kmp-presentation-mvi** [UI models and messages](../kmp-presentation-mvi/SKILL.md#ui-models-and-messages).
 - **[Project]** `UiText.Dynamic(message)` is allowed **only** here: a backend validation message is written for users. Raw exception text never is.
 
+## Unsaved changes
+
+Leaving an edited form asks first: "Discard changes?", with **Discard** and **Keep editing** (a destructive `ConfirmDialog`). `FormState.edited` is true once the user changed any field (`dirty`); leaving a field without typing, or values the form started with, don't count.
+
+- **One Back event.** The top bar's back button sends `Back`; `UnsavedChangesGuard` (`core:presentation`) sends the same `Back` for system back and the iOS swipe while the form is edited, through `NavigationBackHandler` (`navigationevent`, the back API Navigation 3 itself uses). A form that isn't edited doesn't catch system back at all.
+- **The ViewModel decides**, so the rule is tested without a UI: `Back` on an edited form sets `confirmingDiscard` in the UiState; otherwise it navigates. `DiscardChanges` clears the flag and navigates; `KeepEditing` clears it.
+- **Saving isn't leaving.** A successful submit navigates with its own effect, never through `Back`, so it doesn't ask. A screen that stays after saving (registration's confirmation) says when its changes count: `hasUnsavedChanges = savedProfile == null && form.edited`.
+
+```kotlin
+// CreateProfileScreen.kt (live code)
+UnsavedChangesGuard(
+    edited = state.hasUnsavedChanges,
+    asking = state.confirmingDiscard,
+    onBack = { onEvent(CreateProfileUiEvent.Back) },
+    onDiscard = { onEvent(CreateProfileUiEvent.DiscardChanges) },
+    onKeepEditing = { onEvent(CreateProfileUiEvent.KeepEditing) },
+)
+```
+
+`scripts/new-screen.sh <feature> <screen> --with-form` (and `new-feature.sh --with-form`) generates the flag, the three events, the guard and their tests. Tests find the buttons with `getString(UnsavedChangesGuardDefaults.discardText)` / `keepEditingText`.
+
 ---
 
 ## Coming from another style
@@ -392,5 +416,6 @@ A backend can reject input the client accepted (a username taken by now, a passw
 - [ ] Async checks: an `AsyncValidator` in the domain, `runAsyncChecks` once in `init` ([Async checks](#async-checks)).
 - [ ] Only the form's own errors get strings, as `<feature>_validation_<field>_<rule>` ([Messages](#messages)).
 - [ ] Backend `VALIDATION_ERROR`-style codes land on the right fields, with the API's own text, through `withServerFieldErrors` ([Backend field errors](#backend-field-errors)).
+- [ ] Back on an edited form asks first: `confirmingDiscard`, `DiscardChanges` / `KeepEditing` and `UnsavedChangesGuard` ([Unsaved changes](#unsaved-changes)).
 - [ ] Start from the registration sample (`feature/registration`): it has each piece above.
 - [ ] Tests: the rules table-style with `core:testing`'s helpers and `AdversarialInputs` (**kmp-unit-testing**), the reducers and ViewModel submit flow (**kmp-unit-testing**), error rendering (**kmp-ui-testing**).

@@ -5,6 +5,17 @@
     <string name="registration_create_username_helper">%1$d sampai %2$d karakter: a–z, 0–9, _ dan .</string>
     <string name="registration_create_email">Email</string>
     <string name="registration_create_age">Usia</string>
+    <string name="registration_country">Negara</string>
+    <string name="registration_country_none">Tanpa negara</string>
+    <string name="registration_country_title">Pilih negara Anda</string>
+    <string name="registration_country_id">Indonesia</string>
+    <string name="registration_country_my">Malaysia</string>
+    <string name="registration_country_sg">Singapura</string>
+    <string name="registration_country_us">Amerika Serikat</string>
+    <string name="registration_country_gb">Inggris</string>
+    <string name="registration_country_de">Jerman</string>
+    <string name="registration_country_jp">Jepang</string>
+    <string name="registration_country_au">Australia</string>
     <string name="registration_create_password">Kata sandi</string>
     <string name="registration_create_password_helper">Minimal %1$d karakter, dengan angka</string>
     <string name="registration_create_confirm_password">Konfirmasi kata sandi</string>

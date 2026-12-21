@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.component.EmptyState
+import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.LoadingOverlay
 import com.yandey.kmplate.core.designsystem.component.PillButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
@@ -32,11 +33,14 @@ import com.yandey.kmplate.core.presentation.form.FormFocus
 import com.yandey.kmplate.core.presentation.form.FormInputField
 import com.yandey.kmplate.core.presentation.form.FormPasswordField
 import com.yandey.kmplate.core.presentation.form.FormState
+import com.yandey.kmplate.core.presentation.form.UnsavedChangesGuard
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
+import com.yandey.kmplate.feature.registration.presentation.country.countryLabel
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_country
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_age
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_confirm_password
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_email
@@ -84,6 +88,13 @@ internal fun CreateProfileScreen(
             LoadingOverlay(visible = state.form.submitting, message = stringResource(Res.string.registration_create_saving))
         }
     }
+    UnsavedChangesGuard(
+        edited = state.hasUnsavedChanges,
+        asking = state.confirmingDiscard,
+        onBack = { onEvent(CreateProfileUiEvent.Back) },
+        onDiscard = { onEvent(CreateProfileUiEvent.DiscardChanges) },
+        onKeepEditing = { onEvent(CreateProfileUiEvent.KeepEditing) },
+    )
 }
 
 @Composable
@@ -132,6 +143,7 @@ private fun ProfileForm(
             focusRequester = focus.requester(RegistrationField.AGE),
             modifier = Modifier.fillMaxWidth(),
         )
+        CountryRow(form[RegistrationField.COUNTRY].text, onClick = { onEvent(CreateProfileUiEvent.PickCountry) })
         PasswordFields(state, onEvent, focus, onSubmit = submit)
         PillButton(
             text = stringResource(Res.string.registration_create_submit),
@@ -140,6 +152,17 @@ private fun ProfileForm(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** The country is picked on its own screen, which sends the choice back ([CreateProfileUiEvent.PickCountry]). */
+@Composable
+private fun CountryRow(code: String, onClick: () -> Unit) {
+    ListRow(
+        headline = stringResource(Res.string.registration_country),
+        supportingText = countryLabel(code.ifBlank { null }),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** The password and its confirmation share one visibility toggle; Done on the confirmation submits. */

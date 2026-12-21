@@ -9,6 +9,8 @@ import com.yandey.kmplate.core.common.validation.between
 import com.yandey.kmplate.core.common.validation.email
 import com.yandey.kmplate.core.common.validation.int
 import com.yandey.kmplate.core.common.validation.length
+import com.yandey.kmplate.core.common.validation.oneOf
+import com.yandey.kmplate.core.common.validation.optional
 import com.yandey.kmplate.core.common.validation.required
 import com.yandey.kmplate.core.common.validation.rule
 import com.yandey.kmplate.core.common.validation.then
@@ -38,6 +40,15 @@ object RegistrationRules {
 
     /** The typed age: text in, `Int` out. */
     val ageText: Validator<String, Int, ValidationError> = Normalize.trim() then Rules.required() then Rules.int() then age
+
+    /** The countries a profile can name (ISO 3166-1 alpha-2), in the order the picker lists them. */
+    val countryCodes: List<String> = listOf("ID", "MY", "SG", "US", "GB", "DE", "JP", "AU")
+
+    /** A chosen country: what the use case checks again. */
+    val countryCode: Validator<String, String, ValidationError> = Rules.oneOf(countryCodes)
+
+    /** Optional: no country is fine, a chosen one must be in [countryCodes]. */
+    val country: Validator<String, String?, ValidationError> = (Normalize.trim() then countryCode).optional()
 
     /** Not trimmed: spaces are allowed in a password, only an empty or blank one isn't. */
     val password: Validator<String, String, Error> = Rules.required() then

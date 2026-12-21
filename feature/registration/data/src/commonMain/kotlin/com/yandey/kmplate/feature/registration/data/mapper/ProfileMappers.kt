@@ -6,9 +6,9 @@ import com.yandey.kmplate.feature.registration.data.sync.ProfileWrite
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 
-internal fun StoredProfile.toDomain(): Profile = Profile(username = username, email = email, age = age, status = status.toDomain())
+internal fun StoredProfile.toDomain(): Profile = Profile(username = username, email = email, age = age, status = status.toDomain(), country = country)
 
-internal fun Profile.toStored(): StoredProfile = StoredProfile(username = username, email = email, age = age, status = status.toStored())
+internal fun Profile.toStored(): StoredProfile = StoredProfile(username = username, email = email, age = age, status = status.toStored(), country = country)
 
 /** What the queue sends: the profile without its status, which is the device's, not the server's. */
 internal fun Profile.toWrite(): ProfileWrite = ProfileWrite(username = username, email = email, age = age)
