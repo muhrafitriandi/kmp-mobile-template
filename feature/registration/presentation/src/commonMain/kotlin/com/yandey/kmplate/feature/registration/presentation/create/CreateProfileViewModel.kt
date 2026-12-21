@@ -48,6 +48,7 @@ internal class CreateProfileViewModel(
         is CreateProfileUiEvent.FieldChanged -> updateState { copy(form = form.onChange(schema, event.field, event.text)) }
         is CreateProfileUiEvent.FieldBlurred -> updateState { copy(form = form.onBlur(schema, event.field)) }
         is CreateProfileUiEvent.PasswordVisibilityChanged -> updateState { copy(passwordVisible = event.visible) }
+        CreateProfileUiEvent.PickCountry -> sendEffect(CreateProfileUiEffect.OpenCountryPicker(state.value.form[RegistrationField.COUNTRY].text.ifBlank { null }))
         CreateProfileUiEvent.Submit -> submit()
         CreateProfileUiEvent.CreateAnother -> updateState { CreateProfileUiState(form = schema.initialState()) }
         CreateProfileUiEvent.Back -> sendEffect(CreateProfileUiEffect.NavigateBack)

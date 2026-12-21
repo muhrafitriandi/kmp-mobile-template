@@ -98,7 +98,7 @@ A form is declared once as a `FormSchema<K>`, where `K` is the screen's field en
 
 ```kotlin
 // feature/registration/presentation — create/RegistrationForm.kt (live code, abridged: KDoc)
-internal enum class RegistrationField { USERNAME, EMAIL, AGE, PASSWORD, CONFIRM_PASSWORD }
+internal enum class RegistrationField { USERNAME, EMAIL, AGE, COUNTRY, PASSWORD, CONFIRM_PASSWORD }
 
 @Factory
 internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
@@ -106,15 +106,18 @@ internal class RegistrationForm(usernameAvailability: UsernameAvailability) {
     val username = schema.text(RegistrationField.USERNAME, RegistrationRules.username, async = usernameAvailability)
     val email = schema.text(RegistrationField.EMAIL, RegistrationRules.email)
     val age = schema.text(RegistrationField.AGE, RegistrationRules.ageText)
+    val country = schema.text(RegistrationField.COUNTRY, RegistrationRules.country)
     val password = schema.text(RegistrationField.PASSWORD, RegistrationRules.password)
     val confirmPassword = schema.crossField(RegistrationField.CONFIRM_PASSWORD, dependsOn = setOf(RegistrationField.PASSWORD)) { form ->
         Rules.sameAs(form.text(RegistrationField.PASSWORD))
     }
 
     fun newProfile(values: ValidForm<RegistrationField>): NewProfile =
-        NewProfile(username = values[username], email = values[email], age = values[age], password = values[password])
+        NewProfile(username = values[username], email = values[email], age = values[age], password = values[password], country = values[country])
 }
 ```
+
+- A field filled from another screen (the country, picked on its own screen) is still a text field of the form: the screen's result arrives as its `FieldChanged`, so the rules, the parsed value and the submit treat it like a typed one (**kmp-navigation** [Screen results](../kmp-navigation/SKILL.md#screen-results)).
 
 - **[Project]** `<Form>Field` and `<Form>Form` live together in `<Form>Form.kt`, next to the screen's Contract, never inside it: the Contract holds only UiState, events and effects, and a form shared by two screens (create and edit) needs its own file anyway.
 - **[Project]** The form is a `@Factory` class when a field has an async check (the validator is injected), else an `object`. The ViewModel takes it as a constructor parameter, so a test builds it with fakes.

@@ -55,6 +55,13 @@ class RegistrationRulesTest {
     }
 
     @Test
+    fun country_isOptional_butAChosenOneMustBeListed() {
+        RegistrationRules.country.shouldAccept("" to null, " " to null, " JP " to "JP")
+        // Codes are exact: the picker sends them, nobody types them.
+        RegistrationRules.country.shouldReject("XX" to ValidationError.NotAnOption, "jp" to ValidationError.NotAnOption)
+    }
+
+    @Test
     fun password_isNotTrimmed_andNeedsLengthAndADigit() {
         RegistrationRules.password.shouldAccept("hunter22" to "hunter22", " spaced 1 " to " spaced 1 ")
         RegistrationRules.password.shouldReject(

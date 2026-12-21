@@ -33,6 +33,7 @@ internal fun ProfileInput.toField(): RegistrationField = when (this) {
     ProfileInput.EMAIL -> RegistrationField.EMAIL
     ProfileInput.AGE -> RegistrationField.AGE
     ProfileInput.PASSWORD -> RegistrationField.PASSWORD
+    ProfileInput.COUNTRY -> RegistrationField.COUNTRY
 }
 
 /** The backend's input names (`details[].type` of its error envelope), mapped onto the form's fields. */

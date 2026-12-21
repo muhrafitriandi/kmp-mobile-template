@@ -24,4 +24,4 @@ sealed interface RegistrationError : Error {
 }
 
 /** The inputs a new profile has, so a domain error can name one without knowing the screen. */
-enum class ProfileInput { USERNAME, EMAIL, AGE, PASSWORD }
+enum class ProfileInput { USERNAME, EMAIL, AGE, PASSWORD, COUNTRY }

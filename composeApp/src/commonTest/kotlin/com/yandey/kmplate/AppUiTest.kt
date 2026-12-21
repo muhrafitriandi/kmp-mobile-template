@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.core.testing.ui.withoutPlatformAccessibilityChecks
@@ -75,6 +76,22 @@ class AppUiTest {
         onNodeWithContentDescription("Back").performClick()
 
         onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
+    }
+
+    @Test
+    fun thePickedCountry_comesBackToTheForm_andFillsItsField() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setShellContent { App() }
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Form validation sample").performClick()
+
+        onNodeWithText("Country").performScrollTo().performClick()
+        onNodeWithText("Choose your country").assertIsDisplayed()
+        onNodeWithText("Japan").performClick()
+
+        // Back on the form, with the picker's choice in the field.
+        onNodeWithText("Confirm password").assertExists()
+        onNodeWithText("Japan").performScrollTo().assertIsDisplayed()
     }
 
     @Test

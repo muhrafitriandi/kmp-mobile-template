@@ -27,10 +27,16 @@ class CreateProfileUseCase(private val repository: ProfileRepository) {
         validated(ProfileInput.USERNAME, RegistrationRules.username, profile.username).flatMap { username ->
             validated(ProfileInput.EMAIL, RegistrationRules.email, profile.email).flatMap { email ->
                 validated(ProfileInput.AGE, RegistrationRules.age, profile.age).flatMap { age ->
-                    validated(ProfileInput.PASSWORD, RegistrationRules.password, profile.password).map { Profile(username, email, age, ProfileStatus.Pending) }
+                    validated(ProfileInput.PASSWORD, RegistrationRules.password, profile.password).flatMap { validCountry(profile.country) }.map { country ->
+                        Profile(username, email, age, ProfileStatus.Pending, country)
+                    }
                 }
             }
         }
+
+    /** The country is optional: only a chosen one is checked. */
+    private fun validCountry(country: String?): Result<String?, RegistrationError> =
+        country?.let { validated(ProfileInput.COUNTRY, RegistrationRules.countryCode, it) } ?: Result.Success(null)
 
     private fun <I, O> validated(
         input: ProfileInput,

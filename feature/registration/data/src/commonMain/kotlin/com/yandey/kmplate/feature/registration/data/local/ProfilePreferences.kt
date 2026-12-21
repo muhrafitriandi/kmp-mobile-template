@@ -16,6 +16,8 @@ internal data class StoredProfile(
     @SerialName("age") val age: Int,
     /** A file from before the offline save has none: those profiles were sent. */
     @SerialName("status") val status: StoredProfileStatus = StoredProfileStatus.SENT,
+    /** A file from before the country field has none. */
+    @SerialName("country") val country: String? = null,
 )
 
 /** Stored by name: never rename one after release. */

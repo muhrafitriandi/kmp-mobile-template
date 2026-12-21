@@ -1,7 +1,7 @@
 ---
 name: kmp-navigation
 description: |
-  Navigation 3 for this KMP (Android + iOS) project - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "back button", "NavController", or "NavHost".
+  Navigation 3 for this KMP (Android + iOS) project - the NavRoute interface, routes in core:navigation as one @Serializable sealed group per feature, subclassesOfSealed registration, the app-owned typed back stack, the Navigator abstraction, per-feature <feature>Entries wired in :composeApp, NavigationHost, refusal of routes without an entry, ViewModel scoping per entry and shared flow ViewModels, back handling, and deep-link entry points. Use it when adding a screen or route, navigating between screens or features, wiring a feature's entries, passing arguments to a destination, handling back, or touching NavDisplay. Trigger on "navigation", "navigate to", "add a route", "NavRoute", "NavKey", "NavDisplay", "NavigationHost", "back stack", "Navigator", "goTo", "goBack", "entryProvider", "cross-feature navigation", "shared ViewModel", "wizard flow", "deep link", "screen result", "return a value", "picker", "back button", "NavController", or "NavHost".
 ---
 
 # KMP Navigation (Navigation 3)
@@ -75,6 +75,18 @@ interface Navigator {
     /** `false` at the root: nothing is popped and the platform handles back. */
     fun goBack(): Boolean
 
+    /**
+     * Like [goBack], and hands [result] to the screen under this one, which reads it with [ObserveResults]. At the root
+     * nothing is popped and the result is dropped.
+     */
+    fun <T> goBack(key: ResultKey<T>, result: T): Boolean
+
+    /**
+     * The results for [key] sent back to the screen that collects this, each delivered once. One waits in saved state
+     * until it is read; [replaceAll] and a deep link drop the ones nobody read. Screens use [ObserveResults].
+     */
+    fun <T> results(key: ResultKey<T>): Flow<T>
+
     /** Clears the back stack and shows [route], e.g. after sign-in. Ignored when [route] has no entry. */
     fun replaceAll(route: NavRoute)
 }
@@ -103,6 +115,7 @@ Internal:
 | --- | --- |
 | `NavigationHost.kt` | `rememberSerializable(…, NavBackStackSerializer(PolymorphicSerializer(NavRoute::class))) { NavBackStack(startRoute) }`, one `entryProvider` built from `entries`, `NavDisplay` with `rememberSaveableStateHolderNavEntryDecorator` + `rememberViewModelStoreNavEntryDecorator` (`lifecycle-viewmodel-navigation3`: a ViewModel per entry, cleared when popped) |
 | `BackStackNavigator.kt` | the only class that changes the back stack. It works on a plain `MutableList<NavRoute>`, an `isRegistered` check and an `onRefused` callback, so `BackStackNavigatorTest` needs no Compose |
+| `ScreenResults.kt` | `ResultKey`, `ObserveResults`, and `PendingResults`: results sent back and not read yet, as JSON by key name, saved next to the back stack (`rememberSaveable`) so process death between send and read loses nothing ([Screen results](#screen-results)) |
 | `RouteSerializers.kt` | the serializers of every route, for Android process death and iOS restoration (no reflection on iOS). `RouteSerializersTest` round-trips every route and checks that a route outside the registered groups fails loudly instead of being dropped |
 
 ## A feature's entries
@@ -204,6 +217,24 @@ For a **multi-step flow** whose steps edit one draft (sign-up wizard, checkout):
 
 Never use a global object as navigation or flow state.
 
+### Screen results
+
+A screen that exists to pick something (a country, a contact, a date) hands the choice back to the screen that opened it; it never writes to that screen's ViewModel or a shared store. Live: registration's country picker fills the form's country field.
+
+1. **A key**, declared next to the screen that sends it: `internal val CountryPicked = ResultKey<String>("registration.country")`. The name is unique in the app; the type is `@Serializable` or built in, because the result waits in saved state.
+2. **The sender** pops itself with the result: `navigator.goBack(CountryPicked, code)`. A picker with nothing to load needs no ViewModel (`CountryPickerEntry` calls the navigator from its Screen's callbacks); one that loads its options has one and sends an effect, like any other navigation.
+3. **The receiver's Entry** reads it next to `ObserveEffects` and hands it to its ViewModel as an ordinary event:
+
+```kotlin
+// CreateProfileEntry.kt (live code, abridged)
+ObserveResults(navigator, CountryPicked) { code -> viewModel.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.COUNTRY, code)) }
+```
+
+- **Once each.** A result is taken out as it is read: a recomposition or a second reader never sees it again. The same value sent twice is delivered twice.
+- **Process death.** A result sent and not read yet is saved with the back stack and delivered after the restore (`ProcessDeathUiTest`). What the receiver does with it is its own state: keep it where the rest of the screen's state is kept.
+- **Dropped** at the root (nothing to go back to), by `replaceAll` and by a deep link: nobody is left to read it.
+- The picker gets the current choice as a route argument (`RegistrationRoute.PickCountry(selected)`), never by reading the form.
+
 ---
 
 ## Coming from another style
@@ -218,6 +249,7 @@ Common Navigation 3 patterns in Android-only codebases, and their form here ([AD
 | `safeEntry` + global `NavRegistry` (refuse unregistered destinations) | Same behavior, no global state: the `entryProvider` itself answers, and `onRefusedRoute` reports |
 | Global `object NavStateHolder` with a hard-coded root | Rejected: lost on process death, shared between tests. The back stack is restorable and the root is a parameter |
 | Objects in routes (`Dashboard(login: LoginNav)`) | Rejected: IDs and primitives only |
+| `previousBackStackEntry?.savedStateHandle?.set("key", value)` (Navigation 2), a result callback in the route, or a shared "result" `StateFlow` | `navigator.goBack(key, result)` + `ObserveResults(navigator, key)`: typed, once each, saved across process death ([Screen results](#screen-results)) |
 
 ---
 
@@ -272,5 +304,6 @@ Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuil
 - [ ] Add an `entry<…> { … }` in the feature's `<feature>Entries`. A new feature also gets one `<feature>Entries(navigator = it)` line in `App()`; otherwise every `goTo` to it is refused and logged as "No entry for …".
 - [ ] The `Entry` creates the ViewModel with `koinViewModel` (with `parametersOf(route.…)` for arguments) and maps effects to `Navigator` calls in `ObserveEffects`.
 - [ ] Non-root screens have a visible back button that ends in `navigator.goBack()`.
+- [ ] A screen that picks something sends it back with a `ResultKey` (`navigator.goBack(key, result)`), and the screen under reads it with `ObserveResults` in its Entry.
 - [ ] Multi-step flows share data through a flow-scoped store, not a global object.
 - [ ] A navigating UI test, if the screen is reachable from the start route, goes through `App()` (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)); `Navigator` logic itself is covered by `BackStackNavigatorTest`.

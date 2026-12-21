@@ -43,7 +43,14 @@ class RegistrationUseCasesTest {
         createProfile(valid.copy(age = 17)) shouldBe Result.Failure(RegistrationError.InvalidInput(ProfileInput.AGE, ValidationError.TooSmall(18)))
         createProfile(valid.copy(password = "password")) shouldBe
             Result.Failure(RegistrationError.InvalidInput(ProfileInput.PASSWORD, ProfileRuleError.PasswordNeedsDigit))
+        createProfile(valid.copy(country = "XX")) shouldBe Result.Failure(RegistrationError.InvalidInput(ProfileInput.COUNTRY, ValidationError.NotAnOption))
         repository.saved.shouldBeEmpty()
+    }
+
+    @Test
+    fun aChosenCountry_isSaved_andNoneIsFine() = runTest {
+        createProfile(valid.copy(country = "JP")) shouldBe Result.Success(Profile("ada_lovelace", "ada@example.com", 36, ProfileStatus.Sent, country = "JP"))
+        createProfile(valid.copy(country = null)) shouldBe Result.Success(Profile("ada_lovelace", "ada@example.com", 36, ProfileStatus.Sent))
     }
 
     @Test

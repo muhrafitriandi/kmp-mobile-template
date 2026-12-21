@@ -20,6 +20,9 @@ internal sealed interface CreateProfileUiEvent {
 
     data class PasswordVisibilityChanged(val visible: Boolean) : CreateProfileUiEvent
 
+    /** Opens the country picker; its choice comes back as a [FieldChanged] of the country. */
+    data object PickCountry : CreateProfileUiEvent
+
     data object Submit : CreateProfileUiEvent
 
     data object CreateAnother : CreateProfileUiEvent
@@ -30,6 +33,9 @@ internal sealed interface CreateProfileUiEvent {
 internal sealed interface CreateProfileUiEffect {
     /** Moves focus to the first field the user has to fix. */
     data class Focus(val field: RegistrationField) : CreateProfileUiEffect
+
+    /** [selected] is the current choice, or null. */
+    data class OpenCountryPicker(val selected: String?) : CreateProfileUiEffect
 
     data object NavigateBack : CreateProfileUiEffect
 }

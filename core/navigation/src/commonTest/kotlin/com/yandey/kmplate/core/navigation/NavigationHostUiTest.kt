@@ -35,6 +35,27 @@ class NavigationHostUiTest {
     }
 
     @Test
+    fun aResultSentBack_reachesTheScreenUnder_onceItIsShownAgain() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val picked = ResultKey<Long>("test.picked")
+        val received = mutableListOf<Long>()
+        lateinit var navigator: Navigator
+        setContent {
+            NavigationHost(startRoute = FakeRoute.Home, routeSerializers = fakeRouteSerializers) { host ->
+                navigator = host
+                entry<FakeRoute.Home> { ObserveResults(host, picked) { result -> received += result } }
+                entry<FakeRoute.Detail> {}
+            }
+        }
+
+        runOnIdle { navigator.goTo(FakeRoute.Detail(id = 3)) }
+        runOnIdle { navigator.goBack(picked, 3L) }
+        waitForIdle()
+
+        received shouldBe listOf(3L)
+    }
+
+    @Test
     fun aDeepLink_replacesTheBackStack_andAnUnknownOneShowsTheStartRoute() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val shown = mutableListOf<NavRoute>()

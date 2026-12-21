@@ -120,9 +120,11 @@ class CreateProfileViewModelTest {
             vm.onEvent(CreateProfileUiEvent.Submit)
             effects.awaitItem() shouldBe CreateProfileUiEffect.Focus(RegistrationField.USERNAME)
             val form = states.expectMostRecentItem().form
-            // The confirmation matches the (empty) password: only the password itself is wrong there.
-            form.fields.filterKeys { it != RegistrationField.CONFIRM_PASSWORD }.values.all { it.visibleError != null } shouldBe true
+            // The confirmation matches the (empty) password: only the password itself is wrong there. No country is fine.
+            val optional = setOf(RegistrationField.CONFIRM_PASSWORD, RegistrationField.COUNTRY)
+            form.fields.filterKeys { it !in optional }.values.all { it.visibleError != null } shouldBe true
             form[RegistrationField.CONFIRM_PASSWORD].showError shouldBe true
+            form[RegistrationField.COUNTRY].visibleError.shouldBeNull()
         }
         repository.saved.shouldBeEmpty()
     }
@@ -136,6 +138,37 @@ class CreateProfileViewModelTest {
 
         repository.saved shouldBe listOf(Profile(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent))
         vm.state.value.savedProfile shouldBe ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent)
+    }
+
+    @Test
+    fun theCountryPicker_opensWithTheCurrentChoice_andItsResultIsSaved() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.PickCountry)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.OpenCountryPicker(selected = null)
+
+            // The picker's result arrives as a change of the field, like typing.
+            vm.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.COUNTRY, "JP"))
+            vm.onEvent(CreateProfileUiEvent.PickCountry)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.OpenCountryPicker(selected = "JP")
+        }
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+
+        repository.saved.single().country shouldBe "JP"
+    }
+
+    @Test
+    fun noCountry_isSavedAsNone() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+        vm.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.COUNTRY, "JP"))
+        vm.onEvent(CreateProfileUiEvent.FieldChanged(RegistrationField.COUNTRY, "")) // "No country" picked
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+
+        repository.saved.single().country.shouldBeNull()
     }
 
     @Test
