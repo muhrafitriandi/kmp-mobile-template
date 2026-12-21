@@ -59,10 +59,12 @@ internal actual fun platformTime(
     }
     val nsDate = checkNotNull(gregorian.dateFromComponents(components)) { "No NSDate for $time" }
     val locale = nsLocale(localeTag)
-    // The skeleton names the cycle (H: 0–23, h: 1–12); the locale adds its separators and day period.
+    // The skeleton names the cycle (H: 0–23, h: 1–12); the locale adds its separators and day period. ICU may still pick the
+    // locale's own hour letter (Japanese `K`, 0–11, shows midnight as 午前0:00): withHourCycle makes it h or HH, as on Android.
     val template = if (hourCycle == HourCycle.H24) "HHmmss" else "hmmss"
+    val pattern = checkNotNull(NSDateFormatter.dateFormatFromTemplate(template, 0u, locale)) { "No pattern for $template" }
     return NSDateFormatter().apply {
-        dateFormat = checkNotNull(NSDateFormatter.dateFormatFromTemplate(template, 0u, locale)) { "No pattern for $template" }
+        dateFormat = pattern.withHourCycle(hourCycle)
         this.locale = locale
         calendar = gregorian
         timeZone = utcTimeZone()
