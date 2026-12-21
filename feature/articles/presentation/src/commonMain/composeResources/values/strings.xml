@@ -26,4 +26,6 @@
         <item quantity="one">That\'s all: %1$d article</item>
         <item quantity="other">That\'s all: %1$d articles</item>
     </plurals>
+    <string name="articles_detail_none_title">Select an article</string>
+    <string name="articles_detail_none_body">Pick one from the list to read it here.</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -15,8 +16,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.form.AsyncCheck
+import com.yandey.kmplate.core.presentation.form.UnsavedChangesGuardDefaults
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
@@ -98,6 +101,20 @@ class CreateProfileUiTest {
 
         onNode(field(Res.string.registration_create_username)).assertIsFocused()
         repository.saved shouldBe emptyList()
+    }
+
+    @Test
+    fun backOnAnEditedForm_asksBeforeThrowingItAway() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        show()
+        onNode(field(Res.string.registration_create_email)).performTextInput("ada@example.com")
+
+        onNodeWithContentDescription(getString(TopBarDefaults.backContentDescription)).performClick()
+        onNodeWithText(getString(UnsavedChangesGuardDefaults.discardText)).assertIsDisplayed()
+        onNodeWithText(getString(UnsavedChangesGuardDefaults.keepEditingText)).performClick()
+
+        onNodeWithText(getString(UnsavedChangesGuardDefaults.discardText)).assertDoesNotExist()
+        onNode(field(Res.string.registration_create_email)).assertIsDisplayed()
     }
 
     @Test

@@ -252,7 +252,8 @@ internal fun ArticleListEntry(navigator: Navigator) {
 
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is ArticleListUiEffect.OpenArticle -> navigator.goTo(ArticlesRoute.Detail(effect.id))
+            // In place: on a wide window another article replaces the open one beside the list, so Back closes it.
+            is ArticleListUiEffect.OpenArticle -> navigator.goToInPlace(ArticlesRoute.Detail(effect.id))
 
             // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
             ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)

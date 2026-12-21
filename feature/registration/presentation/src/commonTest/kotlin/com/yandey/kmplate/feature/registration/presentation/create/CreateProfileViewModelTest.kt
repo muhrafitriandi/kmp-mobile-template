@@ -259,6 +259,39 @@ class CreateProfileViewModelTest {
     }
 
     @Test
+    fun backOnAnEditedForm_asksFirst_keepEditingStays_andDiscardLeaves() = runViewModelTest {
+        val vm = viewModel()
+        vm.type(RegistrationField.EMAIL, "ada@example.com")
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.Back)
+            states.expectMostRecentItem().confirmingDiscard shouldBe true
+            effects.expectNoEvents()
+
+            vm.onEvent(CreateProfileUiEvent.KeepEditing)
+            states.expectMostRecentItem().confirmingDiscard shouldBe false
+            effects.expectNoEvents()
+
+            vm.onEvent(CreateProfileUiEvent.Back)
+            vm.onEvent(CreateProfileUiEvent.DiscardChanges)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.NavigateBack
+            states.expectMostRecentItem().confirmingDiscard shouldBe false
+        }
+    }
+
+    @Test
+    fun aSavedProfile_isNotAnUnsavedChange_soBackLeaves() = runViewModelTest {
+        val vm = viewModel()
+        fillValid(vm)
+        vm.onEvent(CreateProfileUiEvent.Submit)
+        vm.state.value.hasUnsavedChanges shouldBe false
+
+        vm.test {
+            vm.onEvent(CreateProfileUiEvent.Back)
+            effects.awaitItem() shouldBe CreateProfileUiEffect.NavigateBack
+        }
+    }
+
+    @Test
     fun createAnother_startsAnEmptyForm_andBack_navigates() = runViewModelTest {
         val vm = viewModel()
         fillValid(vm)

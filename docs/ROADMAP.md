@@ -1427,11 +1427,11 @@ Owner steps:
 | --- | --- | --- | --- | --- |
 | 5 | 40 | [Run any environment from Android Studio](#phase-40-run-any-environment-from-android-studio-) | 39 | ✅ 2026-12-19 (owner steps open) |
 | 5 | 41 | [Type-safe dependency injection](#phase-41-type-safe-dependency-injection-) | 40 | ✅ 2026-12-20 |
-| 5 | 42 | [Preferences that scale](#phase-42-preferences-that-scale) | 41 | ⏳ |
-| 5 | 43 | [One database by default, more when needed](#phase-43-one-database-by-default-more-when-needed) | 42 | ⏳ |
-| 6 | 44 | [The design system for real layouts](#phase-44-the-design-system-for-real-layouts) | 43 | ⏳ |
-| 6 | 45 | [Data that works in more situations](#phase-45-data-that-works-in-more-situations) | 43, 44 | ⏳ |
-| 6 | 46 | [Navigation and screens](#phase-46-navigation-and-screens) | 44 | ⏳ |
+| 5 | 42 | [Preferences that scale](#phase-42-preferences-that-scale) | 41 | ✅ 2026-12-20 (owner steps open) |
+| 5 | 43 | [One database by default, more when needed](#phase-43-one-database-by-default-more-when-needed-) | 42 | ✅ 2026-12-20 (owner steps open) |
+| 6 | 44 | [The design system for real layouts](#phase-44-the-design-system-for-real-layouts-) | 43 | ✅ 2026-12-20 (owner steps open) |
+| 6 | 45 | [Data that works in more situations](#phase-45-data-that-works-in-more-situations-) | 43, 44 | ✅ 2026-12-20 (owner steps open) |
+| 6 | 46 | [Navigation and screens](#phase-46-navigation-and-screens-) | 44 | ✅ 2026-12-21 (owner steps open) |
 | 7 | 47 | [Tests that find more bugs](#phase-47-tests-that-find-more-bugs) | 45, 46 | ⏳ |
 
 ## Cycle 5 (Phases 40–43): foundations
@@ -1631,7 +1631,7 @@ Owner steps:
 - [ ] Take the screenshots: every sample screen in light and dark, in gesture and 3-button navigation on Android, and on an iPhone with a home indicator. Check that the bars look the same everywhere and the last list row clears the navigation bar. Check the articles skeleton (first launch, or pull to refresh with an empty cache) against a loaded row
 - [ ] Delete the Phase 44 branches (`KMP-4401`, `KMP-4402`, `KMP-4403`, and this close-out once merged)
 
-## Phase 45: Data that works in more situations
+## Phase 45: Data that works in more situations ✅
 
 Goal: reusable data patterns for one item, search and offline writes, each used by a sample.
 
@@ -1678,18 +1678,50 @@ Owner steps:
 - [ ] Turn on airplane mode and save a registration: it shows "Saved on this device". Turn airplane mode off: it changes to the sent state. Then reopen registration and check that the profile shows as sent, sent once
 - [ ] Delete the Phase 45 branches (`KMP-4501-load-one-item`, `KMP-4502-search`, `KMP-4503-offline-writes`, and this close-out once merged)
 
-## Phase 46: Navigation and screens
+## Phase 46: Navigation and screens ✅
 
 Goal: close the gaps in the navigation and screen patterns.
 
 Found: `Navigator` has only `goTo`, `goBack` and `replaceAll`, so a screen can't hand a value back; leaving an edited form loses it silently (`FormState` tracks `dirty` per field, nothing stops Back); no feature uses `DeviceConfiguration`, so tablets show a stretched phone layout.
 
-- [ ] KMP-4601: screen results: a typed result sent back to the previous screen that survives process death, with a picker sample that fills a form field
-- [ ] KMP-4602: an unsaved-changes guard: the form knows it has been edited, and Back asks before throwing the edits away (a design-system dialog). `--with-form` generates it
-- [ ] KMP-4603: a tablet layout: articles shows list and detail side by side on wide screens, keeps the selection when the layout changes and handles Back across both panes; the reference for `compose-adaptive-layouts`
-- [ ] KMP-46xx: close-out
+- [x] KMP-4601: screen results: a typed result sent back to the previous screen that survives process death, with a picker sample that fills a form field
+- [x] KMP-4602: an unsaved-changes guard: the form knows it has been edited, and Back asks before throwing the edits away (a design-system dialog). `--with-form` generates it
+- [x] KMP-4603: a tablet layout: articles shows list and detail side by side on wide screens, keeps the selection when the layout changes and handles Back across both panes; the reference for `compose-adaptive-layouts`
+- [x] KMP-46xx: close-out
 
 **Verify:** UI tests for each pattern pass on the emulator and the simulator, including a result that survives process death and the two-pane layout on a tablet-size window.
+
+Result (2026-12-21):
+- **Verified here:**
+  - **Screen results** (`Navigator.goBack(key, result)`, `ObserveResults`, `ResultKey`):
+    - `ScreenResultsTest` (host): the value is delivered once; the same value twice is delivered twice; a result reaches only the reader of its key; it is dropped at the root, by `replaceAll` and by a deep link; the `Saver` round trip.
+    - `NavigationHostUiTest`: a result reaches the screen under it. It runs on the emulator and the simulator.
+    - `ProcessDeathUiTest` (emulator): a result sent and not read yet survives save and restore (`aResultSentBack_andNotReadYet_survivesProcessDeath`).
+    - The picker sample: registration's optional country field. `CountryPickerUiTest` covers the picker. `AppUiTest.thePickedCountry_comesBackToTheForm_andFillsItsField` covers the real app on the emulator and the simulator. Rule, use case, repository and ViewModel tests keep the country.
+  - **Unsaved changes** (`FormState.edited`, `UnsavedChangesGuard` on `navigationevent`, the design system's `ConfirmDialog`):
+    - `FormReducersTest`: a form is edited once a field changes, and not by only leaving a field.
+    - `UnsavedChangesGuardUiTest`: system back, sent through the window's navigation-event dispatcher as the platform does, is caught only while the form is edited, and the dialog decides.
+    - `CreateProfileViewModelTest` and `CreateProfileUiTest`: Back on an edited form asks; Keep editing stays; Discard leaves; a saved profile leaves without asking.
+    - `new-screen.sh --with-form` generates the guard with a ViewModel test and a UI test. The scaffold check generates `orders --with-form` and passes `check`.
+  - **Two panes** (`ListDetail` entry metadata, `NavigationHost(twoPanes = …)`, `Navigator.goToInPlace`):
+    - `ListDetailSceneStrategyTest` (host): which entries make which scene, and the same scene key when the detail is opened, switched or closed.
+    - `BackStackNavigatorTest`: `goToInPlace`.
+    - `NavigationHostUiTest`: side by side; the selection kept from wide to narrow and back; system back closes the detail pane first.
+    - `AppUiTest.onATablet_…` on a 1280×800 window (`WindowOfSize` from `core:testing`), on the emulator and the simulator: list and placeholder; list and article; another article takes its place; turned to portrait, the article alone; turned back, both; Back closes the article.
+  - The local gate (`check`, the debug build, the iOS and device test compiles) and the scaffold check pass on each ticket.
+- **Not verified here:**
+  - The country picker, the discard dialog with Android's back button and the iOS edge swipe, and the two-pane layout on a real tablet or iPad turned between portrait and landscape. There is no emulator in this environment (no KVM); the UI tests fake the window size. These are owner steps below.
+- **Found and fixed along the way:** the first iOS run of #219 failed because the simulator tapped "Country" within 300 ms of the form appearing, and the navigator's double-tap guard (on the real clock) ignored the push. Tests that open a screen and then at once open the next one now call `waitPastTheDoubleTapGuard()` (`core:testing`; kmp-ui-testing).
+- **CI (last run of each PR):**
+  - #219 (4e706af): CI 50703949984, Scaffold 50703949891, Android device 50703949818, iOS 50703949893.
+  - #220 (fa8a0b8): CI 50703955674, Scaffold 50703955774, Android device 50703955824, iOS 50703955699.
+  - #221 (c377f00): CI 50707037640, Scaffold 50707037643, Android device 50707037804, iOS 50707037631.
+
+Owner steps:
+- [ ] On Android and on an iPhone, open the form validation sample, tap Country, pick one and check that it fills the field. On Android, also turn on "Don't keep activities", leave the app on the picker, pick after coming back and check that the choice still arrives
+- [ ] Type in the registration form, then press Android's back button and swipe back on iOS. "Discard changes?" appears; Keep editing stays and Discard leaves. With nothing typed, Back leaves at once
+- [ ] On an Android tablet (or a resizable emulator) and an iPad in landscape, check that articles shows the list beside "Select an article", then the list beside the tapped article. Turn to portrait: the article alone, and Back returns to the list. Turn back to landscape with an article open: both panes again
+- [ ] Delete the Phase 46 branches (`KMP-4601-screen-results`, `KMP-4602-unsaved-changes`, `KMP-4603-list-detail`, and this close-out once merged)
 
 ## Cycle 7 (Phase 47): tests that find more bugs
 

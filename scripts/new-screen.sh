@@ -425,8 +425,14 @@ package $screen
 
 import $base.core.presentation.form.FormState
 
-/** A form has no loading phase: no \`LoadState\` (ADR 0011). [FormState.submitting] is the busy flag. */
-internal data class ${prefix}UiState(val form: FormState<${Field}>)
+/**
+ * A form has no loading phase: no \`LoadState\` (ADR 0011). [FormState.submitting] is the busy flag. [confirmingDiscard]:
+ * Back on an edited form asks first (kmp-form-validation, "Unsaved changes").
+ */
+internal data class ${prefix}UiState(
+    val form: FormState<${Field}>,
+    val confirmingDiscard: Boolean = false,
+)
 
 internal sealed interface ${prefix}UiEvent {
     data class FieldChanged(
@@ -438,7 +444,12 @@ internal sealed interface ${prefix}UiEvent {
 
     data object Submit : ${prefix}UiEvent
 
+    /** The top bar's back button, system back and the iOS swipe: asks first while the form is edited. */
     data object Back : ${prefix}UiEvent
+
+    data object DiscardChanges : ${prefix}UiEvent
+
+    data object KeepEditing : ${prefix}UiEvent
 }
 
 internal sealed interface ${prefix}UiEffect {
@@ -483,7 +494,12 @@ internal class ${prefix}ViewModel(
         is ${prefix}UiEvent.FieldChanged -> updateState { copy(form = form.onChange(schema, event.field, event.text)) }
         is ${prefix}UiEvent.FieldBlurred -> updateState { copy(form = form.onBlur(schema, event.field)) }
         ${prefix}UiEvent.Submit -> submit()
-        ${prefix}UiEvent.Back -> sendEffect(${prefix}UiEffect.NavigateBack)
+        ${prefix}UiEvent.Back -> if (state.value.form.edited) updateState { copy(confirmingDiscard = true) } else sendEffect(${prefix}UiEffect.NavigateBack)
+        ${prefix}UiEvent.DiscardChanges -> {
+            updateState { copy(confirmingDiscard = false) }
+            sendEffect(${prefix}UiEffect.NavigateBack)
+        }
+        ${prefix}UiEvent.KeepEditing -> updateState { copy(confirmingDiscard = false) }
     }
 
     private fun submit() {
@@ -580,6 +596,7 @@ import $base.core.designsystem.preview.PreviewRtl
 import $base.core.designsystem.theme.Spacing
 import $base.core.presentation.form.FormFocus
 import $base.core.presentation.form.FormInputField
+import $base.core.presentation.form.UnsavedChangesGuard
 import $base.core.presentation.form.rememberFormFocus
 import $pkg.domain.validation.${Rules}
 import $res.Res
@@ -632,6 +649,13 @@ internal fun ${prefix}Screen(
             LoadingOverlay(visible = state.form.submitting, message = stringResource(Res.string.${name}_${screen_name}_saving))
         }
     }
+    UnsavedChangesGuard(
+        edited = state.form.edited,
+        asking = state.confirmingDiscard,
+        onBack = { onEvent(${prefix}UiEvent.Back) },
+        onDiscard = { onEvent(${prefix}UiEvent.DiscardChanges) },
+        onKeepEditing = { onEvent(${prefix}UiEvent.KeepEditing) },
+    )
 }
 
 @PreviewFontScale
@@ -695,6 +719,26 @@ class ${prefix}ViewModelTest {
     }
 
     @Test
+    fun backOnAnEditedForm_asksFirst_andLeavesOnlyOnDiscard() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.test {
+            vm.onEvent(${prefix}UiEvent.Back) // nothing typed: leaves at once
+            effects.awaitItem() shouldBe ${prefix}UiEffect.NavigateBack
+
+            vm.onEvent(${prefix}UiEvent.FieldChanged(${Field}.TITLE, "Lunch"))
+            vm.onEvent(${prefix}UiEvent.Back)
+            states.expectMostRecentItem().confirmingDiscard shouldBe true
+            vm.onEvent(${prefix}UiEvent.KeepEditing)
+            effects.expectNoEvents()
+
+            vm.onEvent(${prefix}UiEvent.Back)
+            vm.onEvent(${prefix}UiEvent.DiscardChanges)
+            effects.awaitItem() shouldBe ${prefix}UiEffect.NavigateBack
+        }
+    }
+
+    @Test
     fun aFailedSave_isAMessage_andTheFormStays() = runViewModelTest {
         repository.nextResult = Result.Failure(${Name}Error.Data(DataError.Network.NO_INTERNET))
         val vm = viewModel()
@@ -723,7 +767,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import $base.core.designsystem.component.TopBarDefaults
 import $base.core.designsystem.theme.AppTheme
+import $base.core.presentation.form.onChange
 import $base.core.presentation.form.rememberFormFocus
+import $base.core.presentation.form.UnsavedChangesGuardDefaults
 import $base.core.testing.ui.enablePlatformAccessibilityChecks
 import $res.Res
 import $res.${name}_${screen_name}_submit
@@ -761,6 +807,23 @@ class ${prefix}UiTest {
         onNodeWithContentDescription(getString(TopBarDefaults.backContentDescription)).performClick()
 
         events shouldBe listOf(${prefix}UiEvent.Submit, ${prefix}UiEvent.Back)
+    }
+
+    @Test
+    fun theDiscardDialog_keepsEditingOrDiscards() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<${prefix}UiEvent>()
+        val edited = schema.initialState().onChange(schema, ${Field}.TITLE, "Lunch")
+        setContent {
+            AppTheme(dynamicColor = false) {
+                ${prefix}Screen(${prefix}UiState(form = edited, confirmingDiscard = true), onEvent = { events += it }, focus = rememberFormFocus())
+            }
+        }
+
+        onNodeWithText(getString(UnsavedChangesGuardDefaults.keepEditingText)).performClick()
+        onNodeWithText(getString(UnsavedChangesGuardDefaults.discardText)).performClick()
+
+        events shouldBe listOf(${prefix}UiEvent.KeepEditing, ${prefix}UiEvent.DiscardChanges)
     }
 }
 EOF

@@ -1,5 +1,6 @@
 package com.yandey.kmplate
 
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -17,6 +18,8 @@ import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.appearance.AppearanceViewModel
 import com.yandey.kmplate.appearance.SystemBarsFollowTheme
+import com.yandey.kmplate.core.designsystem.component.Separator
+import com.yandey.kmplate.core.designsystem.layout.currentDeviceConfiguration
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.NavigationHost
@@ -115,6 +118,9 @@ private fun AppNavigation(
         deepLinks = deepLinks.links,
         deepLinkParsers = deepLinkParsers,
         routeSerializers = routeSerializers,
+        // A tablet in landscape or a desktop window: a feature's list and detail side by side (compose-adaptive-layouts).
+        twoPanes = currentDeviceConfiguration().isWideScreen,
+        paneSeparator = { Separator(orientation = Orientation.Vertical) },
         entries = entries,
     )
 }

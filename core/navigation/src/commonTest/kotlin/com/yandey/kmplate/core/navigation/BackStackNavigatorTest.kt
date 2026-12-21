@@ -204,4 +204,36 @@ class BackStackNavigatorTest {
 
         backStack shouldBe listOf<NavRoute>(root, detail)
     }
+
+    private data class Item(val id: Int) : NavRoute
+
+    @Test
+    fun goToInPlace_replacesARouteOfTheSameTypeOnTop_andPushesOverAnyOtherType() {
+        val backStack = mutableListOf<NavRoute>(root)
+        val navigator = navigatorFor(backStack)
+
+        navigator.goToInPlace(Item(1)) // a list on top: a push, like goTo
+        navigator.later()
+        navigator.goToInPlace(Item(2)) // another item: it takes the open one's place
+        navigator.later()
+        navigator.goToInPlace(Item(2)) // the same one again: a double tap
+
+        backStack shouldBe listOf<NavRoute>(root, Item(2))
+        navigator.goBack() shouldBe true
+        backStack shouldBe listOf<NavRoute>(root)
+    }
+
+    @Test
+    fun goToInPlace_hasTheSameGuardsAsGoTo() {
+        val backStack = mutableListOf<NavRoute>(root, Item(1))
+        val navigator = navigatorFor(backStack)
+
+        navigator.goToInPlace(Item(2))
+        navigator.goToInPlace(Item(3)) // in the same gesture: ignored
+        navigator.later()
+        navigator.goToInPlace(unregistered)
+
+        backStack shouldBe listOf<NavRoute>(root, Item(2))
+        refused shouldBe listOf<NavRoute>(unregistered)
+    }
 }

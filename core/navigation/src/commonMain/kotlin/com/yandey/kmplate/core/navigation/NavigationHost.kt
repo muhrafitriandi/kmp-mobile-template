@@ -38,8 +38,10 @@ import kotlinx.serialization.modules.plus
  * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
  * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
  * ([resolveDeepLink]). [routeSerializers] adds routes from outside this module to the ones the back stack can save and
- * restore: tests use it for the fake feature in `core:testing`, an app never needs it. The back stack, its restoration,
- * screen results ([ResultKey]), ViewModel scoping and the refusal of routes without an entry are the same for every app.
+ * restore: tests use it for the fake feature in `core:testing`, an app never needs it. With [twoPanes] (a wide window, the
+ * app decides), a list entry and the detail on top of it ([ListDetail]) are drawn side by side, with [paneSeparator]
+ * between them. The back stack, its restoration, screen results ([ResultKey]), ViewModel scoping and the refusal of routes
+ * without an entry are the same for every app.
  */
 @Composable
 fun NavigationHost(
@@ -50,6 +52,8 @@ fun NavigationHost(
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
     routeSerializers: SerializersModule = EmptySerializersModule(),
+    twoPanes: Boolean = false,
+    paneSeparator: @Composable () -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     val backStack = rememberSerializable(
@@ -92,6 +96,8 @@ fun NavigationHost(
         deepLinks.collect { url -> navigator.replaceStack(resolveDeepLink(url, currentParsers, startRoute)) }
     }
 
+    val currentSeparator by rememberUpdatedState(paneSeparator)
+    val sceneStrategy = remember(twoPanes) { ListDetailSceneStrategy<NavRoute>(twoPanes) { currentSeparator() } }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -103,6 +109,8 @@ fun NavigationHost(
         ),
         // A route restored after an app update removed its screen renders nothing instead of crashing.
         entryProvider = provideEntry,
+        // One pane unless the window is wide and the top entries are a list and its detail.
+        sceneStrategies = listOf(sceneStrategy),
     )
 }
 

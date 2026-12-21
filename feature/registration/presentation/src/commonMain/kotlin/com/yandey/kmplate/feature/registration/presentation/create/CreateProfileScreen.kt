@@ -33,6 +33,7 @@ import com.yandey.kmplate.core.presentation.form.FormFocus
 import com.yandey.kmplate.core.presentation.form.FormInputField
 import com.yandey.kmplate.core.presentation.form.FormPasswordField
 import com.yandey.kmplate.core.presentation.form.FormState
+import com.yandey.kmplate.core.presentation.form.UnsavedChangesGuard
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
@@ -87,6 +88,13 @@ internal fun CreateProfileScreen(
             LoadingOverlay(visible = state.form.submitting, message = stringResource(Res.string.registration_create_saving))
         }
     }
+    UnsavedChangesGuard(
+        edited = state.hasUnsavedChanges,
+        asking = state.confirmingDiscard,
+        onBack = { onEvent(CreateProfileUiEvent.Back) },
+        onDiscard = { onEvent(CreateProfileUiEvent.DiscardChanges) },
+        onKeepEditing = { onEvent(CreateProfileUiEvent.KeepEditing) },
+    )
 }
 
 @Composable
