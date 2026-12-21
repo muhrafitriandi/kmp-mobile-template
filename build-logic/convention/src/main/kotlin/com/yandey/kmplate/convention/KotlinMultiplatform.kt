@@ -49,6 +49,8 @@ internal fun Project.configureKotlinMultiplatform() {
         sourceSets.commonTest.dependencies {
             implementation(libs.library(Libraries.KOTLIN_TEST))
             implementation(libs.library(Libraries.KOTEST_ASSERTIONS_CORE))
+            // Property-based tests with random input (ADR 0028, kmp-unit-testing).
+            implementation(libs.library(Libraries.KOTEST_PROPERTY))
         }
     }
 
