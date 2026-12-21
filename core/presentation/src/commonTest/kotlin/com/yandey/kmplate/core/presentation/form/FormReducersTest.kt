@@ -74,6 +74,16 @@ class FormReducersTest {
     }
 
     @Test
+    fun aForm_isEdited_onceTheUserChangesAnyField_andNotByLeavingOne() {
+        val new = form.schema.initialState(text = mapOf(F.USERNAME to "prefilled"))
+        new.edited shouldBe false
+        new.onBlur(form.schema, F.AGE).edited shouldBe false
+
+        new.onChange(form.schema, F.AGE, "1").edited shouldBe true
+        new.onCheckedChange(form.schema, F.TERMS, true).edited shouldBe true
+    }
+
+    @Test
     fun tickingACheckbox_isAChangeByTheUser() {
         val state = form.schema.initialState().onCheckedChange(form.schema, F.TERMS, true)
 
