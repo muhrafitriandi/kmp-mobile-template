@@ -41,6 +41,13 @@ class LocaleFormatTest {
     }
 
     @Test
+    fun theTwelveHourClock_countsFrom1To12_inEveryLocale() {
+        // Found by LocaleFormatPropertyTest: iOS gave Japanese its own 0–11 hour (午前0:00:00), Android 午前12:00:00.
+        LocaleFormat.time(LocalTime(0, 0, 0), HourCycle.H12, "ja-JP").filter { it.isDigit() } shouldBe "120000"
+        LocaleFormat.time(LocalTime(12, 30, 0), HourCycle.H12, "ja-JP").filter { it.isDigit() } shouldBe "123000"
+    }
+
+    @Test
     fun decimal_usesTheLocaleSeparators() {
         LocaleFormat.decimal(3.5, 1, "en-US") shouldBe "3.5"
         LocaleFormat.decimal(3.5, 1, "id-ID") shouldBe "3,5"
