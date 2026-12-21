@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import com.yandey.kmplate.core.testing.ui.waitPastTheDoubleTapGuard
 import com.yandey.kmplate.core.testing.ui.withoutPlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
@@ -84,7 +85,10 @@ class AppUiTest {
         setShellContent { App() }
         onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Form validation sample").performClick()
+        onNodeWithText("Confirm password").assertExists()
 
+        // The form has just opened: a tap that opens the next screen comes after the navigator's double-tap guard.
+        waitPastTheDoubleTapGuard()
         onNodeWithText("Country").performScrollTo().performClick()
         onNodeWithText("Choose your country").assertIsDisplayed()
         onNodeWithText("Japan").performClick()
