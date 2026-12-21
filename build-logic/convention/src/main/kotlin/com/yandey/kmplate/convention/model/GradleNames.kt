@@ -20,6 +20,10 @@ object AndroidTesting {
     const val DEVICE_TEST_SOURCE_SET = "androidDeviceTest"
     const val HOST_TEST_SOURCE_SET = "androidHostTest"
 
+    /** `kotlinx-coroutines-debug`, a desktop JVM agent that `kotest-property` brings and a device can't run. */
+    const val COROUTINES_DEBUG_GROUP = "org.jetbrains.kotlinx"
+    const val COROUTINES_DEBUG_MODULE = "kotlinx-coroutines-debug"
+
     /** These need a device or simulator, so host JVM test tasks skip them (see the testing skills). */
     val HOST_EXCLUDED_TEST_PATTERNS = listOf("*UiTest", "*IntegrationTest")
 }
