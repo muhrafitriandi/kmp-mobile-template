@@ -83,6 +83,9 @@ class PublicApiTest {
             // Format arguments of a string resource: Compose's stringResource takes `vararg Any`.
             "Resource.args",
             "Plural.args",
+            // Entry metadata for the list + detail scene: Navigation 3's `entry(metadata = …)` takes a `Map<String, Any>`.
+            "ListDetail.list()",
+            "ListDetail.detail()",
         )
     }
 }
