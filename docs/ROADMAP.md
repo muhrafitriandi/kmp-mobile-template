@@ -1786,8 +1786,8 @@ Owner steps:
 | --- | --- | --- | --- | --- |
 | 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker-) | 47 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production-) | 48 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet) | 48 | 🔄 |
-| 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | ⏳ |
+| 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet-) | 48 | ✅ 2026-12-23 (owner steps open) |
+| 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | 🔄 |
 | 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | ⏳ |
 | 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | ⏳ |
 
@@ -1853,16 +1853,32 @@ Owner steps:
 - [ ] Check the iOS jobs of the first nightly run after the merge
 - [ ] Delete the Phase 49 branches (`KMP-4901-crash-reporter-in-common`, `KMP-4902-report-unexpected-failures`, and this close-out once merged)
 
-## Phase 50: A configurable bottom sheet
+## Phase 50: A configurable bottom sheet ✅
 
 Goal: one sheet for messages and decisions, with content from the app or from the API.
 
-- [ ] KMP-5001: `MessageSheet` in `core:designsystem`, spec first: image, title, description, extra content, primary and secondary buttons (label, style, enabled, loading; stacked or side by side), dismissible or not. Built on `BottomSheet`
-- [ ] KMP-5002: `SheetController` and one `SheetHost` in the shell: a ViewModel calls `show(message)` and gets primary, secondary or dismissed. One sheet at a time, in order
-- [ ] KMP-5003: an optional `display` block in the error envelope, mapped to a sheet. Missing fields fall back to the app's text; only retry, dismiss, open URL (through `ExternalActions`) and deep link (through the parsers) are allowed. "Which error UI when" in the skills, and a live use in a sample
-- [ ] KMP-50xx: close-out
+- [x] KMP-5001: `MessageSheet` in `core:designsystem`, spec first: image, title, description, extra content, primary and secondary buttons (label, style, enabled, loading; stacked or side by side), dismissible or not. Built on `BottomSheet`
+- [x] KMP-5002: `SheetController` and one `SheetHost` in the shell: a ViewModel calls `show(message)` and gets primary, secondary or dismissed. One sheet at a time, in order
+- [x] KMP-5003: an optional `display` block in the error envelope, mapped to a sheet. Missing fields fall back to the app's text; only retry, dismiss, open URL (through `ExternalActions`) and deep link (through the parsers) are allowed. "Which error UI when" in the skills, and a live use in a sample
+- [x] KMP-50xx: close-out
 
 **Verify:** UI tests for each combination, controller tests (queue, results, not dismissible), mapper tests for missing fields, unknown actions and bad URLs.
+
+Result (2026-12-23):
+- **How to use it:** `sheets.show(SheetMessage(…))` in a ViewModel suspends until the user answers. `errors.show(error)` (`ErrorPresenter`) opens the API's own sheet when the error brings one, and a short message otherwise. "Which error UI when" is in the `kmp-error-handling` skill.
+- **Verified here:** the host tests for the queue, the mapping of the `display` block (missing texts, unknown actions, bad URLs), the presenter and the registration ViewModel; the full local gate on the stack and the scaffold check on KMP-5003.
+- **Found while building Phase 52:** an equal sheet shown again right after its answer, such as a retry that fails at once, stayed closed. User messages had the same gap. Fixed in KMP-5002, with a host test and a device test.
+- **Live use:** the registration sample, not the articles: their public API has no error envelope. Type a username that contains "paused" and submit.
+- **Not verified yet:** iOS. The simulator runs of these PRs waited for a macOS runner.
+- **CI (last run of each PR):**
+  - #232 (053a3e2): CI 51413748774, Scaffold 51413748895, Android device 51413750480, iOS 51413750810.
+  - #233 (0aaa362): CI 51413757718, Scaffold 51413757848, Android device 51413759846, iOS 51413760375.
+  - #234 (4205858): CI 51413767485, Scaffold 51413767482, Android device 51413767655, iOS 51413769869.
+
+Owner steps:
+- [ ] Open the registration sample on a phone, type a username with "paused" and submit: the sheet shows, "Try again" and "Read more" work
+- [ ] Send the shape of your backend's error sheet if it differs from `display` (only `ErrorDisplayResponse` changes)
+- [ ] Delete the Phase 50 branches (`KMP-5001-message-sheet`, `KMP-5002-sheet-controller`, `KMP-5003-api-error-sheet`, and this close-out once merged)
 
 ## Phase 51: Encrypted storage
 
