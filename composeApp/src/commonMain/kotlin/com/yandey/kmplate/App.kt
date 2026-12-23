@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
@@ -39,6 +40,7 @@ import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntri
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
+import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
@@ -82,6 +84,12 @@ internal fun AppShell(
     // collects one in its init then starts from the stored value. Android keeps its splash screen until then.
     val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
     if (!launched) return
+    val integrity = koinInject<IntegrityGate>()
+    // Now, and each time the user comes back: they may have been in the settings.
+    LifecycleStartEffect(integrity) {
+        integrity.onForeground()
+        onStopOrDispose { }
+    }
     val userMessages = koinInject<UserMessageController>()
     val sheets = koinInject<SheetController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
