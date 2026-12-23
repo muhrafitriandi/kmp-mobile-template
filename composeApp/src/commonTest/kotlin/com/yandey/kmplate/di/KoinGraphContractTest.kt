@@ -38,6 +38,7 @@ import com.yandey.kmplate.core.security.integrity.IntegrityConfig
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
+import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
@@ -126,6 +127,7 @@ abstract class KoinGraphContractTest {
         koin.get<KeyValueStoreFactory>()
         koin.get<BackgroundWork>()
         koin.get<LaunchGate>()
+        koin.get<IntegrityGate>()
         koin.get<ArticleRepository>() // sample:articles
         koin.get<SettingsRepository>() // sample:settings
         koin.get<ProfileRepository>() // sample:registration

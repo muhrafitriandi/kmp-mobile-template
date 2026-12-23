@@ -20,6 +20,18 @@ interface ExternalActions {
 
     /** Opens this app's page in the system settings: permissions, notifications, background refresh. */
     fun openAppSettings(): EmptyResult<ExternalActionError>
+
+    /** Opens [page] of the system settings. iOS lets no app do that: always [ExternalActionError.NoHandler] there. */
+    fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError>
+}
+
+/** The pages of the system settings [ExternalActions.openSystemSettings] can open. */
+enum class SystemSettingsPage {
+    /** Android's developer options. */
+    DeveloperOptions,
+
+    /** The list of installed apps, where one can be removed. */
+    InstalledApps,
 }
 
 /** Why an external action didn't start. */
