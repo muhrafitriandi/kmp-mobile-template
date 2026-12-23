@@ -193,10 +193,12 @@ object CoverageConfig {
         "com.yandey.kmplate.core.security.SecureStoreImpl*",
         "com.yandey.kmplate.core.security.DataKeyStoreImpl",
         // Questions to the system: AndroidIntegrityChecksTest on a device.
+        "com.yandey.kmplate.core.security.integrity.AccessibilityServiceCheck",
         "com.yandey.kmplate.core.security.integrity.AndroidIntegrityChecksKt",
         "com.yandey.kmplate.core.security.integrity.DebuggerCheck",
         "com.yandey.kmplate.core.security.integrity.DeveloperOptionsCheck",
         "com.yandey.kmplate.core.security.integrity.EmulatorCheck*",
+        "com.yandey.kmplate.core.security.integrity.HarmfulAppsCheck",
         "com.yandey.kmplate.core.security.integrity.HookingCheck*",
         "com.yandey.kmplate.core.security.integrity.RepackagingCheck",
         "com.yandey.kmplate.core.security.integrity.RootCheck",

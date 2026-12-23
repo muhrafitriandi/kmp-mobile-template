@@ -17,6 +17,11 @@ class IntegrityPolicyImplTest {
     @Test
     fun theUserIsToldWhatTheyCanActOn() {
         actions.filterValues { it == IntegrityAction.Warn }.keys shouldBe
-            setOf(IntegritySignal.DEVELOPER_OPTIONS, IntegritySignal.ROOTED, IntegritySignal.HOOKED, IntegritySignal.REPACKAGED)
+            setOf(IntegritySignal.DEVELOPER_OPTIONS, IntegritySignal.ROOTED, IntegritySignal.HOOKED, IntegritySignal.REPACKAGED, IntegritySignal.HARMFUL_APP)
+    }
+
+    @Test
+    fun anAccessibilityService_isNeverAReasonToBotherTheUser() {
+        actions[IntegritySignal.ACCESSIBILITY_SERVICE] shouldBe IntegrityAction.Report
     }
 }

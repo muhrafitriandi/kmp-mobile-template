@@ -16,9 +16,11 @@ class AndroidIntegrityChecksTest {
     }
 
     @Test
-    fun nothingHooksOrDebugsATestRun() {
+    fun nothingElseIsFound_inATestRun() {
         HookingCheck().find() shouldBe null
         DebuggerCheck().find() shouldBe null
+        HarmfulAppsCheck(context).find() shouldBe null
+        AccessibilityServiceCheck(context).find() shouldBe null
     }
 
     @Test
