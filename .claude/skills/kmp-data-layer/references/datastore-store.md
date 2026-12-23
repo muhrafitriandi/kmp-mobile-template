@@ -76,7 +76,11 @@ internal open class DataStoreKeyValueStore<T>(
     private val dataStore: DataStore<T>,
     private val defaultValue: T,
 ) : KeyValueStore<T> {
-    override val data: Flow<T> = dataStore.data.catch { if (it is IOException) emit(defaultValue) else throw it }
+    override val data: Flow<T> = dataStore.data.catch {
+        if (it !is IOException) throw it
+        UnexpectedFailures.report(it)
+        emit(defaultValue)
+    }
 
     override suspend fun current(): T = data.first()
 
@@ -119,7 +123,11 @@ internal fun <T> createDataStore(
     producePath: () -> String,
 ): DataStore<T> = DataStoreFactory.create(
     storage = OkioStorage(fileSystem = systemFileSystem, serializer = serializer, producePath = { producePath().toPath() }),
-    corruptionHandler = ReplaceFileCorruptionHandler { serializer.defaultValue },
+    corruptionHandler = ReplaceFileCorruptionHandler { corruption ->
+        // The user loses this file's values. Without the cause: a decoding error quotes the file.
+        UnexpectedFailures.report(CorruptionException(corruption.message.orEmpty()))
+        serializer.defaultValue
+    },
     scope = CoroutineScope(dispatchers.io + SupervisorJob(parent)),
 )
 

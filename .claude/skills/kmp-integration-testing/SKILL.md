@@ -433,11 +433,16 @@ class JsonDataStoreIntegrationTest {
     fun deleteFile() = FileSystem.SYSTEM.delete(file, mustExist = false)
 
     @Test
-    fun aCorruptFile_resetsToDefaults() = runTest {
+    fun aCorruptFile_resetsToDefaults_andIsReported() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("{ corrupt") }
         val dispatchers = TestAppDispatchers(StandardTestDispatcher(testScheduler))
 
-        createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first() shouldBe TestSettings()
+        val reported = unexpectedFailuresDuring {
+            createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first() shouldBe TestSettings()
+        }
+
+        // Reported once, and without what the file held.
+        reported.single().stackTraceToString() shouldNotContain "{ corrupt"
     }
 }
 ```

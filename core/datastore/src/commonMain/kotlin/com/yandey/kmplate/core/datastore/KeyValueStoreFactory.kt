@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.datastore
 import androidx.datastore.core.DataStore
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.asEmptyResult
@@ -59,14 +60,18 @@ class DataStoreKeyValueStoreFactory(
 
 /**
  * The file as DataStore reads it: the first value of [data] is the file's, after one read on the IO dispatcher. A read
- * that fails with an I/O error gives the default, like a missing file, instead of failing every collector; a corrupt
+ * that fails with an I/O error gives the default, like a missing file, instead of failing every collector, and is reported; a corrupt
  * file was already reset to it by [createDataStore].
  */
 internal open class DataStoreKeyValueStore<T>(
     private val dataStore: DataStore<T>,
     private val defaultValue: T,
 ) : KeyValueStore<T> {
-    override val data: Flow<T> = dataStore.data.catch { if (it is IOException) emit(defaultValue) else throw it }
+    override val data: Flow<T> = dataStore.data.catch {
+        if (it !is IOException) throw it
+        UnexpectedFailures.report(it)
+        emit(defaultValue)
+    }
 
     override suspend fun current(): T = data.first()
 

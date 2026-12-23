@@ -313,7 +313,7 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
             succeeded && payload != null -> Result.Success(payload)
 
             // The backend said "success" but sent no payload for an endpoint that needs one.
-            succeeded -> Result.Failure(DataError.Network.SERIALIZATION)
+            succeeded -> Result.Failure(unreadableResponse(typeOf<T>(), cause = null))
 
             else -> Result.Failure(envelope.toApiError(fallbackCode = ApiErrorCodes.UNSUCCESSFUL))
         }
@@ -332,11 +332,14 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
     Result.Failure(DataError.Network.REQUEST_TIMEOUT)
 } catch (e: ContentConvertException) {
     // Ktor wraps JSON failures (JsonConvertException), so SerializationException alone misses them.
-    Result.Failure(DataError.Network.SERIALIZATION)
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
 } catch (e: SerializationException) {
-    Result.Failure(DataError.Network.SERIALIZATION)
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
+} catch (e: NoTransformationFoundException) {
+    // Not JSON at all, such as a proxy's HTML page with a 200.
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
 } catch (e: Exception) {
-    Result.Failure(e.platformNetworkError())
+    Result.Failure(e.reportedNetworkError())
 }
 
 /** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
@@ -389,6 +392,7 @@ internal object HttpStatus {
 
 - **[Kotlin]** `CancellationException` is always rethrown, never turned into a `Result` (**kmp-error-handling**).
 - **[Project]** This is the error boundary, so the broad `catch (e: Exception)` is deliberate and suppressed with a reason; nowhere else in a feature catches HTTP exceptions.
+- **[Project]** What should never happen is reported (`UnexpectedNetworkFailures.kt`, [ADR 0029](../../../docs/adr/0029-reporting-unexpected-failures.md)): `unreadableResponse(type, cause)` reports an `UnreadableResponseException` with the expected type and no response text, and `reportedNetworkError()` reports an exception that isn't an I/O failure. Offline, timeouts and HTTP statuses are never reported.
 
 Usage, inside a data source implementation:
 

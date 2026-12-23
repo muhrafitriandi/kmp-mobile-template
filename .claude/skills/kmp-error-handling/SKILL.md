@@ -281,7 +281,7 @@ sealed interface CommentsError : Error {
 2. **Success** is `Result.Success(value)`, `null` included.
 3. **`CancellationException`** is rethrown, in the first `catch`.
 4. **The source's own failures** become a typed error: SQLite (`SQLiteException`) and file I/O (`okio.IOException`) a `DataError.Local`; HTTP statuses, envelopes, timeouts and bad JSON a `DataError.Remote`.
-5. **A full disk** is `DISK_FULL`, decided by one function for every local boundary: `localErrorFor(message)` in `core:common` (`result/LocalErrors.kt`). Every other local failure is `UNKNOWN`.
+5. **A full disk** is `DISK_FULL`, decided by one function for every local boundary: `localErrorFor(message)` in `core:common` (`result/LocalErrors.kt`). Every other local failure is `UNKNOWN`. The boundaries call it through `reportedLocalError(failure)`, which also reports everything but a full disk (ADR 0029).
 6. **Anything else is a bug and crashes.** The one difference is the platform catch, kept on purpose: an HTTP engine throws platform types with no common supertype (`java.net.*`, `NSError`), so `safeRawApiCall` hands any other `Exception` to `platformNetworkError()`, which is `UNKNOWN` unless it recognizes a connection or timeout failure.
 
 ```kotlin
@@ -291,7 +291,7 @@ suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T,
 } catch (e: CancellationException) {
     throw e
 } catch (e: SQLiteException) {
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }
 ```
 
@@ -302,17 +302,19 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }
 ```
 
 - **[KMP]** On Android, `androidx.sqlite.SQLiteException` is `android.database.SQLException`, so the framework's `SQLiteFullException` is caught by the same `catch`. Constructing it needs a device: `SafeDbCallIntegrationTest` checks the real exception, `SafeDbCallTest` the rest on the host.
-- A corrupt DataStore file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). `KeyValueStore.update` already wraps its write in `safeDataStoreCall`, so a feature's store needs no catch of its own.
+- A corrupt DataStore file is not an error here: the store resets it to defaults and reports it (`kmp-data-layer`).
+- **[Project] A generic `catch` exists only in the files `BugRulesTest` lists** (`ERROR_BOUNDARIES`). A new one is added there, reports what it didn't expect, and tests both sides: one unexpected failure reported once, an expected one not at all.
+- `KeyValueStore.update` already wraps its write in `safeDataStoreCall`, so a feature's store needs no catch of its own.
 - A new boundary (a file cache, a platform API) follows the same six rules and gets the same tests.
 
 ### safeApiCall (`core:network`)
 
-`safeRawApiCall` (endpoints without the envelope) catches, in order: `CancellationException` (rethrown), `ResponseException` (3xx/4xx/5xx, because `expectSuccess = true`: a readable error envelope becomes `Api`, otherwise the status becomes `Network.<status>`), `HttpRequestTimeoutException` → `REQUEST_TIMEOUT`, `ContentConvertException` / `SerializationException` → `SERIALIZATION`, and any other `Exception` → `platformNetworkError()`. `safeApiCall` (envelope endpoints) builds on it and unwraps `payload`, turning `success = false` into `Api` and a missing payload into `SERIALIZATION`. Full code, status table and tests: `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall).
+`safeRawApiCall` (endpoints without the envelope) catches, in order: `CancellationException` (rethrown), `ResponseException` (3xx/4xx/5xx, because `expectSuccess = true`: a readable error envelope becomes `Api`, otherwise the status becomes `Network.<status>`), `HttpRequestTimeoutException` → `REQUEST_TIMEOUT`, `ContentConvertException` / `SerializationException` / `NoTransformationFoundException` → `SERIALIZATION`, reported as an `UnreadableResponseException` that names the type and never quotes the response, and any other `Exception` → `platformNetworkError()`, reported unless it is an I/O failure. `safeApiCall` (envelope endpoints) builds on it and unwraps `payload`, turning `success = false` into `Api` and a missing payload into `SERIALIZATION`. Full code, status table and tests: `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall).
 
 ---
 

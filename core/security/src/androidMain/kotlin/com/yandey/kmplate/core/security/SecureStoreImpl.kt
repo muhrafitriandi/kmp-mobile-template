@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.security
 import android.content.Context
 import android.content.SharedPreferences
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
+import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -27,16 +28,15 @@ class SecureStoreImpl(
     private val cipher = KeystoreCipher()
     private val mutex = Mutex()
 
-    @Suppress("SwallowedException") // the loss is reported as Failure(NOT_FOUND); the exception has nothing more to say
     override suspend fun get(key: String): Result<String?, DataError.Local> = locked {
         val stored = preferences.getString(key, null) ?: return@locked Result.Success(null)
         try {
             Result.Success(cipher.decrypt(stored))
         } catch (e: GeneralSecurityException) {
             // Key invalidated (lock screen removed, restore onto another device) or data tampered: the values are lost for good.
-            resetAfterKeyLoss()
+            resetAfterKeyLoss(e)
         } catch (e: IllegalArgumentException) {
-            resetAfterKeyLoss() // not valid Base64: written by something else
+            resetAfterKeyLoss(e) // not valid Base64: written by something else
         }
     }
 
@@ -48,8 +48,8 @@ class SecureStoreImpl(
 
     override suspend fun clear(): EmptyResult<DataError.Local> = locked { committed(preferences.edit().clear()) }
 
-    /** One operation at a time, off the main thread; any failure becomes a [DataError.Local], never a crash. */
-    @Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary of this store
+    /** One operation at a time, off the main thread; any failure is reported and becomes a [DataError.Local], never a crash. */
+    @Suppress("TooGenericExceptionCaught") // the error boundary of this store
     private suspend fun <T> locked(block: () -> Result<T, DataError.Local>): Result<T, DataError.Local> = withContext(dispatchers.io) {
         mutex.withLock {
             try {
@@ -57,6 +57,7 @@ class SecureStoreImpl(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                UnexpectedFailures.report(e)
                 Result.Failure(DataError.Local.UNKNOWN)
             }
         }
@@ -64,8 +65,8 @@ class SecureStoreImpl(
 
     private fun committed(editor: SharedPreferences.Editor): EmptyResult<DataError.Local> = if (editor.commit()) Result.Success(Unit) else Result.Failure(DataError.Local.UNKNOWN)
 
-    private fun resetAfterKeyLoss(): Result<String?, DataError.Local> {
-        // shortcut: not logged yet (core:security may only depend on core:common); report through CrashReporter once core:security may depend on core:observability.
+    private fun resetAfterKeyLoss(cause: Exception): Result<String?, DataError.Local> {
+        UnexpectedFailures.report(cause)
         preferences.edit().clear().commit()
         cipher.deleteKey()
         return Result.Failure(DataError.Local.NOT_FOUND)
