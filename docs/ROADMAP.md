@@ -1788,8 +1788,8 @@ Owner steps:
 | 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production-) | 48 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet-) | 48 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage-) | 49 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | 🔄 |
-| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | ⏳ |
+| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity-) | 49, 50 | ✅ 2026-12-23 (owner steps open) |
+| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | 🔄 |
 
 **Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
 
@@ -1906,17 +1906,38 @@ Owner steps:
 - [ ] Choose the data of your app that needs encryption: `encrypted = true` or `EncryptedColumn`
 - [ ] Delete the Phase 51 branches (`KMP-5101-data-cipher`, `KMP-5102-encrypted-datastore`, `KMP-5103-encrypted-columns`, and this close-out once merged)
 
-## Phase 52: Device and app integrity
+## Phase 52: Device and app integrity ✅
 
 Goal: the app knows when it runs on a risky device, and tells the user.
 
-- [ ] KMP-5201: ADR and `IntegrityCheck`s in `core:security`, one small class each (developer options, USB debugging, debugger, emulator, root or jailbreak, hooking tools, repackaging), and one pure `IntegrityPolicy`: ignore, report, warn or block per signal and environment (`dev` off)
-- [ ] KMP-5202: harmful apps (a list in `<queries>`, never `QUERY_ALL_PACKAGES`) and protection from overlays. Accessibility services are only reported, never a reason for a sheet: screen readers are accessibility services
-- [ ] KMP-5203: a sheet opens by itself when developer mode or a harmful app is found: after the splash and on return to the app, once per session for a warning. The default is a warning; block is one setting
-- [ ] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
-- [ ] KMP-52xx: close-out
+- [x] KMP-5201: ADR and `IntegrityCheck`s in `core:security`, one small class each (developer options, USB debugging, debugger, emulator, root or jailbreak, hooking tools, repackaging), and one pure `IntegrityPolicy`: ignore, report, warn or block per signal and environment (`dev` off)
+- [x] KMP-5202: harmful apps (a list in `<queries>`, never `QUERY_ALL_PACKAGES`) and protection from overlays. Accessibility services are only reported, never a reason for a sheet: screen readers are accessibility services
+- [x] KMP-5203: a sheet opens by itself when developer mode or a harmful app is found: after the splash and on return to the app, once per session for a warning. The default is a warning; block is one setting
+- [x] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
+- [x] KMP-52xx: close-out
 
 **Verify:** policy tests for every signal, environment and action; shell tests with a fake; a manual check on a device. Known limits: iOS has no public way to read developer mode, and a check inside the app can be bypassed.
+
+Result (2026-12-23):
+- **The sheet:** `IntegrityGate` in the shell checks after the splash and on each return to the app. Developer options or a harmful app open a sheet by themselves, once per app start; its button opens the settings page that fixes it. A signal set to `Block` keeps its sheet open until it is gone. What each signal does is one line in `IntegrityPolicyImpl`. Everything is a warning at most by default, and the checks are off in `dev`.
+- **Signals:** Android has developer options, USB debugging, debugger, emulator, root, hooking tools, another signing certificate, harmful apps and an accessibility service from outside the system (only counted). iOS has debugger, simulator, jailbreak and hooking tools.
+- **Other hardening:** `SensitiveRoute`, other apps' windows hidden, no cleartext HTTP, the MASVS list in [SECURITY.md](SECURITY.md).
+- **Verified here:** the full local gate and the scaffold check on KMP-5302, which holds all of this: the policy per signal, the gate with a fake device (once per start, blocking until gone, back from settings), the harmful-app list against the manifest, and the compilation of the iOS and device tests.
+- **Not verified here:** every check on a real device, the sheet on screen, the blocked screenshots and the app switcher cover. The CI runs below had not finished when this was written, and an emulator has no harmful app to find.
+- **Known limits:** iOS has no public way to read Developer Mode and can't refuse a screenshot. A check inside the app can be bypassed; only a server can be sure (ADR 0032).
+- **CI (started with the PRs):**
+  - #240 (ea91c85): CI 51423581809, Scaffold 51423581812, Android device 51423582007, iOS 51423582800.
+  - #241 (4c048b3): CI 51423599428, Scaffold 51423598328, Android device 51423598622, iOS 51423599883.
+  - #242 (c9e7a32): CI 51423604472, Scaffold 51423604487, Android device 51423607359, iOS 51423606942.
+  - #243 (9187427): CI 51423619882, Scaffold 51423619907, Android device 51423620328, iOS 51423619941.
+
+Owner steps:
+- [ ] Add `<ENV>_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN` and `<ENV>_CORE_SECURITY_SIGNING_CERT_STRING` for `DEV`, `QA` and `PROD` to your `env.properties` (README, "CI"). CI has defaults
+- [ ] Before the first store release: set `PROD_CORE_SECURITY_SIGNING_CERT_STRING` as a repository Variable, with the app signing certificate from the Play Console, not the upload key's
+- [ ] On an Android phone with developer options on and `DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=true`: the sheet opens by itself, its button opens the developer options, and it doesn't come back until the app starts again
+- [ ] On the profile form of the registration sample: a screenshot is refused (Android) and the app switcher shows no content (both)
+- [ ] Decide ADR 0031 and ADR 0032, and which signals should block in your app
+- [ ] Delete the Phase 52 branches (`KMP-5201-device-integrity`, `KMP-5202-harmful-apps`, `KMP-5203-integrity-sheet`, `KMP-5204-sensitive-screens`, and this close-out once merged)
 
 ## Phase 53: Code obfuscation
 
