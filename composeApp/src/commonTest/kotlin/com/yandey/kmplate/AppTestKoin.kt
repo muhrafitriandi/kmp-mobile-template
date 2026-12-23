@@ -1,9 +1,11 @@
 package com.yandey.kmplate
 
 import com.yandey.kmplate.core.common.app.AppInfo
+import com.yandey.kmplate.core.common.security.DataCipher
 import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
+import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.core.testing.storage.testAppDirectories
 import com.yandey.kmplate.di.startKoinGraph
 import com.yandey.kmplate.integrity.FakeDeviceIntegrity
@@ -30,4 +32,6 @@ private val deviceBoundaryModule = module {
     single<DeviceIntegrity> { FakeDeviceIntegrity() }
     // The Android directory comes from the Context: the app's stores run on real files in a fresh temporary one instead.
     single { testAppDirectories() }
+    // The Android key store opens its file through the Context.
+    single<DataCipher> { FakeDataCipher() }
 }
