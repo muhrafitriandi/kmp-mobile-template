@@ -34,6 +34,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0028](0028-property-based-tests-with-kotest-property.md) | Property-based tests with `kotest-property` | Proposed |
 | [0029](0029-reporting-unexpected-failures.md) | Error boundaries report the failures they didn't expect | Proposed |
 | [0030](0030-encrypted-storage.md) | Encrypted data on the device: one cipher, `cryptography-kotlin`, columns instead of a whole database | Proposed |
+| [0031](0031-device-and-app-integrity.md) | Device and app integrity: own small checks, a policy in the app, and no promise | Proposed |
 
 ## Writing an ADR
 
