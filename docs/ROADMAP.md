@@ -1784,7 +1784,7 @@ Owner steps:
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker) | 47 | 🔄 |
+| 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker-) | 47 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production) | 48 | ⏳ |
 | 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet) | 48 | ⏳ |
 | 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | ⏳ |
@@ -1793,15 +1793,37 @@ Owner steps:
 
 **Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
 
-## Phase 48: First launch without flicker
+## Phase 48: First launch without flicker ✅
 
 Goal: a fresh install goes from the skeleton to the content, and a skeleton that is shown moves.
 
-- [ ] KMP-4801: on a fresh install the empty state flashes between the skeleton and the first articles. Cause: a write returns before Room tells its running observers, so the refresh ended while the state still held the cache from before the download. The article detail had the same gap as a blank screen. Fix in `core:presentation`: `Observation.awaitLatest()` observes the source again before the refresh ends; the list, the detail and `new-feature.sh` use it
-- [ ] KMP-4802: on the second launch the shimmer shows but doesn't move. Measured first (run 51391690467, API 34 emulator, debug build): the skeleton was drawn at animation position 0.0, in three of four later launches as its only frame, and stayed for about 2 s while the main thread composed the list. The cached rows were there 75–140 ms after the main thread was free in those three, so reading them isn't what takes the time and a preload wouldn't help. Fix: a skeleton is for a download. `MviViewModel.launchRefresh` starts a refresh once the cache has answered and ends it once the state holds what it stored; the list draws its skeleton only while refreshing, as the detail did
-- [ ] KMP-48xx: close-out
+- [x] KMP-4801: on a fresh install the empty state flashes between the skeleton and the first articles. Cause: a write returns before Room tells its running observers, so the refresh ended while the state still held the cache from before the download. The article detail had the same gap as a blank screen. Fix in `core:presentation`: `Observation.awaitLatest()` observes the source again before the refresh ends; the list, the detail and `new-feature.sh` use it
+- [x] KMP-4802: on the second launch the shimmer shows but doesn't move. Measured first (run 51391690467, API 34 emulator, debug build): the skeleton was drawn at animation position 0.0, in three of four later launches as its only frame, and stayed for about 2 s while the main thread composed the list. The cached rows were there 75–140 ms after the main thread was free in those three, so reading them isn't what takes the time and a preload wouldn't help. Fix: a skeleton is for a download. `MviViewModel.launchRefresh` starts a refresh once the cache has answered and ends it once the state holds what it stored; the list draws its skeleton only while refreshing, as the detail did
+- [x] KMP-48xx: close-out
 
 **Verify:** tests reproduce each bug before its fix and pass after it; the measurement for KMP-4802 is recorded here.
+
+Result (2026-12-23):
+- **Verified here:**
+  - **The empty flash:** `ArticleListViewModelTest.theFirstDownload_goesFromLoadingToTheArticles_neverThroughEmpty` and `ArticleDetailViewModelTest.anArticleThatIsNotCached_isShownWhenItsRefreshEnds_withNoBlankScreenBetween` failed before the fix and pass after it. `ArticleDaoIntegrationTest` pins what the fix relies on: a new observer starts with the write that just returned.
+  - **The still shimmer:** measured on an API 34 emulator (debug build), one fresh install and four later launches each time:
+
+    | | Fresh install | Later launches |
+    | --- | --- | --- |
+    | Before (run 51391690467) | the shimmer moves | the skeleton is drawn at animation position 0.0; in three of four that is its only frame |
+    | After (run 51394324137) | the shimmer moves until the 20 articles arrive | no skeleton frame in any of the four |
+
+  - Both rules are in `launchRefresh` / `awaitLatest` in `core:presentation`; the list, the detail and generated features use them.
+  - The local gate passes on both tickets, and the scaffold check on KMP-4802.
+- **Known trade-off:** between the splash and the cached list, the top bar and search field show over an empty list area while the list is composed. On the emulator's debug build that was about one to two seconds. A release build on a phone was not measured.
+- **Not verified here:** a real phone, and the second launch on iOS (no macOS here). These are owner steps below.
+- **CI (last run of each PR):**
+  - #226 (971edf2): CI 51391502793, Scaffold 51391502811, Android device 51391502821, iOS 51391507292.
+  - #227 (9acddcc): CI 51395696382, Scaffold 51395696366, Android device 51395696325, iOS 51395696582.
+
+Owner steps:
+- [ ] On an Android phone and an iPhone, install fresh (or clear the app's data) and open the app: the shimmer moves and turns into the articles, with no empty state between. Kill it and open it again: the articles appear without a shimmer
+- [ ] Delete the Phase 48 branches (`KMP-4801-first-launch-empty-flash`, `KMP-4802-no-frozen-skeleton`, `KMP-4802-measure`, and this close-out once merged)
 
 ## Phase 49: Failures you can see in production
 
