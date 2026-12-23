@@ -1787,8 +1787,8 @@ Owner steps:
 | 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker-) | 47 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production-) | 48 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet-) | 48 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | 🔄 |
-| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | ⏳ |
+| 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage-) | 49 | ✅ 2026-12-23 (owner steps open) |
+| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | 🔄 |
 | 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | ⏳ |
 
 **Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
@@ -1880,16 +1880,31 @@ Owner steps:
 - [ ] Send the shape of your backend's error sheet if it differs from `display` (only `ErrorDisplayResponse` changes)
 - [ ] Delete the Phase 50 branches (`KMP-5001-message-sheet`, `KMP-5002-sheet-controller`, `KMP-5003-api-error-sheet`, and this close-out once merged)
 
-## Phase 51: Encrypted storage
+## Phase 51: Encrypted storage ✅
 
 Goal: an app can keep sensitive data on the device unreadable without its key.
 
-- [ ] KMP-5101: ADR for the encryption library and the key management (one key source; Android keeps `KeystoreCipher`), with a tried-out answer on SQLCipher for Room on iOS. "Not adopted" or "only sensitive columns" are valid outcomes
-- [ ] KMP-5102: encrypted DataStore as a serializer wrapper any store can use; existing files are migrated
-- [ ] KMP-5103: encrypted Room as an opt-in, as far as the ADR allows; an existing database is migrated
-- [ ] KMP-51xx: close-out
+- [x] KMP-5101: ADR for the encryption library and the key management (one key source; Android keeps `KeystoreCipher`), with a tried-out answer on SQLCipher for Room on iOS. "Not adopted" or "only sensitive columns" are valid outcomes
+- [x] KMP-5102: encrypted DataStore as a serializer wrapper any store can use; existing files are migrated
+- [x] KMP-5103: encrypted Room as an opt-in, as far as the ADR allows; an existing database is migrated
+- [x] KMP-51xx: close-out
 
 **Verify:** the files can't be read without the key; migration tests from the unencrypted files.
+
+Result (2026-12-23):
+- **How to use it:** a file is encrypted with `create("name", encrypted = true)`, a column with `EncryptedColumn`. The profile store of the registration sample and the payload of `pending_writes` use them.
+- **ADR 0030:** `cryptography-kotlin`, and encrypted columns instead of a whole encrypted database. SQLCipher has no Kotlin/Native artifact, and the one ready-made driver is two months old with one maintainer. The three options were compared from their documentation and published artifacts, not built.
+- **Verified here:** the full local gate on KMP-5103. The host tests use real AES-GCM: a changed byte, another context and another key are refused; plain files and rows from before are still read; a lost key gives an empty store, and a dropped and reported pending write. `BackupRulesTest` keeps the key file out of Android backups.
+- **Not verified yet:** the key in the Android Keystore and the iOS Keychain, and CryptoKit on iOS. Only a device or simulator shows them; the CI runs below had not finished when this was written.
+- **CI (started with the PRs):**
+  - #236 (642e810): CI 51421013177, Scaffold 51421013567, Android device 51421013539, iOS 51421015059.
+  - #237 (cb5c9f9): CI 51421029735, Scaffold 51421029827, Android device 51421031473, iOS 51421031144.
+  - #238 (87ea602): CI 51421046236, Scaffold 51421046234, Android device 51421046217, iOS 51421047343.
+
+Owner steps:
+- [ ] Decide ADR 0030 (a new library, `cryptography-kotlin`)
+- [ ] Choose the data of your app that needs encryption: `encrypted = true` or `EncryptedColumn`
+- [ ] Delete the Phase 51 branches (`KMP-5101-data-cipher`, `KMP-5102-encrypted-datastore`, `KMP-5103-encrypted-columns`, and this close-out once merged)
 
 ## Phase 52: Device and app integrity
 
