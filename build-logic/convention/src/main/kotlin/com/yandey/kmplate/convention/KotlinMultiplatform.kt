@@ -11,6 +11,7 @@ import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.exclude
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -49,6 +50,11 @@ internal fun Project.configureKotlinMultiplatform() {
         sourceSets.commonTest.dependencies {
             implementation(libs.library(Libraries.KOTLIN_TEST))
             implementation(libs.library(Libraries.KOTEST_ASSERTIONS_CORE))
+            // Property-based tests with random input (ADR 0028, kmp-unit-testing). Its engine brings the coroutines debug
+            // agent, which only runs on a desktop JVM; its JNA jars break the packaging of an Android device-test APK.
+            implementation(libs.library(Libraries.KOTEST_PROPERTY).get().copy()) {
+                exclude(group = AndroidTesting.COROUTINES_DEBUG_GROUP, module = AndroidTesting.COROUTINES_DEBUG_MODULE)
+            }
         }
     }
 

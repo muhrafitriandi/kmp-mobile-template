@@ -19,9 +19,10 @@ class CodingRulesTest {
 
     @Test
     fun time_comesFromTheInjectedClock_neverClockSystem() {
+        // Also the platforms' own clocks: a test can't move them, so "refresh when stale" is never tested at its limit.
         AppSources.production
             .filterNot { it.name in CLOCK_OWNERS }
-            .assertFalse { "Clock.System" in it.code() }
+            .assertFalse { file -> WALL_CLOCK_READS.any { it in file.code() } }
     }
 
     @Test
@@ -145,6 +146,15 @@ class CodingRulesTest {
 
         /** `CoreCommonModule.clock()` is the one `Clock` binding. */
         val CLOCK_OWNERS = setOf("CoreCommonModule")
+        val WALL_CLOCK_READS = listOf(
+            "Clock.System",
+            "System.currentTimeMillis",
+            "Instant.now(",
+            "LocalDate.now(",
+            "LocalDateTime.now(",
+            "ZonedDateTime.now(",
+            "NSDate()",
+        )
 
         val APP_VERSION_OWNERS = setOf("PlatformObservabilityBindings.android", "PlatformObservabilityBindings.ios")
         val APP_VERSION_READS = listOf(".versionName", "\"CFBundleShortVersionString\"")

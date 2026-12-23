@@ -19,6 +19,7 @@ object CatalogAliases {
     object Libraries {
         const val KOTLIN_TEST = "kotlin-test"
         const val KOTEST_ASSERTIONS_CORE = "kotest-assertions-core"
+        const val KOTEST_PROPERTY = "kotest-property"
         const val KONSIST = "konsist"
         const val KOTLINX_SERIALIZATION_JSON = "kotlinx-serialization-json"
         const val ANDROIDX_TEST_RUNNER = "androidx-test-runner"

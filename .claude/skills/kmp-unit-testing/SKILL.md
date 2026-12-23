@@ -1,7 +1,7 @@
 ---
 name: kmp-unit-testing
 description: |
-  Unit testing for this KMP (Android + iOS) project - an adversarial "how would I break this?" method first (unicode and emoji input, overflow, boundaries, ordering and races, distinct angles only), then kotlin.test in commonTest, Kotest assertions, Turbine, hand-written fakes from feature testing modules, test dispatchers, TestClock, SavedStateHandle, and an optional mutation-testing pass only when asked. A unit test has no I/O: no disk, network, database, real clock or real concurrency. Use it when writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters or any pure logic. Trigger on "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "TestClock", "TestAppDispatchers", "test the validator", "test the mapper", or "test the use case".
+  Unit testing for this KMP (Android + iOS) project - an adversarial "how would I break this?" method first (unicode and emoji input, overflow, boundaries, ordering and races, distinct angles only), then kotlin.test in commonTest, Kotest assertions, property-based tests (kotest-property), Turbine, hand-written fakes from feature testing modules, test dispatchers, TestClock, SavedStateHandle, and an optional mutation-testing pass only when asked. A unit test has no I/O: no disk, network, database, real clock or real concurrency. Use it when writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters or any pure logic. Trigger on "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "StandardTestDispatcher", "runTest", "kotlin.test", "commonTest", "TestClock", "TestAppDispatchers", "property test", "checkAll", "Arb", "test the validator", "test the mapper", or "test the use case".
 ---
 
 # KMP Unit Testing
@@ -204,6 +204,7 @@ Which libraries are allowed is decided in `kmp-project-conventions` [Approved st
 |---|---|---|
 | Test structure | `kotlin.test`: `@Test`, `@BeforeTest`, `@AfterTest`, `@Ignore` | `kmp.library` (every module's `commonTest`) |
 | Assertions | **Kotest assertions** (`kotest-assertions-core`): `shouldBe`, `shouldContainExactly`, `shouldBeNull`, `shouldThrow`, `withClue` | `kmp.library` |
+| Property-based tests | **`kotest-property`**: `checkAll(Arb.int(), …) { }`, `Arb.bind`, `Arb.element`, `Arb.list`, `.map`, `.filter` ([Property-based tests](#property-based-tests)) | `kmp.library` |
 | Flow / StateFlow | Turbine (`.test { awaitItem() }`) | `commonTest { implementation(projects.core.testing) }` |
 | Coroutines | `kotlinx-coroutines-test`: `runTest`, `UnconfinedTestDispatcher`, `StandardTestDispatcher` | `core:testing` |
 | Threads | `TestAppDispatchers(dispatcher)`: `main`, `io` and `default` all point at the one test dispatcher | `core:testing` |
@@ -488,6 +489,31 @@ ViewModels only need `runViewModelTest`. A class that starts a hot coroutine in 
 
 ---
 
+## Property-based tests
+
+**[Project]** Some code has a rule that holds for **every** input: an amount shown and typed back in is the same amount; whatever the user types, only the last query's results land; writes are sent in order. A property test states that rule and checks it on 1,000 random inputs (`kotest-property`, ADR 0028). Write one when the rule is a round trip (format then parse, encode then decode), an order or limit (sorted, never wraps around, at most N), or "no input makes it throw"; keep the example tests, which say what the output looks like.
+
+```kotlin
+// core/common — RulesPropertyTest (live code, abridged)
+@Test
+fun anyInt_typedWithSpacesAndASign_readsBackAsItself() = runTest {
+    checkAll(Arb.int(), spaces, spaces) { value, before, after ->
+        val sign = if (value >= 0) "+" else ""
+
+        Rules.int().validate("$before$value$after") shouldBe Result.Success(value)
+        Rules.int().validate("$sign$value") shouldBe Result.Success(value)
+    }
+}
+```
+
+- **Shape:** `<Subject>PropertyTest` next to `<Subject>Test`; `@Test fun … = runTest { checkAll(…) { } }` (`checkAll` suspends, and `runTest`'s virtual time also drives code with a debounce, like `PagedSearchPropertyTest`). Each test states one rule, in its name. It is a unit test: no I/O.
+- **Generators describe the real input.** A few locales, not all; one hour field in a time pattern; `Arb.numericDouble` when `NaN` is outside the contract. When a property fails on input the code never gets, fix the generator, not the code; say why in a comment.
+- **Expected values come from the rule, not the implementation**: rebuild the input another way (group a number by hand and check `Normalize.number` undoes it), or compare two runs (`withHourCycle` twice changes nothing more).
+- **A failure prints the shrunk input and `Repeat this test by using seed …`.** Fix the bug, then pin the shrunk input in the example test, with a comment naming the property that found it: the example reads clearly and doesn't depend on a seed. Live: `MoneyFormatTest.a_grouping_separator_equal_to_the_decimal_one_is_dropped_so_the_amount_reads_back`.
+- **Check the property bites:** break the code on purpose once (drop the cancellation, swap a sign) and see it fail.
+
+---
+
 ## Optional verification — mutation testing
 
 > `kotlin-mutation-testing` is an external skill and is **not installed in this repo**. If it isn't available, skip this section.
@@ -570,6 +596,7 @@ If a mutation survives because the production behavior it changes is not observa
 - [ ] `commonTest` with `kotlin.test`, Kotest assertions and Turbine; no MockK, Mockito, JUnit or `java.*`; names like `thing_doesSomething_whenCondition` ([Tools](#tools)).
 - [ ] Hand-written fakes (from `:feature:<name>:testing`) with a settable failure result (`nextResult`); assertions on state or emissions, never on calls ([Fakes, not mocks](#fakes-not-mocks)).
 - [ ] `TestAppDispatchers`, `TestClock`, and `runViewModelTest` / `viewModel.test { }` for ViewModels; no real waits ([Dispatchers and time](#dispatchers-and-time)).
+- [ ] A rule that holds for every input (a round trip, an order, a limit) has a `*PropertyTest` too, on generators that match the real input ([Property-based tests](#property-based-tests)).
 - [ ] Effects collected with Turbine, the event sent inside `test { }` ([Testing effects](#testing-effects)).
 - [ ] Green on the Android host **and** the iOS simulator (`allTests` on a Mac): CI runs only the host ([Where unit tests live and how they run](#where-unit-tests-live-and-how-they-run)).
 - [ ] A new module is listed in `coverage/build.gradle.kts` (**kmp-kover-setup**).

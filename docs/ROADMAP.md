@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) were approved on 2026-12-19: [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests).
 
 ---
 
@@ -1432,7 +1432,7 @@ Owner steps:
 | 6 | 44 | [The design system for real layouts](#phase-44-the-design-system-for-real-layouts-) | 43 | ✅ 2026-12-20 (owner steps open) |
 | 6 | 45 | [Data that works in more situations](#phase-45-data-that-works-in-more-situations-) | 43, 44 | ✅ 2026-12-20 (owner steps open) |
 | 6 | 46 | [Navigation and screens](#phase-46-navigation-and-screens-) | 44 | ✅ 2026-12-21 (owner steps open) |
-| 7 | 47 | [Tests that find more bugs](#phase-47-tests-that-find-more-bugs) | 45, 46 | ⏳ |
+| 7 | 47 | [Tests that find more bugs](#phase-47-tests-that-find-more-bugs-) | 45, 46 | ✅ 2026-12-21 (owner steps open) |
 
 ## Cycle 5 (Phases 40–43): foundations
 
@@ -1725,15 +1725,48 @@ Owner steps:
 
 ## Cycle 7 (Phase 47): tests that find more bugs
 
-## Phase 47: Tests that find more bugs
+## Phase 47: Tests that find more bugs ✅
 
 Goal: catch the cases nobody wrote a test for, and keep known mistakes out.
 
-- [ ] KMP-4701: property-based tests, with an ADR for `kotest-property` (from Kotest, already used): `MoneyFormat`, `LocaleFormat`, the validation rules, the search query helper and the offline queue's retry order, with random input, round trips and limits. Bugs they find are fixed in the same phase
-- [ ] KMP-4702: Konsist rules for bugs: a ViewModel never exposes mutable state; nothing outside DI calls `Clock.System`; no `!!` in main code (one is left, in `MoneyFormat`); a Room database is built only through `DatabaseFactory`. Existing code is fixed where a rule finds something
-- [ ] KMP-47xx: close-out
+- [x] KMP-4701: property-based tests, with an ADR for `kotest-property` (from Kotest, already used): `MoneyFormat`, `LocaleFormat`, the validation rules, the search query helper and the offline queue's retry order, with random input, round trips and limits. Bugs they find are fixed in the same phase
+- [x] KMP-4702: Konsist rules for bugs: a ViewModel never exposes mutable state; nothing outside DI calls `Clock.System`; no `!!` in main code (one is left, in `MoneyFormat`); a Room database is built only through `DatabaseFactory`. Existing code is fixed where a rule finds something
+- [x] KMP-47xx: close-out
 
 **Verify:** the property tests run in `check` on the host; each new rule fails on a deliberately broken example and passes on `main`.
+
+Result (2026-12-21):
+- **Verified here:**
+  - **Property tests** (`kotest-property`, ADR 0028; `kmp.library` adds it to every module's `commonTest`). Five `*PropertyTest`s run in `./gradlew check` on the host, 1,000 inputs each:
+    - `MoneyFormatPropertyTest`: a formatted amount typed back in is the same amount, for any currency and setting, in natural and cents modes;
+    - `LocaleFormatPropertyTest`: times, dates and decimals in 20 locales;
+    - `RulesPropertyTest`: `int`, `Normalize.number`, `length`, `digitsOnly`, `date`, `minAge`, and no rule throws;
+    - `OutboxPropertyTest`: the retry order, and every write is sent or refused exactly once;
+    - `PagedSearchPropertyTest`: only the last query's results land, its pages in order.
+    
+    The iOS test compiles pass. `PagedSearchPropertyTest` fails within 3 inputs when `PagedSearch` stops cancelling the previous search.
+  - **Konsist rules:**
+    - `BugRulesTest.viewModels_neverExposeMutableState`, `noNotNullAssertions_inShippedCode` and `roomDatabases_areBuiltOnlyByTheDatabaseFactory` are new;
+    - `CodingRulesTest.time_comesFromTheInjectedClock_neverClockSystem` now also refuses `System.currentTimeMillis`, `java.time`'s `now()` and `NSDate()`.
+    
+    They pass on the code. Each failed on a deliberately broken file put into `feature/articles/presentation` for one run. The ViewModel rule flagged exactly the three exposed holders and not the read-only views; its first version missed a fully qualified `MutableStateFlow(0)`, and its pattern was fixed.
+  - The local gate (`check`, the debug build, the iOS test compiles and, after the fix below, every module's device-test APK) and the scaffold check pass on each ticket.
+- **Found and fixed:**
+  - **A real bug:** `MoneyConfig.of` let the grouping separator equal the decimal separator, so `R$ 1,463,64` was typed back as `146`. `of` now drops a grouping separator equal to the decimal one, in Kotlin and in the spec's `moneyConfig`. `MoneyFormatTest` pins the shrunk input.
+  - **A real bug, iOS only:** a 12-hour time in `ja-JP` showed midnight as `0:00:00`, because ICU picked the Japanese 0–11 hour (`K`), while Android showed `12:00:00`. `LocaleFormatPropertyTest` found it on the simulator (#224's iOS run 50844606640). The iOS pattern now goes through `withHourCycle` as Android's does, and `LocaleFormatTest` pins it.
+  - **The last `!!`** (`MoneyFormat.parseNatural`) is now a local `val` that the compiler smart-casts.
+  - **`kotest-property`'s engine brought `kotlinx-coroutines-debug`.** Its JNA jars broke every device-test APK (#223's first Android device run, 50840374052). `kmp.library` excludes it: it is a desktop JVM agent.
+  - **Two property failures were my generators, not bugs:** a time pattern with two hour fields, and `NaN` outside the decimal contract. The generators now describe the real input.
+- **Not verified here:**
+  - The property tests on the iOS simulator and the Android emulator, other than through CI (no macOS or KVM here).
+  - "Passes on `main`": the rules pass on this stack's code, which is `main` plus these PRs. They need no change to code already on `main` except the `!!` fixed in KMP-4702.
+- **CI (last run of each PR):** 
+  - #223 (82169a0): CI 50853033734 (passed on its one re-run; the first attempt failed while resolving build-logic from the plugin portal, before any build), Scaffold 50853033900, Android device 50853033770, iOS 50853033729.
+  - #224 (047304c): CI 50853035304, Scaffold 50853035339, Android device 50853035546, iOS 50853035626.
+
+Owner steps:
+- [ ] Decide on ADR 0028 (`kotest-property`), Status Proposed
+- [ ] Delete the Phase 47 branches (`KMP-4701-property-tests`, `KMP-4702-konsist-bug-rules`, and this close-out once merged)
 
 ---
 

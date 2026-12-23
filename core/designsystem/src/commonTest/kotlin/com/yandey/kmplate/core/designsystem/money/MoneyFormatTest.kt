@@ -53,6 +53,15 @@ class MoneyFormatTest {
     }
 
     @Test
+    fun a_grouping_separator_equal_to_the_decimal_one_is_dropped_so_the_amount_reads_back() {
+        // Found by MoneyFormatPropertyTest: "R$ 1,463,64" was typed back as 146.
+        val config = MoneyConfig.of(Currency.BRL, groupingSeparator = GroupingSeparator.Comma)
+
+        format(146_364, config) shouldBe "R$ 1463,64"
+        parse(format(146_364, config), config) shouldBe "146364 | 1463,64"
+    }
+
+    @Test
     fun zero_and_sub_unit_amounts_pad_the_integer_part() {
         format(0, MoneyConfig.of(Currency.USD)) shouldBe "$0.00"
         format(5, MoneyConfig.of(Currency.USD)) shouldBe "$0.05"

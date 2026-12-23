@@ -42,7 +42,7 @@ Versions in use when this skill was last checked: Gradle 9.9.3, AGP 9.5.3, Kotli
 
 ```text
 Base plugins (one per module):
-kmp.library            KMP + android target + iOS targets + Android host tests + kotlin.test + Kotest assertions + ktlint + detekt
+kmp.library            KMP + android target + iOS targets + Android host tests + kotlin.test + Kotest assertions + kotest-property + ktlint + detekt
                        + Kover (per-module report) + Dokka (public API, `.internal` suppressed, GitHub source links)
                        + in a shipped core module: KDoc required (detekt-core.yml), Dokka reports undocumented API
                        + checkModuleDependencies (also writes the module's edges for the module graph and its
@@ -196,7 +196,7 @@ kotlin {
 
 ## Test source sets
 
-**[KMP]** AGP's KMP plugin has no Android test compilations by default. `kmp.library` turns on **host tests** (every module has unit tests) and adds `kotlin-test` + Kotest assertions to `commonTest`. Async helpers (coroutines-test, Turbine, test `AppDispatchers`, `TestClock`, `TestServer`, `inMemoryDatabaseBuilder`) come from `commonTest { implementation(projects.core.testing) }`. **Device tests** are opt-in through `android.device.test` (integration tests) or `compose.ui.test` (UI tests, applies `android.device.test`):
+**[KMP]** AGP's KMP plugin has no Android test compilations by default. `kmp.library` turns on **host tests** (every module has unit tests) and adds `kotlin-test`, Kotest assertions and `kotest-property` (without `kotlinx-coroutines-debug`, a desktop JVM agent whose JNA jars break a device-test APK) to `commonTest`. Async helpers (coroutines-test, Turbine, test `AppDispatchers`, `TestClock`, `TestServer`, `inMemoryDatabaseBuilder`) come from `commonTest { implementation(projects.core.testing) }`. **Device tests** are opt-in through `android.device.test` (integration tests) or `compose.ui.test` (UI tests, applies `android.device.test`):
 
 | Source set | Holds | Gradle task |
 | --- | --- | --- |

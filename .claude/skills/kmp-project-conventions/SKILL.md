@@ -121,6 +121,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 - Retry non-idempotent requests (POST/PATCH), or block a request because the connectivity observer says "offline".
 - Trust all certificates or skip hostname verification, in any build type.
 - Keep navigation or screen state in a global `object`.
+- Expose a `var` or a mutable holder (`MutableStateFlow`, `MutableList`, `Channel`, `mutableStateOf`) from a ViewModel, write `!!` in shipped code, or build a Room database anywhere but `DatabaseFactory` (`BugRulesTest`).
 - Launch coroutines in `GlobalScope`. Use `viewModelScope` or an injected app scope.
 - Import `java.*` or `android.*` in `commonMain` (or `R.string` / Android-only `androidx.*` artifacts). They don't compile for iOS. Use the multiplatform replacement (`kmp-clean-architecture` [Layer responsibilities](../kmp-clean-architecture/SKILL.md#layer-responsibilities)), or an interface in `commonMain` with `actual`s in `androidMain`/`iosMain`.
 - Add a library that isn't in [Approved stack](#7-approved-stack), or that doesn't support both Android and iOS, without an ADR.
@@ -185,7 +186,7 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | Background work | own `BackgroundScheduler` in `core:background` ([ADR 0017](../../../docs/adr/0017-background-work.md)): AndroidX WorkManager in its `androidMain` only (`work-testing` in its device tests), `BGTaskScheduler` (`platform.BackgroundTasks`) in its `iosMain` |
 | Security | own `SecureStore` (Keychain / Android Keystore), optional certificate pinning through the Ktor engines (OkHttp `CertificatePinner`, Darwin `CertificatePinner`) |
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |
-| Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`; on Android the androidx test libraries, ADR 0007), Kover, Konsist, own Gradle dependency-rule check, `org.gradle.test-retry` (one retry on CI, ADR 0008) |
+| Testing | kotlin.test, kotlinx-coroutines-test, Kotest assertions, `kotest-property` (property-based tests, ADR 0028), Turbine, hand-written fakes, Mokkery (only for types you don't own), Ktor MockEngine, Compose Multiplatform UI tests (`runComposeUiTest`; on Android the androidx test libraries, ADR 0007), Kover, Konsist, own Gradle dependency-rule check, `org.gradle.test-retry` (one retry on CI, ADR 0008) |
 | Quality | ktlint, Detekt, Konsist architecture tests, Android Lint, Lefthook, Conventional Commits |
 | CI/CD | GitHub Actions, Renovate, release-please |
 | Docs | Dokka 2, MADR ADRs, Mermaid, own module-graph task |

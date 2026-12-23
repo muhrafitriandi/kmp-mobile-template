@@ -828,13 +828,16 @@
   /** The effective format for [v] (currency preset + overrides). Same rules as MoneyFormat in Kotlin. */
   function moneyConfig(v) {
     const preset = specRoot.currencies[v.currency || "USD"];
+    const group = SEPARATORS[orDefault(v.groupingSeparator, preset.groupingSeparator)];
+    const decimal = SEPARATORS[orDefault(v.decimalSeparator, preset.decimalSeparator)];
     return {
       digits: has(v.fractionDigits) ? v.fractionDigits : preset.fractionDigits,
       symbol: v.display === "Code" ? v.currency : v.display === "None" ? "" : preset.symbol,
       position: orDefault(v.symbolPosition, preset.symbolPosition),
       spacing: v.display === "Code" ? true : has(v.symbolSpacing) ? v.symbolSpacing : preset.symbolSpacing,
-      group: SEPARATORS[orDefault(v.groupingSeparator, preset.groupingSeparator)],
-      decimal: SEPARATORS[orDefault(v.decimalSeparator, preset.decimalSeparator)],
+      // "1,463,64" can't be read back: with both separators the same, the digits aren't grouped ("1463,64").
+      group: group === decimal ? "" : group,
+      decimal: decimal,
       indian: orDefault(v.grouping, preset.grouping) === "Indian",
       parentheses: v.negativeStyle === "Parentheses",
     };

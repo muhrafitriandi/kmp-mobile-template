@@ -28,7 +28,10 @@ data class MoneyConfig(
 ) {
     /** Builds a [MoneyConfig] from a [Currency] and overrides. */
     companion object {
-        /** Overrides left at Default / null keep the currency's convention. Same rules as the spec's playground. */
+        /**
+         * Overrides left at Default / null keep the currency's convention. A grouping separator that is the same as the
+         * decimal separator is dropped, so every amount reads back the same. Same rules as the spec's playground.
+         */
         @Suppress("LongParameterList")
         fun of(
             currency: Currency,
@@ -40,20 +43,25 @@ data class MoneyConfig(
             decimalSeparator: DecimalSeparator = DecimalSeparator.Default,
             grouping: DigitGrouping = DigitGrouping.Default,
             negativeStyle: NegativeStyle = NegativeStyle.Minus,
-        ): MoneyConfig = MoneyConfig(
-            fractionDigits = (fractionDigits ?: currency.fractionDigits).coerceAtLeast(0),
-            symbol = when (display) {
-                CurrencyDisplay.Symbol -> currency.symbol
-                CurrencyDisplay.Code -> currency.name
-                CurrencyDisplay.None -> ""
-            },
-            symbolPosition = symbolPosition.takeUnless { it == SymbolPosition.Default } ?: currency.symbolPosition,
-            symbolSpacing = if (display == CurrencyDisplay.Code) true else symbolSpacing ?: currency.symbolSpacing,
-            groupingSeparator = (groupingSeparator.takeUnless { it == GroupingSeparator.Default } ?: currency.groupingSeparator).text,
-            decimalSeparator = (decimalSeparator.takeUnless { it == DecimalSeparator.Default } ?: currency.decimalSeparator).text,
-            indianGrouping = (grouping.takeUnless { it == DigitGrouping.Default } ?: currency.grouping) == DigitGrouping.Indian,
-            parentheses = negativeStyle == NegativeStyle.Parentheses,
-        )
+        ): MoneyConfig {
+            val decimal = (decimalSeparator.takeUnless { it == DecimalSeparator.Default } ?: currency.decimalSeparator).text
+            val group = (groupingSeparator.takeUnless { it == GroupingSeparator.Default } ?: currency.groupingSeparator).text
+            return MoneyConfig(
+                fractionDigits = (fractionDigits ?: currency.fractionDigits).coerceAtLeast(0),
+                symbol = when (display) {
+                    CurrencyDisplay.Symbol -> currency.symbol
+                    CurrencyDisplay.Code -> currency.name
+                    CurrencyDisplay.None -> ""
+                },
+                symbolPosition = symbolPosition.takeUnless { it == SymbolPosition.Default } ?: currency.symbolPosition,
+                symbolSpacing = if (display == CurrencyDisplay.Code) true else symbolSpacing ?: currency.symbolSpacing,
+                // "1,463,64" can't be read back: with both separators the same, the digits aren't grouped ("1463,64").
+                groupingSeparator = group.takeUnless { it == decimal }.orEmpty(),
+                decimalSeparator = decimal,
+                indianGrouping = (grouping.takeUnless { it == DigitGrouping.Default } ?: currency.grouping) == DigitGrouping.Indian,
+                parentheses = negativeStyle == NegativeStyle.Parentheses,
+            )
+        }
     }
 }
 
@@ -116,10 +124,11 @@ object MoneyFormat {
         val integer = StringBuilder()
         var fraction: StringBuilder? = null
         for (ch in text) {
+            val typedFraction = fraction
             when {
-                ch.isDigit() && fraction == null -> integer.append(ch)
-                ch.isDigit() -> if (fraction!!.length < config.fractionDigits) fraction.append(ch)
-                config.fractionDigits > 0 && fraction == null && isDecimalKey(ch, config) -> fraction = StringBuilder()
+                !ch.isDigit() -> if (config.fractionDigits > 0 && typedFraction == null && isDecimalKey(ch, config)) fraction = StringBuilder()
+                typedFraction == null -> integer.append(ch)
+                typedFraction.length < config.fractionDigits -> typedFraction.append(ch)
             }
         }
         val fractionValue = fraction?.toString().orEmpty().padEnd(config.fractionDigits, '0').ifEmpty { "0" }.toLong()

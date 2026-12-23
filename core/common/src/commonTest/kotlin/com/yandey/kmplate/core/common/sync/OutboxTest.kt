@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 class OutboxTest {
-    private val store = InMemoryStore()
+    private val store = InMemoryPendingWriteStore()
     private val outbox = Outbox(KIND, store)
     private val sender = RecordingSender()
 
@@ -102,36 +102,6 @@ class OutboxTest {
 
         override suspend fun onRejected(payload: String, error: DataError) {
             rejected += payload to error
-        }
-    }
-
-    // core:testing's FakePendingWriteStore depends on this module, so the test keeps its own.
-    private class InMemoryStore : PendingWriteStore {
-        val writes = mutableListOf<PendingWrite>()
-        var failWith: DataError.Local? = null
-        private var lastId = 0L
-
-        override suspend fun add(
-            kind: String,
-            payload: String,
-            requestKey: String,
-        ): EmptyResult<DataError.Local> {
-            writes += PendingWrite(++lastId, kind, payload, requestKey, attempts = 0)
-            return Result.Success(Unit)
-        }
-
-        override suspend fun pending(kind: String): Result<List<PendingWrite>, DataError.Local> =
-            failWith?.let { Result.Failure(it) } ?: Result.Success(writes.filter { it.kind == kind })
-
-        override suspend fun countAttempt(id: Long): EmptyResult<DataError.Local> {
-            val index = writes.indexOfFirst { it.id == id }
-            if (index >= 0) writes[index] = writes[index].copy(attempts = writes[index].attempts + 1)
-            return Result.Success(Unit)
-        }
-
-        override suspend fun remove(id: Long): EmptyResult<DataError.Local> {
-            writes.removeAll { it.id == id }
-            return Result.Success(Unit)
         }
     }
 
