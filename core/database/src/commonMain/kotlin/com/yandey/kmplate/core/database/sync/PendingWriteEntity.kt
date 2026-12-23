@@ -10,7 +10,7 @@ import androidx.room3.PrimaryKey
  *
  * @property id Its place in the queue: writes are sent in id order.
  * @property kind The feature's queue, e.g. `registration.profile`.
- * @property payload The write as the feature encoded it.
+ * @property payload The write as the feature encoded it, encrypted by `RoomPendingWriteStore`.
  * @property requestKey The idempotency key sent with every attempt; unique, so one write is never queued twice.
  * @property attempts How many attempts failed in a way a retry can fix.
  */

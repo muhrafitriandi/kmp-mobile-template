@@ -261,6 +261,24 @@ interface ArticleDao {
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.
 - **[Project]** Never edit an exported schema or reuse a version number; every schema change needs a migration and its test.
 
+### Encrypted columns
+
+**[Project]** The database file isn't encrypted ([ADR 0030](../../../docs/adr/0030-encrypted-storage.md)): no maintained driver does it on both platforms. A `TEXT` column with personal data is encrypted by the local data source with `EncryptedColumn` (`core:database`). The entity holds the encrypted text and the DAO doesn't change:
+
+```kotlin
+// core/database — sync/RoomPendingWriteStore.kt (live code, abridged)
+    private val payloads = EncryptedColumn("pending_writes.payload", cipher)
+
+    ): EmptyResult<DataError.Local> = payloads.encrypt(payload).flatMap { encrypted ->
+        safeDbCall { dao.insert(PendingWriteEntity(kind = kind, payload = encrypted, requestKey = requestKey)) }
+    }
+```
+
+- Such a column can't be used in `WHERE`, `ORDER BY`, an index or a join. Keep ids, dates and states plain.
+- Reading gives `NOT_FOUND` when the key is lost (a restore onto another device): delete the row, or show it without that value. Any other failure is about now: keep the row.
+- **Encrypting an existing column needs no schema change.** Old rows are read as they are and encrypted when next written. When they must not stay plain, rewrite them all once from a one-time background task.
+- Several values of one row: put them in one `@Serializable` class and encrypt its JSON.
+
 ---
 
 ## Local data source
