@@ -7,6 +7,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -42,7 +44,9 @@ private const val DEFAULT_SCRIM_OPACITY = 0.32f
 /**
  * Secondary content or actions anchored to the bottom of the screen, over a scrim (M3 ModalBottomSheet). It is open
  * while it is in the composition (like PopupMenu): show it behind `if (open)` and close it in [onDismissRequest], which
- * runs on a swipe down, a tap on the scrim or back. [scrimOpacity] (0..1) applies to [scrimColor].
+ * runs on a swipe down, a tap on the scrim or back. With [dismissible] false none of those close it and there is no drag
+ * handle: only its content can. [skipPartiallyExpanded] opens tall content in full instead of at half the screen.
+ * [scrimOpacity] (0..1) applies to [scrimColor].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +54,8 @@ fun BottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     showDragHandle: Boolean = true,
+    dismissible: Boolean = true,
+    skipPartiallyExpanded: Boolean = false,
     colors: BottomSheetColors = BottomSheetDefaults.colors(),
     scrimColor: Color = Color.Unspecified,
     scrimOpacity: Float = DEFAULT_SCRIM_OPACITY,
@@ -61,10 +67,13 @@ fun BottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded),
+        sheetGesturesEnabled = dismissible,
         shape = shape ?: androidx.compose.material3.BottomSheetDefaults.ExpandedShape,
         containerColor = colors.containerColor.takeOrElse { androidx.compose.material3.BottomSheetDefaults.ContainerColor },
         scrimColor = scrimColor.takeOrElse { scheme.scrim }.copy(alpha = scrimOpacity.coerceIn(0f, 1f)),
-        dragHandle = if (showDragHandle) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null,
+        dragHandle = if (showDragHandle && dismissible) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible, shouldDismissOnClickOutside = dismissible),
         content = content,
     )
 }
