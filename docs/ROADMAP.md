@@ -1838,7 +1838,7 @@ Goal: a bug or lost data reaches the crash reporter instead of ending as a gener
 Result (2026-12-23):
 - **How it works:** an error boundary hands what it didn't expect to `UnexpectedFailures` (`core:common/report`), which `initKoin` connects to the `CrashReporter`. Features change nothing. What counts as expected is in [ADR 0029](adr/0029-reporting-unexpected-failures.md).
 - **Verified here:**
-  - Host tests for the network, database and DataStore boundaries: an unreadable response, an unknown exception, a constraint failure and a corrupt file are reported once; offline, timeouts, 4xx and 5xx are not. `InitKoinTest` checks the connection on the real graph.
+  - Host tests for the network, database and DataStore boundaries: an unreadable response, an unknown exception, a constraint failure and a corrupt file are reported once; a 404, a 500, a lost connection and a full disk are not. `InitKoinTest` checks the connection on the real graph.
   - The Konsist rule `anyException_isCaughtOnlyAtTheErrorBoundaries` fails on a deliberately broken file in `feature/articles/data` and passes on the code.
   - The local gate passes on both tickets, and the scaffold check on KMP-4902.
 - **Verified on CI's emulator:** `SecureStoreTest` with a lost Keystore key.
