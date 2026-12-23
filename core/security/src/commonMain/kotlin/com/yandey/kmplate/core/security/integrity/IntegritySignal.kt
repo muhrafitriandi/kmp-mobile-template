@@ -25,4 +25,13 @@ enum class IntegritySignal {
 
     /** The app isn't signed with the expected certificate: someone changed it and built it again (Android). */
     REPACKAGED,
+
+    /** An app that changes or controls other apps is installed (Android). [IntegrityFinding.details] has its name. */
+    HARMFUL_APP,
+
+    /**
+     * An accessibility service that didn't come with the device is on, so it can read the screen and tap for the user
+     * (Android). Only ever count this one: screen readers and switch controls are such services too.
+     */
+    ACCESSIBILITY_SERVICE,
 }

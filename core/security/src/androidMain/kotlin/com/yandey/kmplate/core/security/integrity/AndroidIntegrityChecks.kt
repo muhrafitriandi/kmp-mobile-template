@@ -1,10 +1,13 @@
 package com.yandey.kmplate.core.security.integrity
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Debug
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 import java.io.File
@@ -68,4 +71,27 @@ internal class RepackagingCheck(
         context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures.orEmpty().map { it.toByteArray().sha256() }
 
     private fun ByteArray.sha256(): String = MessageDigest.getInstance("SHA-256").digest(this).toHexString()
+}
+
+@Single(binds = [IntegrityCheck::class])
+internal class HarmfulAppsCheck(@Provided private val context: Context) : IntegrityCheck {
+    override fun find(): IntegrityFinding? {
+        val names = HarmfulApps.PACKAGES.mapNotNull(::nameIfInstalled).distinct()
+        return if (names.isEmpty()) null else IntegrityFinding(IntegritySignal.HARMFUL_APP, details = names)
+    }
+
+    private fun nameIfInstalled(packageName: String): String? = try {
+        context.packageManager.run { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+}
+
+@Single(binds = [IntegrityCheck::class])
+internal class AccessibilityServiceCheck(@Provided private val context: Context) : IntegrityCheck {
+    override fun find(): IntegrityFinding? = IntegritySignal.ACCESSIBILITY_SERVICE.findingIf(installedServices().any())
+
+    private fun installedServices() = context.getSystemService(AccessibilityManager::class.java)
+        .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+        .filter { it.resolveInfo.serviceInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
 }

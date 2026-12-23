@@ -30,12 +30,15 @@ internal class IntegrityPolicyImpl : IntegrityPolicy {
         IntegritySignal.ROOTED,
         IntegritySignal.HOOKED,
         IntegritySignal.REPACKAGED,
+        IntegritySignal.HARMFUL_APP,
         -> IntegrityAction.Warn
 
         // Only possible with developer options on, which already warns.
         IntegritySignal.USB_DEBUGGING,
         IntegritySignal.DEBUGGER,
         IntegritySignal.EMULATOR,
+        // Never more than this: it would shut out people who need a screen reader.
+        IntegritySignal.ACCESSIBILITY_SERVICE,
         -> IntegrityAction.Report
     }
 }

@@ -26,7 +26,10 @@ Option 3, shaped so that option 2 can be added.
 3. **What to do is the app's `IntegrityPolicy`** in `:composeApp`: ignore, report, warn or block per signal.
 4. **The environment turns the checks on** (`<ENV>_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN`): off in `dev`, where a debugger and developer options are everyday tools.
 5. **The signing certificate is an environment value too** (`<ENV>_CORE_SECURITY_SIGNING_CERT_STRING`, `none` to skip). With Play App Signing it must be Google's app signing certificate from the Play Console, not the upload key's.
-6. **Never block by default.** Developer options are on for many honest users, and every one of these checks can be wrong.
+6. **Harmful apps are a named list** in `HarmfulApps` and `<queries>`, never `QUERY_ALL_PACKAGES`. The sheet names the app, so the user can judge.
+7. **An accessibility service is only counted.** Malware uses them, and so do blind users.
+8. **Other apps' windows are hidden** while the app is on screen (Android 12 and later).
+9. **Never block by default.** Developer options are on for many honest users, and every one of these checks can be wrong.
 
 ## Consequences
 
