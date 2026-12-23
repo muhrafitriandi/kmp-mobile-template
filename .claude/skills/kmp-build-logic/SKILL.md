@@ -108,7 +108,7 @@ ktlint, detekt         code style and static analysis (every module)
 | `:composeApp` | `cmp.application` + `koin` (Koin starts here; the full graph is checked here) + `compose.ui.test` (app UI tests, `KoinGraphTest`) |
 | `core:common` | `kmp.library` + `koin` |
 | `core:observability` | `kmp.library` + `koin` + `environment` (log severity per environment) |
-| `core:security` | `kmp.library` + `koin` + `android.device.test` (Keystore tests need a device) |
+| `core:security` | `kmp.library` + `koin` + `environment` + `android.device.test` (Keystore tests need a device) |
 | `core:network` | `kmp.library` + `serialization` + `koin` + `environment` |
 | `core:database` | `kmp.library` + `room` + `koin` (`AppDatabase` + DAOs) + `android.device.test` (DAO and migration tests) |
 | `core:datastore` | `kmp.library` + `serialization` + `android.device.test` (real-file tests); no `koin`: features create their stores |
