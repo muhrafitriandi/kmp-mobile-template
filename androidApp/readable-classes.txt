@@ -1,8 +1,8 @@
-# Classes that keep their name in a release build, each with the reason (a trailing * stands for the rest of the name).
+# Classes that keep their name in a release build, each with the reason (a * stands for any text).
 com.yandey.kmplate.KmplateApplication # Android starts it by the name in the manifest
 com.yandey.kmplate.MainActivity # Android starts it by the name in the manifest
 com.yandey.kmplate.core.background.work.TaskWorker # WorkManager saves the name and starts the worker by it after an update
-com.yandey.kmplate.core.database.AppDatabase # Room finds AppDatabase_Impl by this name
-com.yandey.kmplate.core.database.AppDatabase_Impl # Room creates it by name
+com.yandey.kmplate.core.database.*Database # Room finds the generated class by this name
+com.yandey.kmplate.core.database.*Database_Impl # Room creates it by name
 com.yandey.kmplate.core.navigation.SensitiveRoute # a NavRoute
 com.yandey.kmplate.core.navigation.route.* # breadcrumbs of crash reports (core/navigation/consumer-rules.pro)
