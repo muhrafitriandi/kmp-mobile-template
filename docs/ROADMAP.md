@@ -1842,10 +1842,10 @@ Result (2026-12-23):
   - The Konsist rule `anyException_isCaughtOnlyAtTheErrorBoundaries` fails on a deliberately broken file in `feature/articles/data` and passes on the code.
   - The local gate passes on both tickets, and the scaffold check on KMP-4902.
 - **Verified on CI's emulator:** `SecureStoreTest` with a lost Keystore key.
-- **Not verified yet:** the iOS half of `SecureStore`. It compiles here, but GitHub had no macOS runner for these runs ("not acquired by Runner … capacity constraints"). The nightly iOS run on `main` covers it after the merge.
+- **Verified on the iOS simulator (CI):** `SecureStoreTest` and the other modules of shard 1 on #230. Shard 2 (the UI and feature modules) never got a macOS runner ("not acquired by Runner … capacity constraints"); the nightly iOS run on `main` covers it after the merge.
 - **CI (last run of each PR):**
   - #229 (a204680): CI 51408425941, Scaffold 51408425958, Android device 51408426051; iOS 51408426059 got no runner.
-  - #230 (784d125): CI 51408433894, Scaffold 51408433861, Android device 51408434179; iOS 51408433897 got no runner for shard 2.
+  - #230 (784d125): CI 51408433894, Scaffold 51408433861, Android device 51408434179; iOS 51408433897 passed shard 1 and got no runner for shard 2.
   - Both CI runs failed once on a rate limit of Maven Central (HTTP 429) and passed on their one re-run.
 
 Owner steps:
