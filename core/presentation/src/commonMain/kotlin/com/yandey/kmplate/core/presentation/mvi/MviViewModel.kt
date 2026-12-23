@@ -105,7 +105,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
         busy: S.(Boolean) -> S,
         block: suspend CoroutineScope.() -> Unit,
     ): Job? = launchSingle(key) {
-        whileBusy(busy) { block() }
+        mutableState.whileBusy(busy) { block() }
     }
 
     /**
@@ -123,19 +123,10 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
         onFailure: (E) -> Unit,
     ): Job? = launchSingle(key) {
         observation.awaitFirstValue()
-        whileBusy(busy) {
+        mutableState.whileBusy(busy) {
             val result = refresh()
             observation.awaitLatest()
             result.onFailure(onFailure)
-        }
-    }
-
-    private suspend fun whileBusy(busy: S.(Boolean) -> S, block: suspend () -> Unit) {
-        updateState { busy(true) }
-        try {
-            block()
-        } finally {
-            updateState { busy(false) }
         }
     }
 
@@ -156,5 +147,15 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
         if (!job.isActive) return
         keyedJobs[key] = job
         job.invokeOnCompletion { if (keyedJobs[key] === job) keyedJobs.remove(key) }
+    }
+}
+
+/** Sets the [busy] flag for as long as [block] runs, also when it fails or is cancelled. */
+private suspend fun <S> MutableStateFlow<S>.whileBusy(busy: S.(Boolean) -> S, block: suspend () -> Unit) {
+    update { it.busy(true) }
+    try {
+        block()
+    } finally {
+        update { it.busy(false) }
     }
 }
