@@ -1785,8 +1785,8 @@ Owner steps:
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker-) | 47 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production) | 48 | 🔄 |
-| 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet) | 48 | ⏳ |
+| 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production-) | 48 | ✅ 2026-12-23 (owner steps open) |
+| 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet) | 48 | 🔄 |
 | 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | ⏳ |
 | 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | ⏳ |
 | 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | ⏳ |
@@ -1825,15 +1825,33 @@ Owner steps:
 - [ ] On an Android phone and an iPhone, install fresh (or clear the app's data) and open the app: the shimmer moves and turns into the articles, with no empty state between. Kill it and open it again: the articles appear without a shimmer
 - [ ] Delete the Phase 48 branches (`KMP-4801-first-launch-empty-flash`, `KMP-4802-no-frozen-skeleton`, `KMP-4802-measure`, and this close-out once merged)
 
-## Phase 49: Failures you can see in production
+## Phase 49: Failures you can see in production ✅
 
 Goal: a bug or lost data reaches the crash reporter instead of ending as a generic message.
 
-- [ ] KMP-4901: the `CrashReporter` interface moves to `core:common` (its implementation stays in `core:observability`), with an ADR on what is reported (an unreadable response, an unexpected exception, a corrupt file, a lost encryption key) and what isn't (offline, timeouts, 4xx). No personal data
-- [ ] KMP-4902: reporting where the infrastructure is built (network, database, DataStore, `SecureStore`), so features change nothing; a Konsist rule allows a generic `catch` only there
-- [ ] KMP-49xx: close-out
+- [x] KMP-4901: the `CrashReporter` interface moves to `core:common` (its implementation stays in `core:observability`), with an ADR on what is reported (an unreadable response, an unexpected exception, a corrupt file, a lost encryption key) and what isn't (offline, timeouts, 4xx). No personal data
+- [x] KMP-4902: reporting where the infrastructure is built (network, database, DataStore, `SecureStore`), so features change nothing; a Konsist rule allows a generic `catch` only there
+- [x] KMP-49xx: close-out
 
 **Verify:** each reported failure reaches a fake `CrashReporter` exactly once, and an expected one doesn't; the rule fails on a deliberately broken example.
+
+Result (2026-12-23):
+- **How it works:** an error boundary hands what it didn't expect to `UnexpectedFailures` (`core:common/report`), which `initKoin` connects to the `CrashReporter`. Features change nothing. What counts as expected is in [ADR 0029](adr/0029-reporting-unexpected-failures.md).
+- **Verified here:**
+  - Host tests for the network, database and DataStore boundaries: an unreadable response, an unknown exception, a constraint failure and a corrupt file are reported once; offline, timeouts, 4xx and 5xx are not. `InitKoinTest` checks the connection on the real graph.
+  - The Konsist rule `anyException_isCaughtOnlyAtTheErrorBoundaries` fails on a deliberately broken file in `feature/articles/data` and passes on the code.
+  - The local gate passes on both tickets, and the scaffold check on KMP-4902.
+- **Verified on CI's emulator:** `SecureStoreTest` with a lost Keystore key.
+- **Not verified yet:** the iOS half of `SecureStore`. It compiles here, but GitHub had no macOS runner for these runs ("not acquired by Runner … capacity constraints"). The nightly iOS run on `main` covers it after the merge.
+- **CI (last run of each PR):**
+  - #229 (a204680): CI 51408425941, Scaffold 51408425958, Android device 51408426051; iOS 51408426059 got no runner.
+  - #230 (784d125): CI 51408433894, Scaffold 51408433861, Android device 51408434179; iOS 51408433897 got no runner for shard 2.
+  - Both CI runs failed once on a rate limit of Maven Central (HTTP 429) and passed on their one re-run.
+
+Owner steps:
+- [ ] Accept or change ADR 0029 (what is reported and what isn't)
+- [ ] Check the iOS jobs of the first nightly run after the merge
+- [ ] Delete the Phase 49 branches (`KMP-4901-crash-reporter-in-common`, `KMP-4902-report-unexpected-failures`, and this close-out once merged)
 
 ## Phase 50: A configurable bottom sheet
 
