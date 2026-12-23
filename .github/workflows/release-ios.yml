@@ -3,7 +3,7 @@
 #   distribution certificate and App Store provisioning profile from secrets, exported as an .ipa and attached to the
 #   GitHub release together with the dSYMs;
 # - on a PR labelled `release-dry-run`: the same archive of `KMPlate Dev` (Release-Dev), unsigned (no secrets needed),
-#   with the version numbers checked and the archive uploaded as a workflow artifact. Nothing is published.
+#   with the version numbers, the stripped binary and its dSYMs checked, and the archive uploaded as a workflow artifact. Nothing is published.
 # CFBundleVersion is the Android versionCode (`printAppVersion`), so both stores see the same build number.
 name: Release iOS
 
@@ -137,6 +137,13 @@ jobs:
           test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$VERSION_NAME"
           test "$(plutil -extract CFBundleVersion raw "$plist")" = "$VERSION_CODE"
           test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "$BUNDLE_ID"
+          # Nothing readable is left in the binary, and the dSYMs that make its crashes readable belong to exactly this build.
+          binary="$app/$(plutil -extract CFBundleExecutable raw "$plist")"
+          functions=$(nm "$binary" 2>/dev/null | grep -c "kfun:" || true)
+          if [ "$functions" != 0 ]; then echo "::error::The app binary isn't stripped: $functions Kotlin function names"; exit 1; fi
+          uuid=$(dwarfdump --uuid "$binary" | awk '{print $2}')
+          symbols=$(dwarfdump --uuid "$RUNNER_TEMP"/KMPlate.xcarchive/dSYMs/*.dSYM)
+          if [[ "$symbols" != *"$uuid"* ]]; then echo "::error::No dSYM matches the app binary ($uuid): its crashes can't be read"; exit 1; fi
           echo "### iOS archive $VERSION_NAME ($VERSION_CODE), $SCHEME, $BUNDLE_ID" >> "$GITHUB_STEP_SUMMARY"
       - name: Export the .ipa
         if: env.IS_DRY_RUN != 'true'
