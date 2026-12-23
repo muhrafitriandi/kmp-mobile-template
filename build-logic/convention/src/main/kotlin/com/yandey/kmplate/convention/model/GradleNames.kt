@@ -159,7 +159,11 @@ object CoverageConfig {
         CoverageLayer(
             "presentation",
             85,
-            listOf("""com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""", """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?"""),
+            listOf(
+                """com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""",
+                """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?""",
+                """com\.yandey\.kmplate\.error(\..*)?""",
+            ),
         ),
         // UI glue: design-system tokens and helpers, the app's wiring. Its composables run only in device UI tests.
         CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di|startup)(\..*)?)?""")),
