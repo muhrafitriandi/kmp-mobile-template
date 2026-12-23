@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is in progress: [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security).
 
 ---
 
@@ -1789,7 +1789,7 @@ Owner steps:
 | 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet-) | 48 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage-) | 49 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity-) | 49, 50 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | 🔄 |
+| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation-) | 52 | ✅ 2026-12-23 (owner steps open) |
 
 **Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
 
@@ -1939,15 +1939,31 @@ Owner steps:
 - [ ] Decide ADR 0031 and ADR 0032, and which signals should block in your app
 - [ ] Delete the Phase 52 branches (`KMP-5201-device-integrity`, `KMP-5202-harmful-apps`, `KMP-5203-integrity-sheet`, `KMP-5204-sensitive-screens`, and this close-out once merged)
 
-## Phase 53: Code obfuscation
+## Phase 53: Code obfuscation ✅
 
 Goal: the release build gives away as little as possible, and its crashes stay readable.
 
-- [ ] KMP-5301: Android: R8 rules live with the module that needs them, classes are repackaged, debug logs are removed, and a check fails when an app class name is still readable in the release build
-- [ ] KMP-5302: mapping files and dSYMs are kept per release; iOS release builds are stripped (Kotlin/Native has no obfuscator)
-- [ ] KMP-53xx: close-out
+- [x] KMP-5301: Android: R8 rules live with the module that needs them, classes are repackaged, debug logs are removed, and a check fails when an app class name is still readable in the release build
+- [x] KMP-5302: mapping files and dSYMs are kept per release; iOS release builds are stripped (Kotlin/Native has no obfuscator)
+- [x] KMP-53xx: close-out
 
 **Verify:** the check fails without the rules; the release build starts and shows the articles.
+
+Result (2026-12-23):
+- **Android:** renamed classes share one unnamed package, and verbose and debug log calls are removed. Of the app's own classes, 16 keep their name; each has its reason in `androidApp/readable-classes.txt`. A module's own rules live in its `consumer-rules.pro` (live: `core/navigation`).
+- **The check:** `check<Variant>ReadableClasses` runs with every release APK and AAB, so it costs the pull requests nothing.
+- **iOS:** the release job fails when the binary isn't stripped or no dSYM matches it. `docs/RELEASE.md` shows how to read a crash on both platforms.
+- **Verified here:** the check failed on the 16 classes while the list was empty, and passed with it. `assembleDevRelease` of the template and of a renamed app without the samples. The second one found a gap: a second Room database would have failed that app's first release, so the list now names Room databases by pattern. The full local gate and the scaffold check on KMP-5302.
+- **Not verified here:** the minified app starting on a device, and the iOS checks. Both are in the release dry runs below, which had not finished when this was written. The dry run only starts the app; seeing the articles is an owner step.
+- **Known limits:** Kotlin/Native has no obfuscator, so class names stay in the iOS binary as text. On Android the text of a debug log can stay in the APK although the call is gone.
+- **CI (started with the PRs):**
+  - #245 (8cbf5ef): CI 51425062168, Scaffold 51425062196, Android device 51425062296.
+  - #246 (78f61b4): CI 51425073890, Scaffold 51425073787; dry runs on 7223b5e: Release Android 51423848374, Release iOS 51423848457.
+
+Owner steps:
+- [ ] Install a `qaRelease` or `prodRelease` build on a phone: the articles load, a detail opens, and the settings survive a restart
+- [ ] Delete the Phase 53 branches (`KMP-5301-obfuscation`, `KMP-5302-readable-crashes`, and this close-out once merged)
+
 
 ---
 
