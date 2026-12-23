@@ -24,12 +24,13 @@ class ReadableClassesTest {
     }
 
     @Test
-    fun aClassWithAReason_orUnderAPrefix_isAllowed() {
+    fun aClassWithAReason_isAllowed_andAStarStandsForAnyText() {
         assertEquals(emptyList(), find("# Android starts it by name", "com.example.app.MainActivity # the manifest", "", "com.example.app.route.*"))
+        assertEquals(listOf("com.example.app.route.Home"), find("com.example.app.*Activity"))
     }
 
     @Test
     fun aPatternWithoutAStar_allowsOnlyThatClass() {
-        assertEquals(listOf("com.example.app.MainActivity", "com.example.app.route.Home"), find("com.example.app.Main", "com.example.app.route"))
+        assertEquals(listOf("com.example.app.MainActivity", "com.example.app.route.Home"), find("com.example.app.Main", "com.example.app.route", "comXexample.app.MainActivity"))
     }
 }
