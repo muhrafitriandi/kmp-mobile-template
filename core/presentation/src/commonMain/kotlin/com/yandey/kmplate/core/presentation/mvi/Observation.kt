@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.updateAndGet
 
 /**
- * A flow that `collectIntoState` folds into a ViewModel's state. A command that refreshes what the flow reads calls
- * [awaitLatest] before it ends, so the screen decides that there is nothing to show from what the command stored
- * (kmp-presentation-mvi, "Offline-first lists").
+ * A flow that `collectIntoState` folds into a ViewModel's state. `launchRefresh` waits for
+ * [awaitFirstValue] before a refresh of the same data and for [awaitLatest] after it, so the screen decides that there is
+ * nothing to show from what the refresh stored (kmp-presentation-mvi, "Offline-first lists").
  */
 class Observation internal constructor() {
     private val requested = MutableStateFlow(FIRST_READ)

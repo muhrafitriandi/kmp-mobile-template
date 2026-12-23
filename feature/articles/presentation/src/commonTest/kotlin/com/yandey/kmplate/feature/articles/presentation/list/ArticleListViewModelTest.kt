@@ -117,6 +117,20 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun cachedArticles_areShownWithoutADownloadState_soNoSkeletonIsDrawn() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.readGate = CompletableDeferred()
+        val vm = viewModel()
+        val shown = mutableListOf<ArticleListUiState>()
+        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it } }
+
+        repository.readGate?.complete(Unit)
+
+        vm.ids shouldBe listOf(1L)
+        shown.none { it.articles == LoadState.Loading && it.isRefreshing } shouldBe true
+    }
+
+    @Test
     fun aFailedCheckBeforeTheCacheIsRead_isAMessage_overTheCachedArticles() = runViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.readGate = CompletableDeferred()

@@ -25,14 +25,14 @@ fun <T : Any, E : Error> Result<T?, E>.toLoadState(isEmpty: (T) -> Boolean = { f
 fun <T : Any> Flow<T?>.asLoadState(isEmpty: (T) -> Boolean = { false }): Flow<LoadState<T>> = map { loadStateOf(it, isEmpty) }
 
 /**
- * An offline-first list (ADR 0011): the local source answered with [rows]. Rows are content; no rows wait for a running
- * refresh ([refreshing]) as [LoadState.Loading], keep a refresh's [LoadState.Error], or are [LoadState.Empty].
+ * An offline-first list (ADR 0011): the local source answered with [rows]. Rows are content; no rows
+ * keep what is shown, so the screen's refresh decides between loading, empty and error, except that rows which are gone
+ * are [LoadState.Loading] during a refresh ([refreshing]) and [LoadState.Empty] otherwise.
  */
 fun <T> LoadState<List<T>>.withLocalRows(rows: List<T>, refreshing: Boolean): LoadState<List<T>> = when {
     rows.isNotEmpty() -> LoadState.Content(rows)
-    refreshing -> LoadState.Loading
-    this is LoadState.Error -> this
-    else -> LoadState.Empty
+    this is LoadState.Content -> if (refreshing) LoadState.Loading else LoadState.Empty
+    else -> this
 }
 
 /**
@@ -48,8 +48,8 @@ fun <T> LoadState<T>.withLocalValue(value: T?): LoadState<T> = when {
 
 /**
  * An offline-first screen's refresh starts ([busy]: loading unless content is shown) or ends (still loading: nothing
- * arrived and nothing failed, so empty). Correct only when the state holds what the refresh stored:
- * its job calls `Observation.awaitLatest()` before it ends (kmp-presentation-mvi, "Offline-first lists").
+ * arrived and nothing failed, so empty). Correct only when the state holds what the refresh stored, which
+ * `MviViewModel.launchRefresh` takes care of (kmp-presentation-mvi, "Offline-first lists").
  */
 fun <T> LoadState<T>.withRefresh(busy: Boolean): LoadState<T> = when {
     busy && this !is LoadState.Content -> LoadState.Loading

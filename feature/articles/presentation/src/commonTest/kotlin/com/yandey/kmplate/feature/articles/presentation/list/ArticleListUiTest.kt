@@ -91,6 +91,14 @@ class ArticleListUiTest {
     }
 
     @Test
+    fun beforeTheCacheHasAnswered_noPlaceholdersAreShown() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) } }
+
+        onNodeWithContentDescription("Loading").assertDoesNotExist()
+    }
+
+    @Test
     fun anError_fillsTheScreen_andRetryRefreshes() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<ArticleListUiEvent>()
