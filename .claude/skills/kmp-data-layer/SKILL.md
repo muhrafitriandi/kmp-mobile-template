@@ -332,7 +332,8 @@ Then give the stored class your fields and inject the store into the repository 
 ```kotlin
 // feature/registration/data — local/ProfileStore.kt (live code, abridged: imports and KDoc)
 @Single
-internal class ProfileStore(factory: KeyValueStoreFactory) : KeyValueStore<ProfilePreferences> by factory.create(ProfileFiles.PROFILE, ProfilePreferencesSerializer)
+internal class ProfileStore(factory: KeyValueStoreFactory) :
+    KeyValueStore<ProfilePreferences> by factory.create(ProfileFiles.PROFILE, ProfilePreferencesSerializer, encrypted = true)
 ```
 
 ```kotlin
@@ -350,10 +351,20 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 - **[Project] Each store is its own class**, never a function returning `KeyValueStore<…>`. Koin keys a binding by its class without type arguments, so two `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). A class is its own key, needs no `@Named` string (Konsist refuses one in main code), and can stay `internal`. Konsist `KoinBindingsTest` fails on a binding function with a generic return type and on a `KeyValueStore<…>` or `PreloadedKeyValueStore<…>` constructor parameter. The class is common code: no `androidMain` / `iosMain`, no path.
 - **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (Android `filesDir`, not the cache directory; iOS Documents, the one Documents lookup). The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
-- **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (passed on through `createDataStore` to `DataStoreFactory.create`), with an integration test.
+- **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (`createDataStore` already passes them on), with an integration test.
 - **[Kotlin] Read a store without guessing.** `data` is a `Flow` whose first value is the file's, so an observer never sees a placeholder; a command reads the value with `current()`, which waits for the first read. There is no synchronous read of a store that isn't preloaded: a `StateFlow` that started at the default answered "no saved profile" right after launch (the registration bug, `ProfileRepositoryIntegrationTest`, KMP-4201). Only a preloaded store has `value`, for a synchronous read after the launch gate.
 - **[Project]** `safeDataStoreCall` follows the same contract as `safeDbCall` (**kmp-error-handling** [The boundary contract](../kmp-error-handling/SKILL.md#the-boundary-contract)): `okio.IOException` becomes `DataError.Local` (`DISK_FULL` for a full disk, otherwise `UNKNOWN`), and a bug in the update lambda crashes. A corrupt file never reaches it: the serializer turns it into a `CorruptionException`, and the handler resets the file to defaults.
 
+
+### Encrypted stores
+
+**[Project]** A file with personal data (an email address, a birthday, an address) is created with `encrypted = true` (ADR 0030, live: `ProfileStore`). Nothing else changes for the store or its readers.
+
+- `EncryptedFile` writes `ENC1` and the output of `DataCipher` (`core:common/security`, AES-256-GCM, bound by `core:security`). The file name is authenticated: one store's file can't stand in for another's.
+- A store that wasn't encrypted before just gets the parameter: its plain file is still read, and encrypted when the store is first opened (`EncryptPlainFile`).
+- When the key is lost (a restore onto another device), the store starts from its default and the loss is reported. When the key can't be read *right now* (an iPhone not unlocked since its restart), reads give the default, updates fail, and the file is kept.
+- Don't encrypt everything: a preloaded store waits for the key before the first frame, and a theme isn't a secret. Tokens go to `SecureStore`, not here.
+- Tests use `FakeDataCipher` (`core:testing`): `failure` for a key that can't be read, a second fake with another `key` for a lost one.
 
 ### Preloaded stores
 
