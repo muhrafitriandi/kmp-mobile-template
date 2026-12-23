@@ -124,10 +124,11 @@ object MoneyFormat {
         val integer = StringBuilder()
         var fraction: StringBuilder? = null
         for (ch in text) {
+            val typedFraction = fraction
             when {
-                ch.isDigit() && fraction == null -> integer.append(ch)
-                ch.isDigit() -> if (fraction!!.length < config.fractionDigits) fraction.append(ch)
-                config.fractionDigits > 0 && fraction == null && isDecimalKey(ch, config) -> fraction = StringBuilder()
+                !ch.isDigit() -> if (config.fractionDigits > 0 && typedFraction == null && isDecimalKey(ch, config)) fraction = StringBuilder()
+                typedFraction == null -> integer.append(ch)
+                typedFraction.length < config.fractionDigits -> typedFraction.append(ch)
             }
         }
         val fractionValue = fraction?.toString().orEmpty().padEnd(config.fractionDigits, '0').ifEmpty { "0" }.toLong()

@@ -121,6 +121,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 - Retry non-idempotent requests (POST/PATCH), or block a request because the connectivity observer says "offline".
 - Trust all certificates or skip hostname verification, in any build type.
 - Keep navigation or screen state in a global `object`.
+- Expose a `var` or a mutable holder (`MutableStateFlow`, `MutableList`, `Channel`, `mutableStateOf`) from a ViewModel, write `!!` in shipped code, or build a Room database anywhere but `DatabaseFactory` (`BugRulesTest`).
 - Launch coroutines in `GlobalScope`. Use `viewModelScope` or an injected app scope.
 - Import `java.*` or `android.*` in `commonMain` (or `R.string` / Android-only `androidx.*` artifacts). They don't compile for iOS. Use the multiplatform replacement (`kmp-clean-architecture` [Layer responsibilities](../kmp-clean-architecture/SKILL.md#layer-responsibilities)), or an interface in `commonMain` with `actual`s in `androidMain`/`iosMain`.
 - Add a library that isn't in [Approved stack](#7-approved-stack), or that doesn't support both Android and iOS, without an ADR.
