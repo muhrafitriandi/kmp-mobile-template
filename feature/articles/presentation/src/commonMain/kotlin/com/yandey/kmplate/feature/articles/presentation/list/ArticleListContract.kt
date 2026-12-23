@@ -25,7 +25,7 @@ internal data class ArticleListUiState(
     val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
 }
 
-/** The cached feed arrived: articles replace whatever was shown; an empty feed waits for a running refresh, or keeps its error. */
+/** The cached feed arrived: articles replace whatever was shown; an empty feed leaves the decision to the refresh. */
 internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached: Boolean): ArticleListUiState = copy(
     articles = articles.withLocalRows(feed, refreshing = isRefreshing),
     endReached = endReached,

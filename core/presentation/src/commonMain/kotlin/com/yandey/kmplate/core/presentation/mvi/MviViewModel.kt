@@ -3,6 +3,9 @@ package com.yandey.kmplate.core.presentation.mvi
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Error
+import com.yandey.kmplate.core.common.result.onFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -49,7 +52,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     /**
      * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:
      * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`. A refresh of the same data calls
-     * the returned [Observation]'s `awaitLatest()` before it ends.
+     * [launchRefresh] with the returned [Observation].
      */
     protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Observation {
         val observation = Observation()
@@ -102,6 +105,32 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
         busy: S.(Boolean) -> S,
         block: suspend CoroutineScope.() -> Unit,
     ): Job? = launchSingle(key) {
+        whileBusy(busy) { block() }
+    }
+
+    /**
+     * Refreshes what [observation] shows, the whole rule for an offline-first screen in one place (kmp-presentation-mvi,
+     * "Offline-first lists"). [refresh] starts once the local source has answered, so [busy] is only set with nothing
+     * cached or over content: a screen that draws its skeleton while busy shows none for cached data. It ends once the
+     * state holds what [refresh] stored, so nothing flashes in between; only then [onFailure] judges what is shown. Runs
+     * once per [key], like [launchSingle].
+     */
+    protected fun <E : Error> launchRefresh(
+        key: Any,
+        observation: Observation,
+        busy: S.(Boolean) -> S,
+        refresh: suspend () -> EmptyResult<E>,
+        onFailure: (E) -> Unit,
+    ): Job? = launchSingle(key) {
+        observation.awaitFirstValue()
+        whileBusy(busy) {
+            val result = refresh()
+            observation.awaitLatest()
+            result.onFailure(onFailure)
+        }
+    }
+
+    private suspend fun whileBusy(busy: S.(Boolean) -> S, block: suspend () -> Unit) {
         updateState { busy(true) }
         try {
             block()

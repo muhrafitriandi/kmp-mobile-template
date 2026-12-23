@@ -1798,7 +1798,7 @@ Owner steps:
 Goal: a fresh install goes from the skeleton to the content, and a skeleton that is shown moves.
 
 - [ ] KMP-4801: on a fresh install the empty state flashes between the skeleton and the first articles. Cause: a write returns before Room tells its running observers, so the refresh ended while the state still held the cache from before the download. The article detail had the same gap as a blank screen. Fix in `core:presentation`: `Observation.awaitLatest()` observes the source again before the refresh ends; the list, the detail and `new-feature.sh` use it
-- [ ] KMP-4802: on the second launch the shimmer shows but doesn't move. Measure on an emulator first, then fix the cause
+- [ ] KMP-4802: on the second launch the shimmer shows but doesn't move. Measured first (run 51391690467, API 34 emulator, debug build): the skeleton was drawn at animation position 0.0, in three of four later launches as its only frame, and stayed for about 2 s while the main thread composed the list. The cached rows were there 75–140 ms after the main thread was free in those three, so reading them isn't what takes the time and a preload wouldn't help. Fix: a skeleton is for a download. `MviViewModel.launchRefresh` starts a refresh once the cache has answered and ends it once the state holds what it stored; the list draws its skeleton only while refreshing, as the detail did
 - [ ] KMP-48xx: close-out
 
 **Verify:** tests reproduce each bug before its fix and pass after it; the measurement for KMP-4802 is recorded here.

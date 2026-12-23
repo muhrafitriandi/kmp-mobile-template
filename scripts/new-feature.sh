@@ -669,7 +669,7 @@ internal data class ${Name}HomeUiState(
     val isRefreshing: Boolean = false,
 )
 
-/** The local list arrived: rows replace whatever was shown; no rows wait for a running refresh, or keep its error. */
+/** The local list arrived: rows replace whatever was shown; no rows leave the decision to the refresh. */
 internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState =
     copy(${name} = ${name}.withLocalRows(rows, refreshing = isRefreshing))
 
@@ -685,7 +685,6 @@ EOF
 write "$P/home/${Name}HomeViewModel.kt" <<EOF
 package $screen
 
-import $base.core.common.result.onFailure
 import $base.core.presentation.message.UserMessageController
 import $base.core.presentation.mvi.MviViewModel
 import $base.core.presentation.state.LoadState
@@ -715,18 +714,13 @@ internal class ${Name}HomeViewModel(
         ${Name}HomeUiEvent.Refresh -> refresh()${add_branch}
     }
 
-    // A second Refresh while one runs is ignored (launchSingle); the flag only shows progress.
+    // A second Refresh while one runs is ignored; the flag only shows progress.
     private fun refresh() {
-        launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            val result = refresh${Name}()
-            // "Nothing listed" is decided from what the refresh stored, not from the local list as it was before.
-            localRows.awaitLatest()
-            result.onFailure { error ->
-                if (state.value.${name} is LoadState.Content) {
-                    messages.post(error.toMessage())
-                } else {
-                    updateState { copy(${name} = LoadState.Error(error.toMessage())) }
-                }
+        launchRefresh(Work.REFRESH, localRows, busy = { refreshing(it) }, refresh = { refresh${Name}() }) { error ->
+            if (state.value.${name} is LoadState.Content) {
+                messages.post(error.toMessage())
+            } else {
+                updateState { copy(${name} = LoadState.Error(error.toMessage())) }
             }
         }
     }
@@ -843,7 +837,8 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 errorBody = stringResource(Res.string.${name}_home_error_body),
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
-                loading = { ${Name}Skeleton() },
+                // Only while rows load from the server: before local ones it would show for one frame that doesn't move.
+                loading = { if (state.isRefreshing) ${Name}Skeleton() },
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     items(rows, key = { it.id }) { row -> ${model}Row(row) }
