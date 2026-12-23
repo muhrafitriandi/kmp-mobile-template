@@ -11,6 +11,9 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.presentation.message.MessageDuration
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.presentation.sheet.SheetButton
+import com.yandey.kmplate.core.presentation.sheet.SheetController
+import com.yandey.kmplate.core.presentation.sheet.SheetMessage
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.navigation.FakeRoute
 import com.yandey.kmplate.core.testing.navigation.fakeDeepLinks
@@ -88,6 +91,16 @@ class AppShellUiTest {
         KoinPlatform.getKoin().get<UserMessageController>().post(UserMessage(UiText.Dynamic("Saved"), duration = MessageDuration.Long))
 
         onNodeWithText("Saved").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSheet_isShownOverTheScreens() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setShellContent { FakeApp() }
+
+        KoinPlatform.getKoin().get<SheetController>().post(SheetMessage(title = UiText.Dynamic("New terms"), primary = SheetButton(UiText.Dynamic("Accept"))))
+
+        onNodeWithText("New terms").assertIsDisplayed()
     }
 }
 

@@ -510,6 +510,29 @@ private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
 - The ViewModel injects the controller like any dependency and tests build a real one: `messages.current.first() shouldBe UserMessage(...)` (`kmp-unit-testing`).
 - No Screen has a `SnackbarHostState` or a `snackbarHost` slot, and no effect carries a `UiText` message (Konsist: `ScreenStateTest.screens_neverOwnASnackbarHost_messagesGoToTheUserMessageController`, `effects_neverCarryAMessage`).
 
+### Sheets
+
+**[Project]** A message the user must read, or a decision, goes to the app's one **`SheetController`** (`core:presentation/sheet`), shown by `SheetHost` in `App` as the design system's `MessageSheet`. It is the same queue as the messages (one at a time, duplicates collapse, it survives navigation):
+
+```kotlin
+// Illustrative — in a ViewModel
+val result = sheets.show(
+    SheetMessage(
+        title = UiText.Resource(Res.string.update_title),
+        description = UiText.Resource(Res.string.update_description),
+        image = SheetImage.Icon(SheetIcon.Info),
+        primary = SheetButton(UiText.Resource(Res.string.update_now)),
+        secondary = SheetButton(UiText.Resource(Res.string.update_later), style = ButtonStyle.Text),
+    ),
+)
+if (result == SheetResult.Primary) sendEffect(OpenStore)
+```
+
+- `show` suspends until `Primary`, `Secondary` or `Dismissed`; `post` returns at once. Every button closes the sheet.
+- `dismissible = false` leaves the buttons as the only way out. Only for something the app can't go on without.
+- `SheetImage` is an app icon by meaning (`SheetIcon`), a resource, or a URL with a fallback icon.
+- A sheet with its own content (a filter form, a list of options) belongs to one screen: the Screen draws `MessageSheet(content = { … })` or `BottomSheet` from its state.
+
 ---
 
 ## Process death
