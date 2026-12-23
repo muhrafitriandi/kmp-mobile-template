@@ -32,6 +32,8 @@ import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.observability.LogTags
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
+import com.yandey.kmplate.core.presentation.sheet.SheetController
+import com.yandey.kmplate.core.presentation.sheet.SheetHost
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
@@ -81,6 +83,7 @@ internal fun AppShell(
     val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
     if (!launched) return
     val userMessages = koinInject<UserMessageController>()
+    val sheets = koinInject<SheetController>()
     val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
     SystemBarsFollowTheme(appearance.appearance.themeMode)
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
@@ -91,6 +94,7 @@ internal fun AppShell(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             )
+            SheetHost(sheets)
         }
     }
 }
