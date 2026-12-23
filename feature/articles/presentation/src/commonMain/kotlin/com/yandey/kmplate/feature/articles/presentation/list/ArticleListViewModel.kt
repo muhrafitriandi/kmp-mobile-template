@@ -83,8 +83,8 @@ internal class ArticleListViewModel(
     private fun refresh(onlyIfStale: Boolean) {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
             val result = refreshArticles(onlyIfStale)
-            // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
-            cachedFeed.awaitFirstValue()
+            // "Nothing listed" is decided from what the refresh stored, not from the cache as it was before.
+            cachedFeed.awaitLatest()
             result.onFailure { error ->
                 if (state.value.articles is LoadState.Content) {
                     messages.post(error.toMessage())

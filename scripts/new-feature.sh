@@ -381,7 +381,7 @@ import $pkg.domain.repository.${model}Repository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -395,11 +395,17 @@ class Fake${model}Repository(initial: List<${model}> = emptyList()) : ${model}Re
 
     /** When set, every read of [${name}] waits until it is completed: the local source answers after a fast refresh. */
     var readGate: CompletableDeferred<Unit>? = null
+
+    /** When set, a running observer hears of a change only once it is completed, as with Room; a new one reads at once. */
+    var changeGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
     override fun observe${Name}(): Flow<List<${model}>> = flow {
         readGate?.await()
-        emitAll(${name})
+        ${name}.collectIndexed { index, rows ->
+            if (index > 0) changeGate?.await()
+            emit(rows)
+        }
     }
 
     override suspend fun refresh() = command(REFRESH)
@@ -713,8 +719,8 @@ internal class ${Name}HomeViewModel(
     private fun refresh() {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
             val result = refresh${Name}()
-            // Until the local list has answered once, "nothing listed" isn't known: a fast refresh would show empty.
-            localRows.awaitFirstValue()
+            // "Nothing listed" is decided from what the refresh stored, not from the local list as it was before.
+            localRows.awaitLatest()
             result.onFailure { error ->
                 if (state.value.${name} is LoadState.Content) {
                     messages.post(error.toMessage())
@@ -951,6 +957,18 @@ class ${Name}HomeViewModelTest {
 
         vm.state.value.${name} shouldBe LoadState.Loading
         repository.readGate?.complete(Unit)
+
+        vm.state.value.${name}.contentOrNull()?.size shouldBe 1
+    }
+
+    @Test
+    fun theFirstDownload_isShownWhenTheRefreshEnds_neverEmpty() = runViewModelTest {
+        repository.gate = CompletableDeferred()
+        repository.changeGate = CompletableDeferred() // Room hasn't told its running observers of the write yet
+        val vm = viewModel()
+
+        repository.${name}.value = listOf(${an}${model}(id = 1))
+        repository.gate?.complete(Unit)
 
         vm.state.value.${name}.contentOrNull()?.size shouldBe 1
     }

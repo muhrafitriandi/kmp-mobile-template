@@ -57,7 +57,10 @@ internal class ArticleDetailViewModel(
     private fun refresh() {
         launchSingle(Work.REFRESH, busy = { copy(isRefreshing = it) }) {
             updateState { copy(article = article.withRefresh(busy = true)) }
-            refreshArticle(articleId).onFailure { error ->
+            val result = refreshArticle(articleId)
+            // The stored article is in the state before the skeleton goes: no blank screen in between.
+            cachedArticle.awaitLatest()
+            result.onFailure { error ->
                 when {
                     state.value.article is LoadState.Content -> messages.post(error.toMessage())
                     error == ArticlesError.NotFound -> updateState { copy(article = LoadState.Empty) }

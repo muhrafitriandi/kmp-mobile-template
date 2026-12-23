@@ -148,7 +148,7 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     val effects: Flow<F>                             // Channel(BUFFERED).receiveAsFlow()
     abstract fun onEvent(event: E)
     protected fun updateState(reduce: S.() -> S)     // MutableStateFlow.update: atomic read-modify-write
-    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Observation  // observed data into state, while the ViewModel lives; awaitFirstValue()
+    protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Observation  // observed data into state, while the ViewModel lives; awaitFirstValue(), awaitLatest()
     protected fun sendEffect(effect: F)              // viewModelScope.launch { channel.send(effect) }
     protected fun launchSingle(key: Any, block: suspend CoroutineScope.() -> Unit): Job?  // ignored while `key` runs
     protected fun launchSingle(key: Any, busy: S.(Boolean) -> S, block: suspend CoroutineScope.() -> Unit): Job?  // + a busy flag, reset in finally
@@ -190,8 +190,8 @@ internal class ArticleListViewModel(
     private fun refresh(onlyIfStale: Boolean) {
         launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
             val result = refreshArticles(onlyIfStale)
-            // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
-            cachedFeed.awaitFirstValue()
+            // "Nothing listed" is decided from what the refresh stored, not from the cache as it was before.
+            cachedFeed.awaitLatest()
             result.onFailure { error ->
                 if (state.value.articles is LoadState.Content) {
                     messages.post(error.toMessage())
@@ -457,12 +457,12 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 ### Offline-first lists
 
-**[Project]** A list read from the local source and refreshed from the network starts as `Loading` and must not say `Empty` before the local source has answered once: a staleness check that ends before the first database read would otherwise flash the empty screen before the cached rows (KMP-3701). Two pieces in `core:presentation` keep it right; the articles list and `new-feature.sh` use both:
+**[Project]** A list read from the local source and refreshed from the network starts as `Loading` and must not say `Empty` before the local source has answered *with what the refresh stored*. Two moments used to flash the empty screen: a staleness check that ended before the first database read (KMP-3701), and the first download, whose write returns before Room tells its running observers (KMP-4801). Two pieces in `core:presentation` keep it right; the articles list and `new-feature.sh` use both:
 
 - The reducers are `LoadState<List<T>>.withLocalRows(rows, refreshing)` (rows are content; no rows wait for a running refresh, keep its error, or are empty) and `LoadState<T>.withRefresh(busy)` (loading unless content is shown; a refresh that ends still loading is empty). Don't hand-write them per screen, and never add an `isPreLoaded`-style flag next to the `LoadState` (ADR 0011).
-- `withRefresh(false)` is correct only after the local source has answered, so the refresh waits for it: keep the `Observation` that `collectIntoState` returns and call `awaitFirstValue()` after the network call, before judging its result (`state.value.articles is LoadState.Content`). It returns at once after the first value, and also when the flow ends without one.
+- `withRefresh(false)` is correct only when the state holds what the refresh stored: keep the `Observation` that `collectIntoState` returns and call `awaitLatest()` after the network call, before judging its result (`state.value.articles is LoadState.Content`). It observes the source again, because a new observer sees the write at once. So the flow must start with its current value (Room, DataStore, a `StateFlow`), and the reducer must replace, not add up.
 
-The test makes the local read answer after the refresh (`readGate` in the feature's fake repository) and checks the state stays `Loading` until the rows arrive (live: `ArticleListViewModelTest.aStalenessCheckThatEndsBeforeTheCacheIsRead_staysLoading_untilTheCachedArticlesArrive`).
+The tests use the feature's fake repository: `readGate` makes the first local read answer after the refresh, `changeGate` makes running observers hear of a write late. The state must go from `Loading` to the rows (live: `ArticleListViewModelTest.theFirstDownload_goesFromLoadingToTheArticles_neverThroughEmpty`).
 
 ### Offline-first items
 
@@ -470,7 +470,7 @@ The test makes the local read answer after the refresh (`readGate` in the featur
 
 - The reducer is `LoadState<T>.withLocalValue(value)`: a value is content; none keeps what is shown, so the refresh decides; content that is gone is `Empty`. Keep the `Observation` and start the refresh after `awaitFirstValue()`, so a cached item shows at once and only a missing one shows the skeleton.
 - The refresh's busy flag is `isRefreshing` (ADR 0011: a flag next to the `LoadState`, never `isLoading`), and the screen's loading slot shows its own layout in placeholder mode only while it's set (`loading = { if (state.isRefreshing) <Item>Skeleton() }`). The slot is drawn only without content, and the refresh starts after the cache answered, so no skeleton flashes for a cached item.
-- On failure, over content it's a message; the feature's not-found error is `Empty` (the server has no such item); anything else is `Error` with a retry event. The success needs no reducer: the stored item arrives through the observed flow.
+- On failure, over content it's a message; the feature's not-found error is `Empty` (the server has no such item); anything else is `Error` with a retry event. The success needs no reducer: the refresh calls `awaitLatest()` before it ends, which puts the stored item in the state. Without it the skeleton goes before the item arrives, and the screen is blank in between.
 
 ### Search
 

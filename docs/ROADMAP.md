@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is in progress: [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security).
 
 ---
 
@@ -1767,6 +1767,95 @@ Result (2026-12-21):
 Owner steps:
 - [ ] Decide on ADR 0028 (`kotest-property`), Status Proposed
 - [ ] Delete the Phase 47 branches (`KMP-4701-property-tests`, `KMP-4702-konsist-bug-rules`, and this close-out once merged)
+
+---
+
+## Cycle 8 (Phases 48–53): first launch, visible failures, security
+
+**Approved by the owner on 2026-12-23**, after an audit of `main`, the owner's own list and a design discussion. The phases run in order, one at a time.
+
+**Order and why.**
+- **48 first:** users see it on every fresh install.
+- **49 before the security phases:** the integrity checks and the encrypted stores need a place to report to.
+- **50 before 52:** a detected risk opens the bottom sheet.
+- **53 last:** it hardens the release build of everything before it.
+
+**Rules for every ticket:** as in Cycles 5–7 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker) | 47 | 🔄 |
+| 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production) | 48 | ⏳ |
+| 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet) | 48 | ⏳ |
+| 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | ⏳ |
+| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | ⏳ |
+| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | ⏳ |
+
+**Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
+
+## Phase 48: First launch without flicker
+
+Goal: a fresh install goes from the skeleton to the content, and a skeleton that is shown moves.
+
+- [ ] KMP-4801: on a fresh install the empty state flashes between the skeleton and the first articles. Cause: a write returns before Room tells its running observers, so the refresh ended while the state still held the cache from before the download. The article detail had the same gap as a blank screen. Fix in `core:presentation`: `Observation.awaitLatest()` observes the source again before the refresh ends; the list, the detail and `new-feature.sh` use it
+- [ ] KMP-4802: on the second launch the shimmer shows but doesn't move. Measure on an emulator first, then fix the cause
+- [ ] KMP-48xx: close-out
+
+**Verify:** tests reproduce each bug before its fix and pass after it; the measurement for KMP-4802 is recorded here.
+
+## Phase 49: Failures you can see in production
+
+Goal: a bug or lost data reaches the crash reporter instead of ending as a generic message.
+
+- [ ] KMP-4901: the `CrashReporter` interface moves to `core:common` (its implementation stays in `core:observability`), with an ADR on what is reported (an unreadable response, an unexpected exception, a corrupt file, a lost encryption key) and what isn't (offline, timeouts, 4xx). No personal data
+- [ ] KMP-4902: reporting where the infrastructure is built (network, database, DataStore, `SecureStore`), so features change nothing; a Konsist rule allows a generic `catch` only there
+- [ ] KMP-49xx: close-out
+
+**Verify:** each reported failure reaches a fake `CrashReporter` exactly once, and an expected one doesn't; the rule fails on a deliberately broken example.
+
+## Phase 50: A configurable bottom sheet
+
+Goal: one sheet for messages and decisions, with content from the app or from the API.
+
+- [ ] KMP-5001: `MessageSheet` in `core:designsystem`, spec first: image, title, description, extra content, primary and secondary buttons (label, style, enabled, loading; stacked or side by side), dismissible or not. Built on `BottomSheet`
+- [ ] KMP-5002: `SheetController` and one `SheetHost` in the shell: a ViewModel calls `show(message)` and gets primary, secondary or dismissed. One sheet at a time, in order
+- [ ] KMP-5003: an optional `display` block in the error envelope, mapped to a sheet. Missing fields fall back to the app's text; only retry, dismiss, open URL (through `ExternalActions`) and deep link (through the parsers) are allowed. "Which error UI when" in the skills, and a live use in a sample
+- [ ] KMP-50xx: close-out
+
+**Verify:** UI tests for each combination, controller tests (queue, results, not dismissible), mapper tests for missing fields, unknown actions and bad URLs.
+
+## Phase 51: Encrypted storage
+
+Goal: an app can keep sensitive data on the device unreadable without its key.
+
+- [ ] KMP-5101: ADR for the encryption library and the key management (one key source; Android keeps `KeystoreCipher`), with a tried-out answer on SQLCipher for Room on iOS. "Not adopted" or "only sensitive columns" are valid outcomes
+- [ ] KMP-5102: encrypted DataStore as a serializer wrapper any store can use; existing files are migrated
+- [ ] KMP-5103: encrypted Room as an opt-in, as far as the ADR allows; an existing database is migrated
+- [ ] KMP-51xx: close-out
+
+**Verify:** the files can't be read without the key; migration tests from the unencrypted files.
+
+## Phase 52: Device and app integrity
+
+Goal: the app knows when it runs on a risky device, and tells the user.
+
+- [ ] KMP-5201: ADR and `IntegrityCheck`s in `core:security`, one small class each (developer options, USB debugging, debugger, emulator, root or jailbreak, hooking tools, repackaging), and one pure `IntegrityPolicy`: ignore, report, warn or block per signal and environment (`dev` off)
+- [ ] KMP-5202: harmful apps (a list in `<queries>`, never `QUERY_ALL_PACKAGES`) and protection from overlays. Accessibility services are only reported, never a reason for a sheet: screen readers are accessibility services
+- [ ] KMP-5203: a sheet opens by itself when developer mode or a harmful app is found: after the splash and on return to the app, once per session for a warning. The default is a warning; block is one setting
+- [ ] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
+- [ ] KMP-52xx: close-out
+
+**Verify:** policy tests for every signal, environment and action; shell tests with a fake; a manual check on a device. Known limits: iOS has no public way to read developer mode, and a check inside the app can be bypassed.
+
+## Phase 53: Code obfuscation
+
+Goal: the release build gives away as little as possible, and its crashes stay readable.
+
+- [ ] KMP-5301: Android: R8 rules live with the module that needs them, classes are repackaged, debug logs are removed, and a check fails when an app class name is still readable in the release build
+- [ ] KMP-5302: mapping files and dSYMs are kept per release; iOS release builds are stripped (Kotlin/Native has no obfuscator)
+- [ ] KMP-53xx: close-out
+
+**Verify:** the check fails without the rules; the release build starts and shows the articles.
 
 ---
 
