@@ -191,6 +191,7 @@ object CoverageConfig {
         "com.yandey.kmplate.core.security.KeystoreCipher*",
         "com.yandey.kmplate.core.security.KeystoreConfig",
         "com.yandey.kmplate.core.security.SecureStoreImpl*",
+        "com.yandey.kmplate.core.security.DataKeyStoreImpl",
         // ConnectivityManager callbacks.
         "com.yandey.kmplate.core.network.connectivity.ConnectivityObserverImpl*",
         // android.os.Build fields are null on the host.

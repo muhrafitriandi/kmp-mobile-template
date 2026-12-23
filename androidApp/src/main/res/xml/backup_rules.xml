@@ -4,6 +4,7 @@
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="kmplate_secure_store.xml" />
+    <exclude domain="sharedpref" path="kmplate_data_keys.xml" />
     <exclude domain="database" path="app.db" />
     <exclude domain="database" path="app.db-shm" />
     <exclude domain="database" path="app.db-wal" />
