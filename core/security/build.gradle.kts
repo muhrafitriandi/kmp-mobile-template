@@ -8,6 +8,13 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.core.common)
+            implementation(libs.cryptography.core)
+        }
+        androidMain.dependencies {
+            implementation(libs.cryptography.provider.jdk)
+        }
+        iosMain.dependencies {
+            implementation(libs.cryptography.provider.cryptokit)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
