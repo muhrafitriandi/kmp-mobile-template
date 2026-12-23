@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.common.sync.PendingWriteStore
@@ -26,7 +27,6 @@ import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
-import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.security.SecureStore

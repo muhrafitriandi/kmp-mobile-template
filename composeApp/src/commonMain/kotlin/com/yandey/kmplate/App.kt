@@ -18,6 +18,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.appearance.AppearanceViewModel
 import com.yandey.kmplate.appearance.SystemBarsFollowTheme
+import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.designsystem.component.Separator
 import com.yandey.kmplate.core.designsystem.layout.currentDeviceConfiguration
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -28,7 +29,6 @@ import com.yandey.kmplate.core.navigation.breadcrumb
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
-import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.observability.LogTags
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost

@@ -1785,7 +1785,7 @@ Owner steps:
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 8 | 48 | [First launch without flicker](#phase-48-first-launch-without-flicker-) | 47 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production) | 48 | ⏳ |
+| 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production) | 48 | 🔄 |
 | 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet) | 48 | ⏳ |
 | 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage) | 49 | ⏳ |
 | 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | ⏳ |

@@ -1,4 +1,4 @@
-package com.yandey.kmplate.core.observability
+package com.yandey.kmplate.core.common.report
 
 /** Reports problems that need attention after release. A vendor SDK implements it later, through an ADR. */
 interface CrashReporter {

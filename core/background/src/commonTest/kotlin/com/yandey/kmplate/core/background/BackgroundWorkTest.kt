@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
@@ -20,7 +21,7 @@ class BackgroundWorkTest {
             return result
         }
     }
-    private val crashReporter = RecordingCrashReporter()
+    private val crashReporter = FakeCrashReporter()
     private val orphan = TaskDefinition(TaskType("test.orphan"), serializer<NoPayload>())
 
     @Test

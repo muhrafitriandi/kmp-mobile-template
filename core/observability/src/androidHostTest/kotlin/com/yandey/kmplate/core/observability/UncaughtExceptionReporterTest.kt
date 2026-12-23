@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.observability
 
+import com.yandey.kmplate.core.common.report.CrashReporter
 import io.kotest.matchers.shouldBe
 import kotlin.test.AfterTest
 import kotlin.test.Test
