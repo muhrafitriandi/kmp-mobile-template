@@ -218,6 +218,8 @@ class ShimmerState internal constructor(
     private val highlight: Color,
     private val progress: State<Float>,
 ) {
+    val measured: Float get() = progress.value
+
     /** The fill for a placeholder of [size] now; read while drawing, so only the drawing follows the animation. */
     internal fun brush(size: Size): Brush = effect.brush(progress.value, size, base, highlight)
 }
@@ -250,7 +252,10 @@ fun Modifier.shimmer(shimmer: ShimmerState?, shape: Shape = ShimmerDefaults.shap
 } else {
     clearAndSetSemantics {}
         .clip(shape)
-        .drawWithContent { drawRect(shimmer.brush(size)) }
+        .drawWithContent {
+            println("M4802 shimmerDraw p=${shimmer.measured}")
+            drawRect(shimmer.brush(size))
+        }
 }
 
 /**

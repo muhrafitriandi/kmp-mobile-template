@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ internal fun ArticleList(
     onRetryLoadMore: () -> Unit,
     onArticleClick: (Long) -> Unit,
 ) {
+    println("M4802 listCompose")
     PagedLazyColumn(
         items = articles,
         key = { it.id },
@@ -64,7 +66,7 @@ internal fun ArticleList(
             )
         },
     ) { article ->
-        ArticleRow(article) { onArticleClick(article.id) }
+        androidx.compose.foundation.layout.Box(Modifier.drawWithContentLog()) { ArticleRow(article) { onArticleClick(article.id) } }
     }
 }
 
@@ -105,3 +107,4 @@ private const val SKELETON_ROWS = 8
 
 // The skeleton's sample article: a typical title (two lines on a phone), drawn as shimmer lines, never shown or read.
 private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", "3 Dec 2026", "")
+private fun Modifier.drawWithContentLog(): Modifier = drawBehind { println("M4802 rowDraw") }

@@ -32,7 +32,7 @@ internal class ArticleListViewModel(
     searchArticles: SearchArticlesUseCase,
     private val messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
-    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
+    private val cachedFeed = collectIntoState(observeFeed()) { feed -> println("M4802 cache rows=${feed.articles.size}"); withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
 
     // Results come from the server page by page; the cached feed stays as it is underneath.
     private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
@@ -44,6 +44,7 @@ internal class ArticleListViewModel(
     ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
 
     init {
+        println("M4802 viewModel")
         refresh(onlyIfStale = true)
     }
 

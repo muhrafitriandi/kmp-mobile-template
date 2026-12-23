@@ -12,6 +12,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: swaps Theme.App.Starting for Theme.App once the first frame is ready. The splash stays
         // until the preloaded stores are read (at most LaunchGate.LIMIT), so the first frame has their values (ADR 0023).
+        println("M4802 activity")
         val launched = launchGateOpen()
         installSplashScreen().setKeepOnScreenCondition { !launched() }
         enableEdgeToEdge()
