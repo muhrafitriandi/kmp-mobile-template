@@ -48,9 +48,9 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:network                  HttpClient factory, platform engine (OkHttp / Darwin), BaseResponse envelope, safeApiCall, CommonHeaders + HeaderProviders, TokenProvider, ConnectivityObserver, NetworkConfig (from the app's `EnvironmentConfig`), certificate pinning when pins are set
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
-:core:security                 SecureStore (Keychain / Keystore) behind a common interface
+:core:security                 SecureStore (Keychain / Keystore), data encryption, device integrity
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's logging implementation, Analytics (no vendor SDKs yet), the one AppInfo binding
-:core:platform                 hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open app settings)
+:core:platform                 hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open app settings, open a system settings page)
 :core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
@@ -88,7 +88,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:network` | `kmp.library` + `serialization` + `koin` + `environment` |
 | `core:database` | `kmp.library` + `room` + `koin` + `android.device.test` |
 | `core:datastore` | `kmp.library` + `serialization` + `koin` + `android.device.test` |
-| `core:security` | `kmp.library` + `koin` + `android.device.test` |
+| `core:security` | `kmp.library` + `koin` + `environment` + `android.device.test` |
 | `core:observability` | `kmp.library` + `koin` + `environment` |
 | `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
 | `core:platform` | `kmp.library` + `koin` + `android.device.test` (the intent contract) |

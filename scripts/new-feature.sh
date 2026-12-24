@@ -1085,13 +1085,8 @@ if [ "$shell" = 1 ]; then
   perl -0pi -e 's/^\s*subclassesOfSealed<ShellRoute>\(\)\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers"
   perl -0pi -e 's/^\s*ShellRoute\.Home,\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers_test"
   rm -f "$route_dir/ShellRoute.kt" "$(dirname "$app")/ShellHome.kt"
-  # The shell's strings are the only ones :composeApp has: they go, and its resources dependency with them.
-  for strings in composeApp/src/commonMain/composeResources/values*/strings.xml; do
-    [ -e "$strings" ] || continue
-    grep '<string name="' "$strings" | grep -qv 'name="shell_' || rm -f "$strings"
-  done
-  find composeApp/src/commonMain/composeResources -type d -empty -delete 2>/dev/null || true
-  [ -d composeApp/src/commonMain/composeResources ] || perl -ni -e "print unless /the shell screen's strings/" composeApp/build.gradle.kts
+  # The shell screen's strings go with it.
+  perl -ni -e 'print unless /<string name="shell_/' composeApp/src/commonMain/composeResources/values*/strings.xml
   if git grep -q -w ShellRoute -- '*.kt'; then fail "ShellRoute is still used: $(git grep -l -w ShellRoute -- '*.kt' | tr '\n' ' ')"; fi
 else
   insert_after_last "$app" "Entries(navigator = it)" "    ${name}Entries(navigator = it)"

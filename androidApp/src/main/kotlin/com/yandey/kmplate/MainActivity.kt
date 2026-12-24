@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.yandey.kmplate.di.openDeepLink
+import com.yandey.kmplate.integrity.hideOverlays
 import com.yandey.kmplate.startup.launchGateOpen
 
 class MainActivity : ComponentActivity() {
@@ -16,6 +17,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setKeepOnScreenCondition { !launched() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        hideOverlays()
 
         setContent {
             App()

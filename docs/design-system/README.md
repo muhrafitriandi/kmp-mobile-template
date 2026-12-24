@@ -1,6 +1,6 @@
 # Design system spec
 
-The spec for `core:designsystem`, as an interactive playground: Material 3 Expressive tokens, configurable typography, and 58 components (29 from the M3 catalog, 29 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
+The spec for `core:designsystem`, as an interactive playground: Material 3 Expressive tokens, configurable typography, and 59 components (29 from the M3 catalog, 30 custom ones marked **Custom**). Each component has a live preview, one control per parameter, the matching Kotlin call, every interaction state and its API table.
 
 **Open it:** double-click `index.html` (any modern browser, no build step). Fonts, icons and the seed-color generator come from Google Fonts and jsDelivr; offline, the page still works with the M3 baseline colors and fallback fonts.
 
@@ -99,7 +99,7 @@ Components outside the M3 catalog are welcome when an app needs them. They follo
 | Group | Components |
 | --- | --- |
 | Loading | `Shimmer` (block, circle or text lines) with an effect: `Sweep` (direction, angle, speed, pause, band width), `Pulse` or `None`, and colors. A loading list is a skeleton of its real rows: `ListRow`'s placeholder (Kotlin `shimmer`) draws each line of its text as a shimmer line. In Kotlin, `Skeleton { shimmer -> … }` stacks those rows on one shared animation (`rememberShimmer(effect)`), `Modifier.shimmer(…)` turns any other element into a placeholder, and `AppTheme(shimmerEffect = …)` sets the default |
-| Containment | `CornerBadge` (triangle or ribbon in any corner), `EmptyState`, `SectionHeader`, `ExpandableSection`, `SwipeRevealRow`, `Timeline`, `CouponTicket`, `ReceiptSummary` |
+| Containment | `CornerBadge` (triangle or ribbon in any corner), `EmptyState`, `MessageSheet`, `SectionHeader`, `ExpandableSection`, `SwipeRevealRow`, `Timeline`, `CouponTicket`, `ReceiptSummary` |
 | Identity | `Avatar` (initials, image or icon; presence status), `AvatarGroup` (overlap, +N overflow) |
 | Communication | `StatusTag` (6 tones × 3 styles), `InlineBanner`, `StatCard`, `UsageBar`, `Countdown`, `FileAttachment`, `ChatBubble` |
 | Text inputs | `CurrencyField`, `PhoneField`, `PasswordStrengthMeter`, `CodeInput`, `SearchField` |

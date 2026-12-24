@@ -23,6 +23,7 @@ import com.yandey.kmplate.core.presentation.form.UnsavedChangesGuardDefaults
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
+import com.yandey.kmplate.core.testing.error.FakeErrorPresenter
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
@@ -54,6 +55,7 @@ class CreateProfileUiTest {
         createProfile = CreateProfileUseCase(repository),
         observeProfile = ObserveProfileUseCase(repository),
         messages = UserMessageController(),
+        errors = FakeErrorPresenter(),
     )
 
     private fun ComposeUiTest.show() {

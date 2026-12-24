@@ -2,6 +2,7 @@ package com.yandey.kmplate.feature.registration.data.local
 
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.ErrorNotice
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.flatMap
 import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
@@ -15,7 +16,8 @@ import org.koin.core.annotation.Single
  * Stands in for a backend's "create profile" endpoint (the sample has no backend, ADR 0013). Like a real one, it checks more
  * than the client can: a username taken by now, a reserved word in it, a disposable email domain. A refusal comes back exactly
  * as `safeApiCall` hands over the backend's error envelope, a `VALIDATION_ERROR` with one field error per input and the
- * server's own text, so the screen shows the API's words. Replace it with a remote data source in a real app.
+ * server's own text, so the screen shows the API's words. A username containing [PAUSED_WORD] is answered with an error that
+ * brings its own sheet. Replace it with a remote data source in a real app.
  *
  * Like a real request it fails with `NO_INTERNET` while the device is offline (the stand-in has no request to fail, so it asks
  * [ConnectivityObserver]). Like an idempotent endpoint it answers a repeated request key with its first answer and creates
@@ -50,6 +52,7 @@ internal class ProfileServiceLocalDataSource(
         email: String,
         registered: String?,
     ): EmptyResult<DataError> = takenUsernames.isTaken(username).flatMap { taken ->
+        if (PAUSED_WORD in username) return@flatMap Result.Failure(PAUSED)
         val fieldErrors = listOfNotNull(
             usernameError(username, taken || username == registered || username in createdUsernames)?.let { DataError.Api.FieldError(USERNAME_FIELD, it) },
             emailError(email)?.let { DataError.Api.FieldError(EMAIL_FIELD, it) },
@@ -88,6 +91,19 @@ internal class ProfileServiceLocalDataSource(
         const val USERNAME_TAKEN_MESSAGE: String = "Someone took this username a moment ago. Pick another one."
         const val USERNAME_RESERVED_MESSAGE: String = "Usernames containing \"admin\" are reserved."
         const val DISPOSABLE_EMAIL_MESSAGE: String = "Disposable email addresses aren't accepted. Use a permanent one."
+
+        const val PAUSED_WORD: String = "paused"
+
+        /** The answer for a username containing [PAUSED_WORD]: an error with the backend's own sheet (`display` in its envelope). */
+        val PAUSED: DataError.Api = DataError.Api(
+            code = RegistrationApiCodes.SIGN_UPS_PAUSED,
+            notice = ErrorNotice(
+                title = "Sign-ups are paused",
+                description = "We're upgrading our servers. Your details are still in the form, so you can try again in a moment.",
+                primary = ErrorNotice.Button("Try again", ErrorNotice.Action.Retry),
+                secondary = ErrorNotice.Button("Read more", ErrorNotice.Action.OpenUrl("https://www.spaceflightnewsapi.net")),
+            ),
+        )
 
         fun rejected(fieldErrors: List<DataError.Api.FieldError>): DataError.Api = DataError.Api(
             code = RegistrationApiCodes.VALIDATION_ERROR,

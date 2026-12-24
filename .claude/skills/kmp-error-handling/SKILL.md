@@ -191,6 +191,8 @@ sealed interface DataError : Error {
         val fieldErrors: List<FieldError> = emptyList(),
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
+        /** What the backend wants shown to the user, or null: then the app's own message is shown. */
+        val notice: ErrorNotice? = null,
     ) : Remote {
         /**
          * One rejected input.
@@ -354,7 +356,30 @@ internal fun ArticlesError.toMessage(): UiText = when (this) {
 
 The `when` lists every case, with no `else` branch: a new `DataError` or `<Feature>Error` case then fails compilation until someone decides its message.
 
-The ViewModel decides between a full-screen error and a snackbar (`kmp-presentation-mvi`). Users never see exception messages. Errors that are internal only (a retry signal, for example) need no mapper.
+### Which error UI when
+
+| The failure | Where it shows |
+| --- | --- |
+| A load with nothing to show yet | the screen: `LoadState.Error` with a retry (`StatefulContent`) |
+| A refresh or load more over content | the list's inline retry or a user message; the content stays |
+| An input the user can fix | its field (`kmp-form-validation`) |
+| Something the user asked for (save, send, delete) | `ErrorPresenter.show(error)` |
+| Background work | nothing, or the item's own status |
+
+**[Project]** `ErrorPresenter` (`core:presentation/error`, bound by `:composeApp`) picks the UI for the fourth row. An error with an `ErrorNotice` (`DataError.Api.notice`, the envelope's `display` block, **kmp-network**) becomes a sheet with the backend's picture, texts and buttons. Any other error is the usual short message. The caller only says what a retry does:
+
+```kotlin
+// feature/registration/presentation — CreateProfileViewModel.kt (live code, abridged)
+is RegistrationError.Data -> viewModelScope.launch { if (errors.show(error.error) == ErrorDecision.Retry) save(profile) }
+```
+
+- The backend chooses a button's action from `ErrorNotice.Action`: dismiss, retry, open a page (`ExternalActions` checks the URL) or open a deep link (the parsers check it). An action the app doesn't know closes the sheet.
+- What the backend leaves out is the app's text: the title from `DataError.toMessage()`, each label from its action. A sheet always has a button.
+- A notice is text the API promises is written for users, in their language. `DataError.Api.message` still isn't.
+- Show it after the call's busy flag is cleared (not inside `launchSingle`), so nothing loads under the sheet.
+- A sheet with the app's own words needs no error: use `SheetController` (**kmp-presentation-mvi**, "Sheets"). Tests use `FakeErrorPresenter` (`core:testing`).
+
+The ViewModel decides between a full-screen error and a message (`kmp-presentation-mvi`). Users never see exception messages. Errors that are internal only (a retry signal, for example) need no mapper.
 
 ---
 
