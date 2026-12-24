@@ -69,10 +69,13 @@ internal class ArticleRepositoryImpl(
         if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
     }
 
-    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
-        remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
-            .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
-            .mapError(::toArticlesError)
+    override suspend fun loadArticlePage(offset: Int): Result<Page<Int, Article>, ArticlesError> = fetchUncached(offset, query = null)
+
+    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> = fetchUncached(offset, query)
+
+    private suspend fun fetchUncached(offset: Int, query: String?): Result<Page<Int, Article>, ArticlesError> = remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
+        .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
+        .mapError(::toArticlesError)
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 

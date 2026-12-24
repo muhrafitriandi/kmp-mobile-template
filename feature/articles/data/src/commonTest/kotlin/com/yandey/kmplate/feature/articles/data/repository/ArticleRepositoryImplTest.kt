@@ -201,6 +201,17 @@ class ArticleRepositoryImplTest {
     }
 
     @Test
+    fun anOnlinePage_comesStraightFromTheServer_withoutTouchingTheCache() = runTest {
+        val page = repository.loadArticlePage(offset = 40).shouldBeInstanceOf<Result.Success<Page<Int, Article>>>().data
+
+        page.items.map { it.id } shouldBe (41L..45L).toList()
+        page.nextKey shouldBe null
+        remote.requestedSearches shouldBe listOf(null)
+        local.articles.value.shouldBeEmpty()
+        local.state.value shouldBe null
+    }
+
+    @Test
     fun aSearchThatFails_isADataError() = runTest {
         remote.failWith = DataError.Network.NO_INTERNET
 

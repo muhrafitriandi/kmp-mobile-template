@@ -78,6 +78,8 @@ internal sealed interface ArticleListUiEvent {
     data object FormSampleClicked : ArticleListUiEvent
 
     data object BackgroundTasksClicked : ArticleListUiEvent
+
+    data object OnlinePagingClicked : ArticleListUiEvent
 }
 
 internal sealed interface ArticleListUiEffect {
@@ -90,4 +92,7 @@ internal sealed interface ArticleListUiEffect {
 
     /** The background-tasks sample (ADR 0017). */
     data object OpenBackgroundTasks : ArticleListUiEffect
+
+    /** The same articles without a cache. */
+    data object OpenOnlineArticles : ArticleListUiEffect
 }

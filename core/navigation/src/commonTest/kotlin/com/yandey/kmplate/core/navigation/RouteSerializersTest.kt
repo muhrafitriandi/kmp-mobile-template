@@ -24,6 +24,7 @@ class RouteSerializersTest {
             BackgroundTasksRoute.Home, // sample:backgroundtasks
             SettingsRoute.Home, // sample:settings
             ArticlesRoute.List, // sample:articles
+            ArticlesRoute.Online, // sample:articles
             ArticlesRoute.Detail(articleId = 41_033), // sample:articles
             RegistrationRoute.CreateProfile, // sample:registration
             // shell:articles ShellRoute.Home,

@@ -31,6 +31,9 @@ interface ArticleRepository {
      */
     suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError>
 
+    /** The page of all articles that starts at [offset], straight from the server: [searchArticles] without a query. */
+    suspend fun loadArticlePage(offset: Int): Result<Page<Int, Article>, ArticlesError>
+
     /**
      * The page of articles matching [query] that starts at [offset], straight from the server (nothing is cached). The page's
      * `nextKey` is the next page's offset, null on the last one.

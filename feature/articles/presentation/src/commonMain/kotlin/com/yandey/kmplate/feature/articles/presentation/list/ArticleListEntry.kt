@@ -28,6 +28,8 @@ internal fun ArticleListEntry(navigator: Navigator) {
             ArticleListUiEffect.OpenFormSample -> navigator.goTo(RegistrationRoute.CreateProfile)
 
             ArticleListUiEffect.OpenBackgroundTasks -> navigator.goTo(BackgroundTasksRoute.Home)
+
+            ArticleListUiEffect.OpenOnlineArticles -> navigator.goTo(ArticlesRoute.Online)
         }
     }
 

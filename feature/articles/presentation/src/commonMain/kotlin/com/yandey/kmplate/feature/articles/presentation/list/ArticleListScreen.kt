@@ -38,6 +38,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_online_paging
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
@@ -65,6 +66,7 @@ private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit
                     MenuItem(stringResource(Res.string.articles_list_background_tasks), AppIcons.Schedule) {
                         onEvent(ArticleListUiEvent.BackgroundTasksClicked)
                     },
+                    MenuItem(stringResource(Res.string.articles_list_online_paging), AppIcons.CloudOff) { onEvent(ArticleListUiEvent.OnlinePagingClicked) },
                 ),
                 onDismissRequest = { onEvent(ArticleListUiEvent.MenuDismissed) },
                 showLeadingIcons = true,

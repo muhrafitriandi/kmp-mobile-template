@@ -75,6 +75,8 @@ internal class ArticleListViewModel(
         ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
 
         ArticleListUiEvent.BackgroundTasksClicked -> openFromMenu(ArticleListUiEffect.OpenBackgroundTasks)
+
+        ArticleListUiEvent.OnlinePagingClicked -> openFromMenu(ArticleListUiEffect.OpenOnlineArticles)
     }
 
     private fun openFromMenu(effect: ArticleListUiEffect) {

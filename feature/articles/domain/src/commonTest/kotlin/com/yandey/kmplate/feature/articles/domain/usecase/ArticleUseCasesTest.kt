@@ -47,6 +47,16 @@ class ArticleUseCasesTest {
     }
 
     @Test
+    fun aPage_dropsArticlesWithoutATitle_andKeepsTheNextOffset() = runTest {
+        val kept = anArticle(id = 1, title = "Mars rover")
+        val repository = FakeArticleRepository(listOf(kept, anArticle(id = 2, title = " "), anArticle(id = 3, title = "Moon base")))
+        repository.searchPageSize = 2
+
+        LoadArticlePageUseCase(repository)(offset = 0) shouldBe Result.Success(Page(listOf(kept), nextKey = 2))
+        repository.calls shouldBe listOf("${FakeArticleRepository.LOAD_ARTICLE_PAGE} 0")
+    }
+
+    @Test
     fun search_asksTheRepositoryForThePageAtTheOffset() = runTest {
         val repository = FakeArticleRepository(listOf(anArticle(id = 1, title = "Mars rover"), anArticle(id = 2, title = "Moon base")))
 
