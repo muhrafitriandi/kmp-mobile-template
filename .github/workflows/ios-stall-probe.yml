@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [1, 2, 3]
+        mode: [today, today-2, after, after-2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -42,5 +42,4 @@ jobs:
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
       - run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
-      - run: ./gradlew :core:designsystem:linkDebugTestIosSimulatorArm64
-      - run: ./gradlew --stop; bash scripts/ios-stall-probe.sh
+      - run: bash scripts/ios-stall-probe.sh ${{ matrix.mode }}
