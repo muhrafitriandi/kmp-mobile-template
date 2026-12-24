@@ -102,7 +102,8 @@ Label any PR `release-dry-run`. Both release workflows run the same steps withou
 - Android: a `dev` AAB signed with a throwaway key, installed with bundletool on an API 34 emulator and started. The
   run fails if the app doesn't start or crashes.
 - iOS: an unsigned archive of `KMPlate Dev`, with the version, build number and bundle id checked in its `Info.plist`.
-  The archive is kept as a 3-day workflow artifact.
+  It also checks that the binary is stripped and that the dSYMs belong to it. The archive is kept as a 3-day workflow
+  artifact.
 
 Nothing is published. Run it after changing R8 rules, signing, the version scheme or the Xcode project.
 
@@ -129,5 +130,21 @@ Stores never take a lower build number, so there is no going back to an older bi
 4. A broken *workflow* (not app) on a release: fix the workflow on `main`, then re-run the failed release job from the
    Actions tab. `gh release upload --clobber` replaces the files on the existing release.
 
-The R8 mapping and the dSYMs of every release stay on its GitHub release, so crashes from an old version can still be
-read.
+## Reading a crash of a release
+
+A release build hides its names: R8 renames the Android classes, and Xcode strips the iOS binary (Kotlin/Native has no
+obfuscator, so class names stay in it as text). Both jobs fail when that didn't happen: `checkProdReleaseReadableClasses`
+on Android, a check of the binary on iOS. What turns a stack trace back into names stays on each GitHub release, so
+crashes from an old version can still be read.
+
+Android, with the release's `mapping.txt` (`retrace` is in the Android SDK's `cmdline-tools`):
+
+```bash
+retrace kmplate-X.Y.Z-<code>-mapping.txt stacktrace.txt
+```
+
+iOS, with the dSYM from the release's zip, and the load address and frame address from the crash report:
+
+```bash
+atos -arch arm64 -o KMPlate.app.dSYM/Contents/Resources/DWARF/KMPlate -l <load address> <address>
+```

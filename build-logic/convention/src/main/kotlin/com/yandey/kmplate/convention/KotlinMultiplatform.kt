@@ -5,6 +5,7 @@ import com.yandey.kmplate.convention.model.AndroidTesting
 import com.yandey.kmplate.convention.model.CatalogAliases.Libraries
 import com.yandey.kmplate.convention.model.CatalogAliases.Versions
 import com.yandey.kmplate.convention.model.IosTesting
+import com.yandey.kmplate.convention.model.ProguardFiles
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.services.BuildService
@@ -32,6 +33,13 @@ internal fun Project.configureKotlinMultiplatform() {
         minSdk = libs.intVersion(Versions.MIN_SDK)
         compilerOptions.jvmTarget.set(JvmTarget.fromTarget(libs.version(Versions.JVM_TARGET)))
         withHostTest { }
+        val rules = layout.projectDirectory.file(ProguardFiles.MODULE_RULES).asFile
+        if (rules.exists()) {
+            optimization.consumerKeepRules.apply {
+                publish = true
+                file(rules)
+            }
+        }
     }
 
     kotlinMultiplatform {
