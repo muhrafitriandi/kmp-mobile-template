@@ -1386,6 +1386,7 @@ Result (2026-12-19):
   - `main` after the merges (5b97a81): `CI` 50505545950 and `Scaffold` 50505545939 pass.
 
 Owner steps:
+- [x] KMP-3905 (2026-12-24, found in review): `new-table.sh` adds the migration also when `autoMigrations` (or `entities`) spans several lines; before, it raised the version and skipped the migration without a word, and the app would crash on update. It now stops when an edit changes nothing, and `ci-scaffold.sh` covers the case
 - [ ] Delete the Phase 39 branches (`KMP-3901`…`KMP-3903`, and this close-out once merged)
 
 ---
