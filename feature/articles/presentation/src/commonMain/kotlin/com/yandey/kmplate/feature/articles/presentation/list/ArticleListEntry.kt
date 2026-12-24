@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
+import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
@@ -28,6 +29,8 @@ internal fun ArticleListEntry(navigator: Navigator) {
             ArticleListUiEffect.OpenFormSample -> navigator.goTo(RegistrationRoute.CreateProfile)
 
             ArticleListUiEffect.OpenBackgroundTasks -> navigator.goTo(BackgroundTasksRoute.Home)
+
+            ArticleListUiEffect.OpenPublishers -> navigator.goTo(PublishersRoute.Home)
         }
     }
 

@@ -9,7 +9,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.feature.publishers.domain)
             implementation(projects.core.network)
-            // Add what else the repository reads: projects.core.database, projects.core.datastore.
+            implementation(projects.core.database)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

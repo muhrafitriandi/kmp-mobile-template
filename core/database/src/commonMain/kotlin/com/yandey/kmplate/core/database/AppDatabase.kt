@@ -1,7 +1,4 @@
 package com.yandey.kmplate.core.database
-import com.yandey.kmplate.core.database.publishers.PublisherDao
-import com.yandey.kmplate.core.database.publishers.PublisherEntity
-
 import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
@@ -15,6 +12,8 @@ import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventEntity
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunEntity
+import com.yandey.kmplate.core.database.publishers.PublisherDao
+import com.yandey.kmplate.core.database.publishers.PublisherEntity
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import com.yandey.kmplate.core.database.sync.PendingWriteEntity
 

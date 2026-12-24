@@ -549,6 +549,23 @@ interface LocalItemStore<Key : Any, Item> {
 
 - **[Project]** Tests: `OfflineFirstItem` is covered once (`core/common/src/commonTest/.../cache/OfflineFirstItemTest.kt`); the repository test runs the feature's two adapters with fake data sources (`ArticleRepositoryImplTest`), and the DAO's integration test checks the unlisted rows (`ArticleDaoIntegrationTest`).
 
+### Offline-first list without paging
+
+**[Project]** A list the server sends in one response (categories, countries, publishers) needs no pager: it is saved and gets old as one, so it is one `OfflineFirstItem` with the key `Unit`. The local data source is its `LocalItemStore`:
+
+```kotlin
+// publishers — repository/PublisherRepositoryImpl.kt (live code, abridged)
+private val publishers = OfflineFirstItem<Unit, List<Publisher>>(
+    remote = { remote.fetchPublishers().map { it.toDomain() } },
+    local = local,
+    cacheTtl = CACHE_TTL,
+    clock = clock,
+)
+```
+
+- **Replace the rows in one `@Transaction`** (`PublisherDao.replaceAll`), so a row the server dropped goes away and the UI never sees half a list. `storedAt` is the oldest row's time; an empty list has none, so it is asked for again each time.
+- The repository has `observe<Items>()`, `refreshIfStale()` (opening the screen) and `refresh()` (the pull); the use case picks one with `onlyIfStale`.
+
 ### Search
 
 **[Project]** A server search isn't offline-first: its results are an answer to one query, not data to keep, so they aren't stored and don't touch the cached list. The repository has one stateless command that returns a `Page` of domain models, keyed like the list's pages:

@@ -13,24 +13,33 @@ import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.PullToRefresh
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
 import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
-import com.yandey.kmplate.feature.publishers.presentation.model.PublisherUiModel
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.publishers_home_empty_body
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.publishers_home_empty_title
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.publishers_home_error_body
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.publishers_home_title
+import com.yandey.kmplate.feature.publishers.presentation.model.PublisherUiModel
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PublishersHomeScreen(state: PublishersHomeUiState, onEvent: (PublishersHomeUiEvent) -> Unit) {
     ScreenScaffold(
-        topBar = { TopBar(title = stringResource(Res.string.publishers_home_title)) },
+        topBar = {
+            TopBar(
+                title = stringResource(Res.string.publishers_home_title),
+                navigationIcon = AppIcons.ArrowBack,
+                onNavigationClick = { onEvent(PublishersHomeUiEvent.BackClicked) },
+                navigationContentDescription = stringResource(TopBarDefaults.backContentDescription),
+            )
+        },
     ) { contentPadding ->
         PullToRefresh(
             isRefreshing = state.isPullRefreshing,
@@ -49,7 +58,7 @@ internal fun PublishersHomeScreen(state: PublishersHomeUiState, onEvent: (Publis
                 showLoading = !state.isReadingCache,
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-                    items(rows, key = { it.id }) { row -> PublisherRow(row) }
+                    items(rows, key = { it.name }) { row -> PublisherRow(row) }
                 }
             }
         }
@@ -65,15 +74,15 @@ private fun PublishersSkeleton() {
 /** One row; with [shimmer], its placeholder (the skeleton is the real row, so it lines up). */
 @Composable
 private fun PublisherRow(row: PublisherUiModel, shimmer: ShimmerState? = null) {
-    ListRow(headline = row.title, showDivider = true, shimmer = shimmer)
+    ListRow(headline = row.name, showDivider = true, shimmer = shimmer)
 }
 
 private const val SKELETON_ROWS = 8
 
 // The skeleton's sample row: drawn as shimmer lines, never shown or read.
-private val placeholderRow = PublisherUiModel(0, "A row's title")
+private val placeholderRow = PublisherUiModel("A publisher")
 
-private val previewRows = listOf(PublisherUiModel(1, "First"), PublisherUiModel(2, "Second"))
+private val previewRows = listOf(PublisherUiModel("ESA"), PublisherUiModel("NASA"))
 
 @PreviewFontScale
 @PreviewLightDark

@@ -24,22 +24,30 @@ class PublisherDaoIntegrationTest {
         }
     }
 
-    private fun row(id: Long, title: String = "Row $id") = PublisherEntity(id = id, title = title, updatedAtMillis = 1_000)
+    private fun rows(vararg names: String, storedAt: Long = 1_000) = names.map { PublisherEntity(it, storedAt) }
 
     @Test
-    fun upsertedRows_areObservedById_andASameIdReplacesTheRow() = withDao { dao ->
-        dao.upsert(listOf(row(2), row(1)))
-        dao.upsert(listOf(row(2, title = "Changed")))
+    fun rows_areObservedByName_whateverTheirCase() = withDao { dao ->
+        dao.replaceAll(rows("SpaceNews", "arXiv", "NASA"))
 
-        dao.observeAll().first() shouldBe listOf(row(1), row(2, title = "Changed"))
+        dao.observeAll().first().map { it.name } shouldBe listOf("arXiv", "NASA", "SpaceNews")
     }
 
     @Test
-    fun deleteAll_leavesNoRow() = withDao { dao ->
-        dao.upsert(listOf(row(1)))
+    fun aReplace_dropsThePublishersTheServerNoLongerLists_andADuplicateIsOneRow() = withDao { dao ->
+        dao.replaceAll(rows("NASA", "Closed"))
 
-        dao.deleteAll()
+        dao.replaceAll(rows("NASA", "ESA", "ESA", storedAt = 2_000))
 
-        dao.observeAll().first() shouldBe emptyList()
+        dao.observeAll().first() shouldBe rows("ESA", "NASA", storedAt = 2_000)
+    }
+
+    @Test
+    fun theStoredTime_isNullWhileNothingIsStored() = withDao { dao ->
+        dao.storedAtMillis() shouldBe null
+
+        dao.replaceAll(rows("NASA", "ESA"))
+
+        dao.storedAtMillis() shouldBe 1_000
     }
 }

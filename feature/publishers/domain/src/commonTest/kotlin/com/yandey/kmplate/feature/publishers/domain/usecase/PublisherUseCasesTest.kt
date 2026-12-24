@@ -11,11 +11,11 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 class PublisherUseCasesTest {
-    private val repository = FakePublisherRepository(listOf(aPublisher(id = 1)))
+    private val repository = FakePublisherRepository(listOf(aPublisher("NASA")))
 
     @Test
     fun observe_readsTheRepository() = runTest {
-        ObservePublishersUseCase(repository)().first() shouldBe listOf(aPublisher(id = 1))
+        ObservePublishersUseCase(repository)().first() shouldBe listOf(aPublisher("NASA"))
     }
 
     @Test
@@ -25,5 +25,12 @@ class PublisherUseCasesTest {
 
         RefreshPublishersUseCase(repository)() shouldBe failure
         repository.calls shouldBe listOf(FakePublisherRepository.REFRESH)
+    }
+
+    @Test
+    fun onlyIfStale_leavesTheDecisionToTheCache() = runTest {
+        RefreshPublishersUseCase(repository)(onlyIfStale = true)
+
+        repository.calls shouldBe listOf(FakePublisherRepository.REFRESH_IF_STALE)
     }
 }

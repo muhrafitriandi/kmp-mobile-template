@@ -5,15 +5,13 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
 /**
- * One row of `publisher`. Replace the columns with yours before the first release: a column added later needs a version bump.
+ * One cached publisher. The API names them and gives no ids, so the name is the key.
  *
- * @property id The row id, from the source that owns the data.
- * @property title What the row shows.
- * @property updatedAtMillis When the row was last written, in epoch millis.
+ * @property name The publisher's name.
+ * @property storedAtMillis When the list was last loaded from the server, in epoch millis: the same for every row.
  */
 @Entity(tableName = "publisher")
 data class PublisherEntity(
-    @PrimaryKey val id: Long,
-    val title: String,
-    @ColumnInfo(name = "updated_at_millis") val updatedAtMillis: Long,
+    @PrimaryKey val name: String,
+    @ColumnInfo(name = "stored_at_millis") val storedAtMillis: Long,
 )

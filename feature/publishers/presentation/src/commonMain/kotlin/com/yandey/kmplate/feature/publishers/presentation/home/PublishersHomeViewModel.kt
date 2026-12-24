@@ -10,7 +10,7 @@ import com.yandey.kmplate.feature.publishers.presentation.mapper.toUiModel
 import org.koin.core.annotation.KoinViewModel
 
 /**
- * Shows the local list right away and refreshes it on open and on pull. A failure with nothing listed fills the screen;
+ * Shows the stored list right away and refreshes it only when it is old (opening the screen), or always (pull to refresh). A failure with nothing listed fills the screen;
  * with rows listed it is a message and the rows stay.
  */
 @KoinViewModel
@@ -22,19 +22,21 @@ internal class PublishersHomeViewModel(
     private val localRows = collectIntoState(observePublishers()) { rows -> withPublishers(rows.map { it.toUiModel() }) }
 
     init {
-        refresh()
+        refresh(onlyIfStale = true)
     }
 
     override fun onEvent(event: PublishersHomeUiEvent) = when (event) {
         PublishersHomeUiEvent.Refresh -> {
             updateState { refreshRequested() }
-            refresh()
+            refresh(onlyIfStale = false)
         }
+
+        PublishersHomeUiEvent.BackClicked -> sendEffect(PublishersHomeUiEffect.GoBack)
     }
 
     // A second Refresh while one runs is ignored; the flag only shows progress.
-    private fun refresh() {
-        launchRefresh(Work.REFRESH, localRows, busy = { refreshing(it) }, refresh = { refreshPublishers() }) { error ->
+    private fun refresh(onlyIfStale: Boolean) {
+        launchRefresh(Work.REFRESH, localRows, busy = { refreshing(it) }, refresh = { refreshPublishers(onlyIfStale) }) { error ->
             if (state.value.publishers is LoadState.Content) {
                 messages.post(error.toMessage())
             } else {

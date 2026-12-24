@@ -9,9 +9,9 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
-import com.yandey.kmplate.feature.publishers.presentation.model.PublisherUiModel
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.publishers_home_empty_title
+import com.yandey.kmplate.feature.publishers.presentation.model.PublisherUiModel
 import io.kotest.matchers.shouldBe
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -22,11 +22,11 @@ class PublishersHomeUiTest {
     @Test
     fun theRows_areListed() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        val rows = listOf(PublisherUiModel(1, "First"), PublisherUiModel(2, "Second"))
+        val rows = listOf(PublisherUiModel("ESA"), PublisherUiModel("NASA"))
         setContent { AppTheme(dynamicColor = false) { PublishersHomeScreen(PublishersHomeUiState(publishers = LoadState.Content(rows)), onEvent = {}) } }
 
-        onNodeWithText("First").assertIsDisplayed()
-        onNodeWithText("Second").assertIsDisplayed()
+        onNodeWithText("ESA").assertIsDisplayed()
+        onNodeWithText("NASA").assertIsDisplayed()
     }
 
     @Test

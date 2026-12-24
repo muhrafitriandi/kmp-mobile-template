@@ -34,7 +34,10 @@ internal fun PublishersHomeUiState.refreshRequested(): PublishersHomeUiState = c
 internal sealed interface PublishersHomeUiEvent {
     /** The user pulled the list down or tapped Retry. */
     data object Refresh : PublishersHomeUiEvent
+
+    data object BackClicked : PublishersHomeUiEvent
 }
 
-/** None yet: one per navigation or one-off action, sent with sendEffect (kmp-presentation-mvi). */
-internal sealed interface PublishersHomeUiEffect
+internal sealed interface PublishersHomeUiEffect {
+    data object GoBack : PublishersHomeUiEffect
+}

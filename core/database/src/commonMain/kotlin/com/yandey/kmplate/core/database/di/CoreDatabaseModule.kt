@@ -1,12 +1,11 @@
 package com.yandey.kmplate.core.database.di
-import com.yandey.kmplate.core.database.publishers.PublisherDao
-
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.DatabaseFactory
 import com.yandey.kmplate.core.database.DatabaseFiles
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
+import com.yandey.kmplate.core.database.publishers.PublisherDao
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration

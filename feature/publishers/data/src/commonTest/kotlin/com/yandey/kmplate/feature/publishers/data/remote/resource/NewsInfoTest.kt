@@ -5,9 +5,9 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /** Pins the URL of every resource (ADR 0016). */
-class PublishersTest {
+class NewsInfoTest {
     @Test
     fun path_isTheOneTheApiServes() {
-        href(Publishers()) shouldBe "v4/info/"
+        href(NewsInfo()) shouldBe "v4/info/"
     }
 }

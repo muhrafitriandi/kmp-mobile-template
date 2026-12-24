@@ -35,6 +35,8 @@ class FakePublisherRepository(initial: List<Publisher> = emptyList()) : Publishe
         }
     }
 
+    override suspend fun refreshIfStale() = command(REFRESH_IF_STALE)
+
     override suspend fun refresh() = command(REFRESH)
 
     private suspend fun command(name: String): EmptyResult<PublishersError> {
@@ -45,5 +47,6 @@ class FakePublisherRepository(initial: List<Publisher> = emptyList()) : Publishe
 
     companion object {
         const val REFRESH = "refresh"
+        const val REFRESH_IF_STALE = "refreshIfStale"
     }
 }

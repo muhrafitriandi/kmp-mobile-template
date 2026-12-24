@@ -1,6 +1,4 @@
 package com.yandey.kmplate.di
-import com.yandey.kmplate.core.database.publishers.PublisherDao
-
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.background.BackgroundScheduler
 import com.yandey.kmplate.core.background.BackgroundWork
@@ -18,6 +16,7 @@ import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
+import com.yandey.kmplate.core.database.publishers.PublisherDao
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
