@@ -1800,6 +1800,13 @@ Goal: a fresh install goes from the skeleton to the content, and a skeleton that
 - [x] KMP-4801: on a fresh install the empty state flashes between the skeleton and the first articles. Cause: a write returns before Room tells its running observers, so the refresh ended while the state still held the cache from before the download. The article detail had the same gap as a blank screen. Fix in `core:presentation`: `Observation.awaitLatest()` observes the source again before the refresh ends; the list, the detail and `new-feature.sh` use it
 - [x] KMP-4802: on the second launch the shimmer shows but doesn't move. Measured first (run 51391690467, API 34 emulator, debug build): the skeleton was drawn at animation position 0.0, in three of four later launches as its only frame, and stayed for about 2 s while the main thread composed the list. The cached rows were there 75–140 ms after the main thread was free in those three, so reading them isn't what takes the time and a preload wouldn't help. Fix: a skeleton is for a download. `MviViewModel.launchRefresh` starts a refresh once the cache has answered and ends it once the state holds what it stored; the list draws its skeleton only while refreshing, as the detail did
 - [x] KMP-48xx: close-out
+- [x] KMP-4803 (2026-12-24, found by the owner): the list area was blank between the splash and the list, and on a fresh install the shimmer stood still just before the articles. Measured on an API 34 emulator, one fresh install and three later launches per build:
+  - **Cause:** the splash left when the preferences were read, but the first list of an app start takes the main thread a while to build: about 1.2 s in the debug build and 0.4 to 0.8 s in the release build (run 51545253313). On a fresh install the articles were then built in one go, and the shimmer runs on the same thread, so it stopped for 0.6 s.
+  - **Fix 1:** the splash stays until the first screen has something to draw (`HoldLaunchScreen` in the Entry, at most 2 s, ADR 0023). iOS gets the same through a cover in the background color.
+  - **Fix 2:** `StatefulContent` builds the content under the moving skeleton over ten frames (`SkeletonHandover`).
+  - **After** (run 51550372695): in all six later launches the first frame already has the articles, and on a fresh install it has the skeleton. While the articles arrive, the longest frame in the debug build is 124 ms, no longer than the skeleton's other frames.
+  - **Cost:** the splash is up for the time that used to be blank, and on a fresh install the articles come a few frames later than they could.
+  - Not measured: a real phone and iOS
 - [x] KMP-4804 (2026-12-24, found by the owner): the pull-to-refresh indicator flashed on every visit to the list. Cause: the screen asks for a refresh when it starts, and `isRefreshing` was set for a moment even when the list was fresh and nothing was downloaded; the indicator followed that flag. Now it follows `isPullRefreshing`, which only the user's pull sets. The list, `new-feature.sh` and the skill have it
 
 **Verify:** tests reproduce each bug before its fix and pass after it; the measurement for KMP-4802 is recorded here.
@@ -1816,14 +1823,14 @@ Result (2026-12-23):
 
   - Both rules are in `launchRefresh` / `awaitLatest` in `core:presentation`; the list, the detail and generated features use them.
   - The local gate passes on both tickets, and the scaffold check on KMP-4802.
-- **Known trade-off:** between the splash and the cached list, the top bar and search field show over an empty list area while the list is composed. On the emulator's debug build that was about one to two seconds. A release build on a phone was not measured.
+- **Known trade-off (gone since KMP-4803):** between the splash and the cached list, the top bar and search field show over an empty list area while the list is composed. On the emulator's debug build that was about one to two seconds. A release build on a phone was not measured.
 - **Not verified here:** a real phone, and the second launch on iOS (no macOS here). These are owner steps below.
 - **CI (last run of each PR):**
   - #226 (971edf2): CI 51391502793, Scaffold 51391502811, Android device 51391502821, iOS 51391507292.
   - #227 (9acddcc): CI 51395696382, Scaffold 51395696366, Android device 51395696325, iOS 51395696582.
 
 Owner steps:
-- [ ] On an Android phone and an iPhone, install fresh (or clear the app's data) and open the app: the shimmer moves and turns into the articles, with no empty state between. Kill it and open it again: the articles appear without a shimmer
+- [ ] On an Android phone and an iPhone, install fresh (or clear the app's data) and open the app: the splash turns into a moving shimmer, and that into the articles, with no blank list or empty state between. Kill it and open it again: the splash turns into the articles. Open an article and go back: no pull-to-refresh indicator (KMP-4803, KMP-4804)
 - [ ] Delete the Phase 48 branches (`KMP-4801-first-launch-empty-flash`, `KMP-4802-no-frozen-skeleton`, `KMP-4802-measure`, and this close-out once merged)
 
 ## Phase 49: Failures you can see in production ✅

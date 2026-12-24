@@ -170,10 +170,11 @@ The ViewModel decides *that* the user moves on (it sends an effect); only the En
 ```kotlin
 // composeApp — App.kt (live code)
 @Composable
-fun App() = AppShell(
+fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     startRoute = ArticlesRoute.List,
     // One parser per feature, like the entries below.
     deepLinkParsers = listOf(articlesDeepLinks),
+    onFirstScreen = onFirstScreen,
 ) {
     // One line per feature.
     articlesEntries(navigator = it)

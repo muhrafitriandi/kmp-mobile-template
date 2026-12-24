@@ -421,6 +421,7 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code, abridged)
+    PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
         StatefulContent(
             state = state.articles,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
@@ -431,19 +432,20 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
+            loading = { ArticleListSkeleton() },
+            showLoading = !state.isReadingCache,
         ) { articles ->
-            PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(
-                    articles = articles,
-                    // … the paging flags and events
-                )
-            }
+            ArticleList(
+                articles = articles,
+                // … the paging flags and events
+            )
         }
+    }
 ```
 
 | Situation | State | UI |
 | --- | --- | --- |
-| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: a skeleton of `ListRow` placeholders, the screen's own rows in a `Skeleton` (live: `ArticleListScreen`), the screen's own layout in its placeholder mode while an item loads from the server (live: `ArticleDetailScreen`, `if (state.isRefreshing)`), or `loading = {}` when the value always comes from the local cache in a frame |
+| First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: a skeleton of `ListRow` placeholders, the screen's own rows in a `Skeleton` (live: `ArticleListScreen`), the screen's own layout in its placeholder mode while an item loads from the server (live: `ArticleDetailScreen`); `showLoading = false` while a local source is read |
 | Loaded, nothing there | `LoadState.Empty` | `StatefulContent`: `EmptyState` with the screen's title, body and action |
 | Failed, nothing to show | `LoadState.Error(message)` | `StatefulContent`: full-screen message with Retry (`onRetry`) |
 | The user pulls to refresh | `Content` + `isPullRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
@@ -465,7 +467,9 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 - The reducers are `LoadState<List<T>>.withLocalRows(rows, refreshing)` (rows are content; no rows keep what is shown, so the refresh decides; rows that are gone are loading during a refresh, else empty) and `LoadState<T>.withRefresh(busy)` (loading unless content is shown; a refresh that ends still loading is empty). Don't hand-write them per screen, and never add an `isPreLoaded`-style flag next to the `LoadState` (ADR 0011).
 - `launchRefresh(key, observation, busy, refresh) { error -> }` (`MviViewModel`) runs the refresh with the `Observation` that `collectIntoState` returns. It starts once the local source has answered, so `isRefreshing` is never set while the first read runs; and it ends with `awaitLatest()`, which observes the source again (a new observer sees the write at once), so what is shown is judged with what was stored. The flow must start with its current value (Room, DataStore, a `StateFlow`), and its reducer must replace, not add up.
-- The screen draws its skeleton only while something downloads: `loading = { if (state.isRefreshing) <Item>ListSkeleton() }`. Measured on an emulator (KMP-4802): before cached rows a skeleton got a single frame, which then stood still while the main thread composed the list.
+- The screen draws its skeleton only while something downloads: `loading = { <Item>ListSkeleton() }, showLoading = !state.isReadingCache`. Measured on an emulator (KMP-4802): before cached rows a skeleton got a single frame, which then stood still while the main thread composed the list.
+- **A start screen holds the launch screen until it has something to draw** ([ADR 0023](../../../docs/adr/0023-preload-what-the-first-frame-shows.md)): the Entry calls `HoldLaunchScreen(koinInject(), whileWaiting = state.isReadingCache)` (`core:presentation/launch`), where `isReadingCache` is `Loading` with no refresh running. Without it the user sees an empty list area between the splash and the cached rows. The shell waits at most `FIRST_SCREEN_LIMIT` (2 s). Call it in every offline-first Entry: a deep link can make any of them the first one, and after the launch it does nothing.
+- **The skeleton hands over without a pause.** `StatefulContent` keeps the skeleton moving and builds the content under it over a few frames (`SkeletonHandover`): a screen of rows built in one frame made the shimmer stand still just before the content (KMP-4803). It works by growing the height, so the content must be lazy to profit. The skeleton is a lazy list too (`userScrollEnabled = false`), and `PullToRefresh` is around the `StatefulContent`: what an app start builds slowly the first time is then done before the shimmer moves.
 - **The pull indicator belongs to the pull.** `PullToRefresh(isRefreshing = state.isPullRefreshing)`, never `isRefreshing`: that one is also set for a moment when the screen starts and finds its list fresh, so the indicator flashed on every visit (KMP-4804). The `Refresh` event sets it over content (`refreshRequested()`), and the end of any refresh clears it.
 
 The tests use the feature's fake repository: `readGate` makes the first local read answer after the refresh, `changeGate` makes running observers hear of a write late. The state must go from `Loading` to the rows (live: `ArticleListViewModelTest.theFirstDownload_goesFromLoadingToTheArticles_neverThroughEmpty`).
@@ -475,7 +479,7 @@ The tests use the feature's fake repository: `readGate` makes the first local re
 **[Project]** A detail screen observes one item from the local source and asks the server only when it isn't cached or is old (the repository's `refresh<Item>IfStale(id)`, built on `OfflineFirstItem`: **kmp-data-layer** [Offline-first single item](../kmp-data-layer/SKILL.md#offline-first-single-item)). That's how a deep link to an item that was never listed works. The shape (live: `ArticleDetailViewModel`):
 
 - The reducer is `LoadState<T>.withLocalValue(value)`: a value is content; none keeps what is shown, so the refresh decides; content that is gone is `Empty`. The refresh is `launchRefresh`, as for a list, so a cached item shows at once and only a missing one shows the skeleton.
-- The refresh's busy flag is `isRefreshing` (ADR 0011: a flag next to the `LoadState`, never `isLoading`), and the screen's loading slot shows its own layout in placeholder mode only while it's set (`loading = { if (state.isRefreshing) <Item>Skeleton() }`). The slot is drawn only without content, and the refresh starts after the cache answered, so no skeleton flashes for a cached item.
+- The refresh's busy flag is `isRefreshing` (ADR 0011: a flag next to the `LoadState`, never `isLoading`), and the screen's loading slot shows its own layout in placeholder mode only while it's set (`loading = { <Item>Skeleton() }, showLoading = !state.isReadingCache`). The slot is drawn only without content, and the refresh starts after the cache answered, so no skeleton flashes for a cached item.
 - On failure, over content it's a message; the feature's not-found error is `Empty` (the server has no such item); anything else is `Error` with a retry event. The success needs no reducer: `launchRefresh` ends once the stored item is in the state, so the skeleton never goes before the item arrives.
 
 ### Search

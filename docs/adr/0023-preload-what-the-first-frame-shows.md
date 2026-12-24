@@ -33,8 +33,11 @@ Option 3.
 - **`LaunchGate`** (`:composeApp`, `startup`) receives every `Preload` through Koin. It runs them side by side, from the moment it is first asked for, and exposes `isOpen`.
   - With none declared, it is open from the start. That is the empty shell after `remove-samples.sh`.
   - After `LaunchGate.LIMIT` (1 s) it opens anyway and logs the late preloads by name, so a slow or broken file never keeps the app closed.
+- **The first screen's content is waited for too** (since KMP-4803). An open gate isn't enough: a start screen that reads its list from the database is still blank, and building the first rows of an app start takes the main thread a while.
+  - A screen says so in its Entry with `HoldLaunchScreen(…, whileWaiting = state.isReadingCache)` (`core:presentation`). It is never held for a download: that has a skeleton.
+  - `AppShell` composes the screens behind `LaunchCover`, the launch screen continued in the app's background color. The cover goes when nothing holds it, or after `FIRST_SCREEN_LIMIT` (2 s). iOS takes its launch screen down at the first frame, so there the cover is what the user sees.
 - **The platforms wait in one place.**
-  - Android's `MainActivity` keeps its splash screen until the gate opens (`launchGateOpen()` from `:composeApp`, so `:androidApp` sees no gate type). `Theme.App`, the window theme behind the first frame, follows day/night (`values-night/themes.xml`).
+  - Android's `MainActivity` keeps its splash screen until `App(onFirstScreen = …)` says the cover is gone, so `:androidApp` sees no type of the launch. `Theme.App`, the window theme behind the first frame, follows day/night (`values-night/themes.xml`).
   - `AppShell` draws nothing, and creates no ViewModel, until the gate opens. iOS shows its launch screen's background for those milliseconds.
 - **Consumers read the stored value as if it had always been there.**
   - A ViewModel created after the gate opens starts its collection in `init` on `Dispatchers.Main.immediate`. A store-backed flow, a `StateFlow` mapped with no dispatcher switch, delivers the stored value synchronously, so the first state is the stored one.
@@ -50,4 +53,5 @@ Option 3.
 - Bad:
   - The first frame waits for the slowest preload: milliseconds for a small file, never more than the limit. That's why preloading is opt-in per file and not the default for every store.
   - A value derived in another scope (`stateIn`) is not covered. Keep derived flows plain (`map`), as the rule in `kmp-data-layer` says.
+- The splash screen stays longer, by about the time the list area used to be blank (KMP-4803 in the roadmap has the measurement).
 - App UI tests set their content with `setShellContent`, which waits for the shell to draw. They run the app's stores on real files in a fresh temporary directory (`testAppDirectories()` from `core:testing`) instead of faking the repositories behind them.
