@@ -42,7 +42,6 @@ internal fun ArticleList(
     loadMoreError: UiText?,
     contentPadding: PaddingValues,
     onLoadMore: () -> Unit,
-    onRetryLoadMore: () -> Unit,
     onArticleClick: (Long) -> Unit,
 ) {
     PagedLazyColumn(
@@ -52,7 +51,6 @@ internal fun ArticleList(
         endReached = endReached,
         onLoadMore = onLoadMore,
         loadMoreError = loadMoreError,
-        onRetryLoadMore = onRetryLoadMore,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         endOfList = {

@@ -230,7 +230,7 @@ viewModelScope.launch {
 
 ### `Mutex`
 
-**[Project]** This project serializes repository commands with a `Mutex` (live: `OfflineFirstPager` in `core:common`, `refresh`/`refreshIfStale`/`loadNextPage` run inside `mutex.withLock`, so two refreshes can't interleave their writes). `SecureStoreImpl` combines both tools: `withContext(dispatchers.io) { mutex.withLock { … } }` around SharedPreferences.
+**[Project]** This project serializes repository commands with a `Mutex` (live: `StoredPager`, behind every `Pager` in `core:common`, `refresh`/`refreshIfStale`/`loadNextPage` run inside `mutex.withLock`, so two refreshes can't interleave their writes). `SecureStoreImpl` combines both tools: `withContext(dispatchers.io) { mutex.withLock { … } }` around SharedPreferences.
 
 ```kotlin
 // Illustrative
@@ -253,10 +253,10 @@ class InMemoryCache<K, V> {
 **[Project]** `SingleFlight<K, V>` (`core:common`, `coroutines/SingleFlight.kt`) runs one call per key at a time and hands its result to every caller that arrived while it ran. A `Mutex` would run the same request again for each waiting caller; single-flight makes one.
 
 ```kotlin
-// core/common — paging/OfflineFirstPager.kt (live code, abridged)
+// core/common — paging/StoredPager.kt (live code, abridged)
     private val refreshFlight = SingleFlight<Unit, EmptyResult<DataError>>()
 
-    suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
+    override suspend fun refresh(): EmptyResult<DataError> = refreshFlight.run(Unit) { mutex.withLock { loadFirstPage() } }
 ```
 
 - **[Project]** Nothing is cached: once the call ends, the next caller starts a new one. For a time-based cache, store the result (Room, a TTL) instead.

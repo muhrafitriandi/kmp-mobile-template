@@ -2,7 +2,6 @@ package com.yandey.kmplate.core.common.paging
 
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,17 +13,18 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
+/** The offline-first pager; the rules it shares with the online one are tested here only (`OnlinePagerTest` has the differences). */
 @OptIn(ExperimentalCoroutinesApi::class)
-class OfflineFirstPagerTest {
+class PagerTest {
     private val clock = MutableClock()
-    private val offsets = OffsetSource(total = 45)
+    private val offsets = OffsetSource(total = 45, pageSize = 20)
     private val store = FakePageStore<Int, Int>()
-    private val pager = OfflineFirstPager(offsets, store, firstKey = 0, pageSize = 20, cacheTtl = 15.minutes, clock = clock)
+    private val pager = Pager.offlineFirst(offsets, store, firstKey = 0, cacheTtl = 15.minutes, clock = clock)
 
     @Test
     fun offsetKeys_refreshThenLoadMore_appendUntilTheEnd_thenMakeNoCall() = runTest {
         pager.refresh() shouldBe Result.Success(Unit)
-        pager.observeEndReached().first() shouldBe false
+        pager.data.first().endReached shouldBe false
 
         pager.loadNextPage() shouldBe Result.Success(Unit)
         pager.loadNextPage() shouldBe Result.Success(Unit)
@@ -32,7 +32,7 @@ class OfflineFirstPagerTest {
 
         store.items.value shouldBe (1..45).toList()
         offsets.requestedKeys shouldBe listOf(0, 20, 40)
-        pager.observeEndReached().first() shouldBe true
+        pager.data.first().endReached shouldBe true
     }
 
     @Test
@@ -45,7 +45,7 @@ class OfflineFirstPagerTest {
             ),
         )
         val cursorStore = FakePageStore<String, String>()
-        val cursorPager = OfflineFirstPager(cursors, cursorStore, firstKey = "first", pageSize = 2, cacheTtl = 15.minutes, clock = clock)
+        val cursorPager = Pager.offlineFirst(cursors, cursorStore, firstKey = "first", cacheTtl = 15.minutes, clock = clock)
 
         cursorPager.refresh()
         cursorPager.loadNextPage()
@@ -54,7 +54,7 @@ class OfflineFirstPagerTest {
 
         cursorStore.items.value shouldBe listOf("a", "b", "c", "d", "e")
         cursors.requestedKeys shouldBe listOf("first", "x7", "q2")
-        cursorPager.observeEndReached().first() shouldBe true
+        cursorPager.data.first().endReached shouldBe true
     }
 
     @Test
@@ -154,9 +154,9 @@ class OfflineFirstPagerTest {
             ),
         )
         val cursorStore = FakePageStore<String, String>()
-        val cursorPager = OfflineFirstPager(cursors, cursorStore, firstKey = "first", pageSize = 1, cacheTtl = 15.minutes, clock = clock)
+        val cursorPager = Pager.offlineFirst(cursors, cursorStore, firstKey = "first", cacheTtl = 15.minutes, clock = clock)
         val empty = CursorSource(mapOf("first" to Page(emptyList(), nextKey = "more")))
-        val emptyPager = OfflineFirstPager(empty, FakePageStore(), firstKey = "first", pageSize = 1, cacheTtl = 15.minutes, clock = clock)
+        val emptyPager = Pager.offlineFirst(empty, FakePageStore(), firstKey = "first", cacheTtl = 15.minutes, clock = clock)
 
         cursorPager.refresh()
         cursorPager.loadNextPage()
@@ -167,13 +167,6 @@ class OfflineFirstPagerTest {
         cursorStore.items.value shouldBe listOf("a", "b")
         cursors.requestedKeys shouldBe listOf("first", "same")
         empty.requestedKeys shouldBe listOf("first")
-        emptyPager.observeEndReached().first() shouldBe true
-    }
-
-    @Test
-    fun aPageSizeBelowOne_isRejected() {
-        shouldThrow<IllegalArgumentException> {
-            OfflineFirstPager(offsets, store, firstKey = 0, pageSize = 0, cacheTtl = 15.minutes, clock = clock)
-        }
+        emptyPager.data.first().endReached shouldBe true
     }
 }

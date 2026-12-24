@@ -27,6 +27,7 @@ import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.paging.PagingState
 import com.yandey.kmplate.core.presentation.search.SearchState
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
@@ -94,7 +95,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             if (state.search.isActive) {
                 SearchResults(state.search, contentPadding, onEvent)
             } else {
-                Feed(state, contentPadding, onEvent)
+                Feed(state.articles, contentPadding, onEvent)
             }
         }
     }
@@ -102,14 +103,14 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 
 @Composable
 private fun Feed(
-    state: ArticleListUiState,
+    paging: PagingState<ArticleUiModel>,
     contentPadding: PaddingValues,
     onEvent: (ArticleListUiEvent) -> Unit,
 ) {
     // Around the skeleton too, so the loaded list finds everything but its rows in place.
-    PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+    PullToRefresh(isRefreshing = paging.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
         StatefulContent(
-            state = state.articles,
+            state = paging.items,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
             emptyBody = stringResource(Res.string.articles_list_empty_body),
             emptyIcon = AppIcons.CloudOff,
@@ -120,16 +121,15 @@ private fun Feed(
             modifier = Modifier.fillMaxSize(),
             // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
             loading = { ArticleListSkeleton() },
-            showLoading = !state.isReadingCache,
+            showLoading = !paging.isReadingCache,
         ) { articles ->
             ArticleList(
                 articles = articles,
-                isLoadingMore = state.isLoadingMore,
-                endReached = state.endReached,
-                loadMoreError = state.loadMoreError,
+                isLoadingMore = paging.isLoadingMore,
+                endReached = paging.endReached,
+                loadMoreError = paging.loadMoreError,
                 contentPadding = contentPadding,
                 onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
-                onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
                 onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
             )
         }
@@ -161,7 +161,6 @@ private fun SearchResults(
                 loadMoreError = search.loadMoreError,
                 contentPadding = contentPadding,
                 onLoadMore = { onEvent(ArticleListUiEvent.SearchLoadMore) },
-                onRetryLoadMore = { onEvent(ArticleListUiEvent.SearchLoadMore) },
                 onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
             )
         }
@@ -183,42 +182,42 @@ internal val SampleArticles = listOf(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListContentPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), isLoadingMore = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), isLoadingMore = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListLoadingPreview() {
-    ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListEmptyPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Empty), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Empty)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListEndPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), endReached = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), endReached = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListLoadMoreErrorPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), loadMoreError = UiText.Dynamic("No internet connection")), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), loadMoreError = UiText.Dynamic("No internet connection"))), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListErrorPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Error(UiText.Dynamic("No internet connection")))), onEvent = {})
 }
 
 @Preview
@@ -226,5 +225,5 @@ private fun ArticleListErrorPreview() {
 @Composable
 private fun ArticleListSearchingPreview() {
     val search = SearchState(query = "Starship", results = LoadState.Content(SampleArticles), isSearching = true)
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), search = search), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles)), search = search), onEvent = {})
 }

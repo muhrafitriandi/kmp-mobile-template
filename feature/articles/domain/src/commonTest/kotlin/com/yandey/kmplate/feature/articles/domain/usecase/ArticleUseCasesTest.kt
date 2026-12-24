@@ -2,8 +2,8 @@ package com.yandey.kmplate.feature.articles.domain.usecase
 
 import app.cash.turbine.test
 import com.yandey.kmplate.core.common.paging.Page
+import com.yandey.kmplate.core.common.paging.PagedData
 import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.feature.articles.domain.model.ArticleFeed
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.shouldBe
@@ -16,10 +16,10 @@ class ArticleUseCasesTest {
         val kept = anArticle(id = 1, title = "🚀 Starship")
         val repository = FakeArticleRepository(listOf(kept, anArticle(id = 2, title = " \t"), anArticle(id = 3, title = "")))
 
-        ObserveArticleFeedUseCase(repository)().test {
-            awaitItem() shouldBe ArticleFeed(listOf(kept), endReached = false)
+        GetArticlesUseCase(repository)().data.test {
+            awaitItem() shouldBe PagedData(listOf(kept), endReached = false)
             repository.endReached.value = true
-            awaitItem() shouldBe ArticleFeed(listOf(kept), endReached = true)
+            awaitItem() shouldBe PagedData(listOf(kept), endReached = true)
         }
     }
 
@@ -27,7 +27,7 @@ class ArticleUseCasesTest {
     fun feed_skipsUpdatesThatChangeNothingVisible() = runTest {
         val repository = FakeArticleRepository(listOf(anArticle(id = 1)))
 
-        ObserveArticleFeedUseCase(repository)().test {
+        GetArticlesUseCase(repository)().data.test {
             awaitItem()
             repository.articles.value = listOf(anArticle(id = 1), anArticle(id = 2, title = ""))
             expectNoEvents()
@@ -35,13 +35,13 @@ class ArticleUseCasesTest {
     }
 
     @Test
-    fun refresh_reloadsAlways_orOnlyWhenStale() = runTest {
+    fun refresh_andLoadMore_reachTheRepositorysPager() = runTest {
         val repository = FakeArticleRepository()
-        val refresh = RefreshArticlesUseCase(repository)
+        val articles = GetArticlesUseCase(repository)()
 
-        refresh()
-        refresh(onlyIfStale = true)
-        LoadMoreArticlesUseCase(repository)()
+        articles.refresh()
+        articles.refreshIfStale()
+        articles.loadNextPage()
 
         repository.calls shouldBe listOf(FakeArticleRepository.REFRESH, FakeArticleRepository.REFRESH_IF_STALE, FakeArticleRepository.LOAD_NEXT_PAGE)
     }

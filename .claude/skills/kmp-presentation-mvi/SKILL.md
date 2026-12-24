@@ -72,42 +72,19 @@ A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toU
 
 ```kotlin
 // feature/articles — list/ArticleListContract.kt (live code)
-/** The feed is the main content (ADR 0011); refresh and load more are flags over it, never a state of their own. */
 internal data class ArticleListUiState(
-    val articles: LoadState<List<ArticleUiModel>> = LoadState.Loading,
-    /** A refresh runs, the user's or the screen's own. Over articles nothing shows it: see [isPullRefreshing]. */
-    val isRefreshing: Boolean = false,
-    /** The user pulled the list down, and that refresh still runs: the only one with an indicator. */
-    val isPullRefreshing: Boolean = false,
-    val isLoadingMore: Boolean = false,
-    val endReached: Boolean = false,
-    /** A page failed to load: the list stays, and its footer offers a retry. */
-    val loadMoreError: UiText? = null,
-) {
-    /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
-    val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
-}
-
-/** The cached feed arrived: articles replace whatever was shown; an empty feed leaves the decision to the refresh. */
-internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached: Boolean): ArticleListUiState = copy(
-    articles = articles.withLocalRows(feed, refreshing = isRefreshing),
-    endReached = endReached,
-)
-
-/** A refresh starts (shimmer unless articles are shown) or ends after the cache was read (nothing arrived: empty). */
-internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = copy(
-    isRefreshing = busy,
-    isPullRefreshing = isPullRefreshing && busy,
-    loadMoreError = loadMoreError.takeUnless { busy },
-    articles = articles.withRefresh(busy),
+    /** The feed: the main content, stored page by page. */
+    val articles: PagingState<ArticleUiModel> = PagingState(),
+    /** The top bar's overflow menu (Settings, the samples) is open. */
+    val menuOpen: Boolean = false,
+    /** The search bar: while something is typed, its results replace the feed. */
+    val search: SearchState<ArticleUiModel> = SearchState(),
 )
 
 internal sealed interface ArticleListUiEvent {
     data object Refresh : ArticleListUiEvent
 
     data object LoadMore : ArticleListUiEvent
-
-    data object RetryLoadMore : ArticleListUiEvent
 
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
 
@@ -170,51 +147,26 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 // feature/articles — list/ArticleListViewModel.kt (live code)
 @KoinViewModel
 internal class ArticleListViewModel(
-    observeFeed: ObserveArticleFeedUseCase,
-    private val refreshArticles: RefreshArticlesUseCase,
-    private val loadMoreArticles: LoadMoreArticlesUseCase,
-    private val messages: UserMessageController,
+    getArticles: GetArticlesUseCase,
+    // … searchArticles: see Search
+    messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
-    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
-
-    init {
-        refresh(onlyIfStale = true)
-    }
+    private val articles = bindPager(
+        pager = getArticles().map { it.toUiModel() },
+        toMessage = { it.toMessage() },
+        onRefreshFailed = messages::post,
+    ) { copy(articles = it) }
 
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
-        ArticleListUiEvent.Refresh -> {
-            updateState { refreshRequested() } // over articles: the pull indicator
-            refresh(onlyIfStale = false)
-        }
-        ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
+        ArticleListUiEvent.ScreenStarted -> articles.refreshIfStale()
+        ArticleListUiEvent.Refresh -> articles.refresh()
+        ArticleListUiEvent.LoadMore -> articles.loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
         ArticleListUiEvent.MenuClicked -> updateState { copy(menuOpen = true) }
         ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
         ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
         ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
     }
-
-    // A second Refresh or LoadMore while one runs is ignored; the flags only show progress.
-    private fun refresh(onlyIfStale: Boolean) {
-        launchRefresh(Work.REFRESH, cachedFeed, busy = { refreshing(it) }, refresh = { refreshArticles(onlyIfStale) }) { error ->
-            if (state.value.articles is LoadState.Content) {
-                messages.post(error.toMessage())
-            } else {
-                updateState { copy(articles = LoadState.Error(error.toMessage())) }
-            }
-        }
-    }
-
-    private fun loadMore() {
-        // A page loaded while a refresh replaces the list belongs to the old list: the next scroll asks again.
-        if (isRunning(Work.REFRESH) || !state.value.hasMore) return
-        launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) {
-            updateState { copy(loadMoreError = null) }
-            loadMoreArticles().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
-        }
-    }
-
-    private enum class Work { REFRESH, LOAD_MORE }
 }
 ```
 
@@ -233,12 +185,13 @@ Rules:
 
 | Work | Helper | Second event while it runs |
 | --- | --- | --- |
-| Submit, refresh, load more, retry, delete | `launchSingle(key) { … }` | ignored |
+| Submit, refresh, retry, delete | `launchSingle(key) { … }` | ignored |
+| Refresh and load more of a paged list | `bindPager` ([Paged lists](#paged-lists)) | ignored |
 | A server search as the user types | `PagedSearch` ([Search](#search)) | waits for typing to pause, cancels the running search |
 | Filter input, a setting tapped again, anything where a newer value makes older work useless (live: `SettingsHomeViewModel.save`, one key per setting) | `launchLatest(key) { … }` | cancels the running job, then starts |
 | Navigation (`ArticleClicked` → `OpenArticle`) | none: the navigator ignores a second push within its window (`kmp-navigation`) | |
 
-- **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, LOAD_MORE }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a load-more during a refresh).
+- **[Project]** `key` is a constant per action: a private `enum class Work { REFRESH, SUBMIT }` or an `object`. Different keys run side by side; use `isRunning(key)` when one action must not start while another runs (a delete during a refresh).
 - **[Project]** Busy flags (`isRefreshing`, `isSubmitting`) stay in `UiState` only to **show** progress. Set them with `launchSingle(key, busy = { copy(isSubmitting = it) }) { … }`: it sets the flag before the work and clears it after, also on failure or cancellation, so a cancelled job doesn't leave a spinner. Never write the `try/finally` by hand (Konsist: `ScreenStateTest.viewModels_setBusyFlagsWithLaunchSingle_neverATryFinally`).
 - **[Project]** A submit button is `enabled = !state.isSubmitting` **and** its event goes through `launchSingle`: the disabled button is only visible one frame later, too late for two taps in one frame.
 
@@ -276,7 +229,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListLoadingPreview() {
-    ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 ```
 
@@ -421,9 +374,9 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code, abridged)
-    PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+    PullToRefresh(isRefreshing = paging.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
         StatefulContent(
-            state = state.articles,
+            state = paging.items,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
             emptyBody = stringResource(Res.string.articles_list_empty_body),
             emptyIcon = AppIcons.CloudOff,
@@ -433,7 +386,7 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
             loading = { ArticleListSkeleton() },
-            showLoading = !state.isReadingCache,
+            showLoading = !paging.isReadingCache,
         ) { articles ->
             ArticleList(
                 articles = articles,
@@ -456,14 +409,33 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 - **[Project]** Build a `LoadState` with the mappers in `core:presentation/state`: `Flow<T?>.asLoadState(isEmpty)` for observed data (null or empty → `Empty`), `Result<T?, E>.toLoadState(isEmpty, toMessage)` for a one-shot load (`DataError::toMessage` or the feature's mapper), `loadStateOf(value, isEmpty)` in a reducer. `contentOrNull()` reads the value.
 - **[Project]** A screen with no loading phase (a form, settings) has no `LoadState`.
-- **[Project]** A paged list is `PagedLazyColumn(items, key, isLoadingMore, endReached, onLoadMore, loadMoreError, onRetryLoadMore, endOfList) { item -> }` (`core:presentation/paging`). It asks for the next page near the end, and stops asking while `loadMoreError` is shown, so a failing page isn't retried in a loop. The ViewModel still checks `hasMore` and `isRunning(REFRESH)` (`kmp-data-layer` [Offline-first pagination](../kmp-data-layer/SKILL.md)).
+- **[Project]** A paged list is drawn with `PagedLazyColumn(items, key, isLoadingMore, endReached, onLoadMore, loadMoreError, onRetryLoadMore, endOfList) { item -> }` (`core:presentation/paging`), from a `PagingState` ([Paged lists](#paged-lists)). It asks for the next page near the end, and stops asking while `loadMoreError` is shown, so a failing page isn't retried in a loop.
 - When several requests can run at once, add one derived property instead of storing a combined flag: `val isBusy get() = isSubmitting || isDeleting`.
 - `LoadingOverlay` and `LoadingMode` (`Blocking`, `Inline`) live in `core:designsystem` (`kmp-compose-components`).
 - Blocking overlays are only for commands. Never block the screen for a background refresh.
 
+### Paged lists
+
+**[Project]** A list that loads page by page is a `Pager` from the use case, shown with `bindPager` (`core:presentation/paging`). It is the same for an online and an offline-first list; only the repository knows which it is (**kmp-data-layer** [Paging](../kmp-data-layer/SKILL.md#paging)). Don't write refresh or load-more by hand per screen. The shape (live: `ArticleListViewModel`):
+
+```kotlin
+// UiState: val articles: PagingState<ArticleUiModel> = PagingState()
+private val articles = bindPager(
+    pager = getArticles().map { it.toUiModel() },
+    toMessage = { it.toMessage() },
+    onRefreshFailed = messages::post,
+) { copy(articles = it) }
+```
+
+- **`bindPager` loads page one** when there is none or it is old; no `init` block. **Events:** the screen is visible again → `refreshIfStale()`; the pull and the error screen's Retry → `refresh()`; the end of the list and its footer's retry → `loadMore()`.
+- **`PagingState` has everything the screen draws:** `items` (a `LoadState`), `isPullRefreshing`, `isLoadingMore`, `endReached`, `loadMoreError`, `isReadingCache`. Only `bindPager` changes it.
+- **What it guarantees:** the rules of [Offline-first lists](#offline-first-lists) below (nothing flashes, the pull indicator belongs to the pull); a repeated event loads once; no page loads while a refresh replaces the list; a failed refresh over items is a message, with none the error screen; a failed page is the footer's error.
+- **Screen:** `PullToRefresh(isRefreshing = paging.isPullRefreshing)` around `StatefulContent(state = paging.items, showLoading = !paging.isReadingCache)` around a `PagedLazyColumn`.
+- **Tests:** the helper is covered once (`PagedListTest`); a screen's ViewModel test uses the feature's fake repository, whose pager has the gates described below.
+
 ### Offline-first lists
 
-**[Project]** A list read from the local source and refreshed from the network starts as `Loading` and must not say `Empty` before the local source has answered *with what the refresh stored*. Two moments used to flash the empty screen: a staleness check that ended before the first database read (KMP-3701), and the first download, whose write returns before Room tells its running observers (KMP-4801). Two pieces in `core:presentation` keep it right; the articles list and `new-feature.sh` use both:
+**[Project]** A list read from the local source and refreshed from the network starts as `Loading` and must not say `Empty` before the local source has answered *with what the refresh stored*. Two moments used to flash the empty screen: a staleness check that ended before the first database read (KMP-3701), and the first download, whose write returns before Room tells its running observers (KMP-4801). Two pieces in `core:presentation` keep it right; `bindPager` has them built in for a paged list, and `new-feature.sh` uses both for a list without paging:
 
 - The reducers are `LoadState<List<T>>.withLocalRows(rows, refreshing)` (rows are content; no rows keep what is shown, so the refresh decides; rows that are gone are loading during a refresh, else empty) and `LoadState<T>.withRefresh(busy)` (loading unless content is shown; a refresh that ends still loading is empty). Don't hand-write them per screen, and never add an `isPreLoaded`-style flag next to the `LoadState` (ADR 0011).
 - `launchRefresh(key, observation, busy, refresh) { error -> }` (`MviViewModel`) runs the refresh with the `Observation` that `collectIntoState` returns. It starts once the local source has answered, so `isRefreshing` is never set while the first read runs; and it ends with `awaitLatest()`, which observes the source again (a new observer sees the write at once), so what is shown is judged with what was stored. The flow must start with its current value (Room, DataStore, a `StateFlow`), and its reducer must replace, not add up.

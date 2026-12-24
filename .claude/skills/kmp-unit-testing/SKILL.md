@@ -264,13 +264,11 @@ class ArticleListViewModelTest {
     private val messages = UserMessageController()
 
     private fun viewModel() = ArticleListViewModel(
-        ObserveArticleFeedUseCase(repository),
-        RefreshArticlesUseCase(repository),
-        LoadMoreArticlesUseCase(repository),
+        GetArticlesUseCase(repository),
         messages,
     )
 
-    private val ArticleListViewModel.ids: List<Long> get() = state.value.articles.contentOrNull().orEmpty().map { it.id }
+    private val ArticleListViewModel.ids: List<Long> get() = state.value.articles.items.contentOrNull().orEmpty().map { it.id }
     // …
 }
 ```
@@ -318,7 +316,7 @@ fun whileTheFirstLoadRuns_theScreenShowsLoading() = runViewModelTest {
     repository.gate = CompletableDeferred()
     val vm = viewModel()
 
-    vm.state.value.articles shouldBe LoadState.Loading
+    vm.state.value.articles.items shouldBe LoadState.Loading
     repository.articles.value = listOf(anArticle(id = 1))
     repository.gate?.complete(Unit)
 
@@ -383,12 +381,17 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     var changeGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
-    override fun observeArticles(): Flow<List<Article>> = flow {
-        readGate?.await()
-        emitAll(articles.withLateChanges())
+    private val pager = object : Pager<Article, ArticlesError> {
+        override val data: Flow<PagedData<Article>> = flow {
+            readGate?.await()
+            emitAll(combine(articles, endReached, ::PagedData).withLateChanges())
+        }
+
+        override suspend fun refresh() = command(REFRESH)
+        // …
     }
-    // …
-    override suspend fun refresh() = command(REFRESH)
+
+    override fun pagedArticles(): Pager<Article, ArticlesError> = pager
     // …
     private suspend fun command(name: String): EmptyResult<ArticlesError> {
         calls += name

@@ -32,7 +32,7 @@ Versions in use when this skill was last checked: Room 3.0.3, androidx.sqlite 2.
 | `@Serializable`, `@SerialName` | `kotlinx-serialization-json` | `serialization` convention plugin |
 | `HttpClient`, `safeApiCall`, `safeRawApiCall` | Ktor bundle `ktor-common`, `core:network` | `core:network` |
 | `SecureStore` | `core:security` | `core:security` |
-| Paging 3, Proto DataStore | **not available** ([Offline-first pagination](#offline-first-pagination-offset-page-or-cursor-apis), [DataStore](#datastore-typed-coredatastore)) | — |
+| Paging 3, Proto DataStore | **not available** ([Paging](#paging), [DataStore](#datastore-typed-coredatastore)) | — |
 
 ---
 
@@ -414,14 +414,13 @@ internal class ArticleRepositoryImpl(
     private val local: ArticleLocalDataSource,
     clock: Clock,
 ) : ArticleRepository {
-    private val pager = OfflineFirstPager(
-        remote = ArticleRemotePageSource(remote),
+    private val pager = Pager.offlineFirst(
+        remote = ArticleRemotePageSource(remote, PAGE_SIZE),
         local = ArticleLocalPageStore(local),
         firstKey = 0,
-        pageSize = PAGE_SIZE,
         cacheTtl = CACHE_TTL,
         clock = clock,
-    )
+    ).map { it.toDomain() }.mapError(::toArticlesError)
     private val article = OfflineFirstItem(
         remote = ArticleRemoteItemSource(remote),
         local = ArticleLocalItemStore(local),
@@ -429,17 +428,9 @@ internal class ArticleRepositoryImpl(
         clock = clock,
     )
 
-    override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
+    override fun pagedArticles(): Pager<Article, ArticlesError> = pager
 
     override fun observeArticle(id: Long): Flow<Article?> = local.observeArticle(id).map { it?.toDomain() }
-
-    override fun observeEndReached(): Flow<Boolean> = pager.observeEndReached()
-
-    override suspend fun refresh(): EmptyResult<ArticlesError> = pager.refresh().mapError(::toArticlesError)
-
-    override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = pager.refreshIfStale().mapError(::toArticlesError)
-
-    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
 
     override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> = article.refreshIfStale(id).mapError { error ->
         if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
@@ -456,9 +447,9 @@ internal class ArticleRepositoryImpl(
 
 - **[Project]** `@Single internal`; Koin binds it to `ArticleRepository` automatically (**kmp-di-koin**). Constructor parameters are interfaces only: data sources, stores and the injected `kotlin.time.Clock` (never `Clock.System`; Konsist's `CodingRulesTest` fails `./gradlew check`).
 - **[Project] Room is the single source of truth.** The repository writes network results into Room, and the ViewModel only observes the Room `Flow` through a use case. It never observes a network response, so offline, refresh and a second screen all show the same data.
-- **[Project]** Observe functions return `Flow<Domain>` and never fail. Commands (`refresh`, `loadNextPage`, login, submit) are `suspend` functions returning `Result` / `EmptyResult<<Feature>Error>`, **not** a `Flow` that emits once.
+- **[Project]** Observe functions return `Flow<Domain>` and never fail. Commands (`refresh`, login, submit) are `suspend` functions returning `Result` / `EmptyResult<<Feature>Error>`, **not** a `Flow` that emits once.
 - **[Project]** Caching policy (TTL, refresh-if-stale) lives here, with its constants in a `companion object`. Decide freshness with `isFresh(refreshedAt, ttl, clock)` from `core:common` (`cache/CachePolicy.kt`) and the injected `Clock`: never refreshed and a future timestamp (the clock went backwards) are both stale. Don't write the comparison again in a repository.
-- **[Kotlin]** A `Mutex` runs commands that write the same rows one at a time, so a load-more can't append to a list a refresh is replacing. A paged list gets this from `OfflineFirstPager` (below); a repository with other commands writing shared rows holds its own `Mutex`.
+- **[Kotlin]** A `Mutex` runs commands that write the same rows one at a time, so a load-more can't append to a list a refresh is replacing. A paged list gets this from its `Pager` (below); a repository with other commands writing shared rows holds its own `Mutex`.
 - **[Project]** A command that two callers may start at once (a refresh from two screens, a double pull) goes through `SingleFlight` (the pager's `refresh` already does), so they share one request (`kotlin-coroutines` [Single-flight](../kotlin-coroutines/SKILL.md#single-flight-one-call-for-concurrent-callers)). A `Mutex` alone would send the request twice, one after the other.
 - **[Project]** Errors are wrapped once, at the end of the chain (`mapError`), into the feature's error type.
 - **[Project]** Backend error codes the feature reacts to are promoted to `<Feature>Error` cases here, so presentation never compares strings. With an envelope backend:
@@ -472,9 +463,27 @@ private fun toCommentsError(error: DataError): CommentsError =
 private object ApiCodes { const val SUBSCRIPTION_REQUIRED = "SUBSCRIPTION_REQUIRED" }
 ```
 
-### Offline-first pagination (offset, page or cursor APIs)
+### Paging
 
-**[Project]** The orchestration is written once: `OfflineFirstPager<Key, Item>` in `core:common` (`paging/`). It needs neither Room nor Ktor; a feature gives it two small adapters and keeps its own DAO, resource and error type.
+**[Project]** Every paged list is a `Pager<Item, E>` (`core:common`, `paging/`, [ADR 0033](../../../docs/adr/0033-one-pager.md)). The repository decides where its pages are kept; the use case, the ViewModel (`bindPager`, **kmp-presentation-mvi** [Paged lists](../kmp-presentation-mvi/SKILL.md#paged-lists)) and the screen are the same for both:
+
+| | `Pager.offlineFirst(remote, local, firstKey, cacheTtl, clock)` | `Pager.online(firstKey, itemKey) { key -> … }` |
+| --- | --- | --- |
+| Choose it when | the list should open offline or at once (a feed, orders) | old rows are useless or must not be stored (live prices, results of a filter) |
+| Pages are kept | in Room, through the feature's `LocalPageStore` | in memory, until the screen closes |
+| Opened offline | the stored list | the error screen with Retry |
+| Coming back to the screen | refreshes when older than `cacheTtl` | keeps the loaded pages; only a pull replaces them |
+| The repository | `@Single`, holds one pager for every caller | makes a new one per call: `fun pagedPrices(): Pager<…> = Pager.online(…)` |
+
+```kotlin
+// Illustrative: an online list is all of this, with no table, store or cache time
+override fun pagedArticles(): Pager<Article, ArticlesError> =
+    Pager.online(firstKey = 0, itemKey = Article::id) { offset ->
+        remote.fetchPage(offset, PAGE_SIZE).map { page -> Page(page.results.map { it.toDomain() }, page.nextOffset(offset)) }
+    }.mapError(::toArticlesError)
+```
+
+An offline-first pager needs neither Room nor Ktor; a feature gives it two small adapters and keeps its own DAO, resource and error type:
 
 ```kotlin
 // core/common — paging/PagingSources.kt (live code, abridged: KDoc)
@@ -489,10 +498,12 @@ data class PageState<Key : Any>(
 )
 
 fun interface RemotePageSource<Key : Any, Item> {
-    suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
+    suspend fun fetch(key: Key): Result<Page<Key, Item>, DataError.Remote>
 }
 
 interface LocalPageStore<Key : Any, Item> {
+    fun observeItems(): Flow<List<Item>>
+
     fun observePageState(): Flow<PageState<Key>?>
 
     /** Null before the first successful refresh. */
@@ -507,23 +518,25 @@ interface LocalPageStore<Key : Any, Item> {
 ```kotlin
 // articles — remote/ArticleRemotePageSource.kt (live code, abridged: imports)
 /** Offset paging: the key is the position of the page's first article. */
-internal class ArticleRemotePageSource(private val remote: ArticleRemoteDataSource) : RemotePageSource<Int, ArticleEntity> {
-    override suspend fun fetch(key: Int, pageSize: Int): Result<Page<Int, ArticleEntity>, DataError.Remote> =
+internal class ArticleRemotePageSource(
+    private val remote: ArticleRemoteDataSource,
+    private val pageSize: Int,
+) : RemotePageSource<Int, ArticleEntity> {
+    override suspend fun fetch(key: Int): Result<Page<Int, ArticleEntity>, DataError.Remote> =
         remote.fetchPage(offset = key, limit = pageSize).map { page -> Page(items = page.toEntities(key), nextKey = page.nextOffset(key)) }
 }
 ```
 
-1. **The key type is the API's paging strategy:** `Int` offset (articles), `Int` page number, or `String` cursor. The `RemotePageSource` works out the next key from the response (the mapper, as `nextOffset` below), so the pager never does arithmetic on keys. `Item` is what the store stores (the entity), so DTO → entity mapping stays in the source.
-2. Items and a **single-row page-state table** (next key, last refresh time) live in Room. The `LocalPageStore` writes the key **in the same `@Transaction`** as the items (`replaceAll` / `append`); it maps `PageState` to the feature's state entity (`ArticleLocalPageStore`).
-3. `refresh()` fetches the first page and **replaces** the cache, stamped with `clock.now()`. `loadNextPage()` fetches from the stored key and **appends**, keeping the stamp; with no state yet it loads the first page, and with a null key it makes no call. `refreshIfStale()` uses `isFresh` with the pager's `cacheTtl`.
-4. Paging ends on the last page, **on an empty page and on a next key equal to the key just loaded**, so a misbehaving server can't make paging loop. The pager checks both; the mapper still returns null for an empty page.
-5. Items get a `position` (offset + index) so the server's order survives across pages; `@Upsert` updates an item the server moved between pages in place.
-6. Refresh and load-more run one at a time (a `Mutex` inside the pager); concurrent refreshes share one request (`SingleFlight`). Hold the pager in a `@Single` repository: two pagers have two locks.
-7. The repository exposes `observeItems()` from its own DAO and `observeEndReached()` from `pager.observeEndReached()`, and maps every command's `DataError` once with `mapError`.
-8. The ViewModel ignores `LoadMore` while a refresh or a load-more runs (`launchSingle` / `isRunning`, `kmp-presentation-mvi`), when the list is empty, or once the end is reached. The screen sends `LoadMore` when the last visible item is within 5 items of the end.
+1. **The key type is the API's paging strategy:** `Int` offset (articles), `Int` page number, or `String` cursor. The `RemotePageSource` works out the next key from the response (the mapper, as `nextOffset` below), so the pager never does arithmetic on keys. `Item` is what the store keeps: the entity offline-first, the domain model online.
+2. `Pager.map`, `filter` and `mapError` turn it into domain models and the feature's error, once, in the repository. A use case may filter further (live: `GetArticlesUseCase`).
+3. **Offline-first:** items and a **single-row page-state table** (next key, last refresh time) live in Room. The `LocalPageStore` writes the key **in the same `@Transaction`** as the items (`replaceAll` / `append`); it maps `PageState` to the feature's state entity (`ArticleLocalPageStore`).
+4. `refresh()` fetches the first page and **replaces** the pages. `loadNextPage()` fetches from the last key and **appends**; with nothing loaded yet it loads the first page, and at the end it makes no call. `refreshIfStale()` uses `isFresh` with the `cacheTtl`.
+5. Paging ends on the last page, **on an empty page and on a next key equal to the key just loaded**, so a misbehaving server can't make paging loop. The pager checks both; the mapper still returns null for an empty page.
+6. An item the server moved to a later page (offset paging, when something new was published) is listed once. Offline-first: a `position` (offset + index) and `@Upsert` update it in place. Online: `itemKey`.
+7. Refresh and load-more run one at a time (a `Mutex` inside the pager); concurrent refreshes share one request (`SingleFlight`).
 
-- **[Project]** Tests: the pager is covered once, with offset and cursor fake sources (`core/common/src/commonTest/.../paging/OfflineFirstPagerTest.kt`). A feature tests its repository with fake data sources (`ArticleRepositoryImplTest`), which runs its two adapters as well; it doesn't repeat the pager's ordering tests.
-- **[Project]** AndroidX Paging 3 needs an ADR first, including proof that it supports KMP with Room 3 at our versions.
+- **[Project]** Tests: the pagers are covered once (`core/common/src/commonTest/.../paging/PagerTest.kt` for the shared rules, `OnlinePagerTest.kt` for the in-memory store). A feature tests its repository with fake data sources (`ArticleRepositoryImplTest`), which runs its two adapters as well; it doesn't repeat the pager's ordering tests.
+- **[Project]** AndroidX Paging 3 isn't used: ADR 0033 has the reasons and when to look again.
 
 ### Offline-first single item
 
@@ -693,7 +706,7 @@ class ArticlesDataModule
 | `EncryptedSharedPreferences` | `SecureStore` ([Token storage](#token-storage)) |
 | `Migration.migrate(SupportSQLiteDatabase)`, `allowMainThreadQueries()`, `LiveData` | `migrate(SQLiteConnection)`, `suspend` / `Flow` DAO functions |
 | A feature database module | Entities and DAOs in `core:database/<feature>/` |
-| Paging 3 `RemoteMediator` | A page-state table ([Offline-first pagination](#offline-first-pagination-offset-page-or-cursor-apis)) |
+| Paging 3 `RemoteMediator` | A page-state table ([Paging](#paging)) |
 | `@Insert(onConflict = REPLACE)` for server data | `@Upsert` |
 
 ---

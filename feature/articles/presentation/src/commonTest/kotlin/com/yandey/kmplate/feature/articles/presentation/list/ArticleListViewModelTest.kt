@@ -11,9 +11,7 @@ import com.yandey.kmplate.core.presentation.state.contentOrNull
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
-import com.yandey.kmplate.feature.articles.domain.usecase.LoadMoreArticlesUseCase
-import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleFeedUseCase
-import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticlesUseCase
+import com.yandey.kmplate.feature.articles.domain.usecase.GetArticlesUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.SearchArticlesUseCase
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository.Companion.LOAD_NEXT_PAGE
@@ -45,9 +43,7 @@ class ArticleListViewModelTest {
     private val messages = UserMessageController()
 
     private fun viewModel() = ArticleListViewModel(
-        ObserveArticleFeedUseCase(repository),
-        RefreshArticlesUseCase(repository),
-        LoadMoreArticlesUseCase(repository),
+        GetArticlesUseCase(repository),
         SearchArticlesUseCase(repository),
         messages,
     )
@@ -60,7 +56,7 @@ class ArticleListViewModelTest {
         runCurrent()
     }
 
-    private val ArticleListViewModel.ids: List<Long> get() = state.value.articles.contentOrNull().orEmpty().map { it.id }
+    private val ArticleListViewModel.ids: List<Long> get() = state.value.articles.items.contentOrNull().orEmpty().map { it.id }
 
     @Test
     fun opening_showsTheCache_andRefreshesOnlyIfStale() = runViewModelTest {
@@ -69,7 +65,7 @@ class ArticleListViewModelTest {
         val vm = viewModel()
 
         vm.ids shouldBe listOf(1L)
-        vm.state.value.isRefreshing shouldBe false
+        vm.state.value.articles.isRefreshing shouldBe false
         repository.calls shouldBe listOf(REFRESH_IF_STALE)
     }
 
@@ -78,7 +74,7 @@ class ArticleListViewModelTest {
         repository.gate = CompletableDeferred()
         val vm = viewModel()
 
-        vm.state.value.articles shouldBe LoadState.Loading
+        vm.state.value.articles.items shouldBe LoadState.Loading
         repository.articles.value = listOf(anArticle(id = 1))
         repository.gate?.complete(Unit)
 
@@ -92,11 +88,11 @@ class ArticleListViewModelTest {
         val vm = viewModel()
 
         // The check is done, the cache hasn't answered: not empty, which flashed before the articles (KMP-3701).
-        vm.state.value.articles shouldBe LoadState.Loading
+        vm.state.value.articles.items shouldBe LoadState.Loading
         repository.readGate?.complete(Unit)
 
         vm.ids shouldBe listOf(1L)
-        vm.state.value.isRefreshing shouldBe false
+        vm.state.value.articles.isRefreshing shouldBe false
     }
 
     @Test
@@ -105,7 +101,7 @@ class ArticleListViewModelTest {
         repository.changeGate = CompletableDeferred()
         val vm = viewModel()
         val shown = mutableListOf<LoadState<*>>()
-        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it.articles } }
+        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it.articles.items } }
 
         // The download is stored and the refresh ends; Room tells its running observers a moment later (KMP-4801).
         repository.articles.value = listOf(anArticle(id = 1))
@@ -127,7 +123,7 @@ class ArticleListViewModelTest {
         repository.readGate?.complete(Unit)
 
         vm.ids shouldBe listOf(1L)
-        shown.none { it.articles == LoadState.Loading && it.isRefreshing } shouldBe true
+        shown.none { it.articles.items == LoadState.Loading && it.articles.isRefreshing } shouldBe true
     }
 
     @Test
@@ -135,15 +131,15 @@ class ArticleListViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.readGate = CompletableDeferred()
         val cached = viewModel()
-        cached.state.value.isReadingCache shouldBe true
+        cached.state.value.articles.isReadingCache shouldBe true
         repository.readGate?.complete(Unit)
-        cached.state.value.isReadingCache shouldBe false
+        cached.state.value.articles.isReadingCache shouldBe false
 
         repository.articles.value = emptyList()
         repository.gate = CompletableDeferred()
         val downloading = viewModel()
-        downloading.state.value.articles shouldBe LoadState.Loading
-        downloading.state.value.isReadingCache shouldBe false // the skeleton shows
+        downloading.state.value.articles.items shouldBe LoadState.Loading
+        downloading.state.value.articles.isReadingCache shouldBe false // the skeleton shows
     }
 
     @Test
@@ -164,13 +160,13 @@ class ArticleListViewModelTest {
         repository.nextResult = Result.Failure(noInternet)
         val vm = viewModel()
 
-        vm.state.value.articles shouldBe LoadState.Error(DataError.Network.NO_INTERNET.toMessage())
+        vm.state.value.articles.items shouldBe LoadState.Error(DataError.Network.NO_INTERNET.toMessage())
 
         repository.nextResult = Result.Success(Unit)
         repository.articles.value = listOf(anArticle(id = 1))
         vm.onEvent(ArticleListUiEvent.Refresh)
 
-        vm.state.value.articles.shouldBeInstanceOf<LoadState.Content<*>>()
+        vm.state.value.articles.items.shouldBeInstanceOf<LoadState.Content<*>>()
         repository.calls shouldBe listOf(REFRESH_IF_STALE, REFRESH)
     }
 
@@ -195,7 +191,7 @@ class ArticleListViewModelTest {
         vm.onEvent(ArticleListUiEvent.LoadMore)
 
         vm.ids shouldBe listOf(1L, 2L)
-        vm.state.value.isLoadingMore shouldBe false
+        vm.state.value.articles.isLoadingMore shouldBe false
     }
 
     @Test
@@ -265,8 +261,8 @@ class ArticleListViewModelTest {
         vm.onEvent(ArticleListUiEvent.ScreenStarted) // back from an article
         repository.gate?.complete(Unit)
 
-        shown.any { it.isRefreshing } shouldBe true
-        shown.none { it.isPullRefreshing } shouldBe true
+        shown.any { it.articles.isRefreshing } shouldBe true
+        shown.none { it.articles.isPullRefreshing } shouldBe true
     }
 
     @Test
@@ -278,10 +274,10 @@ class ArticleListViewModelTest {
             repository.nextResult = result
 
             vm.onEvent(ArticleListUiEvent.Refresh)
-            vm.state.value.isPullRefreshing shouldBe true
+            vm.state.value.articles.isPullRefreshing shouldBe true
 
             repository.gate?.complete(Unit)
-            vm.state.value.isPullRefreshing shouldBe false
+            vm.state.value.articles.isPullRefreshing shouldBe false
         }
     }
 
@@ -292,10 +288,10 @@ class ArticleListViewModelTest {
         val vm = viewModel()
 
         vm.onEvent(ArticleListUiEvent.Refresh)
-        vm.state.value.isPullRefreshing shouldBe true
+        vm.state.value.articles.isPullRefreshing shouldBe true
 
         repository.gate?.complete(Unit)
-        vm.state.value.isPullRefreshing shouldBe false
+        vm.state.value.articles.isPullRefreshing shouldBe false
     }
 
     @Test
@@ -306,8 +302,8 @@ class ArticleListViewModelTest {
 
         vm.onEvent(ArticleListUiEvent.Refresh)
 
-        vm.state.value.articles shouldBe LoadState.Loading
-        vm.state.value.isPullRefreshing shouldBe false
+        vm.state.value.articles.items shouldBe LoadState.Loading
+        vm.state.value.articles.isPullRefreshing shouldBe false
     }
 
     @Test
@@ -317,12 +313,12 @@ class ArticleListViewModelTest {
         val vm = viewModel()
         repository.gate?.completeExceptionally(CancellationException("cancelled"))
 
-        vm.state.value.isRefreshing shouldBe false
+        vm.state.value.articles.isRefreshing shouldBe false
         repository.gate = CompletableDeferred()
         vm.onEvent(ArticleListUiEvent.LoadMore)
         repository.gate?.completeExceptionally(CancellationException("cancelled"))
 
-        vm.state.value.isLoadingMore shouldBe false
+        vm.state.value.articles.isLoadingMore shouldBe false
         repository.gate = null
         vm.onEvent(ArticleListUiEvent.Refresh)
         vm.onEvent(ArticleListUiEvent.LoadMore)
@@ -341,7 +337,7 @@ class ArticleListViewModelTest {
         advanceUntilIdle()
 
         repository.calls shouldBe listOf(REFRESH_IF_STALE)
-        vm.state.value.isRefreshing shouldBe false
+        vm.state.value.articles.isRefreshing shouldBe false
     }
 
     @Test
@@ -355,7 +351,7 @@ class ArticleListViewModelTest {
         advanceUntilIdle()
 
         repository.calls shouldBe listOf(REFRESH_IF_STALE, LOAD_NEXT_PAGE)
-        vm.state.value.isLoadingMore shouldBe false
+        vm.state.value.articles.isLoadingMore shouldBe false
     }
 
     @Test
@@ -367,14 +363,14 @@ class ArticleListViewModelTest {
 
         vm.onEvent(ArticleListUiEvent.LoadMore)
 
-        vm.state.value.loadMoreError shouldBe DataError.Network.NO_INTERNET.toMessage()
-        vm.state.value.isLoadingMore shouldBe false
+        vm.state.value.articles.loadMoreError shouldBe DataError.Network.NO_INTERNET.toMessage()
+        vm.state.value.articles.isLoadingMore shouldBe false
         vm.ids shouldBe listOf(1L)
 
         repository.nextResult = Result.Success(Unit)
-        vm.onEvent(ArticleListUiEvent.RetryLoadMore)
+        vm.onEvent(ArticleListUiEvent.LoadMore)
 
-        vm.state.value.loadMoreError.shouldBeNull()
+        vm.state.value.articles.loadMoreError.shouldBeNull()
         vm.ids shouldBe listOf(1L, 2L)
     }
 
@@ -388,12 +384,12 @@ class ArticleListViewModelTest {
 
         vm.onEvent(ArticleListUiEvent.Refresh)
 
-        vm.state.value.loadMoreError.shouldBeNull()
+        vm.state.value.articles.loadMoreError.shouldBeNull()
     }
 
     @Test
     fun nothingCached_andNothingFetched_isEmpty() = runViewModelTest {
-        viewModel().state.value.articles shouldBe LoadState.Empty
+        viewModel().state.value.articles.items shouldBe LoadState.Empty
     }
 
     @Test
@@ -403,14 +399,14 @@ class ArticleListViewModelTest {
         repository.gate = CompletableDeferred()
 
         vm.test {
-            states.awaitItem().articles.shouldBeInstanceOf<LoadState.Content<*>>()
+            states.awaitItem().articles.items.shouldBeInstanceOf<LoadState.Content<*>>()
             vm.onEvent(ArticleListUiEvent.Refresh)
-            states.awaitItem().isPullRefreshing shouldBe true
-            states.awaitItem().isRefreshing shouldBe true
+            states.awaitItem().articles.isPullRefreshing shouldBe true
+            states.awaitItem().articles.isRefreshing shouldBe true
             repository.articles.value = emptyList()
-            states.awaitItem().articles shouldBe LoadState.Loading
+            states.awaitItem().articles.items shouldBe LoadState.Loading
             repository.gate?.complete(Unit)
-            states.awaitItem().articles shouldBe LoadState.Empty
+            states.awaitItem().articles.items shouldBe LoadState.Empty
         }
     }
 

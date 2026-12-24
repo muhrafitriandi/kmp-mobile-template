@@ -1,6 +1,8 @@
 package com.yandey.kmplate.feature.articles.testing
 
 import com.yandey.kmplate.core.common.paging.Page
+import com.yandey.kmplate.core.common.paging.PagedData
+import com.yandey.kmplate.core.common.paging.Pager
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.domain.model.Article
@@ -43,20 +45,22 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     var searchPageSize = 20
     private val fetched = MutableStateFlow<List<Article>>(emptyList())
 
-    override fun observeArticles(): Flow<List<Article>> = flow {
-        readGate?.await()
-        emitAll(articles.withLateChanges())
+    private val pager = object : Pager<Article, ArticlesError> {
+        override val data: Flow<PagedData<Article>> = flow {
+            readGate?.await()
+            emitAll(combine(articles, endReached, ::PagedData).withLateChanges())
+        }
+
+        override suspend fun refresh() = command(REFRESH)
+
+        override suspend fun refreshIfStale() = command(REFRESH_IF_STALE)
+
+        override suspend fun loadNextPage() = command(LOAD_NEXT_PAGE).also { if (it is Result.Success) articles.value += nextPage }
     }
 
+    override fun pagedArticles(): Pager<Article, ArticlesError> = pager
+
     override fun observeArticle(id: Long): Flow<Article?> = combine(articles, fetched) { listed, single -> (listed + single).firstOrNull { it.id == id } }.withLateChanges()
-
-    override fun observeEndReached(): Flow<Boolean> = endReached
-
-    override suspend fun refresh() = command(REFRESH)
-
-    override suspend fun refreshIfStale() = command(REFRESH_IF_STALE)
-
-    override suspend fun loadNextPage() = command(LOAD_NEXT_PAGE).also { if (it is Result.Success) articles.value += nextPage }
 
     override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> {
         val result = command("$REFRESH_ARTICLE_IF_STALE $id")

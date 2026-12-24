@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
 
-/** [onLoadMore] runs when the last visible row is this close to the end (kmp-data-layer skill, "Offline-first pagination"). */
+/** [onLoadMore] runs when the last visible row is this close to the end (kmp-data-layer skill, "Paging"). */
 const val LOAD_MORE_THRESHOLD: Int = 5
 
 private object FooterKeys {
@@ -44,7 +44,7 @@ private object FooterKeys {
 }
 
 /**
- * A list driven by the offline-first pager's state (`OfflineFirstPager`): it asks for the next page near the end, and
+ * A list driven by a [PagingState] (or a `SearchState`): it asks for the next page near the end, and
  * shows a load-more footer, an error row with retry, or [endOfList]. While [loadMoreError] is shown it stops asking, so
  * a failing page isn't retried in a loop: [onRetryLoadMore] asks again. A short list keeps asking until it fills the
  * screen, because every new (row count, last visible row) pair near the end asks once.

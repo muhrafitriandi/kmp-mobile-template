@@ -28,45 +28,47 @@ class ArticleRepositoryImplTest {
     private val clock = TestClock()
     private val repository = ArticleRepositoryImpl(remote, local, clock)
 
-    private suspend fun ids() = repository.observeArticles().first().map { it.id }
+    private val pager = repository.pagedArticles()
+
+    private suspend fun ids() = pager.data.first().items.map { it.id }
 
     @Test
     fun refresh_replacesTheCache_withTheFirstPage() = runTest {
         local.articles.value = listOf(dto(99).toEntity(position = 0))
 
-        repository.refresh() shouldBe Result.Success(Unit)
+        pager.refresh() shouldBe Result.Success(Unit)
 
         ids() shouldBe (1L..20L).toList()
         local.state.value?.nextOffset shouldBe 20
         local.state.value?.refreshedAtMillis shouldBe clock.now().toEpochMilliseconds()
-        repository.observeEndReached().first() shouldBe false
+        pager.data.first().endReached shouldBe false
     }
 
     @Test
     fun loadNextPage_appendsFromTheStoredOffset_untilTheEnd() = runTest {
-        repository.refresh()
+        pager.refresh()
 
-        repository.loadNextPage()
-        repository.loadNextPage()
+        pager.loadNextPage()
+        pager.loadNextPage()
 
         ids() shouldBe (1L..45L).toList()
         remote.requestedOffsets shouldBe listOf(0, 20, 40)
-        repository.observeEndReached().first() shouldBe true
+        pager.data.first().endReached shouldBe true
     }
 
     @Test
     fun loadNextPage_atTheEnd_makesNoNetworkCall() = runTest {
         FakeArticleRemoteDataSource(total = 5).let { small ->
             val repo = ArticleRepositoryImpl(small, local, clock)
-            repo.refresh()
-            repo.loadNextPage() shouldBe Result.Success(Unit)
+            repo.pagedArticles().refresh()
+            repo.pagedArticles().loadNextPage() shouldBe Result.Success(Unit)
             small.requestedOffsets shouldBe listOf(0)
         }
     }
 
     @Test
     fun loadNextPage_beforeAnyRefresh_loadsTheFirstPage() = runTest {
-        repository.loadNextPage()
+        pager.loadNextPage()
 
         ids() shouldBe (1L..20L).toList()
         remote.requestedOffsets shouldBe listOf(0)
@@ -74,32 +76,32 @@ class ArticleRepositoryImplTest {
 
     @Test
     fun refreshIfStale_skipsTheNetwork_whileTheCacheIsFresh() = runTest {
-        repository.refresh()
+        pager.refresh()
         clock.advanceBy(14.minutes + 59.seconds)
 
-        repository.refreshIfStale() shouldBe Result.Success(Unit)
+        pager.refreshIfStale() shouldBe Result.Success(Unit)
 
         remote.requestedOffsets shouldBe listOf(0)
     }
 
     @Test
     fun refreshIfStale_reloads_anOldEmptyOrFutureCache() = runTest {
-        repository.refreshIfStale() // empty
+        pager.refreshIfStale() // empty
         clock.advanceBy(15.minutes) // old
-        repository.refreshIfStale()
+        pager.refreshIfStale()
         clock.advanceBy((-2).hours) // device clock moved back: refreshedAt is in the future
-        repository.refreshIfStale()
+        pager.refreshIfStale()
 
         remote.requestedOffsets shouldBe listOf(0, 0, 0)
     }
 
     @Test
     fun aFailedFetch_keepsTheCache_andReportsTheError() = runTest {
-        repository.refresh()
+        pager.refresh()
         remote.failWith = DataError.Network.NO_INTERNET
 
-        repository.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
-        repository.loadNextPage() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+        pager.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
+        pager.loadNextPage() shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
 
         ids() shouldBe (1L..20L).toList()
         local.state.value?.nextOffset shouldBe 20
@@ -109,8 +111,8 @@ class ArticleRepositoryImplTest {
     fun aFailedWrite_isReported_asALocalError() = runTest {
         local.failWith = DataError.Local.DISK_FULL
 
-        repository.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Local.DISK_FULL))
-        repository.loadNextPage() shouldBe Result.Failure(ArticlesError.Data(DataError.Local.DISK_FULL))
+        pager.refresh() shouldBe Result.Failure(ArticlesError.Data(DataError.Local.DISK_FULL))
+        pager.loadNextPage() shouldBe Result.Failure(ArticlesError.Data(DataError.Local.DISK_FULL))
         local.articles.value.shouldBeEmpty()
     }
 
@@ -118,25 +120,25 @@ class ArticleRepositoryImplTest {
     fun concurrentRefreshes_shareOneRequest_andANewRefreshAfterwardsFetchesAgain() = runTest {
         remote.gate = CompletableDeferred()
 
-        val first = async { repository.refresh() }
-        val second = async { repository.refresh() }
+        val first = async { pager.refresh() }
+        val second = async { pager.refresh() }
         runCurrent()
         remote.gate?.complete(Unit)
 
         first.await() shouldBe Result.Success(Unit)
         second.await() shouldBe Result.Success(Unit)
         remote.requestedOffsets shouldBe listOf(0)
-        repository.refresh()
+        pager.refresh()
         remote.requestedOffsets shouldBe listOf(0, 0)
     }
 
     @Test
     fun refreshAndLoadMore_runOneAtATime() = runTest {
-        repository.refresh()
+        pager.refresh()
         remote.gate = CompletableDeferred()
 
-        val refresh = async { repository.refresh() }
-        val more = async { repository.loadNextPage() }
+        val refresh = async { pager.refresh() }
+        val more = async { pager.loadNextPage() }
         runCurrent()
         remote.gate?.complete(Unit)
         refresh.await()
@@ -150,7 +152,7 @@ class ArticleRepositoryImplTest {
 
     @Test
     fun anArticleThatIsNotCached_isFetchedOnItsOwn_andCachedWithoutJoiningTheList() = runTest {
-        repository.refresh()
+        pager.refresh()
 
         repository.refreshArticleIfStale(77) shouldBe Result.Success(Unit)
 
@@ -162,7 +164,7 @@ class ArticleRepositoryImplTest {
 
     @Test
     fun aListedArticle_isAsFreshAsTheList_soOpeningItMakesNoCall_untilTheListIsOld() = runTest {
-        repository.refresh()
+        pager.refresh()
 
         repository.refreshArticleIfStale(3)
         remote.requestedIds shouldBe emptyList()
@@ -177,7 +179,7 @@ class ArticleRepositoryImplTest {
     fun anArticleTheServerDoesntHave_isNotFound_andAFailureKeepsACachedOne() = runTest {
         repository.refreshArticleIfStale(404) shouldBe Result.Failure(ArticlesError.NotFound)
 
-        repository.refresh()
+        pager.refresh()
         clock.advanceBy(1.hours)
         remote.failWith = DataError.Network.NO_INTERNET
         repository.refreshArticleIfStale(3) shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NO_INTERNET))
@@ -210,7 +212,7 @@ class ArticleRepositoryImplTest {
     @Test
     fun observeArticle_followsTheCache() = runTest {
         repository.observeArticle(3).first() shouldBe null
-        repository.refresh()
+        pager.refresh()
         repository.observeArticle(3).first()?.title shouldBe "Article 3"
     }
 }

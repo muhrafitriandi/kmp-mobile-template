@@ -9,8 +9,8 @@ Detail for **kotlin-flows** [Testing](../SKILL.md#testing). The ground rules (`r
 fun feedHidesArticlesWithoutATitle() = runTest {
     repository.articles.value = listOf(anArticle(id = 1, title = ""), anArticle(id = 2))
 
-    ObserveArticleFeedUseCase(repository)().test {
-        awaitItem().articles.map { it.id } shouldBe listOf(2L)
+    GetArticlesUseCase(repository)().data.test {
+        awaitItem().items.map { it.id } shouldBe listOf(2L)
         cancelAndIgnoreRemainingEvents()          // the fake's StateFlows never complete
     }
 }

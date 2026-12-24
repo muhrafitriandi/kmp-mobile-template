@@ -10,7 +10,10 @@ import com.yandey.kmplate.feature.articles.data.mapper.nextOffset
 import com.yandey.kmplate.feature.articles.data.mapper.toEntities
 
 /** Offset paging: the key is the position of the page's first article. */
-internal class ArticleRemotePageSource(private val remote: ArticleRemoteDataSource) : RemotePageSource<Int, ArticleEntity> {
-    override suspend fun fetch(key: Int, pageSize: Int): Result<Page<Int, ArticleEntity>, DataError.Remote> =
+internal class ArticleRemotePageSource(
+    private val remote: ArticleRemoteDataSource,
+    private val pageSize: Int,
+) : RemotePageSource<Int, ArticleEntity> {
+    override suspend fun fetch(key: Int): Result<Page<Int, ArticleEntity>, DataError.Remote> =
         remote.fetchPage(offset = key, limit = pageSize).map { page -> Page(items = page.toEntities(key), nextKey = page.nextOffset(key)) }
 }
