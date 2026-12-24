@@ -1,0 +1,26 @@
+# Security
+
+What the template does for each group of the OWASP Mobile Application Security Verification Standard ([MASVS](https://mas.owasp.org/MASVS/)), and what is left to the app. Go through the last column before the first release, and again when the app starts to handle money, health or identity data. This is a checklist, not a certificate: a penetration test finds what a list can't.
+
+| Group | The template | The app |
+| --- | --- | --- |
+| **Storage** | Tokens in `SecureStore` (Keychain, Android Keystore). `encrypted = true` for a DataStore file, `EncryptedColumn` for a database column ([ADR 0030](adr/0030-encrypted-storage.md)). Android backups leave out the tokens, the encryption key and the database; preferences are backed up. HTTP logs hide the sensitive headers, and crash reports carry no personal data | Decide which data is personal and encrypt it. Never log it. Clear it on sign-out |
+| **Cryptography** | AES-256-GCM from the platform, keys made on the device, nothing written by hand | Don't put a key or a secret in the app: everything in `env.properties` can be read from the APK |
+| **Authentication** | The token hook with a single-flight refresh, `SecureStore.clear()` | The sign-in itself. The server checks every request; the app only hides buttons |
+| **Network** | HTTPS only on both platforms (`TransportSecurityTest`), system certificates only in release builds, optional certificate pinning | Turn pinning on for a backend you control, with a backup pin and a plan for the next certificate |
+| **Platform** | `SensitiveRoute` refuses screenshots and hides the app switcher preview. Other apps' windows are hidden (Android 12 and later). Deep links and URLs go through allowlists. One exported activity | Mark every screen with a password, card or balance as `SensitiveRoute`. Treat a deep link's arguments as input from a stranger |
+| **Code** | Renovate, renamed classes on Android (`check<Variant>ReadableClasses`) and a stripped binary on iOS, unexpected failures reach the crash reporter | A minimum version the server can enforce |
+| **Resilience** | Developer options, debugger, root or jailbreak, hooking tools, a changed copy, harmful apps: counted, and a sheet for the user ([ADR 0031](adr/0031-device-and-app-integrity.md)) | Set `<ENV>_CORE_SECURITY_SIGNING_CERT_STRING`. Decide which signals should block in `IntegrityPolicyImpl`. Attestation with a server ([ADR 0032](adr/0032-no-server-attestation.md)) |
+| **Privacy** | No analytics or advertising SDK, no unneeded permission, reports without personal data | The privacy policy, consent, the store's data safety form, and the iOS privacy manifest for each SDK you add |
+
+## Changing what happens on a risky device
+
+`IntegrityPolicyImpl` in `:composeApp` maps each signal to an action. To shut out rooted devices, move one line:
+
+```kotlin
+IntegritySignal.ROOTED -> IntegrityAction.Block
+```
+
+- The checks are off in `dev` (`DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=false`). To see the sheet on your phone, set it to `true` in `env.properties`, turn on developer options and start the app.
+- `SIGNING_CERT` is the SHA-256 of the certificate users get the app with. With Play App Signing it is in the Play Console under App integrity, **not** your upload key's.
+- iOS can't tell that Developer Mode is on, and no check inside the app stops a skilled attacker.
