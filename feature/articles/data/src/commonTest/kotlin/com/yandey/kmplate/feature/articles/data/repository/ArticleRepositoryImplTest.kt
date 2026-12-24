@@ -215,4 +215,18 @@ class ArticleRepositoryImplTest {
         pager.refresh()
         repository.observeArticle(3).first()?.title shouldBe "Article 3"
     }
+
+    @Test
+    fun theOnlineList_comesStraightFromTheServer_andStoresNothing() = runTest {
+        val online = repository.onlineArticles()
+
+        online.refresh()
+        online.loadNextPage()
+
+        online.data.first().items.map { it.id } shouldBe (1L..40L).toList()
+        remote.requestedSearches shouldBe listOf(null, null)
+        local.articles.value.shouldBeEmpty()
+        local.state.value shouldBe null
+        repository.onlineArticles().data.first().items.shouldBeEmpty() // another screen starts on its own
+    }
 }

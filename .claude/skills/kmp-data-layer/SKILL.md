@@ -476,10 +476,9 @@ private object ApiCodes { const val SUBSCRIPTION_REQUIRED = "SUBSCRIPTION_REQUIR
 | The repository | `@Single`, holds one pager for every caller | makes a new one per call: `fun pagedPrices(): Pager<…> = Pager.online(…)` |
 
 ```kotlin
-// Illustrative: an online list is all of this, with no table, store or cache time
-override fun pagedArticles(): Pager<Article, ArticlesError> =
-    Pager.online(firstKey = 0, itemKey = Article::id) { offset ->
-        remote.fetchPage(offset, PAGE_SIZE).map { page -> Page(page.results.map { it.toDomain() }, page.nextOffset(offset)) }
+// articles — repository/ArticleRepositoryImpl.kt (live code): an online list is all of this, with no table, store or cache time
+    override fun onlineArticles(): Pager<Article, ArticlesError> = Pager.online(firstKey = 0, itemKey = Article::id) { offset ->
+        fetchPage(offset)
     }.mapError(::toArticlesError)
 ```
 
@@ -568,10 +567,12 @@ interface LocalItemStore<Key : Any, Item> {
 
 ```kotlin
 // articles — repository/ArticleRepositoryImpl.kt (live code)
-override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
+override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> = fetchPage(offset, query).mapError(::toArticlesError)
+
+/** One page that isn't stored: the online list's and the search's. */
+private suspend fun fetchPage(offset: Int, query: String? = null): Result<Page<Int, Article>, DataError.Remote> =
     remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
         .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
-        .mapError(::toArticlesError)
 ```
 
 - The query is one more parameter of the list's resource (`Articles(search = …)`, left out when null), so the list and the search share the remote call and its paging rule (`nextOffset`).

@@ -25,6 +25,8 @@ internal fun ArticleListEntry(navigator: Navigator) {
             // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
             ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
 
+            ArticleListUiEffect.OpenOnlineList -> navigator.goTo(ArticlesRoute.OnlineList)
+
             ArticleListUiEffect.OpenFormSample -> navigator.goTo(RegistrationRoute.CreateProfile)
 
             ArticleListUiEffect.OpenBackgroundTasks -> navigator.goTo(BackgroundTasksRoute.Home)

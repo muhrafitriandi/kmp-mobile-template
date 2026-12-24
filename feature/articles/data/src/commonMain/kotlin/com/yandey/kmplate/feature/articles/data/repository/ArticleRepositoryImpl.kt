@@ -56,16 +56,22 @@ internal class ArticleRepositoryImpl(
 
     override fun pagedArticles(): Pager<Article, ArticlesError> = pager
 
+    override fun onlineArticles(): Pager<Article, ArticlesError> = Pager.online(firstKey = 0, itemKey = Article::id) { offset ->
+        fetchPage(offset)
+    }.mapError(::toArticlesError)
+
     override fun observeArticle(id: Long): Flow<Article?> = local.observeArticle(id).map { it?.toDomain() }
 
     override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> = article.refreshIfStale(id).mapError { error ->
         if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
     }
 
-    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
+    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> = fetchPage(offset, query).mapError(::toArticlesError)
+
+    /** One page that isn't stored: the online list's and the search's. */
+    private suspend fun fetchPage(offset: Int, query: String? = null): Result<Page<Int, Article>, DataError.Remote> =
         remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
             .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
-            .mapError(::toArticlesError)
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 

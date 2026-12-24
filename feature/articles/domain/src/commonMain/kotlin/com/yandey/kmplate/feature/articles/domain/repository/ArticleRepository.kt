@@ -13,6 +13,9 @@ interface ArticleRepository {
     /** The article list, page by page. Every caller gets the same pager, so a background refresh and the screen share one request. */
     fun pagedArticles(): Pager<Article, ArticlesError>
 
+    /** The same list straight from the server, kept only in memory. A new pager for every caller: its pages go away with the screen. */
+    fun onlineArticles(): Pager<Article, ArticlesError>
+
     /** Emits null while the article isn't cached (never loaded, or gone after a refresh): see [refreshArticleIfStale]. */
     fun observeArticle(id: Long): Flow<Article?>
 

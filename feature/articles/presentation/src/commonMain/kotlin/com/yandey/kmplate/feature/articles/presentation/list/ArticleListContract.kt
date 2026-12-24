@@ -39,6 +39,8 @@ internal sealed interface ArticleListUiEvent {
 
     data object SettingsClicked : ArticleListUiEvent
 
+    data object OnlineListClicked : ArticleListUiEvent
+
     data object FormSampleClicked : ArticleListUiEvent
 
     data object BackgroundTasksClicked : ArticleListUiEvent
@@ -48,6 +50,9 @@ internal sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
     data object OpenSettings : ArticleListUiEffect
+
+    /** The same articles without storage: the online paging example. */
+    data object OpenOnlineList : ArticleListUiEffect
 
     /** The registration sample: the form validation reference (ADR 0012). */
     data object OpenFormSample : ArticleListUiEffect

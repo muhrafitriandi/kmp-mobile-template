@@ -136,6 +136,7 @@ Internal:
 // feature:articles:presentation — navigation/ArticlesEntries.kt (live code)
 fun EntryProviderScope<NavRoute>.articlesEntries(navigator: Navigator) {
     entry<ArticlesRoute.List>(metadata = ListDetail.list { NoArticleSelected() }) { ArticleListEntry(navigator) }
+    entry<ArticlesRoute.OnlineList>(metadata = ListDetail.list { NoArticleSelected() }) { OnlineArticlesEntry(navigator) }
     entry<ArticlesRoute.Detail>(metadata = ListDetail.detail()) { route -> ArticleDetailEntry(route, navigator) }
 }
 ```
@@ -263,7 +264,7 @@ entry<ArticlesRoute.List>(metadata = ListDetail.list { NoArticleSelected() }) { 
 entry<ArticlesRoute.Detail>(metadata = ListDetail.detail()) { route -> ArticleDetailEntry(route, navigator) }
 ```
 
-2. **Open the detail with `goToInPlace`** (`ArticleListEntry` above): with a detail already open beside the list, the new one takes its place, so Back closes the detail instead of stepping through every article seen. On a phone the list is on top when a row is tapped, so it is a plain push.
+2. **Open the detail with `goToInPlace`** (`ArticleListEntry` above): with a detail already open beside the list, the new one takes its place, so Back closes the detail instead of stepping through every article seen. On a phone the list is on top when a row is tapped, so it is a plain push. Several lists can share one detail route: `ArticlesRoute.OnlineList` opens the same `Detail` beside itself.
 3. **The app decides when there are two panes:** `App()` passes `NavigationHost(twoPanes = currentDeviceConfiguration().isWideScreen, paneSeparator = { Separator(orientation = Orientation.Vertical) })`. `core:navigation` never reads the window itself (it can't see `core:designsystem`).
 
 - **The selection is the back stack.** `[List, Detail(7)]` is "article 7 selected", whatever the window: turning the tablet, resizing the window, process death and a deep link (`<scheme>://articles/7`) all keep it. Nothing is stored in a ViewModel for it.

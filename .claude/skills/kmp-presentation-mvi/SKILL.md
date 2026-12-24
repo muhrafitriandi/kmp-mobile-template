@@ -373,17 +373,17 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 **[Project]** A screen whose content loads holds it as `LoadState<T>` ([ADR 0011](../../../docs/adr/0011-screen-state-load-state-plus-flags.md)), and the Screen hands it to **`StatefulContent`** (`core:presentation`), which draws every state the same way in every screen. The Screen draws only the content:
 
 ```kotlin
-// feature/articles — list/ArticleListScreen.kt (live code, abridged)
-    PullToRefresh(isRefreshing = paging.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+// feature/articles — list/ArticleFeed.kt (live code, abridged)
+    PullToRefresh(isRefreshing = paging.isPullRefreshing, onRefresh = onRefresh) {
         StatefulContent(
             state = paging.items,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
             emptyBody = stringResource(Res.string.articles_list_empty_body),
             emptyIcon = AppIcons.CloudOff,
             emptyActionLabel = stringResource(Res.string.articles_list_retry),
-            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
+            onEmptyAction = onRefresh,
             errorBody = stringResource(Res.string.articles_list_error_body),
-            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
+            onRetry = onRefresh,
             modifier = Modifier.fillMaxSize(),
             loading = { ArticleListSkeleton() },
             showLoading = !paging.isReadingCache,
@@ -431,6 +431,7 @@ private val articles = bindPager(
 - **`PagingState` has everything the screen draws:** `items` (a `LoadState`), `isPullRefreshing`, `isLoadingMore`, `endReached`, `loadMoreError`, `isReadingCache`. Only `bindPager` changes it.
 - **What it guarantees:** the rules of [Offline-first lists](#offline-first-lists) below (nothing flashes, the pull indicator belongs to the pull); a repeated event loads once; no page loads while a refresh replaces the list; a failed refresh over items is a message, with none the error screen; a failed page is the footer's error.
 - **Screen:** `PullToRefresh(isRefreshing = paging.isPullRefreshing)` around `StatefulContent(state = paging.items, showLoading = !paging.isReadingCache)` around a `PagedLazyColumn`.
+- **Live for both kinds:** `ArticleListViewModel` (stored) and `OnlineArticlesViewModel` (online). They differ in the use case they are given, and both screens draw the same `ArticleFeed`.
 - **Tests:** the helper is covered once (`PagedListTest`); a screen's ViewModel test uses the feature's fake repository, whose pager has the gates described below.
 
 ### Offline-first lists
