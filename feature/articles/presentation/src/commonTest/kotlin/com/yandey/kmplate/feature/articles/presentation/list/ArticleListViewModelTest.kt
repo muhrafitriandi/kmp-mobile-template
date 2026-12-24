@@ -131,6 +131,22 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun theScreenIsReadingItsCache_untilTheArticles_orADownload_areThere() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.readGate = CompletableDeferred()
+        val cached = viewModel()
+        cached.state.value.isReadingCache shouldBe true
+        repository.readGate?.complete(Unit)
+        cached.state.value.isReadingCache shouldBe false
+
+        repository.articles.value = emptyList()
+        repository.gate = CompletableDeferred()
+        val downloading = viewModel()
+        downloading.state.value.articles shouldBe LoadState.Loading
+        downloading.state.value.isReadingCache shouldBe false // the skeleton shows
+    }
+
+    @Test
     fun aFailedCheckBeforeTheCacheIsRead_isAMessage_overTheCachedArticles() = runViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.readGate = CompletableDeferred()

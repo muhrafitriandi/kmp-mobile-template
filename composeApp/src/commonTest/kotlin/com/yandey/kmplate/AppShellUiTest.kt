@@ -1,6 +1,9 @@
 package com.yandey.kmplate
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.presentation.launch.HoldLaunchScreen
 import com.yandey.kmplate.core.presentation.message.MessageDuration
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -26,6 +30,9 @@ import com.yandey.kmplate.core.testing.navigation.fakeEntries
 import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.integrity.FakeDeviceIntegrity
+import com.yandey.kmplate.startup.FIRST_SCREEN_LIMIT
+import io.kotest.matchers.shouldBe
+import org.koin.compose.koinInject
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -53,6 +60,37 @@ class AppShellUiTest {
         setShellContent { FakeApp() }
 
         onNodeWithText("Fake home").assertIsDisplayed()
+    }
+
+    @Test
+    fun theLaunchScreen_stays_untilTheFirstScreenHasSomethingToDraw() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var readingCache by mutableStateOf(true)
+        var shown = false
+        setShellContent {
+            FakeApp(onFirstScreen = { shown = true })
+            HoldLaunchScreen(koinInject(), whileWaiting = readingCache)
+        }
+
+        waitForIdle()
+        shown shouldBe false
+
+        readingCache = false
+        waitUntil { shown }
+    }
+
+    @Test
+    fun aScreenThatNeverGetsReady_doesNotKeepTheLaunchScreen() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var shown = false
+        setShellContent {
+            FakeApp(onFirstScreen = { shown = true })
+            HoldLaunchScreen(koinInject(), whileWaiting = true)
+        }
+
+        mainClock.advanceTimeBy(FIRST_SCREEN_LIMIT.inWholeMilliseconds)
+
+        waitUntil { shown }
     }
 
     @Test
@@ -127,8 +165,8 @@ class AppShellUiTest {
 
 /** [AppShell] as `App()` uses it, with the fake feature in place of the real ones. */
 @Composable
-private fun FakeApp(onNavigator: (Navigator) -> Unit = {}) =
-    AppShell(startRoute = FakeRoute.Home, deepLinkParsers = listOf(fakeDeepLinks), routeSerializers = fakeRouteSerializers) {
+private fun FakeApp(onFirstScreen: () -> Unit = {}, onNavigator: (Navigator) -> Unit = {}) =
+    AppShell(startRoute = FakeRoute.Home, deepLinkParsers = listOf(fakeDeepLinks), routeSerializers = fakeRouteSerializers, onFirstScreen = onFirstScreen) {
         onNavigator(it)
         fakeEntries(navigator = it)
     }

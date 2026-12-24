@@ -421,6 +421,7 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code, abridged)
+    PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
         StatefulContent(
             state = state.articles,
             emptyTitle = stringResource(Res.string.articles_list_empty_title),
@@ -431,14 +432,14 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             errorBody = stringResource(Res.string.articles_list_error_body),
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
+            loading = { if (state.isRefreshing) ArticleListSkeleton() },
         ) { articles ->
-            PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-                ArticleList(
-                    articles = articles,
-                    // … the paging flags and events
-                )
-            }
+            ArticleList(
+                articles = articles,
+                // … the paging flags and events
+            )
         }
+    }
 ```
 
 | Situation | State | UI |
@@ -466,6 +467,8 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 - The reducers are `LoadState<List<T>>.withLocalRows(rows, refreshing)` (rows are content; no rows keep what is shown, so the refresh decides; rows that are gone are loading during a refresh, else empty) and `LoadState<T>.withRefresh(busy)` (loading unless content is shown; a refresh that ends still loading is empty). Don't hand-write them per screen, and never add an `isPreLoaded`-style flag next to the `LoadState` (ADR 0011).
 - `launchRefresh(key, observation, busy, refresh) { error -> }` (`MviViewModel`) runs the refresh with the `Observation` that `collectIntoState` returns. It starts once the local source has answered, so `isRefreshing` is never set while the first read runs; and it ends with `awaitLatest()`, which observes the source again (a new observer sees the write at once), so what is shown is judged with what was stored. The flow must start with its current value (Room, DataStore, a `StateFlow`), and its reducer must replace, not add up.
 - The screen draws its skeleton only while something downloads: `loading = { if (state.isRefreshing) <Item>ListSkeleton() }`. Measured on an emulator (KMP-4802): before cached rows a skeleton got a single frame, which then stood still while the main thread composed the list.
+- **A start screen holds the launch screen until it has something to draw** ([ADR 0023](../../../docs/adr/0023-preload-what-the-first-frame-shows.md)): the Entry calls `HoldLaunchScreen(koinInject(), whileWaiting = state.isReadingCache)` (`core:presentation/launch`), where `isReadingCache` is `Loading` with no refresh running. Without it the user sees an empty list area between the splash and the cached rows. The shell waits at most `FIRST_SCREEN_LIMIT` (2 s). Call it in every offline-first Entry: a deep link can make any of them the first one, and after the launch it does nothing.
+- **The skeleton is a lazy list too**, with `userScrollEnabled = false`, and `PullToRefresh` is around the `StatefulContent`, not inside its content. The first lazy list and pull container of an app start are slow to build; this way that happens before the shimmer moves, not between the shimmer and the rows (KMP-4803).
 - **The pull indicator belongs to the pull.** `PullToRefresh(isRefreshing = state.isPullRefreshing)`, never `isRefreshing`: that one is also set for a moment when the screen starts and finds its list fresh, so the indicator flashed on every visit (KMP-4804). The `Refresh` event sets it over content (`refreshRequested()`), and the end of any refresh clears it.
 
 The tests use the feature's fake repository: `readGate` makes the first local read answer after the refresh, `changeGate` makes running observers hear of a write late. The state must go from `Loading` to the rows (live: `ArticleListViewModelTest.theFirstDownload_goesFromLoadingToTheArticles_neverThroughEmpty`).
