@@ -63,7 +63,10 @@ val fakeDeepLinks: DeepLinkParser = DeepLinkParser { link ->
     id?.let { listOf(FakeRoute.Home, FakeRoute.Detail(it)) }
 }
 
-/** The fake feature's screens: Home (`"Fake home"`, a button `"Open detail 1"`), Detail (`"Fake detail <id>"`, a button `"Back"`) and Secret (`"Fake secret"`, a button `"Back"`). */
+/**
+ * The fake feature's screens: Home (`"Fake home"`, a button `"Open detail 1"`), Detail (`"Fake detail <id>"`, a button
+ * `"Back"`) and Secret (`"Fake secret"`, a button `"Back"`).
+ */
 fun EntryProviderScope<NavRoute>.fakeEntries(navigator: Navigator) {
     entry<FakeRoute.Home> {
         FakeScreen(title = "Fake home", action = "Open detail 1") { navigator.goTo(FakeRoute.Detail(id = 1)) }

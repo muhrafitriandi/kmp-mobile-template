@@ -24,7 +24,7 @@ class FakeFeatureTest {
     fun everyFakeRoute_survivesSaving_throughItsSerializers() {
         val json = Json { serializersModule = fakeRouteSerializers }
         val serializer = PolymorphicSerializer(NavRoute::class)
-        listOf(FakeRoute.Home, FakeRoute.Detail(id = 41_033)).forEach { route ->
+        listOf(FakeRoute.Home, FakeRoute.Detail(id = 41_033), FakeRoute.Secret).forEach { route ->
             json.decodeFromString(serializer, json.encodeToString(serializer, route)) shouldBe route
         }
     }

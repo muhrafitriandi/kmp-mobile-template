@@ -155,14 +155,14 @@ object CoverageConfig {
                 """com\.yandey\.kmplate\.core\.(network|database|datastore|security)(\..*)?""",
             ),
         ),
-        // ViewModels, UI mappers and models, navigation, and what the shell shows by itself (errors, device integrity).
+        // ViewModels, UI mappers and models, navigation, and what the shell shows by itself (errors, device integrity, sensitive screens).
         CoverageLayer(
             "presentation",
             85,
             listOf(
                 """com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""",
                 """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?""",
-                """com\.yandey\.kmplate\.(error|integrity)(\..*)?""",
+                """com\.yandey\.kmplate\.(error|integrity|privacy)(\..*)?""",
             ),
         ),
         // UI glue: design-system tokens and helpers, the app's wiring. Its composables run only in device UI tests.
