@@ -27,7 +27,7 @@ class SecureStoreTest : SecureStoreContractTest() {
     @Test
     fun aValueThatCannotBeDecrypted_isReported_andTheStoreStartsOver() = runTest {
         store.put("token", "secret")
-        KeystoreCipher().deleteKey()
+        KeystoreCipher(KeystoreConfig.SECURE_STORE).deleteKey()
 
         val reported = unexpectedFailuresDuring { store.get("token") shouldBe Result.Failure(DataError.Local.NOT_FOUND) }
 
@@ -40,7 +40,7 @@ class SecureStoreTest : SecureStoreContractTest() {
         val secret = "plain-text-secret-123"
         store.put("token", secret)
 
-        val file = File(context.applicationInfo.dataDir, "shared_prefs/${KeystoreConfig.PREFERENCES_FILE}.xml")
+        val file = File(context.applicationInfo.dataDir, "shared_prefs/${KeystoreConfig.SECURE_STORE}.xml")
         withClue("no preferences file at $file") { file.exists() shouldBe true }
         withClue("the secret is readable in $file") { (secret in file.readText()) shouldBe false }
     }

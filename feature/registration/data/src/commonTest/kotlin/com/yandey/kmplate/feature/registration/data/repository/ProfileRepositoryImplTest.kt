@@ -66,6 +66,14 @@ class ProfileRepositoryImplTest {
     }
 
     @Test
+    fun anErrorWithItsOwnSheet_keepsItsNotice_andNothingIsStored() = runTest {
+        repository.save(ada.copy(username = "paused_ada")) shouldBe Result.Failure(RegistrationError.Data(ProfileServiceLocalDataSource.PAUSED))
+
+        repository.observeProfile().first() shouldBe null
+        pendingWrites.writes.shouldBeEmpty()
+    }
+
+    @Test
     fun theChosenCountry_isKeptWithTheProfile() = runTest {
         repository.save(ada.copy(country = "JP"))
 

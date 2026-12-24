@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.buildDatabase
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.database.inMemoryDatabaseBuilder
+import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +21,7 @@ class RoomPendingWriteStoreIntegrationTest {
     private fun withStore(block: suspend TestScope.(RoomPendingWriteStore) -> Unit) = runTest {
         val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            block(RoomPendingWriteStore(db.pendingWriteDao()))
+            block(RoomPendingWriteStore(db.pendingWriteDao(), FakeDataCipher()))
         } finally {
             db.close()
         }

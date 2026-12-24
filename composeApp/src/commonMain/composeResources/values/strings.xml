@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="integrity_developer_title">Developer options are on</string>
+    <string name="integrity_developer_text">They make it easier for others to get at your data on this device. Turn them off if you don\'t need them.</string>
+    <string name="integrity_app_title">This device has an app that may be harmful</string>
+    <string name="integrity_app_text">It can read or change what other apps do: %1$s. Remove it to keep your data safe.</string>
+    <string name="integrity_copy_title">This isn\'t the original app</string>
+    <string name="integrity_copy_text">Someone changed this copy. Remove it and install the app from the official store.</string>
+    <string name="integrity_device_title">This device may not be safe</string>
+    <string name="integrity_device_text">Its protection was changed, so other apps may be able to read your data.</string>
+    <string name="integrity_action_developer_settings">Open developer options</string>
+    <string name="integrity_action_apps">See installed apps</string>
+    <string name="integrity_action_continue">Continue anyway</string>
+    <string name="integrity_action_check_again">Check again</string>
+</resources>

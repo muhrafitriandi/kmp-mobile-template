@@ -346,8 +346,30 @@
     const radius = pick(v.cornerRadius, 28);
     return '<div class="ds-scrim-stage is-bottom"><div class="ds-scrim" style="background:color-mix(in srgb, ' + role(pick(v.scrimColor, "scrim")) + " " + pick(v.scrimOpacity, 32) + '%, transparent)"></div>' +
       '<div class="ds-sheet" style="background:' + role(pick(v.containerColor, "surfaceContainerLow")) + ";border-radius:" + px(radius) + " " + px(radius) + ' 0 0">' +
-      (v.showDragHandle ? '<span class="ds-drag-handle" style="background:' + role("onSurfaceVariant") + '"></span>' : '<span style="height:16px;display:block"></span>') +
+      (v.showDragHandle && v.dismissible !== false ? '<span class="ds-drag-handle" style="background:' + role("onSurfaceVariant") + '"></span>' : '<span style="height:16px;display:block"></span>') +
       content + "</div></div>";
+  }
+
+  function messageSheet(spec, v) {
+    const button = (name) => {
+      const style = v[name + "Style"];
+      const enabled = v[name + "Enabled"] !== false && !v[name + "Loading"];
+      const destructive = v[name + "Destructive"];
+      const container = !destructive ? null : style === "Filled" ? "error" : style === "Tonal" ? "errorContainer" : null;
+      const content = !destructive ? null : style === "Filled" ? "onError" : style === "Tonal" ? "onErrorContainer" : "error";
+      return '<div class="ds-sheet-action">' + render("pill-button", { leadingIcon: null, text: v[name + "Text"], style, size: "Small", enabled, containerColor: container, contentColor: content }) +
+        (v[name + "Loading"] ? '<span class="ds-sheet-spinner">' + render("progress-ring", { determinate: false, size: 20, thickness: 2, color: "onSurfaceVariant" }) + "</span>" : "") + "</div>";
+    };
+    const secondary = has(v.secondaryText) ? button("secondary") : "";
+    const sideBySide = v.actionLayout === "SideBySide";
+    return '<div class="ds-scrim-stage is-bottom"><div class="ds-scrim" style="background:' + alpha("scrim", 0.32) + '"></div>' +
+      '<div class="ds-sheet" style="background:' + role(pick(v.containerColor, "surfaceContainerLow")) + ';border-radius:28px 28px 0 0">' +
+      (v.dismissible ? '<span class="ds-drag-handle" style="background:' + role("onSurfaceVariant") + '"></span>' : '<span style="height:24px;display:block"></span>') +
+      '<div class="ds-sheet-message">' +
+      (has(v.icon) ? '<span class="ds-empty-art" style="width:72px;height:72px;background:' + role(pick(v.iconContainerColor, "secondaryContainer")) + '">' + icon(v.icon, 32, "color:" + role(pick(v.iconColor, "onSecondaryContainer"))) + "</span>" : "") +
+      '<h3 style="margin:0;color:' + role("onSurface") + ";" + font("titleLarge") + '">' + esc(v.title) + "</h3>" +
+      (has(v.description) ? '<p style="margin:0;color:' + role("onSurfaceVariant") + ";" + font("bodyMedium") + '">' + esc(v.description) + "</p>" : "") +
+      '<div class="ds-sheet-actions' + (sideBySide ? " is-row" : "") + '">' + (sideBySide ? secondary + button("primary") : button("primary") + secondary) + "</div></div></div></div>";
   }
 
   // ---------- navigation ----------
@@ -1318,6 +1340,7 @@
     "tab-bar": tabBar,
     "confirm-dialog": confirmDialog,
     "bottom-sheet": bottomSheet,
+    "message-sheet": messageSheet,
     "message-bar": messageBar,
     "progress-bar": progressBar,
     "progress-ring": progressRing,

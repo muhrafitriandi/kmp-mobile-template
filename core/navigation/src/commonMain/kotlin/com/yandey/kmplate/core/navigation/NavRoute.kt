@@ -9,6 +9,13 @@ import androidx.navigation3.runtime.NavKey
 interface NavRoute : NavKey
 
 /**
+ * A destination that shows something others must not see: a password, a card, a balance. While it is on top, the app
+ * refuses screenshots and screen recording (Android), hides its preview in the app switcher (both), and ignores taps through another app's window
+ * (Android). In a two-pane layout mark both routes. iOS has no way to refuse a screenshot.
+ */
+interface SensitiveRoute : NavRoute
+
+/**
  * The route's type for logs and crash breadcrumbs, e.g. `ArticlesRoute.Detail`: never its arguments, which can hold ids or
  * personal data.
  */

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="integrity_developer_title">Opsi developer aktif</string>
+    <string name="integrity_developer_text">Opsi ini memudahkan orang lain mengakses data Anda di perangkat ini. Matikan jika tidak diperlukan.</string>
+    <string name="integrity_app_title">Ada aplikasi yang mungkin berbahaya di perangkat ini</string>
+    <string name="integrity_app_text">Aplikasi ini dapat membaca atau mengubah aplikasi lain: %1$s. Hapus untuk menjaga keamanan data Anda.</string>
+    <string name="integrity_copy_title">Ini bukan aplikasi asli</string>
+    <string name="integrity_copy_text">Salinan ini telah diubah. Hapus, lalu pasang aplikasi dari toko resmi.</string>
+    <string name="integrity_device_title">Perangkat ini mungkin tidak aman</string>
+    <string name="integrity_device_text">Perlindungannya telah diubah, sehingga aplikasi lain mungkin dapat membaca data Anda.</string>
+    <string name="integrity_action_developer_settings">Buka opsi developer</string>
+    <string name="integrity_action_apps">Lihat aplikasi terpasang</string>
+    <string name="integrity_action_continue">Tetap lanjutkan</string>
+    <string name="integrity_action_check_again">Periksa lagi</string>
+</resources>

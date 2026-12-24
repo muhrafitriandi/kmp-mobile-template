@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.collectLatest
 fun UserMessageHost(controller: UserMessageController, modifier: Modifier = Modifier) {
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(controller) {
-        controller.current.collectLatest { message ->
-            if (message == null) return@collectLatest
+        controller.head.collectLatest { shown ->
+            val message = shown?.item ?: return@collectLatest
             val result = snackbarHostState.showSnackbar(
                 message = message.text.asStringAsync(),
                 actionLabel = message.actionLabel?.asStringAsync(),
