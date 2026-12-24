@@ -865,7 +865,8 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
                 // Only while rows load from the server: before local ones it would show for one frame that doesn't move.
-                loading = { if (state.isRefreshing) ${Name}Skeleton() },
+                loading = { ${Name}Skeleton() },
+                showLoading = !state.isReadingCache,
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     items(rows, key = { it.id }) { row -> ${model}Row(row) }

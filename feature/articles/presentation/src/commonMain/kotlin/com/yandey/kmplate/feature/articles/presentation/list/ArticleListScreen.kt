@@ -121,7 +121,8 @@ private fun Feed(
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
             // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
-            loading = { if (state.isRefreshing) ArticleListSkeleton() },
+            loading = { ArticleListSkeleton() },
+            showLoading = !state.isReadingCache,
         ) { articles ->
             ArticleList(
                 articles = articles,

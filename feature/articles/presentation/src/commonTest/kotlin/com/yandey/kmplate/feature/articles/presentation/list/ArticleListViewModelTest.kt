@@ -405,6 +405,7 @@ class ArticleListViewModelTest {
         vm.test {
             states.awaitItem().articles.shouldBeInstanceOf<LoadState.Content<*>>()
             vm.onEvent(ArticleListUiEvent.Refresh)
+            states.awaitItem().isPullRefreshing shouldBe true
             states.awaitItem().isRefreshing shouldBe true
             repository.articles.value = emptyList()
             states.awaitItem().articles shouldBe LoadState.Loading
