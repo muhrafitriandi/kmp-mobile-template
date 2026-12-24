@@ -70,7 +70,7 @@ class AppShellUiTest {
         enablePlatformAccessibilityChecks()
         var state by mutableStateOf<LoadState<String>>(LoadState.Loading)
         var shown = false
-        setShellContent { LocalFirstApp(state, onFirstScreen = { shown = true }) }
+        setShellContent { LocalFirstApp({ state }, onFirstScreen = { shown = true }) }
 
         waitForIdle()
         shown shouldBe false
@@ -84,7 +84,7 @@ class AppShellUiTest {
     fun aScreenThatNeverGetsReady_doesNotKeepTheLaunchScreen() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         var shown = false
-        setShellContent { LocalFirstApp(LoadState.Loading, onFirstScreen = { shown = true }) }
+        setShellContent { LocalFirstApp({ LoadState.Loading }, onFirstScreen = { shown = true }) }
 
         mainClock.advanceTimeBy(FIRST_SCREEN_LIMIT.inWholeMilliseconds)
 
@@ -169,13 +169,16 @@ private fun FakeApp(onNavigator: (Navigator) -> Unit = {}) =
         fakeEntries(navigator = it)
     }
 
-/** An app whose start screen reads a local source, in a scaffold like every real screen: that composes its content late. */
+/**
+ * An app whose start screen reads a local source, in a scaffold like every real screen: that composes its content late.
+ * [state] is read in the entry, like a ViewModel's: the navigation host keeps the entries it got first.
+ */
 @Composable
-private fun LocalFirstApp(state: LoadState<String>, onFirstScreen: () -> Unit) =
+private fun LocalFirstApp(state: () -> LoadState<String>, onFirstScreen: () -> Unit) =
     AppShell(startRoute = FakeRoute.Home, deepLinkParsers = emptyList(), routeSerializers = fakeRouteSerializers, onFirstScreen = onFirstScreen) {
         entry<FakeRoute.Home> {
             ScreenScaffold(topBar = { TopBar(title = "Home") }) {
-                StatefulContent(state, emptyTitle = "Nothing yet", showLoading = false) { Text(it) }
+                StatefulContent(state(), emptyTitle = "Nothing yet", showLoading = false) { Text(it) }
             }
         }
     }
