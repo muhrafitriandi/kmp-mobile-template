@@ -5,9 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
-import com.yandey.kmplate.core.presentation.launch.HoldLaunchScreen
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -21,9 +19,6 @@ internal fun ArticleDetailEntry(route: ArticlesRoute.Detail, navigator: Navigato
             ArticleDetailUiEffect.NavigateBack -> navigator.goBack()
         }
     }
-
-    // Opened by a link that starts the app: the splash stays until the cached article, or the skeleton of its download, is there.
-    HoldLaunchScreen(koinInject(), whileWaiting = state.isReadingCache)
 
     ArticleDetailScreen(state = state, onEvent = viewModel::onEvent)
 }

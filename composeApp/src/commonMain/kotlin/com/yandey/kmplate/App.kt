@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.observability.LogTags
+import com.yandey.kmplate.core.presentation.launch.LocalLaunchScreenHolds
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.core.presentation.sheet.SheetController
@@ -47,7 +49,7 @@ import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.privacy.ProtectScreen
 import com.yandey.kmplate.startup.LaunchCover
 import com.yandey.kmplate.startup.LaunchGate
-import com.yandey.kmplate.startup.rememberLaunchCovered
+import com.yandey.kmplate.startup.rememberLaunchCoverState
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 import org.koin.compose.koinInject
@@ -94,12 +96,12 @@ internal fun AppShell(
     // collects one in its init then starts from the stored value. Android keeps its splash screen until then.
     val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
     if (!launched) return
-    val covered = rememberLaunchCovered(koinInject())
+    val launchCover = rememberLaunchCoverState()
     val integrity = koinInject<IntegrityGate>()
     // Once the first screen shows (a sheet has a window of its own, in front of the launch screen), and each time the user
     // comes back: they may have been in the settings.
-    LifecycleStartEffect(integrity, covered) {
-        if (!covered) integrity.onForeground()
+    LifecycleStartEffect(integrity, launchCover.isCovering) {
+        if (!launchCover.isCovering) integrity.onForeground()
         onStopOrDispose { }
     }
     val userMessages = koinInject<UserMessageController>()
@@ -108,14 +110,16 @@ internal fun AppShell(
     SystemBarsFollowTheme(appearance.appearance.themeMode)
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
-        Box(Modifier.fillMaxSize()) {
-            AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
+        Box(Modifier.fillMaxSize().then(launchCover.screens)) {
+            CompositionLocalProvider(LocalLaunchScreenHolds provides launchCover.holds) {
+                AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
+            }
             UserMessageHost(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             )
             SheetHost(sheets)
-            if (covered) LaunchCover(onGone = onFirstScreen)
+            if (launchCover.isCovering) LaunchCover(onGone = onFirstScreen)
         }
     }
 }
