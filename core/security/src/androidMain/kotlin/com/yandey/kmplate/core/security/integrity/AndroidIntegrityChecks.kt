@@ -87,11 +87,32 @@ internal class HarmfulAppsCheck(@Provided private val context: Context) : Integr
     }
 }
 
+/**
+ * Apps that can tap in other apps, found by what they can do and not by name: Android lets an app do that only through an
+ * accessibility service that asks for gestures. One that says it is an accessibility tool (a claim Google Play checks)
+ * is left out. Before Android 12 an app can't say so, and a warning would hit the people who need such tools.
+ */
+@Single(binds = [IntegrityCheck::class])
+internal class ScreenControlAppsCheck(@Provided private val context: Context) : IntegrityCheck {
+    override fun find(): IntegrityFinding? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        val names = context.getSystemService(AccessibilityManager::class.java).installedAccessibilityServiceList
+            .filter { it.canTap && !it.isAccessibilityTool && !it.isFromTheSystem }
+            .map { it.resolveInfo.serviceInfo.applicationInfo.loadLabel(context.packageManager).toString() }
+            .distinct()
+        return if (names.isEmpty()) null else IntegrityFinding(IntegritySignal.SCREEN_CONTROL_APP, details = names)
+    }
+
+    private val AccessibilityServiceInfo.canTap: Boolean get() = capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0
+}
+
 @Single(binds = [IntegrityCheck::class])
 internal class AccessibilityServiceCheck(@Provided private val context: Context) : IntegrityCheck {
     override fun find(): IntegrityFinding? = IntegritySignal.ACCESSIBILITY_SERVICE.findingIf(installedServices().any())
 
     private fun installedServices() = context.getSystemService(AccessibilityManager::class.java)
         .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-        .filter { it.resolveInfo.serviceInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 }
+        .filterNot { it.isFromTheSystem }
 }
+
+private val AccessibilityServiceInfo.isFromTheSystem: Boolean get() = resolveInfo.serviceInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0

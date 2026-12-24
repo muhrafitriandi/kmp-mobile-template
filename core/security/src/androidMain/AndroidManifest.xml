@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- HarmfulAppsCheck: the packages of HarmfulApps.kt, which this app may then ask about. -->
     <queries>
+        <!-- ScreenControlAppsCheck: apps with an accessibility service, which is how an app taps in other apps. -->
+        <intent>
+            <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent>
         <package android:name="com.topjohnwu.magisk" />
         <package android:name="me.weishu.kernelsu" />
         <package android:name="me.bmax.apatch" />

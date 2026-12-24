@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- AndroidIntegrityChecksTest: what an auto clicker looks like to the system. It is never turned on. -->
+        <service
+            android:name="com.yandey.kmplate.core.security.integrity.TapsForYouService"
+            android:exported="false"
+            android:label="Taps for you"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/taps_for_you" />
+        </service>
+    </application>
+</manifest>

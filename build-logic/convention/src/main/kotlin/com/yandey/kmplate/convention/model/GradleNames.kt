@@ -202,6 +202,7 @@ object CoverageConfig {
         "com.yandey.kmplate.core.security.integrity.HookingCheck*",
         "com.yandey.kmplate.core.security.integrity.RepackagingCheck",
         "com.yandey.kmplate.core.security.integrity.RootCheck",
+        "com.yandey.kmplate.core.security.integrity.ScreenControlAppsCheck",
         "com.yandey.kmplate.core.security.integrity.UsbDebuggingCheck",
         // ConnectivityManager callbacks.
         "com.yandey.kmplate.core.network.connectivity.ConnectivityObserverImpl*",

@@ -26,9 +26,11 @@ class IntegrityMessagesTest {
     }
 
     @Test
-    fun aHarmfulApp_isNamed() {
-        val sheet = IntegrityFinding(IntegritySignal.HARMFUL_APP, details = listOf("Lucky Patcher", "Magisk")).toSheetMessage(blocking = false)
+    fun theAppsThatWereFound_areNamed() {
+        listOf(IntegritySignal.HARMFUL_APP, IntegritySignal.SCREEN_CONTROL_APP).forEach { signal ->
+            val sheet = IntegrityFinding(signal, details = listOf("Lucky Patcher", "Auto Clicker")).toSheetMessage(blocking = false)
 
-        (sheet.description as UiText.Resource).args shouldBe listOf("Lucky Patcher, Magisk")
+            withClue(signal) { (sheet.description as UiText.Resource).args shouldBe listOf("Lucky Patcher, Auto Clicker") }
+        }
     }
 }

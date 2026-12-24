@@ -17,7 +17,14 @@ class IntegrityPolicyImplTest {
     @Test
     fun theUserIsToldWhatTheyCanActOn() {
         actions.filterValues { it == IntegrityAction.Warn }.keys shouldBe
-            setOf(IntegritySignal.DEVELOPER_OPTIONS, IntegritySignal.ROOTED, IntegritySignal.HOOKED, IntegritySignal.REPACKAGED, IntegritySignal.HARMFUL_APP)
+            setOf(
+                IntegritySignal.DEVELOPER_OPTIONS,
+                IntegritySignal.ROOTED,
+                IntegritySignal.HOOKED,
+                IntegritySignal.REPACKAGED,
+                IntegritySignal.HARMFUL_APP,
+                IntegritySignal.SCREEN_CONTROL_APP,
+            )
     }
 
     @Test
