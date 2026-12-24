@@ -45,7 +45,7 @@ internal class LaunchCoverState {
         withFrameNanos {} // the screens are in the composition now
         // A scaffold composes its content when it is measured. Android measures while drawing, and draws nothing as long as
         // the splash screen is held: without this, content that waits would only be known after the splash is gone.
-        remeasurement?.forceRemeasure()
+        // probe: no remeasure
         withFrameNanos {}
         withTimeoutOrNull(FIRST_SCREEN_LIMIT) { holds.awaitReleased() }
         isCovering = false
