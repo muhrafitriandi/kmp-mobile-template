@@ -7,15 +7,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Remeasurement
-import androidx.compose.ui.layout.RemeasurementModifier
 import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
@@ -24,39 +21,18 @@ import kotlin.time.Duration.Companion.seconds
 /** The longest the first screen may keep the launch screen up, after the [LaunchGate] opened. */
 internal val FIRST_SCREEN_LIMIT: Duration = 2.seconds
 
-/** Covers the screens until the first one has something to draw ([holds]), or [FIRST_SCREEN_LIMIT] has passed. */
-@Stable
-internal class LaunchCoverState {
-    val holds = LaunchScreenHolds()
-
-    var isCovering: Boolean by mutableStateOf(true)
-        private set
-
-    private var remeasurement: Remeasurement? = null
-
-    /** For the layout around the screens. */
-    val screens: Modifier = object : RemeasurementModifier {
-        override fun onRemeasurementAvailable(remeasurement: Remeasurement) {
-            this@LaunchCoverState.remeasurement = remeasurement
-        }
-    }
-
-    suspend fun uncoverWhenReady() {
-        withFrameNanos {} // the screens are in the composition now
-        // A scaffold composes its content when it is measured. Android measures while drawing, and draws nothing as long as
-        // the splash screen is held: without this, content that waits would only be known after the splash is gone.
-        // probe: no remeasure
-        withFrameNanos {}
-        withTimeoutOrNull(FIRST_SCREEN_LIMIT) { holds.awaitReleased() }
-        isCovering = false
-    }
-}
-
+/** True until the first screen has something to draw ([LaunchScreenHolds]), or [FIRST_SCREEN_LIMIT] has passed. */
 @Composable
-internal fun rememberLaunchCoverState(): LaunchCoverState {
-    val state = remember { LaunchCoverState() }
-    LaunchedEffect(state) { state.uncoverWhenReady() }
-    return state
+internal fun rememberLaunchCovered(holds: LaunchScreenHolds): Boolean {
+    var covered by remember { mutableStateOf(true) }
+    LaunchedEffect(holds) {
+        // A scaffold composes its content when it is measured, a step after the screen itself. After two frames the content
+        // has said whether it waits.
+        repeat(2) { withFrameNanos {} }
+        withTimeoutOrNull(FIRST_SCREEN_LIMIT) { holds.awaitReleased() }
+        covered = false
+    }
+    return covered
 }
 
 /**

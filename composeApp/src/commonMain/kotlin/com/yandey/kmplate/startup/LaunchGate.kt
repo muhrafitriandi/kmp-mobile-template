@@ -37,7 +37,6 @@ class LaunchGate(
                 val running = preloads.map { it to async { it.await() } }
                 withTimeoutOrNull(LIMIT) { running.forEach { (_, work) -> work.await() } }
                     ?: logger.w { "Launched after $LIMIT without: ${running.filterNot { it.second.isCompleted }.map { it.first.name }}" }
-                kotlinx.coroutines.delay(400) // probe: a late gate
                 open.value = true
             }
         }
