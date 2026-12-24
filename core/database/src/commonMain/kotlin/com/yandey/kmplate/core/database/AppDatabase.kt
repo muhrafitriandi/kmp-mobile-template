@@ -1,4 +1,6 @@
 package com.yandey.kmplate.core.database
+import com.yandey.kmplate.core.database.publishers.PublisherDao
+import com.yandey.kmplate.core.database.publishers.PublisherEntity
 
 import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
@@ -22,11 +24,12 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
  * v1: articles. v2: article_page_state. v3: task_run_log, v4: task_event in its place and timer_run (the background-tasks sample). // sample:articles
  * v5: articles.stored_at_millis, and articles.position nullable (an article fetched on its own isn't listed). // sample:articles
  * v6: pending_writes (the outbox, ADR 0027). // sample:articles
+ * v7: publisher (publishers).
  */
 @Database(
     // sample:start articles backgroundtasks
-    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class, PendingWriteEntity::class],
-    version = 6,
+    entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class, PendingWriteEntity::class, PublisherEntity::class],
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -57,6 +60,9 @@ abstract class AppDatabase : RoomDatabase() {
     /** The background-tasks sample's timer DAO. */
     abstract fun timerRunDao(): TimerRunDao
     // sample:end
+
+    /** The `publisher` table. */
+    abstract fun publisherDao(): PublisherDao
 }
 
 /** Room's generated constructor for [AppDatabase]; Room writes the `actual`s. */

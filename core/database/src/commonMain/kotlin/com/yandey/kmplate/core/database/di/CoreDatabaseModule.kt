@@ -1,4 +1,5 @@
 package com.yandey.kmplate.core.database.di
+import com.yandey.kmplate.core.database.publishers.PublisherDao
 
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.DatabaseFactory
@@ -42,4 +43,8 @@ class CoreDatabaseModule {
     @Single
     fun timerRunDao(database: AppDatabase): TimerRunDao = database.timerRunDao()
     // sample:end
+
+    /** The `publisher` table's DAO. */
+    @Single
+    fun publisherDao(database: AppDatabase): PublisherDao = database.publisherDao()
 }

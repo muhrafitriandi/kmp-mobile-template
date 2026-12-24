@@ -1,4 +1,5 @@
 package com.yandey.kmplate.di
+import com.yandey.kmplate.core.database.publishers.PublisherDao
 
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.background.BackgroundScheduler
@@ -105,6 +106,7 @@ abstract class KoinGraphContractTest {
         koin.get<HttpClient>()
         koin.get<TaskRunner>()
         koin.get<AppDatabase>()
+        koin.get<PublisherDao>()
         koin.get<ArticleDao>() // sample:articles
         koin.get<TaskEventDao>() // sample:backgroundtasks
         koin.get<TimerRunDao>() // sample:backgroundtasks
