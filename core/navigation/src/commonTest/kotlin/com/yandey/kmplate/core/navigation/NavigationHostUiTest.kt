@@ -15,6 +15,7 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.testing.navigation.FakeRoute
 import com.yandey.kmplate.core.testing.navigation.fakeDeepLinks
 import com.yandey.kmplate.core.testing.navigation.fakeDetailLink
+import com.yandey.kmplate.core.testing.navigation.fakeEntries
 import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
@@ -41,6 +42,43 @@ class NavigationHostUiTest {
         waitForIdle()
 
         shown shouldBe listOf(FakeRoute.Home, FakeRoute.Detail(id = 1), FakeRoute.Home)
+    }
+
+    @Test
+    fun aSensitiveScreen_countsAsShown_untilItsTransitionIsOver() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var protectedScreens = 0
+        lateinit var navigator: Navigator
+        setContent {
+            NavigationHost(
+                startRoute = FakeRoute.Home,
+                routeSerializers = fakeRouteSerializers,
+                whileSensitive = {
+                    DisposableEffect(Unit) {
+                        protectedScreens++
+                        onDispose { protectedScreens-- }
+                    }
+                },
+            ) {
+                navigator = it
+                fakeEntries(it)
+            }
+        }
+        runOnIdle { protectedScreens shouldBe 0 }
+
+        runOnIdle { navigator.goTo(FakeRoute.Secret) }
+        runOnIdle { protectedScreens shouldBe 1 }
+
+        mainClock.autoAdvance = false
+        runOnUiThread { navigator.goBack() }
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        onNodeWithText("Fake secret").assertExists()
+        protectedScreens shouldBe 1
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithText("Fake secret").assertDoesNotExist()
+        protectedScreens shouldBe 0
     }
 
     @Test

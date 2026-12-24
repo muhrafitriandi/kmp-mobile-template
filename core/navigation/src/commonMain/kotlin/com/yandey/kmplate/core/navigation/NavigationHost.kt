@@ -38,7 +38,9 @@ import kotlinx.serialization.modules.plus
  * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
  * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
  * ([resolveDeepLink]). [routeSerializers] adds routes from outside this module to the ones the back stack can save and
- * restore: tests use it for the fake feature in `core:testing`, an app never needs it. With [twoPanes] (a wide window, the
+ * restore: tests use it for the fake feature in `core:testing`, an app never needs it. [whileSensitive] is composed next to
+ * each [SensitiveRoute] for as long as its screen is drawn, which is longer than it is on top: a screen that is left is
+ * still drawn during the transition. With [twoPanes] (a wide window, the
  * app decides), a list entry and the detail on top of it ([ListDetail]) are drawn side by side, with [paneSeparator]
  * between them. The back stack, its restoration, screen results ([ResultKey]), ViewModel scoping and the refusal of routes
  * without an entry are the same for every app.
@@ -52,6 +54,7 @@ fun NavigationHost(
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
     routeSerializers: SerializersModule = EmptySerializersModule(),
+    whileSensitive: @Composable () -> Unit = {},
     twoPanes: Boolean = false,
     paneSeparator: @Composable () -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
@@ -65,6 +68,7 @@ fun NavigationHost(
 
     val currentOnRefusedRoute by rememberUpdatedState(onRefusedRoute)
     val currentOnRouteShown by rememberUpdatedState(onRouteShown)
+    val currentWhileSensitive by rememberUpdatedState(whileSensitive)
     LaunchedEffect(backStack) {
         snapshotFlow { backStack.lastOrNull() }.filterNotNull().distinctUntilChanged().collect { currentOnRouteShown(it) }
     }
@@ -86,7 +90,8 @@ fun NavigationHost(
                 }
             },
         )
-        provider = entryProvider(fallback = { route -> NavEntry(route, contentKey = Unregistered) {} }) { entries(navigator) }
+        val registered = entryProvider<NavRoute>(fallback = { route -> NavEntry(route, contentKey = Unregistered) {} }) { entries(navigator) }
+        provider = { route -> if (route is SensitiveRoute) registered(route).with(route) { currentWhileSensitive() } else registered(route) }
         navigator to provider
     }
     require(provideEntry(startRoute).contentKey != Unregistered) { "No entry for the start route $startRoute" }
@@ -112,6 +117,15 @@ fun NavigationHost(
         // One pane unless the window is wide and the top entries are a list and its detail.
         sceneStrategies = listOf(sceneStrategy),
     )
+}
+
+/** This entry with [extra] composed next to its content. */
+private fun NavEntry<NavRoute>.with(route: NavRoute, extra: @Composable () -> Unit): NavEntry<NavRoute> {
+    val entry = this
+    return NavEntry(route, contentKey = entry.contentKey, metadata = entry.metadata) {
+        extra()
+        entry.Content()
+    }
 }
 
 /** Marks the fallback entry, so a route without an entry can be told apart from a registered one. */

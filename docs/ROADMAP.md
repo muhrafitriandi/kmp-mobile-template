@@ -1925,6 +1925,7 @@ Goal: the app knows when it runs on a risky device, and tells the user.
 - [x] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
 - [x] KMP-52xx: close-out
 - [x] KMP-5205 (2026-12-24, found by the owner): an auto clicker from the Play Store opened no sheet. The list of harmful apps has only root and app-changing tools, and the checks are off in `dev`. Apps that can tap in other apps are now found by what they can do (`ScreenControlAppsCheck`), on Android 12 and later
+- [x] KMP-5206 (2026-12-24, found by the owner): a screen recording showed `CreateProfileScreen` for a moment when it was left. The protection followed the top of the back stack, but the screen is still drawn while it fades out. It now lasts as long as the screen is drawn, plus two frames
 
 **Verify:** policy tests for every signal, environment and action; shell tests with a fake; a manual check on a device. Known limits: iOS has no public way to read developer mode, and a check inside the app can be bypassed.
 

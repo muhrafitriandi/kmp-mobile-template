@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import com.yandey.kmplate.core.designsystem.component.PillButton
 import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.Navigator
+import com.yandey.kmplate.core.navigation.SensitiveRoute
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -19,13 +20,13 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclassesOfSealed
 
 /*
- * A two-screen stand-in feature for the app shell's own tests: navigation, the back stack's restoration after process
+ * A small stand-in feature for the app shell's own tests: navigation, the back stack's restoration after process
  * death and deep links. They run on it instead of a sample feature, so they keep working after `remove-samples.sh`.
  * Wire it like a real feature: `NavigationHost(startRoute = FakeRoute.Home, deepLinkParsers = listOf(fakeDeepLinks),
  * routeSerializers = fakeRouteSerializers) { fakeEntries(it) }`.
  */
 
-/** The fake feature's routes: a home screen and a detail screen with an argument. */
+/** The fake feature's routes: a home screen, a detail screen with an argument and a sensitive screen. */
 @Serializable
 sealed interface FakeRoute : NavRoute {
     @Serializable
@@ -33,6 +34,10 @@ sealed interface FakeRoute : NavRoute {
 
     @Serializable
     data class Detail(val id: Long) : FakeRoute
+
+    /** A screen others must not see. */
+    @Serializable
+    data object Secret : FakeRoute, SensitiveRoute
 }
 
 /** Registers [FakeRoute] for saving and restoring the back stack (`NavigationHost(routeSerializers = …)`). */
@@ -58,13 +63,16 @@ val fakeDeepLinks: DeepLinkParser = DeepLinkParser { link ->
     id?.let { listOf(FakeRoute.Home, FakeRoute.Detail(it)) }
 }
 
-/** The fake feature's screens: Home (`"Fake home"`, a button `"Open detail 1"`) and Detail (`"Fake detail <id>"`, a button `"Back"`). */
+/** The fake feature's screens: Home (`"Fake home"`, a button `"Open detail 1"`), Detail (`"Fake detail <id>"`, a button `"Back"`) and Secret (`"Fake secret"`, a button `"Back"`). */
 fun EntryProviderScope<NavRoute>.fakeEntries(navigator: Navigator) {
     entry<FakeRoute.Home> {
         FakeScreen(title = "Fake home", action = "Open detail 1") { navigator.goTo(FakeRoute.Detail(id = 1)) }
     }
     entry<FakeRoute.Detail> { route ->
         FakeScreen(title = "Fake detail ${route.id}", action = "Back") { navigator.goBack() }
+    }
+    entry<FakeRoute.Secret> {
+        FakeScreen(title = "Fake secret", action = "Back") { navigator.goBack() }
     }
 }
 
