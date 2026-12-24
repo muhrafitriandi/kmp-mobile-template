@@ -33,6 +33,9 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0027](0027-offline-writes-outbox.md) | Saves that survive being offline: an outbox in `AppDatabase`, sent by a feature's background task | Proposed |
 | [0028](0028-property-based-tests-with-kotest-property.md) | Property-based tests with `kotest-property` | Proposed |
 | [0029](0029-reporting-unexpected-failures.md) | Error boundaries report the failures they didn't expect | Proposed |
+| [0030](0030-encrypted-storage.md) | Encrypted data on the device: one cipher, `cryptography-kotlin`, columns instead of a whole database | Proposed |
+| [0031](0031-device-and-app-integrity.md) | Device and app integrity: own small checks, a policy in the app, and no promise | Proposed |
+| [0032](0032-no-server-attestation.md) | No Play Integrity or App Attest in the template | Proposed |
 
 ## Writing an ADR
 

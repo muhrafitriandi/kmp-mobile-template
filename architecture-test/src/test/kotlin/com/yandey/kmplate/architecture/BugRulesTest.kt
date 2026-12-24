@@ -56,7 +56,7 @@ class BugRulesTest {
         val MUTABLE_HOLDER = Regex("""([a-z]\w*\.)*(Mutable\w*|mutable\w*|Channel|ArrayList|HashMap|HashSet)(?=[<(?]|$)[\s\S]*""")
 
         /** `SingleFlight` hands the failure to its waiting callers and rethrows it; the others report it. */
-        val ERROR_BOUNDARIES = setOf("SafeApiCall", "SecureStoreImpl", "TaskRunner", "BackgroundSchedulerImpl", "SingleFlight")
+        val ERROR_BOUNDARIES = setOf("SafeApiCall", "SecureStoreImpl", "DataCipherImpl", "DeviceIntegrityImpl", "TaskRunner", "BackgroundSchedulerImpl", "SingleFlight")
         val GENERIC_CATCH = Regex("""catch\s*\(\s*\w+\s*:\s*(kotlin\.|java\.lang\.)?(Exception|Throwable|RuntimeException)\s*\)""")
         const val NOT_NULL_ASSERTION = "!!"
         const val DATABASE_FACTORY = "DatabaseFactory"

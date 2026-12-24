@@ -5,6 +5,7 @@ import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HostTestBuilder
+import com.yandey.kmplate.convention.android.checkReadableClassesOf
 import com.yandey.kmplate.convention.android.refuseDebugKeyFor
 import com.yandey.kmplate.convention.android.registerPrintAppVersionTask
 import com.yandey.kmplate.convention.applyPlugins
@@ -121,6 +122,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 val environment = AppEnvironment.ofFlavor(variant.flavorName)
                 val shipsWithDebugKey = variant.buildType == AppBuildType.Release.name && releaseKey == ReleaseSigning.Key.Debug
                 if (environment.releaseNeedsUploadKey && shipsWithDebugKey) refuseDebugKeyFor(variant.name)
+                if (variant.buildType == AppBuildType.Release.name) checkReadableClassesOf(variant, libs.version(Versions.NAMESPACE))
                 val generate = registerEnvironmentValues(variant.name, environment, EnvironmentCode.APP_VALUES_PROPERTY, EnvironmentCode.APP_VALUES_FILE)
                 variant.sources.kotlin?.addGeneratedSourceDirectory(generate, GenerateEnvironmentValuesTask::outputDirectory)
             }

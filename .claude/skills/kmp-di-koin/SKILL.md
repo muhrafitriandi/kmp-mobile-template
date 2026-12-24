@@ -258,7 +258,7 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id, X-Client-Id, X-Device-Info; each a `@Single` class), `DeviceInfo` (from the injected `AppInfo`), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `DatabaseFactory` (an `expect` class, `@Single` on each `actual`), `AppDatabase` (`factory.create(DatabaseFiles.APP_DATABASE)`), one `@Single` provider per DAO (`articleDao`) |
 | `core:datastore` | `KeyValueStoreFactory` (`DataStoreKeyValueStoreFactory`); each store is its feature's own class built with it |
-| `core:security` | `SecureStore` (platform class) |
+| `core:security` | `SecureStore`, `DataCipher`, `DeviceIntegrity`, its `IntegrityCheck`s (each a platform `@Single` class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |
 | `:composeApp` (`initKoin`) | `EnvironmentConfig`: the values of the environment this build was made for, passed in by the platform's app (`buildEnvironment`, generated per flavor or scheme; ADR 0024). Each module's provider takes it as `@Provided` and reads its own values through its generated `<Scope>Environment` |
 | `:composeApp` (`AppModule`) | `SignedOutTokenProvider` → `TokenProvider`: no authentication yet, so no `Authorization` header. An auth feature binds its own `TokenProvider` and deletes this class |

@@ -3,7 +3,7 @@ package com.yandey.kmplate
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import com.yandey.kmplate.startup.LaunchGate
 import kotlin.time.Duration.Companion.seconds
 
@@ -16,7 +16,8 @@ import kotlin.time.Duration.Companion.seconds
 internal fun ComposeUiTest.setShellContent(content: @Composable () -> Unit) {
     setContent(content)
     waitUntil("the shell drew its first screen", (LaunchGate.LIMIT + SLOW_MACHINE_MARGIN).inWholeMilliseconds) {
-        onRoot(useUnmergedTree = true).fetchSemanticsNode().children.isNotEmpty()
+        // A sheet that opens at once has a root of its own.
+        onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().any { it.children.isNotEmpty() }
     }
 }
 

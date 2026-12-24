@@ -1,13 +1,20 @@
 package com.yandey.kmplate.core.datastore
 
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
+import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -29,8 +36,10 @@ class KeyValueStoreIntegrationTest {
     @AfterTest
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
-    private fun TestScope.factory() =
-        DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope))
+    private val cipher = FakeDataCipher()
+
+    private fun TestScope.factory(scope: CoroutineScope = backgroundScope) =
+        DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(scope), cipher)
 
     @Test
     fun anUpdate_isObserved_andWrittenToTheNamedFileInTheAppDirectory() = runTest {
@@ -94,8 +103,44 @@ class KeyValueStoreIntegrationTest {
         store.data.first { it.launchCount == updates }
     }
 
+    @Test
+    fun aPlainFile_isEncryptedWhenItsStoreIsFirstOpened_andKeepsItsValue() = runTest {
+        FileSystem.SYSTEM.write(file) { writeUtf8(PLAIN) }
+
+        factory().create(FILE_NAME, TestSettingsSerializer, encrypted = true).current() shouldBe TestSettings(themeMode = "DARK", launchCount = 3)
+
+        FileSystem.SYSTEM.read(file) { readUtf8() } shouldNotContain "DARK"
+        FileSystem.SYSTEM.list(directory) shouldBe listOf(file)
+    }
+
+    @Test
+    fun withoutAKey_aPlainFileIsStillRead_andLeftForTheNextStart() = runTest {
+        FileSystem.SYSTEM.write(file) { writeUtf8(PLAIN) }
+        cipher.failure = DataError.Local.UNKNOWN
+
+        factory().create(FILE_NAME, TestSettingsSerializer, encrypted = true).current() shouldBe TestSettings(themeMode = "DARK", launchCount = 3)
+
+        FileSystem.SYSTEM.read(file) { readUtf8() } shouldBe PLAIN
+    }
+
+    @Test
+    fun withoutAKey_anUpdateFails_andTheEncryptedFileIsNotReset() = runTest {
+        val firstRun = CoroutineScope(coroutineContext + Job())
+        factory(firstRun).create(FILE_NAME, TestSettingsSerializer, encrypted = true).update { it.copy(launchCount = 5) } shouldBe Result.Success(Unit)
+        firstRun.coroutineContext.job.cancelAndJoin()
+        val store = factory().create(FILE_NAME, TestSettingsSerializer, encrypted = true)
+
+        cipher.failure = DataError.Local.UNKNOWN
+        store.current() shouldBe TestSettings()
+        store.update { it.copy(launchCount = 1) } shouldBe Result.Failure(DataError.Local.UNKNOWN)
+
+        cipher.failure = null
+        store.current() shouldBe TestSettings(launchCount = 5)
+    }
+
     private companion object {
         const val FILE_NAME = "test_settings.json"
         const val OTHER_FILE = "test_other.json"
+        const val PLAIN = """{"themeMode":"DARK","launchCount":3}"""
     }
 }

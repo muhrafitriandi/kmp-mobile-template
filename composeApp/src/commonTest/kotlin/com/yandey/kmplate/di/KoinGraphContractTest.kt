@@ -9,6 +9,7 @@ import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.report.CrashReporter
+import com.yandey.kmplate.core.common.security.DataCipher
 import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.common.sync.PendingWriteStore
@@ -32,9 +33,12 @@ import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.security.SecureStore
+import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
+import com.yandey.kmplate.core.security.integrity.IntegrityConfig
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
+import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
@@ -90,6 +94,7 @@ abstract class KoinGraphContractTest {
         koin.get<AppInfo>()
         koin.get<AppDirectories>()
         koin.get<NetworkConfig>()
+        koin.get<IntegrityConfig>()
         koin.get<DeviceInfo>()
         koin.get<ClientIdHeaderProvider>()
         koin.get<DeviceInfoHeaderProvider>()
@@ -115,11 +120,14 @@ abstract class KoinGraphContractTest {
         koin.get<CrashReporter>()
         koin.get<Analytics>()
         koin.get<SecureStore>()
+        koin.get<DataCipher>()
+        koin.get<DeviceIntegrity>()
         koin.get<ConnectivityObserver>()
         koin.get<TokenProvider>()
         koin.get<KeyValueStoreFactory>()
         koin.get<BackgroundWork>()
         koin.get<LaunchGate>()
+        koin.get<IntegrityGate>()
         koin.get<ArticleRepository>() // sample:articles
         koin.get<SettingsRepository>() // sample:settings
         koin.get<ProfileRepository>() // sample:registration

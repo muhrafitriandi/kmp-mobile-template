@@ -17,15 +17,16 @@ import java.security.GeneralSecurityException
 
 /**
  * Values are encrypted by [KeystoreCipher] (AES-256-GCM, key inside the Android Keystore) and stored in a private SharedPreferences
- * file. `EncryptedSharedPreferences` is deprecated, so it isn't used.
+ * file; both are named [name]. `EncryptedSharedPreferences` is deprecated, so it isn't used.
  */
 @Single
 class SecureStoreImpl(
     @Provided context: Context,
     private val dispatchers: AppDispatchers,
+    name: String = KeystoreConfig.SECURE_STORE,
 ) : SecureStore {
-    private val preferences: SharedPreferences = context.applicationContext.getSharedPreferences(KeystoreConfig.PREFERENCES_FILE, Context.MODE_PRIVATE)
-    private val cipher = KeystoreCipher()
+    private val preferences: SharedPreferences = context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+    private val cipher = KeystoreCipher(keyAlias = name)
     private val mutex = Mutex()
 
     override suspend fun get(key: String): Result<String?, DataError.Local> = locked {
