@@ -89,7 +89,8 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
             onRetry = { onEvent(ArticleDetailUiEvent.Retry) },
             modifier = Modifier.fillMaxSize(),
             // A cached article arrives in a frame: the skeleton is only for one loaded from the server.
-            loading = { if (state.isRefreshing) ArticleSkeleton(contentPadding) },
+            loading = { ArticleSkeleton(contentPadding) },
+            showLoading = !state.isReadingCache,
         ) { article ->
             ArticleContent(article, contentPadding, Modifier.fillMaxSize()) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
         }

@@ -106,20 +106,22 @@ private fun Feed(
     contentPadding: PaddingValues,
     onEvent: (ArticleListUiEvent) -> Unit,
 ) {
-    StatefulContent(
-        state = state.articles,
-        emptyTitle = stringResource(Res.string.articles_list_empty_title),
-        emptyBody = stringResource(Res.string.articles_list_empty_body),
-        emptyIcon = AppIcons.CloudOff,
-        emptyActionLabel = stringResource(Res.string.articles_list_retry),
-        onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
-        errorBody = stringResource(Res.string.articles_list_error_body),
-        onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-        modifier = Modifier.fillMaxSize(),
-        // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
-        loading = { if (state.isRefreshing) ArticleListSkeleton() },
-    ) { articles ->
-        PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+    // Around the skeleton too, so the loaded list finds everything but its rows in place.
+    PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+        StatefulContent(
+            state = state.articles,
+            emptyTitle = stringResource(Res.string.articles_list_empty_title),
+            emptyBody = stringResource(Res.string.articles_list_empty_body),
+            emptyIcon = AppIcons.CloudOff,
+            emptyActionLabel = stringResource(Res.string.articles_list_retry),
+            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
+            errorBody = stringResource(Res.string.articles_list_error_body),
+            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
+            modifier = Modifier.fillMaxSize(),
+            // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
+            loading = { ArticleListSkeleton() },
+            showLoading = !state.isReadingCache,
+        ) { articles ->
             ArticleList(
                 articles = articles,
                 isLoadingMore = state.isLoadingMore,

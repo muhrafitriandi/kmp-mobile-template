@@ -26,6 +26,9 @@ internal data class ArticleListUiState(
 ) {
     /** Another page exists: something is listed and the end isn't reached (kmp-data-layer skill, "pagination" section). */
     val hasMore: Boolean get() = !articles.contentOrNull().isNullOrEmpty() && !endReached
+
+    /** The cache hasn't answered and nothing downloads: there is nothing to draw yet, for a moment. */
+    val isReadingCache: Boolean get() = articles == LoadState.Loading && !isRefreshing
 }
 
 /** The cached feed arrived: articles replace whatever was shown; an empty feed leaves the decision to the refresh. */

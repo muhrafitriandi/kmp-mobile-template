@@ -670,7 +670,10 @@ internal data class ${Name}HomeUiState(
     val isRefreshing: Boolean = false,
     /** The user pulled the list down, and that refresh still runs: the only one with an indicator. */
     val isPullRefreshing: Boolean = false,
-)
+) {
+    /** The local source hasn't answered and nothing downloads: there is nothing to draw yet, for a moment. */
+    val isReadingCache: Boolean get() = ${name} == LoadState.Loading && !isRefreshing
+}
 
 /** The local list arrived: rows replace whatever was shown; no rows leave the decision to the refresh. */
 internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState =
@@ -852,7 +855,8 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
                 // Only while rows load from the server: before local ones it would show for one frame that doesn't move.
-                loading = { if (state.isRefreshing) ${Name}Skeleton() },
+                loading = { ${Name}Skeleton() },
+                showLoading = !state.isReadingCache,
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     items(rows, key = { it.id }) { row -> ${model}Row(row) }
@@ -862,10 +866,10 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
     }
 }
 
-/** The loading list: [${model}Row]s in their placeholder mode, where the loaded rows will be. */
+/** The loading list: [${model}Row]s in their placeholder mode, where the loaded rows will be; lazy like them, so they draw fast. */
 @Composable
 private fun ${Name}Skeleton() {
-    Skeleton { shimmer -> repeat(SKELETON_ROWS) { ${model}Row(placeholderRow, shimmer) } }
+    Skeleton { shimmer -> LazyColumn(userScrollEnabled = false) { items(SKELETON_ROWS) { ${model}Row(placeholderRow, shimmer) } } }
 }
 
 /** One row; with [shimmer], its placeholder (the skeleton is the real row, so it lines up). */

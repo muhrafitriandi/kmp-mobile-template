@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.environment.EnvironmentConfig
 import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.observability.UncaughtExceptionReporter
+import com.yandey.kmplate.startup.LaunchGate
 import org.koin.core.Koin
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
@@ -19,7 +20,9 @@ import org.koin.plugin.module.dsl.startKoin
  * (WorkManager on Android, the BGTaskScheduler windows on iOS).
  */
 fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
-    startKoinGraph(environment, config).get<BackgroundWork>().start()
+    val koin = startKoinGraph(environment, config)
+    koin.get<LaunchGate>() // starts reading what the first frame needs, while the platform still opens its window (ADR 0023)
+    koin.get<BackgroundWork>().start()
 }
 
 /** The graph and the crash reporting without background work, which leaves the process: app UI tests start this one. */
