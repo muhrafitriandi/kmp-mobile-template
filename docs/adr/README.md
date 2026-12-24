@@ -35,6 +35,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0029](0029-reporting-unexpected-failures.md) | Error boundaries report the failures they didn't expect | Proposed |
 | [0030](0030-encrypted-storage.md) | Encrypted data on the device: one cipher, `cryptography-kotlin`, columns instead of a whole database | Proposed |
 | [0031](0031-device-and-app-integrity.md) | Device and app integrity: own small checks, a policy in the app, and no promise | Proposed |
+| [0032](0032-no-server-attestation.md) | No Play Integrity or App Attest in the template | Proposed |
 
 ## Writing an ADR
 
