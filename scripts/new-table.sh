@@ -87,10 +87,22 @@ if [ "$first_table" = 0 ] && [ ! -e "$schema_dir/$version.json" ]; then
   fail "$schema_dir/$version.json is missing: build once (./gradlew :core:database:kspAndroidMain) so Room exports version $version, commit it, then run this again"
 fi
 
-# Rewrites one line of the database (by its line number) with a perl substitution.
+# Rewrites one line of the database (by its line number) with a perl substitution. Fails when the line doesn't match.
 edit_line() {
-  local number="$1" expression="$2"
+  local number="$1" expression="$2" before
+  before="$(cat "$database")"
   perl -i -pe "s{$expression} if \$. == $number" "$database"
+  [ "$before" != "$(cat "$database")" ] || fail "$database:$number has an unexpected form, so it was not changed (undo this run with git)"
+}
+
+# Adds an item to the end of a list of the @Database annotation ("entities", "autoMigrations"), on one line or over several.
+append_to_list() {
+  NAME="$1" ITEM="$2" perl -0777 -i -pe '
+    s{^([ \t]*)(\Q$ENV{NAME}\E = \[)([^\[\]]*?),?(\s*)\]}{
+      my ($indent, $open, $items, $end) = ($1, $2, $3, $4);
+      $end =~ /\n/ ? "$indent$open$items,\n$indent    $ENV{ITEM},$end]" : "$indent$open$items, $ENV{ITEM}]"
+    }me' "$database"
+  grep -qF "$2" "$database" || fail "could not add $2 to '$1' in $database (undo this run with git)"
 }
 
 # 1. Entity and DAO.
@@ -196,14 +208,12 @@ elif [ "$first_table" = 1 ]; then
   rm -f "$(src commonMain)/placeholder/PlaceholderEntity.kt"
   rmdir "$(src commonMain)/placeholder" 2>/dev/null || true
 else
-  entities_number="${entities_line%%:*}"
-  version_number="${version_line%%:*}"
-  edit_line "$entities_number" "\\][ \\t]*,[ \\t]*\$}{, $Entity::class],"
+  append_to_list entities "$Entity::class"
+  version_number="$(active 'version = [0-9]+,' | cut -d: -f1)" # the entities may have grown by a line
   edit_line "$version_number" "version = $version,}{version = $next,"
   migration="AutoMigration(from = $version, to = $next)"
-  migrations_line="$(active 'autoMigrations = \[')"
-  if [ -n "$migrations_line" ]; then
-    edit_line "${migrations_line%%:*}" "\\][ \\t]*,[ \\t]*\$}{, $migration],"
+  if [ -n "$(active 'autoMigrations = \[')" ]; then
+    append_to_list autoMigrations "$migration"
   else
     indent="$(sed -n "${version_number}p" "$database" | sed -E 's/^([[:space:]]*).*/\1/')"
     insert_after "$database" "$(sed -n "${version_number}p" "$database")" "${indent}autoMigrations = [$migration],"
