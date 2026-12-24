@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is in progress: [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security).
 
 ---
 
@@ -1788,8 +1788,8 @@ Owner steps:
 | 8 | 49 | [Failures you can see in production](#phase-49-failures-you-can-see-in-production-) | 48 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 50 | [A configurable bottom sheet](#phase-50-a-configurable-bottom-sheet-) | 48 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 51 | [Encrypted storage](#phase-51-encrypted-storage-) | 49 | ✅ 2026-12-23 (owner steps open) |
-| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity) | 49, 50 | 🔄 |
-| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation) | 52 | ⏳ |
+| 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity-) | 49, 50 | ✅ 2026-12-23 (owner steps open) |
+| 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation-) | 52 | ✅ 2026-12-23 (owner steps open) |
 
 **Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
 
@@ -1842,7 +1842,7 @@ Result (2026-12-23):
   - The Konsist rule `anyException_isCaughtOnlyAtTheErrorBoundaries` fails on a deliberately broken file in `feature/articles/data` and passes on the code.
   - The local gate passes on both tickets, and the scaffold check on KMP-4902.
 - **Verified on CI's emulator:** `SecureStoreTest` with a lost Keystore key.
-- **Not verified yet:** the iOS half of `SecureStore`. It compiles here, but GitHub had no macOS runner for these runs ("not acquired by Runner … capacity constraints"). The nightly iOS run on `main` covers it after the merge.
+- **Verified on the iOS simulator:** `SecureStoreTest`, on #230 (shard 1) and #243.
 - **CI (last run of each PR):**
   - #229 (a204680): CI 51408425941, Scaffold 51408425958, Android device 51408426051; iOS 51408426059 got no runner.
   - #230 (784d125): CI 51408433894, Scaffold 51408433861, Android device 51408434179; iOS 51408433897 got no runner for shard 2.
@@ -1869,11 +1869,12 @@ Result (2026-12-23):
 - **Verified here:** the host tests for the queue, the mapping of the `display` block (missing texts, unknown actions, bad URLs), the presenter and the registration ViewModel; the full local gate on the stack and the scaffold check on KMP-5003.
 - **Found while building Phase 52:** an equal sheet shown again right after its answer, such as a retry that fails at once, stayed closed. User messages had the same gap. Fixed in KMP-5002, with a host test and a device test.
 - **Live use:** the registration sample, not the articles: their public API has no error envelope. Type a username that contains "paused" and submit.
-- **Not verified yet:** iOS. The simulator runs of these PRs waited for a macOS runner.
+- **Verified on CI:** the sheet's UI tests on the Android emulator and the iOS simulator (`MessageSheetUiTest`, `SheetHostUiTest` and `AppShellUiTest` on #243).
 - **CI (last run of each PR):**
   - #232 (053a3e2): CI 51413748774, Scaffold 51413748895, Android device 51413750480, iOS 51413750810.
   - #233 (0aaa362): CI 51413757718, Scaffold 51413757848, Android device 51413759846, iOS 51413760375.
   - #234 (4205858): CI 51413767485, Scaffold 51413767482, Android device 51413767655, iOS 51413769869.
+  - Each iOS run here lost one or both shards to a missing macOS runner; #243 ran both on code that contains these PRs.
 
 Owner steps:
 - [ ] Open the registration sample on a phone, type a username with "paused" and submit: the sheet shows, "Try again" and "Read more" work
@@ -1895,38 +1896,78 @@ Result (2026-12-23):
 - **How to use it:** a file is encrypted with `create("name", encrypted = true)`, a column with `EncryptedColumn`. The profile store of the registration sample and the payload of `pending_writes` use them.
 - **ADR 0030:** `cryptography-kotlin`, and encrypted columns instead of a whole encrypted database. SQLCipher has no Kotlin/Native artifact, and the one ready-made driver is two months old with one maintainer. The three options were compared from their documentation and published artifacts, not built.
 - **Verified here:** the full local gate on KMP-5103. The host tests use real AES-GCM: a changed byte, another context and another key are refused; plain files and rows from before are still read; a lost key gives an empty store, and a dropped and reported pending write. `BackupRulesTest` keeps the key file out of Android backups.
-- **Not verified yet:** the key in the Android Keystore and the iOS Keychain, and CryptoKit on iOS. Only a device or simulator shows them; the CI runs below had not finished when this was written.
-- **CI (started with the PRs):**
-  - #236 (642e810): CI 51421013177, Scaffold 51421013567, Android device 51421013539, iOS 51421015059.
-  - #237 (cb5c9f9): CI 51421029735, Scaffold 51421029827, Android device 51421031473, iOS 51421031144.
-  - #238 (87ea602): CI 51421046236, Scaffold 51421046234, Android device 51421046217, iOS 51421047343.
+- **Verified on CI:** on the iOS simulator, real CryptoKit encryption (`DataCipherImplTest`, with the key in memory) and the Keychain store that holds the key (`SecureStoreTest`), both on #243; on the Android emulator, the Keystore store. The two together, on a phone, are only covered by using the app.
+- **CI (last run of each PR):**
+  - #236 (642e810): CI 51421013177, Scaffold 51421013567, Android device 51421013539; iOS 51421015059 got no runner.
+  - #237 (59efd9b): CI 51428933928, Scaffold 51428934214, Android device 51428934128 (second try; Maven Central refused the first with HTTP 429); iOS 51428934314 got no runner.
+  - #238 (30600f6): CI 51428942300, Scaffold 51428942272, Android device 51428942259; iOS 51428942278 got no runner.
 
 Owner steps:
 - [ ] Decide ADR 0030 (a new library, `cryptography-kotlin`)
 - [ ] Choose the data of your app that needs encryption: `encrypted = true` or `EncryptedColumn`
 - [ ] Delete the Phase 51 branches (`KMP-5101-data-cipher`, `KMP-5102-encrypted-datastore`, `KMP-5103-encrypted-columns`, and this close-out once merged)
 
-## Phase 52: Device and app integrity
+## Phase 52: Device and app integrity ✅
 
 Goal: the app knows when it runs on a risky device, and tells the user.
 
-- [ ] KMP-5201: ADR and `IntegrityCheck`s in `core:security`, one small class each (developer options, USB debugging, debugger, emulator, root or jailbreak, hooking tools, repackaging), and one pure `IntegrityPolicy`: ignore, report, warn or block per signal and environment (`dev` off)
-- [ ] KMP-5202: harmful apps (a list in `<queries>`, never `QUERY_ALL_PACKAGES`) and protection from overlays. Accessibility services are only reported, never a reason for a sheet: screen readers are accessibility services
-- [ ] KMP-5203: a sheet opens by itself when developer mode or a harmful app is found: after the splash and on return to the app, once per session for a warning. The default is a warning; block is one setting
-- [ ] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
-- [ ] KMP-52xx: close-out
+- [x] KMP-5201: ADR and `IntegrityCheck`s in `core:security`, one small class each (developer options, USB debugging, debugger, emulator, root or jailbreak, hooking tools, repackaging), and one pure `IntegrityPolicy`: ignore, report, warn or block per signal and environment (`dev` off)
+- [x] KMP-5202: harmful apps (a list in `<queries>`, never `QUERY_ALL_PACKAGES`) and protection from overlays. Accessibility services are only reported, never a reason for a sheet: screen readers are accessibility services
+- [x] KMP-5203: a sheet opens by itself when developer mode or a harmful app is found: after the splash and on return to the app, once per session for a warning. The default is a warning; block is one setting
+- [x] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
+- [x] KMP-52xx: close-out
 
 **Verify:** policy tests for every signal, environment and action; shell tests with a fake; a manual check on a device. Known limits: iOS has no public way to read developer mode, and a check inside the app can be bypassed.
 
-## Phase 53: Code obfuscation
+Result (2026-12-23):
+- **The sheet:** `IntegrityGate` in the shell checks after the splash and on each return to the app. Developer options or a harmful app open a sheet by themselves, once per app start; its button opens the settings page that fixes it. A signal set to `Block` keeps its sheet open until it is gone. What each signal does is one line in `IntegrityPolicyImpl`. Everything is a warning at most by default, and the checks are off in `dev`.
+- **Signals:** Android has developer options, USB debugging, debugger, emulator, root, hooking tools, another signing certificate, harmful apps and an accessibility service from outside the system (only counted). iOS has debugger, simulator, jailbreak and hooking tools.
+- **Other hardening:** `SensitiveRoute`, other apps' windows hidden, no cleartext HTTP, the MASVS list in [SECURITY.md](SECURITY.md).
+- **Verified here:** the full local gate and the scaffold check on KMP-5302, which holds all of this: the policy per signal, the gate with a fake device (once per start, blocking until gone, back from settings), the harmful-app list against the manifest, and the compilation of the iOS and device tests.
+- **Verified on CI:** on the emulator and the simulator, the sheet that opens by itself for developer options (`AppShellUiTest`, with a fake device) and the real checks, which find only what a test run is (emulator or simulator, USB debugging). The protected window on the emulator (`ProtectScreenUiTest`) and the app switcher cover on the simulator (`ScreenCoverTest`).
+- **Not verified here:** every check on a real phone, a refused screenshot, and the sheet for a harmful app; an emulator has none to find. These are owner steps below.
+- **Known limits:** iOS has no public way to read Developer Mode and can't refuse a screenshot. A check inside the app can be bypassed; only a server can be sure (ADR 0032).
+- **CI (last run of each PR):**
+  - #240 (43e5319): CI 51428953275, Scaffold 51428953373, Android device 51428953235; iOS 51428953274: shard 2 had only the known hang of the first UI test (`FormFieldsUiTest`), shard 1 got no runner.
+  - #241 (ca3e545): CI 51428958073, Scaffold 51428958093, Android device 51428958072; iOS 51428958013 got no runner.
+  - #242 (9f34824): CI 51434080499, Scaffold 51434080579 (second try, HTTP 429 on the first), Android device 51434080470; iOS 51434080525 got no runner.
+  - #243 (3ce40e5): CI 51434571362, Scaffold 51434571121, Android device 51434571055; iOS 51434571147: shard 2 passed; in shard 1 every test passed except the first UI test, which hung (`ArticleDetailUiTest`), and the re-run got no runner.
+  - The hang is the open item of Phase 36, not from this phase. It failed two iOS runs in one evening.
+
+Owner steps:
+- [ ] Add `<ENV>_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN` and `<ENV>_CORE_SECURITY_SIGNING_CERT_STRING` for `DEV`, `QA` and `PROD` to your `env.properties` (README, "CI"). CI has defaults
+- [ ] Before the first store release: set `PROD_CORE_SECURITY_SIGNING_CERT_STRING` as a repository Variable, with the app signing certificate from the Play Console, not the upload key's
+- [ ] On an Android phone with developer options on and `DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=true`: the sheet opens by itself, its button opens the developer options, and it doesn't come back until the app starts again
+- [ ] On the profile form of the registration sample: a screenshot is refused (Android) and the app switcher shows no content (both)
+- [ ] Decide ADR 0031 and ADR 0032, and which signals should block in your app
+- [ ] Delete the Phase 52 branches (`KMP-5201-device-integrity`, `KMP-5202-harmful-apps`, `KMP-5203-integrity-sheet`, `KMP-5204-sensitive-screens`, and this close-out once merged)
+
+## Phase 53: Code obfuscation ✅
 
 Goal: the release build gives away as little as possible, and its crashes stay readable.
 
-- [ ] KMP-5301: Android: R8 rules live with the module that needs them, classes are repackaged, debug logs are removed, and a check fails when an app class name is still readable in the release build
-- [ ] KMP-5302: mapping files and dSYMs are kept per release; iOS release builds are stripped (Kotlin/Native has no obfuscator)
-- [ ] KMP-53xx: close-out
+- [x] KMP-5301: Android: R8 rules live with the module that needs them, classes are repackaged, debug logs are removed, and a check fails when an app class name is still readable in the release build
+- [x] KMP-5302: mapping files and dSYMs are kept per release; iOS release builds are stripped (Kotlin/Native has no obfuscator)
+- [x] KMP-53xx: close-out
 
 **Verify:** the check fails without the rules; the release build starts and shows the articles.
+
+Result (2026-12-23):
+- **Android:** renamed classes share one unnamed package, and verbose and debug log calls are removed. Of the app's own classes, 16 keep their name; each has its reason in `androidApp/readable-classes.txt`. A module's own rules live in its `consumer-rules.pro` (live: `core/navigation`).
+- **The check:** `check<Variant>ReadableClasses` runs with every release APK and AAB, so it costs the pull requests nothing.
+- **iOS:** the release job fails when the binary isn't stripped or no dSYM matches it. `docs/RELEASE.md` shows how to read a crash on both platforms.
+- **Verified here:** the check failed on the 16 classes while the list was empty, and passed with it. `assembleDevRelease` of the template and of a renamed app without the samples. The second one found a gap: a second Room database would have failed that app's first release, so the list now names Room databases by pattern. The full local gate and the scaffold check on KMP-5302.
+- **Verified on CI, in the release dry runs of #246:** the minified, obfuscated app installs from its bundle and starts on an emulator. The iOS archive builds, its binary has no Kotlin function names left and a dSYM matches it. The first version of that iOS check passed when it couldn't read the binary; it now fails, and the run below is with the fix.
+- **Not verified here:** the articles in a minified build; the dry run only starts the app. This is an owner step below.
+- **Known limits:** Kotlin/Native has no obfuscator, so class names stay in the iOS binary as text. On Android the text of a debug log can stay in the APK although the call is gone.
+- **CI (last run of each PR):**
+  - #245 (9b0d9ff): CI 51435537791, Scaffold 51435537753, Android device 51435537838.
+  - #246 (6811863): CI 51447702776, Scaffold 51447702783; dry runs: Release Android 51447734068, Release iOS 51447734271.
+
+Owner steps:
+- [ ] Install a `qaRelease` or `prodRelease` build on a phone: the articles load, a detail opens, and the settings survive a restart
+- [ ] Delete the Phase 53 branches (`KMP-5301-obfuscation`, `KMP-5302-readable-crashes`, and this close-out once merged)
+
 
 ---
 
