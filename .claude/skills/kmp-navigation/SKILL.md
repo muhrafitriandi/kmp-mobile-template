@@ -33,7 +33,7 @@ Versions in use when this skill was last checked: `org.jetbrains.androidx.naviga
 
 - **[Project] Every route implements `NavRoute`** (`interface NavRoute : NavKey`), never `NavKey` directly. The back stack is typed `NavBackStack<NavRoute>`, so nothing else can be pushed.
 - **[Project] Every route lives in `core:navigation`**, one `@Serializable sealed interface <Feature>Route : NavRoute` per feature in `route/`. Any feature can open any screen without depending on another feature, and the whole route map is in one place.
-  Live example: the articles list's settings action sends `OpenSettings`, and `ArticleListEntry` calls `navigator.goTo(SettingsRoute.Home)`. `feature:articles` never depends on `feature:settings`.
+  Live example: the articles list's menu sends `OpenMenuItem(SETTINGS)`, and `ArticleListEntry` maps it to `SettingsRoute.Home` (`ArticleListMenuItem.route()`) and calls `navigator.goTo`. `feature:articles` never depends on `feature:settings`.
 - **[Project] Routes are `@Serializable` and carry IDs and primitives only**, never domain models. A screen without arguments is a `data object`, a screen with arguments a `data class`. The destination's ViewModel loads the data by id.
 - **[Project] A screen with a password, a card or a balance is a `SensitiveRoute`** (`data object CreateProfile : RegistrationRoute, SensitiveRoute`). While its screen is drawn, the shell refuses screenshots (Android) and hides the app switcher preview (both): during the transitions and in either pane too, not only while it is on top (`NavigationHost(whileSensitive = …)`). iOS can't refuse a screenshot.
 - **[Project] Screens navigate through `Navigator`**, never by touching the back stack or `NavDisplay` directly.
@@ -151,8 +151,7 @@ ObserveEffects(viewModel.effects) { effect ->
         // In place: on a wide window another article replaces the open one beside the list, so Back closes it.
         is ArticleListUiEffect.OpenArticle -> navigator.goToInPlace(ArticlesRoute.Detail(effect.id))
 
-        // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
-        ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
+        is ArticleListUiEffect.OpenMenuItem -> navigator.goTo(effect.item.route())
     }
 }
 

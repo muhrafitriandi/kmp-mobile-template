@@ -421,17 +421,7 @@ class ArticleListViewModelTest {
     }
 
     @Test
-    fun theSettingsAction_opensSettings() = runViewModelTest {
-        val vm = viewModel()
-
-        vm.test {
-            vm.onEvent(ArticleListUiEvent.SettingsClicked)
-            effects.awaitItem() shouldBe ArticleListUiEffect.OpenSettings
-        }
-    }
-
-    @Test
-    fun theMenu_opensAndCloses_andAnItemClosesItAndOpensItsSample() = runViewModelTest {
+    fun theMenu_opensAndCloses_andEachItemClosesItAndOpensItsScreen() = runViewModelTest {
         val vm = viewModel()
 
         vm.onEvent(ArticleListUiEvent.MenuClicked)
@@ -439,33 +429,14 @@ class ArticleListViewModelTest {
         vm.onEvent(ArticleListUiEvent.MenuDismissed)
         vm.state.value.menuOpen shouldBe false
 
-        vm.onEvent(ArticleListUiEvent.MenuClicked)
-        vm.test {
-            vm.onEvent(ArticleListUiEvent.FormSampleClicked)
-            effects.awaitItem() shouldBe ArticleListUiEffect.OpenFormSample
+        for (item in ArticleListMenuItem.entries) {
+            vm.onEvent(ArticleListUiEvent.MenuClicked)
+            vm.test {
+                vm.onEvent(ArticleListUiEvent.MenuItemClicked(item))
+                effects.awaitItem() shouldBe ArticleListUiEffect.OpenMenuItem(item)
+            }
+            vm.state.value.menuOpen shouldBe false
         }
-        vm.state.value.menuOpen shouldBe false
-
-        vm.onEvent(ArticleListUiEvent.MenuClicked)
-        vm.test {
-            vm.onEvent(ArticleListUiEvent.OnlineListClicked)
-            effects.awaitItem() shouldBe ArticleListUiEffect.OpenOnlineList
-        }
-        vm.state.value.menuOpen shouldBe false
-
-        vm.onEvent(ArticleListUiEvent.MenuClicked)
-        vm.test {
-            vm.onEvent(ArticleListUiEvent.BackgroundTasksClicked)
-            effects.awaitItem() shouldBe ArticleListUiEffect.OpenBackgroundTasks
-        }
-        vm.state.value.menuOpen shouldBe false
-
-        vm.onEvent(ArticleListUiEvent.MenuClicked)
-        vm.test {
-            vm.onEvent(ArticleListUiEvent.PublishersClicked)
-            effects.awaitItem() shouldBe ArticleListUiEffect.OpenPublishers
-        }
-        vm.state.value.menuOpen shouldBe false
     }
 
     @Test
