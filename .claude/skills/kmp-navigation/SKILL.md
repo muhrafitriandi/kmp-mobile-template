@@ -35,6 +35,7 @@ Versions in use when this skill was last checked: `org.jetbrains.androidx.naviga
 - **[Project] Every route lives in `core:navigation`**, one `@Serializable sealed interface <Feature>Route : NavRoute` per feature in `route/`. Any feature can open any screen without depending on another feature, and the whole route map is in one place.
   Live example: the articles list's settings action sends `OpenSettings`, and `ArticleListEntry` calls `navigator.goTo(SettingsRoute.Home)`. `feature:articles` never depends on `feature:settings`.
 - **[Project] Routes are `@Serializable` and carry IDs and primitives only**, never domain models. A screen without arguments is a `data object`, a screen with arguments a `data class`. The destination's ViewModel loads the data by id.
+- **[Project] A screen with a password, a card or a balance is a `SensitiveRoute`** (`data object CreateProfile : RegistrationRoute, SensitiveRoute`). While it is on top, the shell refuses screenshots (Android) and hides the app switcher preview (both). iOS can't refuse a screenshot. In two panes only the top route counts, so mark both.
 - **[Project] Screens navigate through `Navigator`**, never by touching the back stack or `NavDisplay` directly.
 - **[Project] Each feature exposes its entries as one extension function**, `fun EntryProviderScope<NavRoute>.<feature>Entries(navigator: Navigator)`, and `:composeApp` calls them all in one block. It is compile-time checked, needs no DI and reads as the app's screen list.
 - **[Project] Mechanics in `core:navigation`, decisions in `:composeApp`.** The back stack, restoration, ViewModel scoping and the refusal of routes without an entry are the same for every app (`NavigationHost`). `:composeApp` only decides the start route, which entries exist, and what to do with a refused route (log it).
@@ -189,7 +190,10 @@ fun App() = AppShell(
             crashReporter.log("Navigation refused: ${route.breadcrumb()}")
         },
         // Breadcrumbs: the screens before a crash, by type only (never route arguments).
-        onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
+        onRouteShown = { route ->
+            crashReporter.log("Screen: ${route.breadcrumb()}")
+            sensitive = route is SensitiveRoute
+        },
         deepLinks = deepLinks.links,
         deepLinkParsers = deepLinkParsers,
         routeSerializers = routeSerializers,
