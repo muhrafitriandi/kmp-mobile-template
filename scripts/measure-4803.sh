@@ -3,7 +3,7 @@
 P=com.yandey.kmplate.dev
 adb shell settings put global window_animation_scale 1
 adb shell settings put global animator_duration_scale 1
-for kind in debug release; do
+for kind in debug; do
   apk=$(find androidApp/build/outputs/apk/dev/$kind -name '*.apk' | head -1)
   adb uninstall $P > /dev/null 2>&1
   adb install -r "$apk" | tail -1
