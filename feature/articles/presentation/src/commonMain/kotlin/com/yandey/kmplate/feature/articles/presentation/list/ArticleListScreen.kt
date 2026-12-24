@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -18,7 +19,6 @@ import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.MenuItem
 import com.yandey.kmplate.core.designsystem.component.PopupMenu
 import com.yandey.kmplate.core.designsystem.component.ProgressBar
-import com.yandey.kmplate.core.designsystem.component.PullToRefresh
 import com.yandey.kmplate.core.designsystem.component.SearchField
 import com.yandey.kmplate.core.designsystem.component.SearchTrailing
 import com.yandey.kmplate.core.designsystem.component.TopBar
@@ -34,12 +34,10 @@ import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_background_tasks
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_body
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_online
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_publishers
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_body
@@ -47,6 +45,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_placeholder
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The overflow menu (ADR 0013): Settings and the samples, each opened through a route. */
@@ -60,19 +59,33 @@ private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit
         )
         if (open) {
             PopupMenu(
-                items = listOf(
-                    MenuItem(stringResource(Res.string.articles_list_settings), AppIcons.Settings) { onEvent(ArticleListUiEvent.SettingsClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_form_sample), AppIcons.Edit) { onEvent(ArticleListUiEvent.FormSampleClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_background_tasks), AppIcons.Schedule) {
-                        onEvent(ArticleListUiEvent.BackgroundTasksClicked)
-                    },
-                ),
+                items = ArticleListMenuItem.entries.map { item ->
+                    MenuItem(stringResource(item.label), item.icon) { onEvent(ArticleListUiEvent.MenuItemClicked(item)) }
+                },
                 onDismissRequest = { onEvent(ArticleListUiEvent.MenuDismissed) },
                 showLeadingIcons = true,
             )
         }
     }
 }
+
+private val ArticleListMenuItem.label: StringResource
+    get() = when (this) {
+        ArticleListMenuItem.SETTINGS -> Res.string.articles_list_settings
+        ArticleListMenuItem.ONLINE_LIST -> Res.string.articles_list_online
+        ArticleListMenuItem.FORM -> Res.string.articles_list_form_sample
+        ArticleListMenuItem.BACKGROUND_TASKS -> Res.string.articles_list_background_tasks
+        ArticleListMenuItem.PUBLISHERS -> Res.string.articles_list_publishers
+    }
+
+private val ArticleListMenuItem.icon: Painter
+    @Composable get() = when (this) {
+        ArticleListMenuItem.SETTINGS -> AppIcons.Settings
+        ArticleListMenuItem.ONLINE_LIST -> AppIcons.Refresh
+        ArticleListMenuItem.FORM -> AppIcons.Edit
+        ArticleListMenuItem.BACKGROUND_TASKS -> AppIcons.Schedule
+        ArticleListMenuItem.PUBLISHERS -> AppIcons.Group
+    }
 
 @Composable
 internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
@@ -95,43 +108,14 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             if (state.search.isActive) {
                 SearchResults(state.search, contentPadding, onEvent)
             } else {
-                Feed(state.articles, contentPadding, onEvent)
+                ArticleFeed(
+                    paging = state.articles,
+                    contentPadding = contentPadding,
+                    onRefresh = { onEvent(ArticleListUiEvent.Refresh) },
+                    onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
+                    onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun Feed(
-    paging: PagingState<ArticleUiModel>,
-    contentPadding: PaddingValues,
-    onEvent: (ArticleListUiEvent) -> Unit,
-) {
-    // Around the skeleton too, so the loaded list finds everything but its rows in place.
-    PullToRefresh(isRefreshing = paging.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-        StatefulContent(
-            state = paging.items,
-            emptyTitle = stringResource(Res.string.articles_list_empty_title),
-            emptyBody = stringResource(Res.string.articles_list_empty_body),
-            emptyIcon = AppIcons.CloudOff,
-            emptyActionLabel = stringResource(Res.string.articles_list_retry),
-            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
-            errorBody = stringResource(Res.string.articles_list_error_body),
-            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize(),
-            // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
-            loading = { ArticleListSkeleton() },
-            showLoading = !paging.isReadingCache,
-        ) { articles ->
-            ArticleList(
-                articles = articles,
-                isLoadingMore = paging.isLoadingMore,
-                endReached = paging.endReached,
-                loadMoreError = paging.loadMoreError,
-                contentPadding = contentPadding,
-                onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
-                onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
-            )
         }
     }
 }

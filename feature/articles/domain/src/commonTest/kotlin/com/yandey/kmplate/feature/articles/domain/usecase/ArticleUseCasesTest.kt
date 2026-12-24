@@ -7,6 +7,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -32,6 +33,17 @@ class ArticleUseCasesTest {
             repository.articles.value = listOf(anArticle(id = 1), anArticle(id = 2, title = ""))
             expectNoEvents()
         }
+    }
+
+    @Test
+    fun theOnlineList_dropsArticlesWithoutATitle_andTouchesNoCache() = runTest {
+        val repository = FakeArticleRepository().apply { server += listOf(anArticle(id = 1), anArticle(id = 2, title = " ")) }
+        val articles = GetOnlineArticlesUseCase(repository)()
+
+        articles.refresh()
+
+        articles.data.first().items.map { it.id } shouldBe listOf(1L)
+        repository.calls shouldBe listOf("${FakeArticleRepository.LOAD_ONLINE_PAGE} 0")
     }
 
     @Test

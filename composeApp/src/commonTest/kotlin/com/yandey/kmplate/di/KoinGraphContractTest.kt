@@ -1,5 +1,4 @@
 package com.yandey.kmplate.di
-
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.background.BackgroundScheduler
 import com.yandey.kmplate.core.background.BackgroundWork
@@ -17,6 +16,7 @@ import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
+import com.yandey.kmplate.core.database.publishers.PublisherDao
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
@@ -36,6 +36,7 @@ import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.security.integrity.IntegrityConfig
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
+import com.yandey.kmplate.feature.publishers.domain.repository.PublisherRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.integrity.IntegrityGate
@@ -108,6 +109,7 @@ abstract class KoinGraphContractTest {
         koin.get<ArticleDao>() // sample:articles
         koin.get<TaskEventDao>() // sample:backgroundtasks
         koin.get<TimerRunDao>() // sample:backgroundtasks
+        koin.get<PublisherDao>() // sample:publishers
         koin.get<PendingWriteDao>()
         koin.get<PendingWriteStore>()
         koin.get<DeepLinkInbox>()
@@ -134,6 +136,7 @@ abstract class KoinGraphContractTest {
         koin.get<ArticleRepository>() // sample:articles
         koin.get<SettingsRepository>() // sample:settings
         koin.get<ProfileRepository>() // sample:registration
+        koin.get<PublisherRepository>() // sample:publishers
     }
 
     // sample:start settings registration

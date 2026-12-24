@@ -10,6 +10,10 @@ sealed interface ArticlesRoute : NavRoute {
     @Serializable
     data object List : ArticlesRoute
 
+    /** The same list straight from the server, with nothing stored: the online paging example. */
+    @Serializable
+    data object OnlineList : ArticlesRoute
+
     /**
      * One article.
      *

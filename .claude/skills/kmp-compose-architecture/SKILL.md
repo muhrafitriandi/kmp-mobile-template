@@ -82,7 +82,11 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             if (state.search.isActive) {
                 SearchResults(state.search, contentPadding, onEvent)
             } else {
-                Feed(state.articles, contentPadding, onEvent)
+                ArticleFeed(
+                    paging = state.articles,
+                    contentPadding = contentPadding,
+                    // … onRefresh, onLoadMore, onArticleClick
+                )
             }
         }
     }
