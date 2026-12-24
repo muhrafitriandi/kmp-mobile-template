@@ -1687,6 +1687,7 @@ Found: `Navigator` has only `goTo`, `goBack` and `replaceAll`, so a screen can't
 - [x] KMP-4601: screen results: a typed result sent back to the previous screen that survives process death, with a picker sample that fills a form field
 - [x] KMP-4602: an unsaved-changes guard: the form knows it has been edited, and Back asks before throwing the edits away (a design-system dialog). `--with-form` generates it
 - [x] KMP-4603: a tablet layout: articles shows list and detail side by side on wide screens, keeps the selection when the layout changes and handles Back across both panes; the reference for `compose-adaptive-layouts`
+- [x] KMP-4604 (2026-12-24, found in review): search results could crash the list. With offset paging, an article published while the user scrolls pushes the last result to the next page, and `LazyColumn` fails on two rows with one key. `PagedSearch` now takes an `itemKey` and lists each result once
 - [x] KMP-46xx: close-out
 
 **Verify:** UI tests for each pattern pass on the emulator and the simulator, including a result that survives process death and the two-pane layout on a tablet-size window.

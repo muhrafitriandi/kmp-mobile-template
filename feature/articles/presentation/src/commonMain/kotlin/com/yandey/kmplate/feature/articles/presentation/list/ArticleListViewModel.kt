@@ -40,6 +40,7 @@ internal class ArticleListViewModel(
         firstKey = 0,
         state = { state.value.search },
         update = { change -> updateState { copy(search = change(search)) } },
+        itemKey = { it.id },
         toMessage = { it.toMessage() },
     ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
 

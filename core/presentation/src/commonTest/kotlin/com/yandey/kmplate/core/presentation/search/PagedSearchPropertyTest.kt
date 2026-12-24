@@ -92,6 +92,7 @@ class PagedSearchPropertyTest {
             firstKey = 0,
             state = { state.value },
             update = { change -> state.update(change) },
+            itemKey = { it },
             toMessage = { OFFLINE },
         ) { query, offset ->
             requests += query to offset

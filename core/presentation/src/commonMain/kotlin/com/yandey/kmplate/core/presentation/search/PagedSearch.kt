@@ -56,18 +56,21 @@ data class SearchState<Item>(
  *     firstKey = 0,
  *     state = { state.value.search },
  *     update = { change -> updateState { copy(search = change(search)) } },
+ *     itemKey = { it.id },
  *     toMessage = { it.toMessage() },
  * ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
  * ```
  *
  * A query is searched [SEARCH_DEBOUNCE] after the last keystroke. A new query cancels the search or page load still running
  * for the old one, so only the latest query's results land, and the old results stay shown until then. A blank query asks
- * nothing and clears the results. Results aren't cached: [fetch] is a plain server call. Call the functions on the main
+ * nothing and clears the results. A result the server moved to a later page, because a new one was published meanwhile, is
+ * listed once: a lazy list crashes on two items with the same key. Results aren't cached: [fetch] is a plain server call. Call the functions on the main
  * thread (from `onEvent`).
  *
  * @param firstKey the key of the first page of every query
  * @param state reads the current [SearchState]
  * @param update changes it in the ViewModel's state
+ * @param itemKey what identifies a result, as for the list's `key`
  * @param toMessage the error's mapper, for the error screen and the load-more footer
  * @param fetch the page of results for a trimmed, non-blank query that starts at a key
  */
@@ -76,6 +79,7 @@ class PagedSearch<Key : Any, Item, E : Error>(
     private val firstKey: Key,
     private val state: () -> SearchState<Item>,
     private val update: ((SearchState<Item>) -> SearchState<Item>) -> Unit,
+    private val itemKey: (Item) -> Any,
     private val toMessage: (E) -> UiText,
     private val fetch: suspend (query: String, key: Key) -> Result<Page<Key, Item>, E>,
 ) {
@@ -109,8 +113,8 @@ class PagedSearch<Key : Any, Item, E : Error>(
                 is Result.Success -> {
                     nextKey = result.data.nextKey
                     update { current ->
-                        val shown = current.results.contentOrNull().orEmpty()
-                        current.copy(results = LoadState.Content(shown + result.data.items), endReached = nextKey == null, isLoadingMore = false)
+                        val results = (current.results.contentOrNull().orEmpty() + result.data.items).distinctBy(itemKey)
+                        current.copy(results = LoadState.Content(results), endReached = nextKey == null, isLoadingMore = false)
                     }
                 }
 
@@ -139,7 +143,7 @@ class PagedSearch<Key : Any, Item, E : Error>(
                 is Result.Success -> {
                     nextKey = result.data.nextKey
                     update {
-                        it.copy(results = loadStateOf(result.data.items) { items -> items.isEmpty() }, endReached = nextKey == null, isSearching = false)
+                        it.copy(results = loadStateOf(result.data.items.distinctBy(itemKey)) { items -> items.isEmpty() }, endReached = nextKey == null, isSearching = false)
                     }
                 }
 
