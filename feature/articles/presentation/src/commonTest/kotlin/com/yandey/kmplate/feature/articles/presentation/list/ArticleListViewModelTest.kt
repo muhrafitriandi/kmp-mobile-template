@@ -459,6 +459,13 @@ class ArticleListViewModelTest {
             effects.awaitItem() shouldBe ArticleListUiEffect.OpenBackgroundTasks
         }
         vm.state.value.menuOpen shouldBe false
+
+        vm.onEvent(ArticleListUiEvent.MenuClicked)
+        vm.test {
+            vm.onEvent(ArticleListUiEvent.PublishersClicked)
+            effects.awaitItem() shouldBe ArticleListUiEffect.OpenPublishers
+        }
+        vm.state.value.menuOpen shouldBe false
     }
 
     @Test

@@ -70,6 +70,8 @@ internal class ArticleListViewModel(
         ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
 
         ArticleListUiEvent.BackgroundTasksClicked -> openFromMenu(ArticleListUiEffect.OpenBackgroundTasks)
+
+        ArticleListUiEvent.PublishersClicked -> openFromMenu(ArticleListUiEffect.OpenPublishers)
     }
 
     private fun openFromMenu(effect: ArticleListUiEffect) {

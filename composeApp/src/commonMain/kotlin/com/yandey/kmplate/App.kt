@@ -1,5 +1,4 @@
 package com.yandey.kmplate
-
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +40,7 @@ import com.yandey.kmplate.core.presentation.sheet.SheetHost
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
+import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import com.yandey.kmplate.integrity.IntegrityGate
@@ -73,6 +73,7 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     settingsEntries(navigator = it) // sample:settings
     registrationEntries(navigator = it) // sample:registration
     backgroundTasksEntries(navigator = it) // sample:backgroundtasks
+    publishersEntries(navigator = it) // sample:publishers
     // shell:articles shellEntries()
 }
 
