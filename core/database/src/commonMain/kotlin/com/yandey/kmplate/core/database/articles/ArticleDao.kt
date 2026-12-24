@@ -10,11 +10,11 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ArticleDao {
     /** Every listed article, in the server's order (not the ones fetched on their own). */
-    @Query("SELECT * FROM articles WHERE position IS NOT NULL ORDER BY position")
+    @Query("SELECT * FROM cached_articles WHERE position IS NOT NULL ORDER BY position")
     fun observeAll(): Flow<List<ArticleEntity>>
 
     /** The cached article [id], or null when it isn't cached. */
-    @Query("SELECT * FROM articles WHERE id = :id")
+    @Query("SELECT * FROM cached_articles WHERE id = :id")
     fun observeById(id: Long): Flow<ArticleEntity?>
 
     /** Where the list continues, or null before the first page is stored. */
@@ -26,7 +26,7 @@ interface ArticleDao {
     suspend fun pageState(): ArticlePageStateEntity?
 
     /** The cached article [id], read once; null when it isn't cached. */
-    @Query("SELECT * FROM articles WHERE id = :id")
+    @Query("SELECT * FROM cached_articles WHERE id = :id")
     suspend fun articleById(id: Long): ArticleEntity?
 
     /** Page 1 of a refresh: the list becomes exactly [articles]. Articles fetched on their own stay. */
@@ -54,7 +54,7 @@ interface ArticleDao {
     }
 
     /** Empties the list. Only [replaceAll] calls it. */
-    @Query("DELETE FROM articles WHERE position IS NOT NULL")
+    @Query("DELETE FROM cached_articles WHERE position IS NOT NULL")
     suspend fun deleteListed()
 
     /** Inserts [articles], or updates the ones already cached. */

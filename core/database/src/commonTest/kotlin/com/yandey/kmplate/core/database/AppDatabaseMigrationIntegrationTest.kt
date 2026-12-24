@@ -18,13 +18,14 @@ import kotlin.test.Test
 /**
  * Each migration of `AppDatabase`, on a device and the iOS simulator: a database is written as the old version wrote it
  * ([createExportedSchema], from the schema Room exported for that version), then opened by the current `AppDatabase`,
- * which must migrate it without losing rows. Copy one test per version bump. The 2 → 3 and 3 → 4 tests live here too:
+ * which must migrate it. The articles are a cache that version 7 empties, so the older tests check that the database opens and
+ * what else they brought. Copy one test per version bump. The 2 → 3 and 3 → 4 tests live here too:
  * background-tasks and articles samples are removed together.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppDatabaseMigrationIntegrationTest {
     @Test
-    fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
+    fun version1To2_opens_withAnEmptyPageState() = runTest {
         val path = testDatabasePath("migration_1_2.db")
         BundledSQLiteDriver().open(path).run {
             createExportedSchema<AppDatabase>(version = 1)
@@ -37,7 +38,7 @@ class AppDatabaseMigrationIntegrationTest {
 
         val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            db.articleDao().observeAll().first().map { it.id to it.title } shouldBe listOf(7L to "Starship")
+            db.articleDao().observeAll().first() shouldBe emptyList()
             db.articleDao().pageState().shouldBeNull()
         } finally {
             db.close()
@@ -45,7 +46,7 @@ class AppDatabaseMigrationIntegrationTest {
     }
 
     @Test
-    fun version2To3_keepsTheArticles() = runTest {
+    fun version2To3_opens() = runTest {
         val path = testDatabasePath("migration_2_3.db")
         BundledSQLiteDriver().open(path).run {
             createExportedSchema<AppDatabase>(version = 2)
@@ -59,8 +60,7 @@ class AppDatabaseMigrationIntegrationTest {
 
         val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            db.articleDao().observeAll().first().map { it.id } shouldBe listOf(7L)
-            db.articleDao().pageState()?.nextOffset shouldBe 10
+            db.articleDao().observeAll().first() shouldBe emptyList()
         } finally {
             db.close()
         }
@@ -81,7 +81,6 @@ class AppDatabaseMigrationIntegrationTest {
 
         val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            db.articleDao().observeAll().first().map { it.id } shouldBe listOf(7L)
             db.taskEventDao().observeLatest("Flaky", limit = 10).first() shouldBe emptyList()
             db.timerRunDao().observe().first().shouldBeNull()
         } finally {
@@ -90,7 +89,7 @@ class AppDatabaseMigrationIntegrationTest {
     }
 
     @Test
-    fun version4To5_keepsTheListedArticles_asStale() = runTest {
+    fun version4To5_opens() = runTest {
         val path = testDatabasePath("migration_4_5.db")
         BundledSQLiteDriver().open(path).run {
             createExportedSchema<AppDatabase>(version = 4)
@@ -103,15 +102,14 @@ class AppDatabaseMigrationIntegrationTest {
 
         val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            db.articleDao().observeAll().first().map { it.id to it.position } shouldBe listOf(7L to 0)
-            db.articleDao().articleById(7)?.storedAtMillis shouldBe 0
+            db.articleDao().observeAll().first() shouldBe emptyList()
         } finally {
             db.close()
         }
     }
 
     @Test
-    fun version5To6_addsAnEmptyQueueOfPendingWrites_andKeepsTheArticles() = runTest {
+    fun version5To6_addsAnEmptyQueueOfPendingWrites() = runTest {
         val path = testDatabasePath("migration_5_6.db")
         BundledSQLiteDriver().open(path).run {
             createExportedSchema<AppDatabase>(version = 5)
@@ -124,8 +122,31 @@ class AppDatabaseMigrationIntegrationTest {
 
         val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            db.articleDao().articleById(7)?.storedAtMillis shouldBe 5
             db.pendingWriteDao().pending("registration.profile") shouldBe emptyList()
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun version6To7_dropsTheReadableArticles_andTheirPageState_soTheyAreDownloadedAgain() = runTest {
+        val path = testDatabasePath("migration_6_7.db")
+        BundledSQLiteDriver().open(path).run {
+            createExportedSchema<AppDatabase>(version = 6)
+            execSQL(
+                "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position, stored_at_millis) " +
+                    "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0, 5)",
+            )
+            execSQL("INSERT INTO article_page_state (id, next_offset, refreshed_at_millis) VALUES (0, 10, 1700000000000)")
+            execSQL("INSERT INTO pending_writes (id, kind, payload, request_key, attempts) VALUES (1, 'registration.profile', 'enc1:x', 'key', 0)")
+            close()
+        }
+
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            db.articleDao().observeAll().first() shouldBe emptyList()
+            db.articleDao().pageState().shouldBeNull()
+            db.pendingWriteDao().pending("registration.profile").map { it.payload } shouldBe listOf("enc1:x")
         } finally {
             db.close()
         }

@@ -5,29 +5,22 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
 /**
- * One cached article. [position] keeps the server's order across pages; an article fetched on its own (a deep link to one
- * that isn't listed) has none, so the list doesn't show it. Times are epoch millis.
+ * One cached article. What it says is encrypted in [content]; the other columns are what the queries and the cache
+ * lifetime need. [position] keeps the server's order across pages; an article fetched on its own (a deep link to one that
+ * isn't listed) has none, so the list doesn't show it. Times are epoch millis.
  *
  * @property id The server's id.
- * @property title The headline.
- * @property summary The short summary, possibly empty.
- * @property imageUrl The cover image, or null.
- * @property siteName The publishing site.
- * @property url The full article on the publisher's site.
+ * @property content The title, summary, image, site and link, encrypted together by the articles feature (`EncryptedValue`).
  * @property publishedAtMillis When it was published, in epoch millis.
  * @property position Its place in the server's order, or null when it was fetched on its own and isn't listed.
  * @property storedAtMillis When it was last stored from the server, in epoch millis (an article from the list: when the
- *   list was refreshed); 0 for one stored before version 5, which is stale.
+ *   list was refreshed).
  */
-@Entity(tableName = "articles")
+@Entity(tableName = "cached_articles")
 data class ArticleEntity(
     @PrimaryKey val id: Long,
-    val title: String,
-    val summary: String,
-    @ColumnInfo(name = "image_url") val imageUrl: String?,
-    @ColumnInfo(name = "site_name") val siteName: String,
-    val url: String,
+    val content: String,
     @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long,
     val position: Int?,
-    @ColumnInfo(name = "stored_at_millis", defaultValue = "0") val storedAtMillis: Long,
+    @ColumnInfo(name = "stored_at_millis") val storedAtMillis: Long,
 )

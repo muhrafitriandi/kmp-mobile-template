@@ -41,9 +41,9 @@ class ArticleDaoIntegrationTest {
     fun appendPage_addsInServerOrder_andUpdatesAMovedArticleInPlace() = withDao { dao ->
         dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
 
-        dao.appendPage(listOf(article(2, position = 2, title = "moved"), article(3, position = 3)), state(nextOffset = null))
+        dao.appendPage(listOf(article(2, position = 2, content = "moved"), article(3, position = 3)), state(nextOffset = null))
 
-        dao.observeAll().first().map { it.id to it.title } shouldBe listOf(1L to "Article 1", 2L to "moved", 3L to "Article 3")
+        dao.observeAll().first().map { it.id to it.content } shouldBe listOf(1L to "Article 1", 2L to "moved", 3L to "Article 3")
         dao.pageState()?.nextOffset.shouldBeNull()
     }
 
@@ -51,8 +51,8 @@ class ArticleDaoIntegrationTest {
     fun observers_seeEveryWrite() = withDao { dao ->
         dao.observeById(1).test {
             awaitItem().shouldBeNull()
-            dao.replaceAll(listOf(article(1, position = 0, title = "👩‍🚀 Launch")), state(nextOffset = 1))
-            awaitItem()?.title shouldBe "👩‍🚀 Launch"
+            dao.replaceAll(listOf(article(1, position = 0, content = "👩‍🚀 Launch")), state(nextOffset = 1))
+            awaitItem()?.content shouldBe "👩‍🚀 Launch"
         }
         dao.observePageState().first()?.nextOffset shouldBe 1
     }
@@ -74,7 +74,7 @@ class ArticleDaoIntegrationTest {
         dao.replaceAll(listOf(article(1, position = 0)), state(nextOffset = 1))
 
         dao.observeAll().first().map { it.id } shouldBe listOf(1L)
-        dao.observeById(9).first()?.title shouldBe "Article 9"
+        dao.observeById(9).first()?.content shouldBe "Article 9"
         dao.articleById(9)?.storedAtMillis shouldBe 5
     }
 
@@ -82,9 +82,9 @@ class ArticleDaoIntegrationTest {
     fun aListedArticleFetchedOnItsOwn_keepsItsPlaceInTheList() = withDao { dao ->
         dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
 
-        dao.upsertOne(article(1, position = null, title = "updated", storedAt = 9))
+        dao.upsertOne(article(1, position = null, content = "updated", storedAt = 9))
 
-        dao.observeAll().first().map { it.id to it.title } shouldBe listOf(1L to "updated", 2L to "Article 2")
+        dao.observeAll().first().map { it.id to it.content } shouldBe listOf(1L to "updated", 2L to "Article 2")
         dao.articleById(1)?.storedAtMillis shouldBe 9
         dao.articleById(3).shouldBeNull()
     }
@@ -99,15 +99,11 @@ class ArticleDaoIntegrationTest {
 internal fun article(
     id: Long,
     position: Int?,
-    title: String = "Article $id",
+    content: String = "Article $id",
     storedAt: Long = 1,
 ) = ArticleEntity(
     id = id,
-    title = title,
-    summary = "Summary $id",
-    imageUrl = null,
-    siteName = "NASA",
-    url = "https://example.com/$id",
+    content = content,
     publishedAtMillis = 1_700_000_000_000 + id,
     position = position,
     storedAtMillis = storedAt,

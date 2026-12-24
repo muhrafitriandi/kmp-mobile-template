@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.common.result.getOrElse
 import com.yandey.kmplate.core.common.result.getOrNull
 import com.yandey.kmplate.core.common.result.map
 import com.yandey.kmplate.core.common.security.DataCipher
+import com.yandey.kmplate.core.database.EncryptedValue
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.articles.ArticleEntity
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
@@ -18,49 +19,45 @@ import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Factory
 
 /**
- * Stores the articles encrypted ([ArticleEncryption]). Callers pass and get plain articles; only what the DAO sees is
- * encrypted.
- *
- * An article whose key is lost counts as not stored: it isn't observed, and [pageState] and [storedAtMillis] say null, so
- * the usual refresh downloads it again. While the key can't be read right now, those two fail and nothing is replaced.
+ * Stores what the articles say encrypted. An article whose key is lost counts as not stored: it isn't observed, and
+ * [pageState] and [storedAtMillis] say null, so the usual refresh downloads it again.
  */
 @Factory
 internal class ArticleLocalDataSourceImpl(
     private val dao: ArticleDao,
     cipher: DataCipher,
 ) : ArticleLocalDataSource {
-    private val encryption = ArticleEncryption(cipher)
+    private val contents = EncryptedValue("cached_articles.content", ArticleContent.serializer(), cipher)
 
-    override fun observeArticles(): Flow<List<ArticleEntity>> = dao.observeAll().map { rows -> rows.mapNotNull { encryption.decrypt(it).getOrNull() } }
+    override fun observeArticles(): Flow<List<StoredArticle>> = dao.observeAll().map { rows -> rows.mapNotNull { it.read().getOrNull() } }
 
-    override fun observeArticle(id: Long): Flow<ArticleEntity?> = dao.observeById(id).map { row -> row?.let { encryption.decrypt(it).getOrNull() } }
+    override fun observeArticle(id: Long): Flow<StoredArticle?> = dao.observeById(id).map { it?.read()?.getOrNull() }
 
     override fun observePageState() = dao.observePageState()
 
     override suspend fun pageState(): Result<ArticlePageStateEntity?, DataError.Local> = safeDbCall { dao.pageState() }.flatMap { state ->
         // A refresh replaces the whole list, so one key encrypted all of it: the first row speaks for the others.
-        safeDbCall { dao.observeAll().first().firstOrNull() }.flatMap { first -> first.valueIfReadable(state) }
-    }
-
-    override suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity) =
-        encrypted(articles).flatMap { rows -> safeDbCall { dao.replaceAll(rows, state) } }
-
-    override suspend fun appendPage(articles: List<ArticleEntity>, state: ArticlePageStateEntity) =
-        encrypted(articles).flatMap { rows -> safeDbCall { dao.appendPage(rows, state) } }
-
-    override suspend fun storedAtMillis(id: Long): Result<Long?, DataError.Local> = safeDbCall { dao.articleById(id) }.flatMap { row -> row.valueIfReadable(row?.storedAtMillis) }
-
-    override suspend fun saveArticle(article: ArticleEntity): EmptyResult<DataError.Local> = encryption.encrypt(article).flatMap { row -> safeDbCall { dao.upsertOne(row) } }
-
-    private suspend fun encrypted(articles: List<ArticleEntity>): Result<List<ArticleEntity>, DataError.Local> =
-        Result.Success(articles.map { article -> encryption.encrypt(article).getOrElse { return Result.Failure(it) } })
-
-    /** [value] when this row can be decrypted (or there is none), null when its key is lost. */
-    private suspend fun <T> ArticleEntity?.valueIfReadable(value: T?): Result<T?, DataError.Local> {
-        val decrypted = this?.let { encryption.decrypt(it) } ?: return Result.Success(value)
-        return when {
-            decrypted is Result.Failure && decrypted.error == DataError.Local.NOT_FOUND -> Result.Success(null)
-            else -> decrypted.map { value }
+        safeDbCall { dao.observeAll().first().firstOrNull() }.flatMap { first ->
+            first?.read()?.map { article -> state.takeIf { article != null } } ?: Result.Success(state)
         }
     }
+
+    override suspend fun replaceAll(articles: List<StoredArticle>, state: ArticlePageStateEntity) = articles.toRows().flatMap { rows -> safeDbCall { dao.replaceAll(rows, state) } }
+
+    override suspend fun appendPage(articles: List<StoredArticle>, state: ArticlePageStateEntity) = articles.toRows().flatMap { rows -> safeDbCall { dao.appendPage(rows, state) } }
+
+    override suspend fun storedAtMillis(id: Long): Result<Long?, DataError.Local> =
+        safeDbCall { dao.articleById(id) }.flatMap { row -> row?.read()?.map { it?.storedAtMillis } ?: Result.Success(null) }
+
+    override suspend fun saveArticle(article: StoredArticle): EmptyResult<DataError.Local> = article.toRow().flatMap { row -> safeDbCall { dao.upsertOne(row) } }
+
+    /** Null when the content is lost. */
+    private suspend fun ArticleEntity.read(): Result<StoredArticle?, DataError.Local> =
+        contents.decrypt(content).map { plain -> plain?.let { StoredArticle(id, it, publishedAtMillis, position, storedAtMillis) } }
+
+    private suspend fun StoredArticle.toRow(): Result<ArticleEntity, DataError.Local> =
+        contents.encrypt(content).map { encrypted -> ArticleEntity(id, encrypted, publishedAtMillis, position, storedAtMillis) }
+
+    private suspend fun List<StoredArticle>.toRows(): Result<List<ArticleEntity>, DataError.Local> =
+        Result.Success(map { article -> article.toRow().getOrElse { return Result.Failure(it) } })
 }

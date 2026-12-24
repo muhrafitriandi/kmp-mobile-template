@@ -8,6 +8,7 @@ import androidx.room3.RoomDatabaseConstructor
 import com.yandey.kmplate.core.database.articles.ArticleDao
 import com.yandey.kmplate.core.database.articles.ArticleEntity
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
+import com.yandey.kmplate.core.database.articles.ArticlesV6ToV7
 import com.yandey.kmplate.core.database.backgroundtasks.BackgroundTasksV3ToV4
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TaskEventEntity
@@ -21,18 +22,19 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
  * when Room can't infer it) and a migration test; schemas are exported to `core/database/schemas`.
  * v1: articles. v2: article_page_state. v3: task_run_log, v4: task_event in its place and timer_run (the background-tasks sample). // sample:articles
  * v5: articles.stored_at_millis, and articles.position nullable (an article fetched on its own isn't listed). // sample:articles
- * v6: pending_writes (the outbox, ADR 0027). // sample:articles
+ * v6: pending_writes (the outbox, ADR 0027). v7: cached_articles, with encrypted content, in place of articles. // sample:articles
  */
 @Database(
     // sample:start articles backgroundtasks
     entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class, PendingWriteEntity::class],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7, spec = ArticlesV6ToV7::class),
     ],
     // sample:end
     // shell:articles entities = [PlaceholderEntity::class, PendingWriteEntity::class],

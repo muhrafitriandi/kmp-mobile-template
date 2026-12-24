@@ -167,8 +167,8 @@ class ArticleDaoIntegrationTest {
     fun observers_seeEveryWrite() = withDao { dao ->
         dao.observeById(1).test {
             awaitItem().shouldBeNull()
-            dao.replaceAll(listOf(article(1, position = 0, title = "👩‍🚀 Launch")), state(nextOffset = 1))
-            awaitItem()?.title shouldBe "👩‍🚀 Launch"
+            dao.replaceAll(listOf(article(1, position = 0, content = "👩‍🚀 Launch")), state(nextOffset = 1))
+            awaitItem()?.content shouldBe "👩‍🚀 Launch"
         }
     }
 }
@@ -182,12 +182,12 @@ class ArticleDaoIntegrationTest {
 
 ### Migration tests
 
-**[Project]** Migration tests need a database that is written by the old schema and then reopened, so they use a file: `testDatabasePath(fileName)` (deletes any old file, and on iOS its `-wal`/`-shm`/`-journal` side files) and `fileDatabaseBuilder<AppDatabase>(path)`. Write the old version with the bundled driver, then open the current `AppDatabase` and assert the rows survived:
+**[Project]** Migration tests need a database that is written by the old schema and then reopened, so they use a file: `testDatabasePath(fileName)` (deletes any old file, and on iOS its `-wal`/`-shm`/`-journal` side files) and `fileDatabaseBuilder<AppDatabase>(path)`. Write the old version with the bundled driver, then open the current `AppDatabase` and assert the rows survived (here version 7 drops the article cache on purpose):
 
 ```kotlin
 // core/database — commonTest/.../AppDatabaseMigrationIntegrationTest.kt (live code)
 @Test
-fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
+fun version1To2_opens_withAnEmptyPageState() = runTest {
     val path = testDatabasePath("migration_1_2.db")
     BundledSQLiteDriver().open(path).run {
         createExportedSchema<AppDatabase>(version = 1)
@@ -200,7 +200,7 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 
     val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
     try {
-        db.articleDao().observeAll().first().map { it.id to it.title } shouldBe listOf(7L to "Starship")
+        db.articleDao().observeAll().first() shouldBe emptyList()
         db.articleDao().pageState().shouldBeNull()
     } finally {
         db.close()

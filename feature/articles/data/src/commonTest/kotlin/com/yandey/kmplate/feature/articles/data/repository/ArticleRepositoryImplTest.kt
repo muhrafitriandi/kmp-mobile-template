@@ -4,7 +4,7 @@ import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.time.TestClock
-import com.yandey.kmplate.feature.articles.data.mapper.toEntity
+import com.yandey.kmplate.feature.articles.data.mapper.toStored
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -32,7 +32,7 @@ class ArticleRepositoryImplTest {
 
     @Test
     fun refresh_replacesTheCache_withTheFirstPage() = runTest {
-        local.articles.value = listOf(dto(99).toEntity(position = 0))
+        local.articles.value = listOf(dto(99).toStored(position = 0))
 
         repository.refresh() shouldBe Result.Success(Unit)
 

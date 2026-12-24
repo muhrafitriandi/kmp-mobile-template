@@ -5,11 +5,10 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
 import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.core.testing.time.TestClock
-import com.yandey.kmplate.feature.articles.data.mapper.toEntity
+import com.yandey.kmplate.feature.articles.data.mapper.toStored
 import com.yandey.kmplate.feature.articles.data.repository.ArticleRepositoryImpl
 import com.yandey.kmplate.feature.articles.data.repository.FakeArticleRemoteDataSource
 import com.yandey.kmplate.feature.articles.data.repository.dto
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -24,32 +23,19 @@ class ArticleLocalDataSourceImplTest {
     private val afterKeyLoss = ArticleLocalDataSourceImpl(dao, FakeDataCipher(key = 7))
 
     private val state = ArticlePageStateEntity(nextOffset = 20, refreshedAtMillis = 1)
-    private val withImage = dto(1).toEntity(position = 0).copy(imageUrl = "https://example.com/1.png", storedAtMillis = 5)
-    private val withoutImage = dto(2).toEntity(position = 1)
+    private val withImage = dto(1).copy(imageUrl = "https://example.com/1.png").toStored(position = 0).copy(storedAtMillis = 5)
+    private val withoutImage = dto(2).toStored(position = 1)
 
     @Test
     fun articles_areEncryptedInTheirRows_andReadBackAsTheyWere() = runTest {
         local.replaceAll(listOf(withImage), state)
         local.appendPage(listOf(withoutImage), state)
-        local.saveArticle(dto(77).toEntity(position = null))
+        local.saveArticle(dto(77).toStored(position = null))
 
         dao.rows.value.map { it.id } shouldBe listOf(1L, 2L, 77L)
-        dao.rows.value.flatMap { listOfNotNull(it.title, it.summary, it.imageUrl, it.siteName, it.url) }.forEach { cell ->
-            withClue(cell) { cell shouldStartWith "enc1:" }
-        }
+        dao.rows.value.forEach { row -> row.content shouldStartWith "enc1:" }
         local.observeArticles().first() shouldBe listOf(withImage, withoutImage)
-        local.observeArticle(77).first() shouldBe dto(77).toEntity(position = null)
-    }
-
-    @Test
-    fun rowsFromBeforeTheEncryption_areStillRead_andTheNextRefreshEncryptsThem() = runTest {
-        dao.replaceAll(listOf(withImage), state)
-
-        local.observeArticles().first() shouldBe listOf(withImage)
-        local.pageState() shouldBe Result.Success(state)
-
-        local.replaceAll(listOf(withImage), state)
-        dao.rows.value.single().title shouldStartWith "enc1:"
+        local.observeArticle(77).first() shouldBe dto(77).toStored(position = null)
     }
 
     @Test

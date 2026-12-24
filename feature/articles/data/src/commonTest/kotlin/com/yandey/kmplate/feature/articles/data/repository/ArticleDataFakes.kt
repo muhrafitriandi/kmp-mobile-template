@@ -3,9 +3,9 @@ package com.yandey.kmplate.feature.articles.data.repository
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.core.database.articles.ArticleEntity
 import com.yandey.kmplate.core.database.articles.ArticlePageStateEntity
 import com.yandey.kmplate.feature.articles.data.local.ArticleLocalDataSource
+import com.yandey.kmplate.feature.articles.data.local.StoredArticle
 import com.yandey.kmplate.feature.articles.data.remote.ArticleRemoteDataSource
 import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticleDto
 import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticlePageResponse
@@ -62,24 +62,24 @@ internal fun dto(id: Long, title: String = "Article $id") =
 
 /** Room's behavior without Room: a replace drops the listed articles, an append upserts by id, one saved article keeps its place. */
 internal class FakeArticleLocalDataSource : ArticleLocalDataSource {
-    val articles = MutableStateFlow<List<ArticleEntity>>(emptyList())
+    val articles = MutableStateFlow<List<StoredArticle>>(emptyList())
     val state = MutableStateFlow<ArticlePageStateEntity?>(null)
     var failWith: DataError.Local? = null
 
-    override fun observeArticles(): Flow<List<ArticleEntity>> = articles.map { rows -> rows.filter { it.position != null }.sortedBy { it.position } }
+    override fun observeArticles(): Flow<List<StoredArticle>> = articles.map { rows -> rows.filter { it.position != null }.sortedBy { it.position } }
 
-    override fun observeArticle(id: Long): Flow<ArticleEntity?> = articles.map { rows -> rows.firstOrNull { it.id == id } }
+    override fun observeArticle(id: Long): Flow<StoredArticle?> = articles.map { rows -> rows.firstOrNull { it.id == id } }
 
     override fun observePageState(): Flow<ArticlePageStateEntity?> = state
 
     override suspend fun pageState(): Result<ArticlePageStateEntity?, DataError.Local> = failWith?.let { Result.Failure(it) } ?: Result.Success(state.value)
 
-    override suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
-        this.articles.value = this.articles.value.filter { it.position == null && it.id !in articles.map(ArticleEntity::id) } + articles
+    override suspend fun replaceAll(articles: List<StoredArticle>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
+        this.articles.value = this.articles.value.filter { it.position == null && it.id !in articles.map(StoredArticle::id) } + articles
         this.state.value = state
     }
 
-    override suspend fun appendPage(articles: List<ArticleEntity>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
+    override suspend fun appendPage(articles: List<StoredArticle>, state: ArticlePageStateEntity): EmptyResult<DataError.Local> = write {
         val ids = articles.map { it.id }.toSet()
         this.articles.value = this.articles.value.filterNot { it.id in ids } + articles
         this.state.value = state
@@ -88,7 +88,7 @@ internal class FakeArticleLocalDataSource : ArticleLocalDataSource {
     override suspend fun storedAtMillis(id: Long): Result<Long?, DataError.Local> =
         failWith?.let { Result.Failure(it) } ?: Result.Success(articles.value.firstOrNull { it.id == id }?.storedAtMillis)
 
-    override suspend fun saveArticle(article: ArticleEntity): EmptyResult<DataError.Local> = write {
+    override suspend fun saveArticle(article: StoredArticle): EmptyResult<DataError.Local> = write {
         val stored = articles.value.firstOrNull { it.id == article.id }
         articles.value = articles.value.filterNot { it.id == article.id } + article.copy(position = stored?.position)
     }

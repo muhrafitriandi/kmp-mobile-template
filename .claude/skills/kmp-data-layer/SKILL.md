@@ -277,7 +277,7 @@ interface ArticleDao {
 - Such a column can't be used in `WHERE`, `ORDER BY`, an index or a join. Keep ids, dates and states plain.
 - Reading gives `NOT_FOUND` when the key is lost (a restore onto another device): delete the row, or show it without that value. Any other failure is about now: keep the row.
 - **Encrypting an existing column needs no schema change.** Old rows are read as they are and encrypted when next written. When they must not stay plain, rewrite them all once from a one-time background task.
-- Several values of one row: put them in one `@Serializable` class and encrypt its JSON.
+- Several values of one row: put them in one `@Serializable` class and store it with `EncryptedValue` (`core:database`), so a property added later is encrypted too. A lost value is read as null (articles: `ArticleLocalDataSourceImpl`).
 
 ---
 
@@ -507,9 +507,9 @@ interface LocalPageStore<Key : Any, Item> {
 ```kotlin
 // articles — remote/ArticleRemotePageSource.kt (live code, abridged: imports)
 /** Offset paging: the key is the position of the page's first article. */
-internal class ArticleRemotePageSource(private val remote: ArticleRemoteDataSource) : RemotePageSource<Int, ArticleEntity> {
-    override suspend fun fetch(key: Int, pageSize: Int): Result<Page<Int, ArticleEntity>, DataError.Remote> =
-        remote.fetchPage(offset = key, limit = pageSize).map { page -> Page(items = page.toEntities(key), nextKey = page.nextOffset(key)) }
+internal class ArticleRemotePageSource(private val remote: ArticleRemoteDataSource) : RemotePageSource<Int, StoredArticle> {
+    override suspend fun fetch(key: Int, pageSize: Int): Result<Page<Int, StoredArticle>, DataError.Remote> =
+        remote.fetchPage(offset = key, limit = pageSize).map { page -> Page(items = page.toStoredPage(key), nextKey = page.nextOffset(key)) }
 }
 ```
 
