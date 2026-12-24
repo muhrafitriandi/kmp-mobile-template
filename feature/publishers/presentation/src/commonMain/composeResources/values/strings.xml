@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publishers_home_title">Publishers</string>
+    <string name="publishers_home_empty_title">Nothing here yet</string>
+    <string name="publishers_home_empty_body">New entries show up here.</string>
+    <string name="publishers_home_error_body">Pull down or tap Retry.</string>
+</resources>

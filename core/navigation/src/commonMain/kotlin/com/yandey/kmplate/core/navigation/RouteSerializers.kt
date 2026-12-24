@@ -1,4 +1,5 @@
 package com.yandey.kmplate.core.navigation
+import com.yandey.kmplate.core.navigation.route.PublishersRoute
 
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
@@ -21,5 +22,6 @@ internal val routeSerializersModule = SerializersModule {
         subclassesOfSealed<RegistrationRoute>() // sample:registration
         subclassesOfSealed<BackgroundTasksRoute>() // sample:backgroundtasks
         // shell:articles subclassesOfSealed<ShellRoute>()
+        subclassesOfSealed<PublishersRoute>()
     }
 }

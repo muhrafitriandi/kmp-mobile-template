@@ -1,4 +1,5 @@
 package com.yandey.kmplate
+import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
@@ -73,6 +74,7 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     settingsEntries(navigator = it) // sample:settings
     registrationEntries(navigator = it) // sample:registration
     backgroundTasksEntries(navigator = it) // sample:backgroundtasks
+    publishersEntries(navigator = it)
     // shell:articles shellEntries()
 }
 
