@@ -254,11 +254,11 @@ Common code depends on the `commonMain` type only. **[Project]** Both platforms 
 | Module | Bindings (live code) |
 | --- | --- |
 | `core:common` | `AppDispatchers` (`AppDispatchersImpl`), `Clock` (`Clock.System`; inject it, never read `Clock.System`), `ApplicationScope` (SupervisorJob + default dispatcher, for work that outlives a screen) |
-| `core:observability` | `Logger` (min severity per environment from `CoreObservabilityEnvironment`: Debug / Info / Warn), `CrashReporter`, `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
+| `core:observability` | `Logger` (min severity per environment from `CoreObservabilityEnvironment`: Debug / Info / Warn), `CrashReporterImpl` (the interface is in `core:common`), `Analytics`, `AppInfo` (platform function: the only place the app version is read) |
 | `core:network` | `NetworkConfig`, `HttpClientEngine` (platform function: OkHttp with the app shell's `List<Interceptor>` / Darwin, pinning), 4 `HeaderProvider`s (Accept-Language, X-Request-Id, X-Client-Id, X-Device-Info; each a `@Single` class), `DeviceInfo` (from the injected `AppInfo`), `ConnectivityObserver` (platform class), `HttpClient` |
 | `core:database` | `DatabaseFactory` (an `expect` class, `@Single` on each `actual`), `AppDatabase` (`factory.create(DatabaseFiles.APP_DATABASE)`), one `@Single` provider per DAO (`articleDao`) |
 | `core:datastore` | `KeyValueStoreFactory` (`DataStoreKeyValueStoreFactory`); each store is its feature's own class built with it |
-| `core:security` | `SecureStore` (platform class) |
+| `core:security` | `SecureStore`, `DataCipher`, `DeviceIntegrity`, its `IntegrityCheck`s (each a platform `@Single` class) |
 | `feature:<name>:domain` / `data` / `presentation` | use cases (`@Factory`); data sources (`@Factory`) and the repository (`@Single`); ViewModels (`@KoinViewModel`) |
 | `:composeApp` (`initKoin`) | `EnvironmentConfig`: the values of the environment this build was made for, passed in by the platform's app (`buildEnvironment`, generated per flavor or scheme; ADR 0024). Each module's provider takes it as `@Provided` and reads its own values through its generated `<Scope>Environment` |
 | `:composeApp` (`AppModule`) | `SignedOutTokenProvider` → `TokenProvider`: no authentication yet, so no `Authorization` header. An auth feature binds its own `TokenProvider` and deletes this class |
@@ -287,12 +287,15 @@ internal fun startKoinGraph(environment: EnvironmentConfig, config: KoinAppDecla
     // Only the platform's app knows its environment, so the providers that read it take it as @Provided.
     modules(module { single { environment } })
     config?.invoke(this)
-}.koin.also { it.get<UncaughtExceptionReporter>().install() }
+}.koin.also {
+    it.get<UncaughtExceptionReporter>().install()
+    UnexpectedFailures.sendTo(it.get<CrashReporter>())
+}
 ```
 
 - **[Project]** `environment` is the build's env values (ADR 0024): Android passes its flavor's generated `buildEnvironment`, iOS its scheme's (`initKoin()` in `iosMain`), the app tests the generated `testEnvironment`. The providers that read it take `@Provided environment: EnvironmentConfig` (`CoreNetworkModule.networkConfig`, `CoreObservabilityModule.logger`, `appInfo`), so the compile-time check accepts a binding that only exists once Koin starts.
 
-- Right after the graph starts, uncaught exceptions are routed to `CrashReporter` (**kmp-error-handling**, crashes). `install()` is once per process, so tests that start Koin repeatedly don't stack handlers.
+- Right after the graph starts, uncaught exceptions and the failures an error boundary didn't expect (`UnexpectedFailures`, ADR 0029) are routed to `CrashReporter` (**kmp-error-handling**, crashes). `install()` is once per process, so tests that start Koin repeatedly don't stack handlers.
 - Then background work starts: WorkManager on Android, the `BGTaskScheduler` windows on iOS, and every declared `PeriodicTask` is scheduled (**kmp-background-work**). App UI tests call `startKoinGraph(testEnvironment)`, which leaves it out, because background work leaves the process.
 
 - `<AppName>` stands for your app's class prefix.

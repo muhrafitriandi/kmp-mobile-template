@@ -54,6 +54,7 @@ core/network/src/commonMain/kotlin/<base package>/core/network/
 ├── HttpClientFactory.kt        createHttpClient(...)
 ├── NetworkConfig.kt            data class + from(CoreNetworkEnvironment) (the only env reader): baseUrl, clientId, logLevel, certificatePins
 ├── envelope/BaseResponse.kt    BaseResponse<T>, ErrorResponse, ErrorDetailResponse, TokenResponse
+├── envelope/ErrorDisplayResponse.kt    the sheet the backend fills in, mapped to `ErrorNotice`
 ├── TokenProvider.kt            interface for the Auth plugin (implemented by whoever owns authentication)
 ├── SafeApiCall.kt              safeApiCall, safeRawApiCall, Int.toNetworkError(), expect platformNetworkError
 ├── engine/PlatformEngine.kt    expect createPlatformEngine(config): OkHttp / Darwin, pinning when certificatePins is set
@@ -241,7 +242,10 @@ fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProvid
 ```json
 { "success": true, "payload": { … }, "timeStamp": "…", "correlationId": "…",
   "token": { "accessToken": "…", "accessTokenExp": 0, "refreshToken": "…", "refreshTokenExp": 0 },
-  "errors": { "code": "VALIDATION_ERROR", "details": [ { "message": "…", "type": "username" } ] } }
+  "errors": { "code": "VALIDATION_ERROR", "details": [ { "message": "…", "type": "username" } ],
+    "display": { "title": "…", "description": "…", "imageUrl": "https://…",
+      "primary": { "label": "…", "action": "retry" },
+      "secondary": { "label": "…", "action": "open_url", "target": "https://…" } } } }
 ```
 
 ```kotlin
@@ -260,6 +264,7 @@ data class BaseResponse<T>(
 data class ErrorResponse(
     @SerialName("code") val code: String? = null,
     @SerialName("details") val details: List<ErrorDetailResponse> = emptyList(),
+    @SerialName("display") val display: ErrorDisplayResponse? = null,
 )
 
 @Serializable
@@ -284,6 +289,7 @@ internal fun BaseResponse<*>.toApiError(fallbackCode: String): DataError.Api = D
     message = errors?.details?.mapNotNull { it.message?.takeIf(String::isNotBlank) }?.joinToString(DETAIL_SEPARATOR)?.ifEmpty { null },
     fieldErrors = errors?.details.orEmpty().mapNotNull { it.toFieldError() },
     correlationId = correlationId,
+    notice = errors?.display?.toNotice(),
 )
 
 /** A detail names an input when its `type` is set; a blank message counts as none, so the form falls back to its own text. */
@@ -293,6 +299,7 @@ private fun ErrorDetailResponse.toFieldError(): DataError.Api.FieldError? =
 
 - **[Project]** Every envelope field has a default, so a partial or empty body still parses.
 - **[Project]** Success means `success == true && errors == null`. A `payload` of `null` is valid only for `Unit` endpoints.
+- **[Project]** `errors.display` is optional: what the backend wants the user to read, shown as a sheet by `ErrorPresenter` (**kmp-error-handling**, "Which error UI when"). `action` is `dismiss`, `retry`, `open_url` or `deep_link` (the last two with a `target`); an unknown action or a missing target only closes the sheet, and a picture that isn't `https` is left out. A block without a title and a description is ignored. A backend with other names changes only `ErrorDisplayResponse.kt`.
 - **[Kotlin]** `toApiError` is `@PublishedApi internal` because the inline `safeApiCall` calls it.
 - **[Project]** If a project's backend has **no** envelope, delete `envelope/` and use `safeRawApiCall` everywhere. That is the only place to change.
 
@@ -313,7 +320,7 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
             succeeded && payload != null -> Result.Success(payload)
 
             // The backend said "success" but sent no payload for an endpoint that needs one.
-            succeeded -> Result.Failure(DataError.Network.SERIALIZATION)
+            succeeded -> Result.Failure(unreadableResponse(typeOf<T>(), cause = null))
 
             else -> Result.Failure(envelope.toApiError(fallbackCode = ApiErrorCodes.UNSUCCESSFUL))
         }
@@ -332,11 +339,14 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
     Result.Failure(DataError.Network.REQUEST_TIMEOUT)
 } catch (e: ContentConvertException) {
     // Ktor wraps JSON failures (JsonConvertException), so SerializationException alone misses them.
-    Result.Failure(DataError.Network.SERIALIZATION)
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
 } catch (e: SerializationException) {
-    Result.Failure(DataError.Network.SERIALIZATION)
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
+} catch (e: NoTransformationFoundException) {
+    // Not JSON at all, such as a proxy's HTML page with a 200.
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
 } catch (e: Exception) {
-    Result.Failure(e.platformNetworkError())
+    Result.Failure(e.reportedNetworkError())
 }
 
 /** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
@@ -389,6 +399,7 @@ internal object HttpStatus {
 
 - **[Kotlin]** `CancellationException` is always rethrown, never turned into a `Result` (**kmp-error-handling**).
 - **[Project]** This is the error boundary, so the broad `catch (e: Exception)` is deliberate and suppressed with a reason; nowhere else in a feature catches HTTP exceptions.
+- **[Project]** What should never happen is reported (`UnexpectedNetworkFailures.kt`, [ADR 0029](../../../docs/adr/0029-reporting-unexpected-failures.md)): `unreadableResponse(type, cause)` reports an `UnreadableResponseException` with the expected type and no response text, and `reportedNetworkError()` reports an exception that isn't an I/O failure. Offline, timeouts and HTTP statuses are never reported.
 
 Usage, inside a data source implementation:
 

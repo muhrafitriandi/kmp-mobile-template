@@ -13,8 +13,6 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
-            // CrashReporter, for the real task runner in the repository test.
-            implementation(projects.core.observability)
             implementation(projects.feature.backgroundtasks.testing)
         }
     }

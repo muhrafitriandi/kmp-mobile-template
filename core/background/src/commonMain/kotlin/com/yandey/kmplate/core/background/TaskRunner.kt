@@ -1,7 +1,7 @@
 package com.yandey.kmplate.core.background
 
 import co.touchlab.kermit.Logger
-import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.observability.LogTags
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout

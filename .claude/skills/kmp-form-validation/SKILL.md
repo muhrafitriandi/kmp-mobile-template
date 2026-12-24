@@ -202,7 +202,7 @@ internal class CreateProfileViewModel(
         launchSingle(Work.SAVE, busy = { copy(form = form.copy(submitting = it)) }) {
             createProfile(profile).fold(
                 onSuccess = { saved -> updateState { copy(savedProfile = saved.toUiModel(), passwordVisible = false) } },
-                onFailure = ::showFailure,
+                onFailure = { error -> showFailure(error, profile) },
             )
         }
     }

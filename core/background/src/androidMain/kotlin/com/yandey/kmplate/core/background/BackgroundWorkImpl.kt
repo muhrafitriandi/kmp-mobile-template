@@ -3,7 +3,7 @@ package com.yandey.kmplate.core.background
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.background.work.AppWorkManager
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
-import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.observability.LogTags
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single

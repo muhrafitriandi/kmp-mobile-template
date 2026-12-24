@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.background.work.WorkNames
 import com.yandey.kmplate.core.background.work.toTaskStatus
 import com.yandey.kmplate.core.background.work.toWorkPolicy
 import com.yandey.kmplate.core.background.work.toWorkRequest
+import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.asEmptyResult
@@ -57,6 +58,7 @@ internal class BackgroundSchedulerImpl(private val workManager: AppWorkManager) 
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        UnexpectedFailures.report(e)
         Result.Failure(ScheduleError.Platform(e.message ?: e::class.simpleName.orEmpty()))
     }.asEmptyResult()
 }

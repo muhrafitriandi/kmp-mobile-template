@@ -37,6 +37,7 @@ window.DS_SPEC = {
     "TagLeading": ["None","Dot","Icon"],
     "BannerStyle": ["Tonal","Outlined","Filled"],
     "EmptyStateLayout": ["Vertical","Compact"],
+    "SheetActionLayout": ["Stacked","SideBySide"],
     "StepperStyle": ["Outlined","Tonal","Filled"],
     "StepperShape": ["Pill","Box"],
     "RatingIcon": ["Star","Heart","Circle"],
@@ -2488,10 +2489,12 @@ window.DS_SPEC = {
       "m3": "ModalBottomSheet",
       "description": "Secondary content or actions anchored to the bottom of the screen, over a scrim.",
       "callbacks": ["onDismissRequest"],
+      "kotlinOnly": [{"name":"skipPartiallyExpanded","kotlinType":"Boolean","default":"false","help":"Opens tall content in full instead of at half the screen."}],
       "states": ["Enabled"],
       "groups": {"colors":{"kotlinName":"colors","call":"BottomSheetDefaults.colors"}},
       "params": [
         {"name":"showDragHandle","kind":"boolean","section":"State","kotlinType":"Boolean","default":true,"sample":true},
+        {"name":"dismissible","kind":"boolean","section":"State","kotlinType":"Boolean","default":true,"sample":true,"help":"False: no swipe, tap outside or back closes it, and there is no drag handle."},
         {
           "name": "content",
           "kind": "slot",
@@ -2542,6 +2545,38 @@ window.DS_SPEC = {
           "kotlin": "RoundedCornerShape({v}.dp)",
           "kotlinName": "shape"
         }
+      ]
+    },
+    {
+      "id": "message-sheet",
+      "name": "MessageSheet",
+      "group": "Containment",
+      "custom": true,
+      "m3": "Custom: BottomSheet with an image or icon, text and PillButton actions",
+      "description": "A message or a decision in a bottom sheet: what happened, why, and one or two things to do about it.",
+      "callbacks": ["onPrimaryClick","onDismissRequest"],
+      "kotlinOnly": [{"name":"image","kotlinType":"Painter?","default":"null","help":"A picture instead of the icon, 160 dp high."},{"name":"onSecondaryClick","kotlinType":"() -> Unit","default":"{}","help":"Called when the secondary action is tapped."},{"name":"content","kotlinType":"(@Composable ColumnScope.() -> Unit)?","default":"null","help":"Anything else, under the description."}],
+      "states": ["Enabled"],
+      "groups": {"primaryAction":{"kotlinName":"primaryAction","call":"SheetAction"},"secondaryAction":{"kotlinName":"secondaryAction","call":"SheetAction"},"colors":{"kotlinName":"colors","call":"MessageSheetDefaults.colors"}},
+      "params": [
+        {"name":"icon","kind":"icon","section":"Content","kotlinType":"Painter?","default":null,"sample":"inbox","required":false},
+        {"name":"title","kind":"text","section":"Content","kotlinType":"String","sample":"Your trips are not available","required":true,"nullable":false},
+        {"name":"description","kind":"text","section":"Content","kotlinType":"String?","default":null,"sample":"Our servers are busy. Your bookings are safe.","required":false,"nullable":true},
+        {"name":"primaryText","kind":"text","section":"Primary action","kotlinType":"String","group":"primaryAction","arg":"text","sample":"Try again","required":true,"nullable":false},
+        {"name":"primaryStyle","kind":"enum","section":"Primary action","kotlinType":"ButtonStyle","group":"primaryAction","arg":"style","enum":"ButtonStyle","default":"Filled","sample":"Filled"},
+        {"name":"primaryDestructive","kind":"boolean","section":"Primary action","kotlinType":"Boolean","group":"primaryAction","arg":"destructive","default":false,"sample":false},
+        {"name":"primaryEnabled","kind":"boolean","section":"Primary action","kotlinType":"Boolean","group":"primaryAction","arg":"enabled","default":true,"sample":true},
+        {"name":"primaryLoading","kind":"boolean","section":"Primary action","kotlinType":"Boolean","group":"primaryAction","arg":"loading","default":false,"sample":false},
+        {"name":"secondaryText","kind":"text","section":"Secondary action","kotlinType":"String","group":"secondaryAction","arg":"text","sample":"Not now","required":false,"nullable":true,"default":null},
+        {"name":"secondaryStyle","kind":"enum","section":"Secondary action","kotlinType":"ButtonStyle","group":"secondaryAction","arg":"style","enum":"ButtonStyle","default":"Filled","sample":"Text"},
+        {"name":"secondaryDestructive","kind":"boolean","section":"Secondary action","kotlinType":"Boolean","group":"secondaryAction","arg":"destructive","default":false,"sample":false},
+        {"name":"secondaryEnabled","kind":"boolean","section":"Secondary action","kotlinType":"Boolean","group":"secondaryAction","arg":"enabled","default":true,"sample":true},
+        {"name":"secondaryLoading","kind":"boolean","section":"Secondary action","kotlinType":"Boolean","group":"secondaryAction","arg":"loading","default":false,"sample":false},
+        {"name":"actionLayout","kind":"enum","enum":"SheetActionLayout","section":"Layout","kotlinType":"SheetActionLayout","default":"Stacked","sample":"Stacked"},
+        {"name":"dismissible","kind":"boolean","section":"State","kotlinType":"Boolean","default":true,"sample":true},
+        {"name":"containerColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"containerColor","default":null,"sample":null},
+        {"name":"iconColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"iconColor","default":null,"sample":null},
+        {"name":"iconContainerColor","kind":"color","section":"Colors","kotlinType":"Color","group":"colors","arg":"iconContainerColor","default":null,"sample":null}
       ]
     },
     {

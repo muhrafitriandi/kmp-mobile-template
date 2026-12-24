@@ -42,6 +42,8 @@ internal val IMPLEMENTED = listOf(
     "Shimmer", "Avatar", "AvatarGroup", "QuantityStepper", "StepIndicator",
     // Used by the reference feature (the articles list)
     "PullToRefresh",
+    // Messages and decisions from the app or the API
+    "MessageSheet",
 )
 
 /**

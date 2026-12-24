@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.datastore.DataStoreKeyValueStoreFactory
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
+import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.feature.settings.data.local.AppSettingsStore
 import com.yandey.kmplate.feature.settings.data.local.SettingsFiles
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
@@ -35,7 +36,12 @@ class SettingsRepositoryIntegrationTest {
 
     private fun TestScope.repository() = SettingsRepositoryImpl(
         AppSettingsStore(
-            DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope)),
+            DataStoreKeyValueStoreFactory(
+                AppDirectories(directory.toString()),
+                TestAppDispatchers(StandardTestDispatcher(testScheduler)),
+                ApplicationScope(backgroundScope),
+                FakeDataCipher(),
+            ),
         ),
     )
 

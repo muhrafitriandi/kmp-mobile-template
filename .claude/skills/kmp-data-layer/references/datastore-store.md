@@ -48,9 +48,17 @@ interface PreloadedKeyValueStore<T> :
 }
 
 interface KeyValueStoreFactory {
-    fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T>
+    fun <T> create(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        encrypted: Boolean = false,
+    ): KeyValueStore<T>
 
-    fun <T> createPreloaded(fileName: String, serializer: JsonDataStoreSerializer<T>): PreloadedKeyValueStore<T>
+    fun <T> createPreloaded(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        encrypted: Boolean = false,
+    ): PreloadedKeyValueStore<T>
 }
 
 @Single
@@ -58,17 +66,31 @@ class DataStoreKeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
+    private val cipher: DataCipher,
 ) : KeyValueStoreFactory {
-    override fun <T> create(fileName: String, serializer: JsonDataStoreSerializer<T>): KeyValueStore<T> =
-        DataStoreKeyValueStore(dataStore(fileName, serializer), serializer.defaultValue)
+    override fun <T> create(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        encrypted: Boolean,
+    ): KeyValueStore<T> = DataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue)
 
-    override fun <T> createPreloaded(fileName: String, serializer: JsonDataStoreSerializer<T>): PreloadedKeyValueStore<T> =
-        PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer), serializer.defaultValue, appScope, name = fileName)
+    override fun <T> createPreloaded(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        encrypted: Boolean,
+    ): PreloadedKeyValueStore<T> = PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue, appScope, name = fileName)
 
-    private fun <T> dataStore(fileName: String, serializer: JsonDataStoreSerializer<T>): DataStore<T> {
+    private fun <T> dataStore(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        encrypted: Boolean,
+    ): DataStore<T> {
         require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
         val path = directories.file(fileName)
-        return createDataStore(serializer, dispatchers, parent = appScope.coroutineContext[Job]) { path }
+        val parent = appScope.coroutineContext[Job]
+        if (!encrypted) return createDataStore(serializer, dispatchers, parent) { path }
+        val file = EncryptedFile(fileName, cipher)
+        return createDataStore(EncryptedSerializer(serializer, file), dispatchers, parent, listOf(EncryptPlainFile(file, path.toPath()))) { path }
     }
 }
 
@@ -76,7 +98,11 @@ internal open class DataStoreKeyValueStore<T>(
     private val dataStore: DataStore<T>,
     private val defaultValue: T,
 ) : KeyValueStore<T> {
-    override val data: Flow<T> = dataStore.data.catch { if (it is IOException) emit(defaultValue) else throw it }
+    override val data: Flow<T> = dataStore.data.catch {
+        if (it !is IOException) throw it
+        UnexpectedFailures.report(it)
+        emit(defaultValue)
+    }
 
     override suspend fun current(): T = data.first()
 
@@ -113,13 +139,19 @@ internal class PreloadedDataStoreKeyValueStore<T>(
 }
 
 internal fun <T> createDataStore(
-    serializer: JsonDataStoreSerializer<T>,
+    serializer: OkioSerializer<T>,
     dispatchers: AppDispatchers,
     parent: Job? = null,
+    migrations: List<DataMigration<T>> = emptyList(),
     producePath: () -> String,
 ): DataStore<T> = DataStoreFactory.create(
     storage = OkioStorage(fileSystem = systemFileSystem, serializer = serializer, producePath = { producePath().toPath() }),
-    corruptionHandler = ReplaceFileCorruptionHandler { serializer.defaultValue },
+    corruptionHandler = ReplaceFileCorruptionHandler { corruption ->
+        // The user loses this file's values. Without the cause: a decoding error quotes the file.
+        UnexpectedFailures.report(CorruptionException(corruption.message.orEmpty()))
+        serializer.defaultValue
+    },
+    migrations = migrations,
     scope = CoroutineScope(dispatchers.io + SupervisorJob(parent)),
 )
 

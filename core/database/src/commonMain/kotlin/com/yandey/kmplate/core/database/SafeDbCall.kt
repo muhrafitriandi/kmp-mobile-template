@@ -3,7 +3,7 @@ package com.yandey.kmplate.core.database
 import androidx.sqlite.SQLiteException
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.core.common.result.localErrorFor
+import com.yandey.kmplate.core.common.result.reportedLocalError
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -17,5 +17,5 @@ suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T,
 } catch (e: CancellationException) {
     throw e
 } catch (e: SQLiteException) {
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }

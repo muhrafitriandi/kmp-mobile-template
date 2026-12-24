@@ -4,7 +4,7 @@ import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.background.BackgroundTaskHandler
 import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.background.createTaskRunner
-import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.common.report.CrashReporter
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Factory

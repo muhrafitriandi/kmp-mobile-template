@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.flatMap
 import com.yandey.kmplate.core.network.envelope.BaseResponse
 import com.yandey.kmplate.core.network.envelope.toApiError
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
@@ -13,6 +14,7 @@ import io.ktor.serialization.ContentConvertException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
+import kotlin.reflect.typeOf
 
 /** Envelope endpoints: returns the unwrapped payload, or the envelope's error as [DataError.Api] (kmp-network skill, "safeApiCall" section). */
 suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> =
@@ -23,7 +25,7 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
             succeeded && payload != null -> Result.Success(payload)
 
             // The backend said "success" but sent no payload for an endpoint that needs one.
-            succeeded -> Result.Failure(DataError.Network.SERIALIZATION)
+            succeeded -> Result.Failure(unreadableResponse(typeOf<T>(), cause = null))
 
             else -> Result.Failure(envelope.toApiError(fallbackCode = ApiErrorCodes.UNSUCCESSFUL))
         }
@@ -42,11 +44,14 @@ suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () ->
     Result.Failure(DataError.Network.REQUEST_TIMEOUT)
 } catch (e: ContentConvertException) {
     // Ktor wraps JSON failures (JsonConvertException), so SerializationException alone misses them.
-    Result.Failure(DataError.Network.SERIALIZATION)
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
 } catch (e: SerializationException) {
-    Result.Failure(DataError.Network.SERIALIZATION)
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
+} catch (e: NoTransformationFoundException) {
+    // Not JSON at all, such as a proxy's HTML page with a 200.
+    Result.Failure(unreadableResponse(typeOf<T>(), e))
 } catch (e: Exception) {
-    Result.Failure(e.platformNetworkError())
+    Result.Failure(e.reportedNetworkError())
 }
 
 /** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
