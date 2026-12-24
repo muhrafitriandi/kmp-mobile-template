@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -29,7 +27,6 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.NavigationHost
 import com.yandey.kmplate.core.navigation.Navigator
-import com.yandey.kmplate.core.navigation.SensitiveRoute
 import com.yandey.kmplate.core.navigation.breadcrumb
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
@@ -48,6 +45,7 @@ import com.yandey.kmplate.feature.registration.presentation.navigation.registrat
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.privacy.ProtectScreen
+import com.yandey.kmplate.privacy.rememberScreenProtection
 import com.yandey.kmplate.startup.LaunchCover
 import com.yandey.kmplate.startup.LaunchGate
 import com.yandey.kmplate.startup.rememberLaunchCovered
@@ -137,8 +135,7 @@ private fun AppNavigation(
     val logger = remember(appLogger) { appLogger.withTag(LogTags.NAVIGATION) }
     val crashReporter = koinInject<CrashReporter>()
     val deepLinks = koinInject<DeepLinkInbox>()
-    var sensitive by remember { mutableStateOf(false) }
-    ProtectScreen(enabled = sensitive)
+    val protection = rememberScreenProtection()
     NavigationHost(
         startRoute = startRoute,
         // A route without an entry: a feature's entries not wired in App(), or a bad deep link.
@@ -147,10 +144,8 @@ private fun AppNavigation(
             crashReporter.log("Navigation refused: ${route.breadcrumb()}")
         },
         // Breadcrumbs: the screens before a crash, by type only (never route arguments).
-        onRouteShown = { route ->
-            crashReporter.log("Screen: ${route.breadcrumb()}")
-            sensitive = route is SensitiveRoute
-        },
+        onRouteShown = { route -> crashReporter.log("Screen: ${route.breadcrumb()}") },
+        whileSensitive = { ProtectScreen(protection) },
         deepLinks = deepLinks.links,
         deepLinkParsers = deepLinkParsers,
         routeSerializers = routeSerializers,
