@@ -2,7 +2,7 @@ package com.yandey.kmplate.core.datastore
 
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.core.common.result.localErrorFor
+import com.yandey.kmplate.core.common.result.reportedLocalError
 import kotlinx.coroutines.CancellationException
 import okio.IOException
 
@@ -16,5 +16,5 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }

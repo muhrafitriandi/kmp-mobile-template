@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.background
 
+import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -15,7 +16,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 
 class TaskRunnerTest {
-    private val crashReporter = RecordingCrashReporter()
+    private val crashReporter = FakeCrashReporter()
     private val calls = Calls()
     private val runner = testRunner(testHandlers(calls), crashReporter)
 

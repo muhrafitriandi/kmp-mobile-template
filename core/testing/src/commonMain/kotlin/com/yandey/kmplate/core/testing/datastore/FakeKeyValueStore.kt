@@ -44,8 +44,16 @@ class FakeKeyValueStore<T>(
 fun <T> FakeKeyValueStore<T>.asFactory(): KeyValueStoreFactory = object : KeyValueStoreFactory {
     // The store class asks for the type this fake holds: the test builds the fake for that store.
     @Suppress("UNCHECKED_CAST")
-    override fun <R> create(fileName: String, serializer: JsonDataStoreSerializer<R>): KeyValueStore<R> = this@asFactory as KeyValueStore<R>
+    override fun <R> create(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<R>,
+        encrypted: Boolean,
+    ): KeyValueStore<R> = this@asFactory as KeyValueStore<R>
 
     @Suppress("UNCHECKED_CAST")
-    override fun <R> createPreloaded(fileName: String, serializer: JsonDataStoreSerializer<R>): PreloadedKeyValueStore<R> = this@asFactory as PreloadedKeyValueStore<R>
+    override fun <R> createPreloaded(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<R>,
+        encrypted: Boolean,
+    ): PreloadedKeyValueStore<R> = this@asFactory as PreloadedKeyValueStore<R>
 }

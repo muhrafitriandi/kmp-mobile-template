@@ -8,8 +8,8 @@ import com.yandey.kmplate.core.background.ScheduleError
 import com.yandey.kmplate.core.background.createTaskRunner
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.core.observability.CrashReporter
 import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
+import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTaskEventLocalDataSource
 import com.yandey.kmplate.feature.backgroundtasks.data.FakeTimerRunLocalDataSource
@@ -43,7 +43,7 @@ class BackgroundTasksRepositoryImplTest {
     private val runner = createTaskRunner(
         handlers = listOf(OneTimeDemoHandler(log), FlakyDemoHandler(log), BrokenDemoHandler(log), TimerDemoHandler(log, timer), CleanupDemoHandler(log, TestClock())),
         logger = Logger(StaticConfig()),
-        crashReporter = NoCrashes,
+        crashReporter = FakeCrashReporter(),
         clock = TestClock(),
     )
     private val scheduler = FakeBackgroundScheduler(runner)
@@ -170,13 +170,5 @@ class BackgroundTasksRepositoryImplTest {
 
         log.failure = DataError.Local.DISK_FULL
         repository.clearHistory() shouldBe Result.Failure(BackgroundTasksError.Data(DataError.Local.DISK_FULL))
-    }
-
-    private object NoCrashes : CrashReporter {
-        override fun recordException(throwable: Throwable) = Unit
-
-        override fun log(message: String) = Unit
-
-        override fun setUserId(userId: String?) = Unit
     }
 }

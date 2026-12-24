@@ -191,6 +191,8 @@ sealed interface DataError : Error {
         val fieldErrors: List<FieldError> = emptyList(),
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
+        /** What the backend wants shown to the user, or null: then the app's own message is shown. */
+        val notice: ErrorNotice? = null,
     ) : Remote {
         /**
          * One rejected input.
@@ -266,7 +268,7 @@ sealed interface CommentsError : Error {
 - **[Project]** Only the boundary functions catch broad exceptions, and they say so with `@Suppress("TooGenericExceptionCaught", "SwallowedException")` and a reason. Anywhere else, Detekt's `TooGenericExceptionCaught` / `SwallowedException` findings are real problems.
 - Observing a Room `Flow` is not wrapped (live: `ArticleLocalDataSourceImpl.observeArticles() = dao.observeAll()`): reads that fail are bugs and should crash. Observations return `Flow<T>`, never `Flow<Result<…>>`.
 - **[Kotlin] `CancellationException` is always rethrown**, in the first `catch`. A swallowed cancellation breaks structured concurrency (`kotlin-coroutines`). Never use `runCatching` around suspend calls.
-- **[Project] Crashes:** a bug crashes the app. `CrashReporter` (`core:observability`) is an interface whose default implementation only logs through Kermit; a vendor SDK (Crashlytics, Sentry) is an ADR. Uncaught exceptions already reach it: `initKoin` installs `UncaughtExceptionReporter`, which reports first and then hands the exception to the previous platform handler (Android `Thread.setDefaultUncaughtExceptionHandler`, iOS `setUnhandledExceptionHook`), so the app still crashes. A vendor implementation of `CrashReporter` gets them without more wiring. Call `crashReporter.recordException(e)` only for a caught exception that should never happen, never for an expected failure.
+- **[Project] Crashes:** a bug crashes the app. `CrashReporter` (`core:common/report`) is an interface whose default implementation (`core:observability`) only logs through Kermit; a vendor SDK (Crashlytics, Sentry) is an ADR. Uncaught exceptions already reach it: `initKoin` installs `UncaughtExceptionReporter`, which reports first and then hands the exception to the previous platform handler (Android `Thread.setDefaultUncaughtExceptionHandler`, iOS `setUnhandledExceptionHook`), so the app still crashes. A vendor implementation of `CrashReporter` gets them without more wiring. Call `crashReporter.recordException(e)` only for a caught exception that should never happen, never for an expected failure. An error boundary has nothing injected, so it calls `UnexpectedFailures.report(e)` (`core:common/report`), which `initKoin` connects to the `CrashReporter` ([ADR 0029](../../../docs/adr/0029-reporting-unexpected-failures.md)): once, never for an expected failure (offline, a timeout, an HTTP status, a full disk), and never with a message that can hold user data. Tests: `unexpectedFailuresDuring { }` and `FakeCrashReporter` (`core:testing/report`).
 - **[KMP]** `commonMain` can only catch exception types that exist in common Kotlin and multiplatform libraries. `java.net.*`, `java.io.*` and `android.database.sqlite.*` (`SQLiteFullException`) don't compile for iOS. So:
   - HTTP: `safeRawApiCall` catches the common Ktor and serialization types in `commonMain`, and hands anything else to `expect fun Exception.platformNetworkError(): DataError.Network`. The `actual`s map `UnknownHostException`, `UnresolvedAddressException`, `ConnectException`, `NoRouteToHostException` → `NO_INTERNET` and `SocketTimeoutException` → `REQUEST_TIMEOUT` on Android; on iOS they read the `NSError` inside `DarwinHttpRequestException` (`NSURLErrorNotConnectedToInternet`, `…NetworkConnectionLost`, `…CannotFindHost`, `…DNSLookupFailed`, `…CannotConnectToHost` → `NO_INTERNET`, `NSURLErrorTimedOut` → `REQUEST_TIMEOUT`). Checking only Kotlin types on iOS would report a lost connection as `UNKNOWN`.
   - Room: the bundled driver throws `androidx.sqlite.SQLiteException`, a multiplatform type, so `safeDbCall` lives in `commonMain`.
@@ -281,7 +283,7 @@ sealed interface CommentsError : Error {
 2. **Success** is `Result.Success(value)`, `null` included.
 3. **`CancellationException`** is rethrown, in the first `catch`.
 4. **The source's own failures** become a typed error: SQLite (`SQLiteException`) and file I/O (`okio.IOException`) a `DataError.Local`; HTTP statuses, envelopes, timeouts and bad JSON a `DataError.Remote`.
-5. **A full disk** is `DISK_FULL`, decided by one function for every local boundary: `localErrorFor(message)` in `core:common` (`result/LocalErrors.kt`). Every other local failure is `UNKNOWN`.
+5. **A full disk** is `DISK_FULL`, decided by one function for every local boundary: `localErrorFor(message)` in `core:common` (`result/LocalErrors.kt`). Every other local failure is `UNKNOWN`. The boundaries call it through `reportedLocalError(failure)`, which also reports everything but a full disk (ADR 0029).
 6. **Anything else is a bug and crashes.** The one difference is the platform catch, kept on purpose: an HTTP engine throws platform types with no common supertype (`java.net.*`, `NSError`), so `safeRawApiCall` hands any other `Exception` to `platformNetworkError()`, which is `UNKNOWN` unless it recognizes a connection or timeout failure.
 
 ```kotlin
@@ -291,7 +293,7 @@ suspend inline fun <T> safeDbCall(crossinline block: suspend () -> T): Result<T,
 } catch (e: CancellationException) {
     throw e
 } catch (e: SQLiteException) {
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }
 ```
 
@@ -302,17 +304,19 @@ suspend inline fun <T> safeDataStoreCall(crossinline block: suspend () -> T): Re
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }
 ```
 
 - **[KMP]** On Android, `androidx.sqlite.SQLiteException` is `android.database.SQLException`, so the framework's `SQLiteFullException` is caught by the same `catch`. Constructing it needs a device: `SafeDbCallIntegrationTest` checks the real exception, `SafeDbCallTest` the rest on the host.
-- A corrupt DataStore file is not an error here: the store's serializer resets it to defaults (`kmp-data-layer`). `KeyValueStore.update` already wraps its write in `safeDataStoreCall`, so a feature's store needs no catch of its own.
+- A corrupt DataStore file is not an error here: the store resets it to defaults and reports it (`kmp-data-layer`).
+- **[Project] A generic `catch` exists only in the files `BugRulesTest` lists** (`ERROR_BOUNDARIES`). A new one is added there, reports what it didn't expect, and tests both sides: one unexpected failure reported once, an expected one not at all.
+- `KeyValueStore.update` already wraps its write in `safeDataStoreCall`, so a feature's store needs no catch of its own.
 - A new boundary (a file cache, a platform API) follows the same six rules and gets the same tests.
 
 ### safeApiCall (`core:network`)
 
-`safeRawApiCall` (endpoints without the envelope) catches, in order: `CancellationException` (rethrown), `ResponseException` (3xx/4xx/5xx, because `expectSuccess = true`: a readable error envelope becomes `Api`, otherwise the status becomes `Network.<status>`), `HttpRequestTimeoutException` → `REQUEST_TIMEOUT`, `ContentConvertException` / `SerializationException` → `SERIALIZATION`, and any other `Exception` → `platformNetworkError()`. `safeApiCall` (envelope endpoints) builds on it and unwraps `payload`, turning `success = false` into `Api` and a missing payload into `SERIALIZATION`. Full code, status table and tests: `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall).
+`safeRawApiCall` (endpoints without the envelope) catches, in order: `CancellationException` (rethrown), `ResponseException` (3xx/4xx/5xx, because `expectSuccess = true`: a readable error envelope becomes `Api`, otherwise the status becomes `Network.<status>`), `HttpRequestTimeoutException` → `REQUEST_TIMEOUT`, `ContentConvertException` / `SerializationException` / `NoTransformationFoundException` → `SERIALIZATION`, reported as an `UnreadableResponseException` that names the type and never quotes the response, and any other `Exception` → `platformNetworkError()`, reported unless it is an I/O failure. `safeApiCall` (envelope endpoints) builds on it and unwraps `payload`, turning `success = false` into `Api` and a missing payload into `SERIALIZATION`. Full code, status table and tests: `kmp-network` [safeApiCall](../kmp-network/SKILL.md#safeapicall).
 
 ---
 
@@ -352,7 +356,30 @@ internal fun ArticlesError.toMessage(): UiText = when (this) {
 
 The `when` lists every case, with no `else` branch: a new `DataError` or `<Feature>Error` case then fails compilation until someone decides its message.
 
-The ViewModel decides between a full-screen error and a snackbar (`kmp-presentation-mvi`). Users never see exception messages. Errors that are internal only (a retry signal, for example) need no mapper.
+### Which error UI when
+
+| The failure | Where it shows |
+| --- | --- |
+| A load with nothing to show yet | the screen: `LoadState.Error` with a retry (`StatefulContent`) |
+| A refresh or load more over content | the list's inline retry or a user message; the content stays |
+| An input the user can fix | its field (`kmp-form-validation`) |
+| Something the user asked for (save, send, delete) | `ErrorPresenter.show(error)` |
+| Background work | nothing, or the item's own status |
+
+**[Project]** `ErrorPresenter` (`core:presentation/error`, bound by `:composeApp`) picks the UI for the fourth row. An error with an `ErrorNotice` (`DataError.Api.notice`, the envelope's `display` block, **kmp-network**) becomes a sheet with the backend's picture, texts and buttons. Any other error is the usual short message. The caller only says what a retry does:
+
+```kotlin
+// feature/registration/presentation — CreateProfileViewModel.kt (live code, abridged)
+is RegistrationError.Data -> viewModelScope.launch { if (errors.show(error.error) == ErrorDecision.Retry) save(profile) }
+```
+
+- The backend chooses a button's action from `ErrorNotice.Action`: dismiss, retry, open a page (`ExternalActions` checks the URL) or open a deep link (the parsers check it). An action the app doesn't know closes the sheet.
+- What the backend leaves out is the app's text: the title from `DataError.toMessage()`, each label from its action. A sheet always has a button.
+- A notice is text the API promises is written for users, in their language. `DataError.Api.message` still isn't.
+- Show it after the call's busy flag is cleared (not inside `launchSingle`), so nothing loads under the sheet.
+- A sheet with the app's own words needs no error: use `SheetController` (**kmp-presentation-mvi**, "Sheets"). Tests use `FakeErrorPresenter` (`core:testing`).
+
+The ViewModel decides between a full-screen error and a message (`kmp-presentation-mvi`). Users never see exception messages. Errors that are internal only (a retry signal, for example) need no mapper.
 
 ---
 

@@ -1,10 +1,27 @@
 package com.yandey.kmplate.core.common.result
 
+import com.yandey.kmplate.core.common.report.RecordingCrashReporter
+import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
 class LocalErrorsTest {
+    @AfterTest
+    fun disconnect() = UnexpectedFailures.sendTo(null)
+
+    @Test
+    fun aLocalFailure_isReportedOnce_unlessTheDiskIsFull() {
+        val reporter = RecordingCrashReporter().also(UnexpectedFailures::sendTo)
+        val constraint = IllegalStateException("UNIQUE constraint failed: articles.id")
+
+        reportedLocalError(constraint) shouldBe DataError.Local.UNKNOWN
+        reportedLocalError(IllegalStateException("database or disk is full")) shouldBe DataError.Local.DISK_FULL
+
+        reporter.exceptions shouldBe listOf(constraint)
+    }
+
     @Test
     fun aFullDisk_isRecognizedInSqliteAndFileMessages_inAnyCase() {
         listOf(

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 
 /**
  * In-memory [ArticleRepository]. Set [articles] / [endReached] to drive observers, [nextResult] to fail commands, and
@@ -31,6 +32,12 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
 
     /** When set, every read of [articles] waits until it is completed: the cache answers after a fast staleness check. */
     var readGate: CompletableDeferred<Unit>? = null
+
+    /**
+     * When set, a running observer hears of a change only once it is completed, as with Room, which tells its observers
+     * about a write after the write has returned. A new observer reads the current value at once.
+     */
+    var changeGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
     val server = mutableListOf<Article>()
     var searchPageSize = 20
@@ -38,10 +45,10 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
 
     override fun observeArticles(): Flow<List<Article>> = flow {
         readGate?.await()
-        emitAll(articles)
+        emitAll(articles.withLateChanges())
     }
 
-    override fun observeArticle(id: Long): Flow<Article?> = combine(articles, fetched) { listed, single -> (listed + single).firstOrNull { it.id == id } }
+    override fun observeArticle(id: Long): Flow<Article?> = combine(articles, fetched) { listed, single -> (listed + single).firstOrNull { it.id == id } }.withLateChanges()
 
     override fun observeEndReached(): Flow<Boolean> = endReached
 
@@ -74,6 +81,11 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         calls += name
         gate?.await()
         return nextResult
+    }
+
+    private fun <T> Flow<T>.withLateChanges(): Flow<T> = withIndex().map { (index, value) ->
+        if (index > 0) changeGate?.await()
+        value
     }
 
     companion object {

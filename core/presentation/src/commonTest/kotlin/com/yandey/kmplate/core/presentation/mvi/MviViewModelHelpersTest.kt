@@ -7,8 +7,11 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlin.test.Test
 
 class MviViewModelHelpersTest {
@@ -90,8 +93,49 @@ class MviViewModelHelpersTest {
         val vm = EmptyFlowViewModel()
 
         vm.observed.awaitFirstValue()
+        vm.observed.awaitLatest()
 
         vm.state.value.total shouldBe 0
+    }
+
+    @Test
+    fun awaitLatest_putsTheCurrentValueInTheState_beforeRunningObserversHearOfIt() = runViewModelTest {
+        val stored = MutableStateFlow(1)
+        val vm = LateChangesViewModel(stored)
+        stored.value = 2
+        vm.state.value.total shouldBe 1
+
+        vm.observed.awaitLatest()
+
+        vm.state.value.total shouldBe 2
+    }
+
+    @Test
+    fun afterAwaitLatest_laterValuesStillArrive() = runViewModelTest {
+        val vm = StoredViewModel(stored = MutableStateFlow(1))
+        vm.observed.awaitLatest()
+
+        vm.stored.value = 3
+
+        vm.state.value.total shouldBe 3
+    }
+
+    private class StoredViewModel(val stored: MutableStateFlow<Int>) : MviViewModel<State, Unit, Nothing>(State()) {
+        val observed = collectIntoState(stored) { copy(total = it) }
+
+        override fun onEvent(event: Unit) = Unit
+    }
+
+    /** Observes like Room: the current value at once, changes only later (here: never). */
+    private class LateChangesViewModel(stored: MutableStateFlow<Int>) : MviViewModel<State, Unit, Nothing>(State()) {
+        val observed = collectIntoState(
+            flow {
+                emit(stored.value)
+                awaitCancellation()
+            },
+        ) { copy(total = it) }
+
+        override fun onEvent(event: Unit) = Unit
     }
 
     private class EmptyFlowViewModel : MviViewModel<State, Unit, Nothing>(State()) {

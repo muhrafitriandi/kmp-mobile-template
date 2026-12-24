@@ -29,6 +29,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -96,6 +97,37 @@ class ArticleListViewModelTest {
 
         vm.ids shouldBe listOf(1L)
         vm.state.value.isRefreshing shouldBe false
+    }
+
+    @Test
+    fun theFirstDownload_goesFromLoadingToTheArticles_neverThroughEmpty() = runViewModelTest {
+        repository.gate = CompletableDeferred()
+        repository.changeGate = CompletableDeferred()
+        val vm = viewModel()
+        val shown = mutableListOf<LoadState<*>>()
+        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it.articles } }
+
+        // The download is stored and the refresh ends; Room tells its running observers a moment later (KMP-4801).
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.gate?.complete(Unit)
+        repository.changeGate?.complete(Unit)
+
+        vm.ids shouldBe listOf(1L)
+        shown.filterNot { it is LoadState.Content }.distinct() shouldBe listOf(LoadState.Loading)
+    }
+
+    @Test
+    fun cachedArticles_areShownWithoutADownloadState_soNoSkeletonIsDrawn() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.readGate = CompletableDeferred()
+        val vm = viewModel()
+        val shown = mutableListOf<ArticleListUiState>()
+        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it } }
+
+        repository.readGate?.complete(Unit)
+
+        vm.ids shouldBe listOf(1L)
+        shown.none { it.articles == LoadState.Loading && it.isRefreshing } shouldBe true
     }
 
     @Test

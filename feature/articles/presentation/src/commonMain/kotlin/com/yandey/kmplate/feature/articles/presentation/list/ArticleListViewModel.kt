@@ -79,18 +79,13 @@ internal class ArticleListViewModel(
         sendEffect(effect)
     }
 
-    // A second Refresh or LoadMore while one runs is ignored (launchSingle); the flags only show progress.
+    // A second Refresh or LoadMore while one runs is ignored; the flags only show progress.
     private fun refresh(onlyIfStale: Boolean) {
-        launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            val result = refreshArticles(onlyIfStale)
-            // Until the cache has answered once, "nothing listed" isn't known: a fast staleness check would show empty.
-            cachedFeed.awaitFirstValue()
-            result.onFailure { error ->
-                if (state.value.articles is LoadState.Content) {
-                    messages.post(error.toMessage())
-                } else {
-                    updateState { copy(articles = LoadState.Error(error.toMessage())) }
-                }
+        launchRefresh(Work.REFRESH, cachedFeed, busy = { refreshing(it) }, refresh = { refreshArticles(onlyIfStale) }) { error ->
+            if (state.value.articles is LoadState.Content) {
+                messages.post(error.toMessage())
+            } else {
+                updateState { copy(articles = LoadState.Error(error.toMessage())) }
             }
         }
     }

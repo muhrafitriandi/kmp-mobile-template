@@ -381,7 +381,7 @@ import $pkg.domain.repository.${model}Repository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -395,11 +395,17 @@ class Fake${model}Repository(initial: List<${model}> = emptyList()) : ${model}Re
 
     /** When set, every read of [${name}] waits until it is completed: the local source answers after a fast refresh. */
     var readGate: CompletableDeferred<Unit>? = null
+
+    /** When set, a running observer hears of a change only once it is completed, as with Room; a new one reads at once. */
+    var changeGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
     override fun observe${Name}(): Flow<List<${model}>> = flow {
         readGate?.await()
-        emitAll(${name})
+        ${name}.collectIndexed { index, rows ->
+            if (index > 0) changeGate?.await()
+            emit(rows)
+        }
     }
 
     override suspend fun refresh() = command(REFRESH)
@@ -663,7 +669,7 @@ internal data class ${Name}HomeUiState(
     val isRefreshing: Boolean = false,
 )
 
-/** The local list arrived: rows replace whatever was shown; no rows wait for a running refresh, or keep its error. */
+/** The local list arrived: rows replace whatever was shown; no rows leave the decision to the refresh. */
 internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState =
     copy(${name} = ${name}.withLocalRows(rows, refreshing = isRefreshing))
 
@@ -679,7 +685,6 @@ EOF
 write "$P/home/${Name}HomeViewModel.kt" <<EOF
 package $screen
 
-import $base.core.common.result.onFailure
 import $base.core.presentation.message.UserMessageController
 import $base.core.presentation.mvi.MviViewModel
 import $base.core.presentation.state.LoadState
@@ -709,18 +714,13 @@ internal class ${Name}HomeViewModel(
         ${Name}HomeUiEvent.Refresh -> refresh()${add_branch}
     }
 
-    // A second Refresh while one runs is ignored (launchSingle); the flag only shows progress.
+    // A second Refresh while one runs is ignored; the flag only shows progress.
     private fun refresh() {
-        launchSingle(Work.REFRESH, busy = { refreshing(it) }) {
-            val result = refresh${Name}()
-            // Until the local list has answered once, "nothing listed" isn't known: a fast refresh would show empty.
-            localRows.awaitFirstValue()
-            result.onFailure { error ->
-                if (state.value.${name} is LoadState.Content) {
-                    messages.post(error.toMessage())
-                } else {
-                    updateState { copy(${name} = LoadState.Error(error.toMessage())) }
-                }
+        launchRefresh(Work.REFRESH, localRows, busy = { refreshing(it) }, refresh = { refresh${Name}() }) { error ->
+            if (state.value.${name} is LoadState.Content) {
+                messages.post(error.toMessage())
+            } else {
+                updateState { copy(${name} = LoadState.Error(error.toMessage())) }
             }
         }
     }
@@ -837,7 +837,8 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 errorBody = stringResource(Res.string.${name}_home_error_body),
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
-                loading = { ${Name}Skeleton() },
+                // Only while rows load from the server: before local ones it would show for one frame that doesn't move.
+                loading = { if (state.isRefreshing) ${Name}Skeleton() },
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     items(rows, key = { it.id }) { row -> ${model}Row(row) }
@@ -951,6 +952,18 @@ class ${Name}HomeViewModelTest {
 
         vm.state.value.${name} shouldBe LoadState.Loading
         repository.readGate?.complete(Unit)
+
+        vm.state.value.${name}.contentOrNull()?.size shouldBe 1
+    }
+
+    @Test
+    fun theFirstDownload_isShownWhenTheRefreshEnds_neverEmpty() = runViewModelTest {
+        repository.gate = CompletableDeferred()
+        repository.changeGate = CompletableDeferred() // Room hasn't told its running observers of the write yet
+        val vm = viewModel()
+
+        repository.${name}.value = listOf(${an}${model}(id = 1))
+        repository.gate?.complete(Unit)
 
         vm.state.value.${name}.contentOrNull()?.size shouldBe 1
     }
@@ -1072,13 +1085,8 @@ if [ "$shell" = 1 ]; then
   perl -0pi -e 's/^\s*subclassesOfSealed<ShellRoute>\(\)\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers"
   perl -0pi -e 's/^\s*ShellRoute\.Home,\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers_test"
   rm -f "$route_dir/ShellRoute.kt" "$(dirname "$app")/ShellHome.kt"
-  # The shell's strings are the only ones :composeApp has: they go, and its resources dependency with them.
-  for strings in composeApp/src/commonMain/composeResources/values*/strings.xml; do
-    [ -e "$strings" ] || continue
-    grep '<string name="' "$strings" | grep -qv 'name="shell_' || rm -f "$strings"
-  done
-  find composeApp/src/commonMain/composeResources -type d -empty -delete 2>/dev/null || true
-  [ -d composeApp/src/commonMain/composeResources ] || perl -ni -e "print unless /the shell screen's strings/" composeApp/build.gradle.kts
+  # The shell screen's strings go with it.
+  perl -ni -e 'print unless /<string name="shell_/' composeApp/src/commonMain/composeResources/values*/strings.xml
   if git grep -q -w ShellRoute -- '*.kt'; then fail "ShellRoute is still used: $(git grep -l -w ShellRoute -- '*.kt' | tr '\n' ' ')"; fi
 else
   insert_after_last "$app" "Entries(navigator = it)" "    ${name}Entries(navigator = it)"

@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
  * AES-256-GCM with a key that is generated inside the Android Keystore and never leaves it. Output is Base64 of IV + ciphertext.
  * Decrypting with an invalidated key or tampered data throws `GeneralSecurityException`; invalid Base64 throws `IllegalArgumentException`.
  */
-internal class KeystoreCipher {
+internal class KeystoreCipher(private val keyAlias: String) {
     fun encrypt(plainText: String): String {
         val cipher = Cipher.getInstance(KeystoreConfig.TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
         return Base64.encodeToString(cipher.iv + cipher.doFinal(plainText.encodeToByteArray()), Base64.NO_WRAP)
@@ -29,13 +29,13 @@ internal class KeystoreCipher {
     }
 
     /** After a key loss: the next [encrypt] generates a fresh key. */
-    fun deleteKey() = keyStore().deleteEntry(KeystoreConfig.KEY_ALIAS)
+    fun deleteKey() = keyStore().deleteEntry(keyAlias)
 
-    private fun secretKey(): SecretKey = keyStore().getKey(KeystoreConfig.KEY_ALIAS, null) as? SecretKey ?: generateKey()
+    private fun secretKey(): SecretKey = keyStore().getKey(keyAlias, null) as? SecretKey ?: generateKey()
 
     private fun generateKey(): SecretKey = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KeystoreConfig.PROVIDER).run {
         init(
-            KeyGenParameterSpec.Builder(KeystoreConfig.KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(KeystoreConfig.KEY_SIZE_BITS)
@@ -49,8 +49,12 @@ internal class KeystoreCipher {
 
 internal object KeystoreConfig {
     const val PROVIDER = "AndroidKeyStore"
-    const val KEY_ALIAS = "kmplate_secure_store"
-    const val PREFERENCES_FILE = "kmplate_secure_store"
+
+    /** The app's `SecureStore`: the name of its preferences file and of its Keystore key. */
+    const val SECURE_STORE = "kmplate_secure_store"
+
+    /** The same for `DataKeyStore`. */
+    const val DATA_KEYS = "kmplate_data_keys"
     const val TRANSFORMATION = "AES/GCM/NoPadding"
     const val KEY_SIZE_BITS = 256
     const val IV_SIZE_BYTES = 12

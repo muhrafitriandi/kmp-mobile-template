@@ -16,6 +16,7 @@ import com.yandey.kmplate.core.background.work.AppWorkManager
 import com.yandey.kmplate.core.background.work.TaskWorker
 import com.yandey.kmplate.core.background.work.TaskWorkerFactory
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import com.yandey.kmplate.core.testing.time.TestClock
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
@@ -43,7 +44,7 @@ class BackgroundSchedulerImplTest {
     private val runner = createTaskRunner(
         handlers = listOf(handler(item), handler(refresh)),
         logger = Logger(StaticConfig()),
-        crashReporter = RecordingCrashReporter(),
+        crashReporter = FakeCrashReporter(),
         clock = TestClock(),
     )
 

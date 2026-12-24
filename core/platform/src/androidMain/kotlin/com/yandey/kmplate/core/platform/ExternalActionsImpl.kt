@@ -20,6 +20,8 @@ internal class ExternalActionsImpl(@Provided context: Context) : ExternalActions
 
     override fun openAppSettings(): EmptyResult<ExternalActionError> = start(ExternalIntents.appSettings(appContext.packageName))
 
+    override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> = start(ExternalIntents.systemSettings(page))
+
     private fun start(intent: Intent): EmptyResult<ExternalActionError> = try {
         appContext.startActivity(intent)
         Result.Success(Unit)

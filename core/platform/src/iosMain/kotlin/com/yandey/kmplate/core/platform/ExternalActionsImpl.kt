@@ -33,6 +33,8 @@ internal class ExternalActionsImpl : ExternalActions {
 
     override fun openAppSettings(): EmptyResult<ExternalActionError> = open(UIApplicationOpenSettingsURLString)
 
+    override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> = Result.Failure(ExternalActionError.NoHandler)
+
     private fun open(url: String): EmptyResult<ExternalActionError> {
         val nsUrl = NSURL.URLWithString(url) ?: return Result.Failure(ExternalActionError.UnsupportedUrl)
         UIApplication.sharedApplication.openURL(nsUrl, options = emptyMap<Any?, Any>(), completionHandler = null)

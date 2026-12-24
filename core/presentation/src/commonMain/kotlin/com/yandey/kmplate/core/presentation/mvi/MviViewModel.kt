@@ -3,7 +3,9 @@ package com.yandey.kmplate.core.presentation.mvi
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CompletableDeferred
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Error
+import com.yandey.kmplate.core.common.result.onFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -49,18 +51,13 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /**
      * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:
-     * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`. A refresh of the same data waits for the
-     * returned [Observation]'s first value before it ends.
+     * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`. A refresh of the same data calls
+     * [launchRefresh] with the returned [Observation].
      */
     protected fun <T> collectIntoState(flow: Flow<T>, reduce: S.(T) -> S): Observation {
-        val firstValue = CompletableDeferred<Unit>()
-        val job = flow.onEach { value ->
-            updateState { reduce(value) }
-            firstValue.complete(Unit)
-        }.launchIn(viewModelScope)
-        // A flow that ends (or the ViewModel that is cleared) without a value releases every waiter too.
-        job.invokeOnCompletion { firstValue.complete(Unit) }
-        return Observation(firstValue)
+        val observation = Observation()
+        viewModelScope.launch { observation.collect(flow) { value -> updateState { reduce(value) } } }
+        return observation
     }
 
     /**
@@ -108,11 +105,28 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
         busy: S.(Boolean) -> S,
         block: suspend CoroutineScope.() -> Unit,
     ): Job? = launchSingle(key) {
-        updateState { busy(true) }
-        try {
-            block()
-        } finally {
-            updateState { busy(false) }
+        mutableState.whileBusy(busy) { block() }
+    }
+
+    /**
+     * Refreshes what [observation] shows, the whole rule for an offline-first screen in one place (kmp-presentation-mvi,
+     * "Offline-first lists"). [refresh] starts once the local source has answered, so [busy] is only set with nothing
+     * cached or over content: a screen that draws its skeleton while busy shows none for cached data. It ends once the
+     * state holds what [refresh] stored, so nothing flashes in between; only then [onFailure] judges what is shown. Runs
+     * once per [key], like [launchSingle].
+     */
+    protected fun <E : Error> launchRefresh(
+        key: Any,
+        observation: Observation,
+        busy: S.(Boolean) -> S,
+        refresh: suspend () -> EmptyResult<E>,
+        onFailure: (E) -> Unit,
+    ): Job? = launchSingle(key) {
+        observation.awaitFirstValue()
+        mutableState.whileBusy(busy) {
+            val result = refresh()
+            observation.awaitLatest()
+            result.onFailure(onFailure)
         }
     }
 
@@ -133,5 +147,15 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
         if (!job.isActive) return
         keyedJobs[key] = job
         job.invokeOnCompletion { if (keyedJobs[key] === job) keyedJobs.remove(key) }
+    }
+}
+
+/** Sets the [busy] flag for as long as [block] runs, also when it fails or is cancelled. */
+private suspend fun <S> MutableStateFlow<S>.whileBusy(busy: S.(Boolean) -> S, block: suspend () -> Unit) {
+    update { it.busy(true) }
+    try {
+        block()
+    } finally {
+        update { it.busy(false) }
     }
 }

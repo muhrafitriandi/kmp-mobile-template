@@ -70,6 +70,7 @@ class LayerCoverageTest {
             "$base.feature.orders.presentation.list" to "presentation",
             "$base.core.presentation.mvi" to "presentation",
             "$base.core.navigation.deeplink" to "presentation",
+            "$base.error" to "presentation",
             "$base.core.designsystem.theme" to "ui glue",
             "$base" to "ui glue",
             "$base.di" to "ui glue",

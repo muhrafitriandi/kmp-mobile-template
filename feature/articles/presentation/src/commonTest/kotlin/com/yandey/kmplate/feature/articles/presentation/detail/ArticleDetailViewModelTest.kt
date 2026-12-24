@@ -77,6 +77,17 @@ class ArticleDetailViewModelTest {
     }
 
     @Test
+    fun anArticleThatIsNotCached_isShownWhenItsRefreshEnds_withNoBlankScreenBetween() = runViewModelTest {
+        repository.server += anArticle(id = 99, title = "Older news")
+        repository.changeGate = CompletableDeferred() // Room hasn't told its running observers of the write yet (KMP-4801)
+
+        val vm = viewModel(99)
+
+        vm.state.value.isRefreshing shouldBe false
+        vm.state.value.article.contentOrNull()?.title shouldBe "Older news"
+    }
+
+    @Test
     fun anArticleTheServerDoesntHave_isNotFound() = runViewModelTest {
         viewModel(99).state.value.article shouldBe LoadState.Empty
     }

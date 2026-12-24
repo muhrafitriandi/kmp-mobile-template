@@ -1,6 +1,8 @@
 package com.yandey.kmplate.core.datastore
 
+import com.yandey.kmplate.core.testing.report.unexpectedFailuresDuring
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -45,11 +47,16 @@ class JsonDataStoreIntegrationTest {
     }
 
     @Test
-    fun aCorruptFile_resetsToDefaults() = runTest {
+    fun aCorruptFile_resetsToDefaults_andIsReported() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("{ corrupt") }
         val dispatchers = TestAppDispatchers(StandardTestDispatcher(testScheduler))
 
-        createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first() shouldBe TestSettings()
+        val reported = unexpectedFailuresDuring {
+            createDataStore(TestSettingsSerializer, dispatchers) { file.toString() }.data.first() shouldBe TestSettings()
+        }
+
+        // Reported once, and without what the file held.
+        reported.single().stackTraceToString() shouldNotContain "{ corrupt"
     }
 
     @Test

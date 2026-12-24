@@ -58,6 +58,16 @@ class ArticleDaoIntegrationTest {
     }
 
     @Test
+    fun aNewObserver_startsWithTheWriteThatJustReturned() = withDao { dao ->
+        // What Observation.awaitLatest() relies on (KMP-4801).
+        dao.observeAll().first().shouldBeEmpty()
+
+        dao.replaceAll(listOf(article(1, position = 0)), state(nextOffset = 1))
+
+        dao.observeAll().first().map { it.id } shouldBe listOf(1L)
+    }
+
+    @Test
     fun anArticleFetchedOnItsOwn_isCachedButNotListed_andSurvivesARefreshOfTheList() = withDao { dao ->
         dao.upsertOne(article(9, position = null, storedAt = 5))
 

@@ -116,7 +116,8 @@ private fun Feed(
         errorBody = stringResource(Res.string.articles_list_error_body),
         onRetry = { onEvent(ArticleListUiEvent.Refresh) },
         modifier = Modifier.fillMaxSize(),
-        loading = { ArticleListSkeleton() },
+        // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
+        loading = { if (state.isRefreshing) ArticleListSkeleton() },
     ) { articles ->
         PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
             ArticleList(

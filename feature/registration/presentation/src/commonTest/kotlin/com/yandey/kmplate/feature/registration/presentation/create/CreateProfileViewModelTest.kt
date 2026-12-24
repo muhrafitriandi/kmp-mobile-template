@@ -1,11 +1,13 @@
 package com.yandey.kmplate.feature.registration.presentation.create
 
 import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.presentation.error.toMessage
+import com.yandey.kmplate.core.presentation.error.ErrorDecision
+import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.form.AsyncCheck
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.error.FakeErrorPresenter
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.registration.domain.model.Profile
@@ -34,11 +36,12 @@ class CreateProfileViewModelTest {
     private val repository = FakeProfileRepository(takenUsernames = setOf("astronaut"))
     private val messages = UserMessageController()
 
-    private fun viewModel() = CreateProfileViewModel(
+    private fun viewModel(errors: ErrorPresenter = FakeErrorPresenter()) = CreateProfileViewModel(
         registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
         observeProfile = ObserveProfileUseCase(repository),
         messages = messages,
+        errors = errors,
     )
 
     private fun CreateProfileViewModel.type(field: RegistrationField, text: String) {
@@ -246,16 +249,35 @@ class CreateProfileViewModelTest {
     }
 
     @Test
-    fun aFullDisk_isAMessage_andTheFormStays() = runViewModelTest {
+    fun aFullDisk_isShown_andTheFormStays() = runViewModelTest {
         repository.saveFailure = RegistrationError.Data(DataError.Local.DISK_FULL)
-        val vm = viewModel()
+        val errors = FakeErrorPresenter()
+        val vm = viewModel(errors)
         fillValid(vm)
 
         vm.onEvent(CreateProfileUiEvent.Submit)
 
-        messages.current.first() shouldBe UserMessage(DataError.Local.DISK_FULL.toMessage())
+        errors.shown shouldBe listOf(DataError.Local.DISK_FULL)
         vm.state.value.savedProfile.shouldBeNull()
         vm.form[RegistrationField.EMAIL].text shouldBe "Ada@Example.com" // what the user typed, never rewritten
+    }
+
+    @Test
+    fun retryOnTheErrorsSheet_savesTheSameProfileAgain() = runViewModelTest {
+        val paused = DataError.Api(code = "SIGN_UPS_PAUSED")
+        repository.saveFailure = RegistrationError.Data(paused)
+        val errors = FakeErrorPresenter(ErrorDecision.Retry)
+        val vm = viewModel(errors)
+        fillValid(vm)
+
+        vm.onEvent(CreateProfileUiEvent.Submit)
+        vm.form.submitting shouldBe false // the sheet is open: nothing runs under it
+        repository.saveFailure = null
+        advanceUntilIdle()
+
+        errors.shown shouldBe listOf(paused)
+        repository.saved.single().username shouldBe "ada_lovelace"
+        vm.state.value.savedProfile.shouldNotBeNull()
     }
 
     @Test

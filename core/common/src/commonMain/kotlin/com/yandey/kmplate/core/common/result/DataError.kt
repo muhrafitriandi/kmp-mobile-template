@@ -32,6 +32,8 @@ sealed interface DataError : Error {
         val fieldErrors: List<FieldError> = emptyList(),
         /** For logs and support tickets, never for the UI. */
         val correlationId: String? = null,
+        /** What the backend wants shown to the user, or null: then the app's own message is shown. */
+        val notice: ErrorNotice? = null,
     ) : Remote {
         /**
          * One rejected input.

@@ -3,7 +3,8 @@ package com.yandey.kmplate.feature.registration.presentation.create
 import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.common.result.Error
 import com.yandey.kmplate.core.common.result.fold
-import com.yandey.kmplate.core.presentation.error.toMessage
+import com.yandey.kmplate.core.presentation.error.ErrorDecision
+import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.form.SubmitAttempt
 import com.yandey.kmplate.core.presentation.form.attemptSubmit
 import com.yandey.kmplate.core.presentation.form.onBlur
@@ -21,6 +22,7 @@ import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseC
 import com.yandey.kmplate.feature.registration.presentation.mapper.RegistrationApiFields
 import com.yandey.kmplate.feature.registration.presentation.mapper.toField
 import com.yandey.kmplate.feature.registration.presentation.mapper.toUiModel
+import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 /**
@@ -33,6 +35,7 @@ internal class CreateProfileViewModel(
     private val createProfile: CreateProfileUseCase,
     observeProfile: ObserveProfileUseCase,
     private val messages: UserMessageController,
+    private val errors: ErrorPresenter,
 ) : MviViewModel<CreateProfileUiState, CreateProfileUiEvent, CreateProfileUiEffect>(
     CreateProfileUiState(form = registration.schema.initialState()),
 ) {
@@ -85,18 +88,18 @@ internal class CreateProfileViewModel(
         launchSingle(Work.SAVE, busy = { copy(form = form.copy(submitting = it)) }) {
             createProfile(profile).fold(
                 onSuccess = { saved -> updateState { copy(savedProfile = saved.toUiModel(), passwordVisible = false) } },
-                onFailure = ::showFailure,
+                onFailure = { error -> showFailure(error, profile) },
             )
         }
     }
 
-    /** A rejected input goes back on its field (and gets focus); anything else is a message over the form. */
-    private fun showFailure(error: RegistrationError) {
+    /** A rejected input goes back on its field (and gets focus); anything else is a message or the backend's sheet over the form. */
+    private fun showFailure(error: RegistrationError, profile: NewProfile) {
         when (error) {
             RegistrationError.UsernameTaken -> showOnField(RegistrationField.USERNAME, error)
             is RegistrationError.InvalidInput -> showOnField(error.input.toField(), error.error)
             is RegistrationError.Rejected -> showServerErrors(error)
-            is RegistrationError.Data -> messages.post(error.error.toMessage())
+            is RegistrationError.Data -> viewModelScope.launch { if (errors.show(error.error) == ErrorDecision.Retry) save(profile) }
         }
     }
 

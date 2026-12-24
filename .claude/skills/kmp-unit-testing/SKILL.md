@@ -380,11 +380,12 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     var nextPage: List<Article> = emptyList()
     var gate: CompletableDeferred<Unit>? = null
     var readGate: CompletableDeferred<Unit>? = null
+    var changeGate: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
     override fun observeArticles(): Flow<List<Article>> = flow {
         readGate?.await()
-        emitAll(articles)
+        emitAll(articles.withLateChanges())
     }
     // …
     override suspend fun refresh() = command(REFRESH)
@@ -410,7 +411,7 @@ fun anArticle(
 ) = Article(id, title, summary, imageUrl, siteName, url, publishedAt)
 ```
 
-- `articles` and `endReached` drive observers; `nextResult` makes commands fail; `nextPage` is what a successful `loadNextPage` appends; `gate` holds commands ([Intermediate states](#intermediate-states-loading-before-the-result)); `calls` records what was asked, for guard tests. Call names are constants, not literals in tests.
+- `articles` and `endReached` drive observers; `nextResult` makes commands fail; `nextPage` is what a successful `loadNextPage` appends; `gate` holds commands ([Intermediate states](#intermediate-states-loading-before-the-result)); `readGate` holds the first local read; `changeGate` makes running observers hear of a write late, as Room does; `calls` records what was asked, for guard tests. Call names are constants, not literals in tests.
 - `anArticle` is a builder with readable defaults: a test overrides only what it is about.
 
 **[Project]** A fake for a feature's repository lives in that feature's `:testing` module (`commonMain` of a test-only module), next to the builders, so the presentation tests, the composeApp UI test and other features can reuse it. Its shape is this project's: observed values as `MutableStateFlow`s, `nextResult` for every command, a `gate`, a `calls` log with constant names.
