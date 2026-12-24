@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the given `<module>:iosSimulatorArm64Test` tasks on one simulator, in this order:
 #   1. link every test binary, in a Gradle process that ends afterwards and gives its memory back;
-#   2. boot the simulator and wait until its own first-launch work (widgets, health, indexing) is over;
+#   2. boot the simulator, stop its push service, and wait until its first-launch work (widgets, health, indexing) is over;
 #   3. run the tests. Gradle finds the binaries up to date, so the tests have the machine to themselves.
 # The macOS runner has 3 CPUs and 7 GB. With the simulator booted before the link step, it fought the compiler the whole
 # time, and the tests started at a load of 140 with 3 GB swapped out (KMP-5402). The first Compose UI test then overran
@@ -16,14 +16,16 @@ tests=("$@")
 links=()
 for task in "${tests[@]}"; do links+=("${task%:iosSimulatorArm64Test}:linkDebugTestIosSimulatorArm64"); done
 
-# Calm: one minute of load average at most twice the CPUs. After the limit the tests start anyway.
-max_load=$(($(sysctl -n hw.ncpu) * 2))
+# Calm: the CPUs are mostly idle, twice in a row. Not the load average, which still read 80 on an idle machine. After the
+# limit the tests start anyway.
+min_idle=70
 settle_limit=300
 
-load() { sysctl -n vm.loadavg | awk '{ print $2 }'; }
+# The second sample of top: the first one covers the time since the machine started.
+idle_percent() { top -l 2 -n 0 -s 2 | awk '/^CPU usage/ { idle = int($7) } END { print idle + 0 }'; }
 
 machine_state() {
-  echo "$(date +%T) load $(load), swap $(sysctl -n vm.swapusage | awk '{ print $6 }'), busiest:$(
+  echo "$(date +%T) load $(sysctl -n vm.loadavg | awk '{ print $2 }'), swap $(sysctl -n vm.swapusage | awk '{ print $6 }'), busiest:$(
     ps -Aro %cpu,comm | sed -n 2,5p | sed 's|/.*/||' | tr -s ' \n' ' ')"
 }
 
@@ -33,24 +35,20 @@ machine_state() {
 echo "Simulator: booting"
 xcrun simctl bootstatus "$device" -b > /dev/null || exit 1
 booted=$SECONDS
-# EXPERIMENT (KMP-5402, removed before the merge): who floods the simulator's log, and does stopping apsd quiet it?
-noisiest() {
-  echo "EXPERIMENT $1, log lines of 20 s per process:"
-  xcrun simctl spawn "$device" log show --last 20s --info --debug --style compact 2> /dev/null |
-    awk '{ print $4 }' | sed 's/\[.*//' | sort | uniq -c | sort -rn | head -8
-}
-sleep 60; noisiest "before"
-xcrun simctl spawn "$device" launchctl list | grep -i "apsd" || echo "EXPERIMENT no apsd in launchctl list"
-xcrun simctl spawn "$device" launchctl bootout system/com.apple.apsd; echo "EXPERIMENT bootout exit $?"
-xcrun simctl spawn "$device" launchctl list | grep -i "apsd" || echo "EXPERIMENT apsd is gone"
-sleep 30; noisiest "after"
-while awk "BEGIN { exit !($(load) > $max_load) }"; do
+# On the runner, the simulator's push service logs without end: 100,000 lines in 20 s, which kept about half the
+# CPUs busy. No test needs it, and it is back after the next boot.
+xcrun simctl spawn "$device" launchctl bootout system/com.apple.apsd ||
+  echo "::warning::Could not stop the simulator's push service (apsd); the tests may run on a busy machine"
+calm=0
+while ((calm < 2)); do
   if ((SECONDS - booted > settle_limit)); then
-    echo "::warning::The simulator is still busy after $settle_limit s; the first UI test may be slow"
+    echo "::warning::The machine is still busy $settle_limit s after the simulator's boot; the first UI test may be slow"
     break
   fi
-  machine_state
-  sleep 10
+  idle=$(idle_percent)
+  if ((idle >= min_idle)); then calm=$((calm + 1)); else calm=0; fi
+  echo "idle $idle %, $(machine_state)"
+  sleep 5
 done
 echo "Simulator: tests start $((SECONDS - booted)) s after the boot, $(machine_state)"
 
