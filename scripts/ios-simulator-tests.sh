@@ -33,6 +33,17 @@ machine_state() {
 echo "Simulator: booting"
 xcrun simctl bootstatus "$device" -b > /dev/null || exit 1
 booted=$SECONDS
+# EXPERIMENT (KMP-5402, removed before the merge): who floods the simulator's log, and does stopping apsd quiet it?
+noisiest() {
+  echo "EXPERIMENT $1, log lines of 20 s per process:"
+  xcrun simctl spawn "$device" log show --last 20s --info --debug --style compact 2> /dev/null |
+    awk '{ print $4 }' | sed 's/\[.*//' | sort | uniq -c | sort -rn | head -8
+}
+sleep 60; noisiest "before"
+xcrun simctl spawn "$device" launchctl list | grep -i "apsd" || echo "EXPERIMENT no apsd in launchctl list"
+xcrun simctl spawn "$device" launchctl bootout system/com.apple.apsd; echo "EXPERIMENT bootout exit $?"
+xcrun simctl spawn "$device" launchctl list | grep -i "apsd" || echo "EXPERIMENT apsd is gone"
+sleep 30; noisiest "after"
 while awk "BEGIN { exit !($(load) > $max_load) }"; do
   if ((SECONDS - booted > settle_limit)); then
     echo "::warning::The simulator is still busy after $settle_limit s; the first UI test may be slow"
