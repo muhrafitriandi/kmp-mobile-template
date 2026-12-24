@@ -1916,6 +1916,7 @@ Goal: the app knows when it runs on a risky device, and tells the user.
 - [x] KMP-5203: a sheet opens by itself when developer mode or a harmful app is found: after the splash and on return to the app, once per session for a warning. The default is a warning; block is one setting
 - [x] KMP-5204: other hardening: a `sensitive` route blocks screenshots (Android) and covers the app switcher (iOS), cleartext HTTP is off, a MASVS checklist, an ADR on Play Integrity and App Attest (both need a server)
 - [x] KMP-52xx: close-out
+- [x] KMP-5205 (2026-12-24, found by the owner): an auto clicker from the Play Store opened no sheet. The list of harmful apps has only root and app-changing tools, and the checks are off in `dev`. Apps that can tap in other apps are now found by what they can do (`ScreenControlAppsCheck`), on Android 12 and later
 
 **Verify:** policy tests for every signal, environment and action; shell tests with a fake; a manual check on a device. Known limits: iOS has no public way to read developer mode, and a check inside the app can be bypassed.
 
@@ -1939,6 +1940,7 @@ Owner steps:
 - [ ] Before the first store release: set `PROD_CORE_SECURITY_SIGNING_CERT_STRING` as a repository Variable, with the app signing certificate from the Play Console, not the upload key's
 - [ ] On an Android phone with developer options on and `DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=true`: the sheet opens by itself, its button opens the developer options, and it doesn't come back until the app starts again
 - [ ] On the profile form of the registration sample: a screenshot is refused (Android) and the app switcher shows no content (both)
+- [ ] With an auto clicker from the Play Store installed (Android 12 or later) and `DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=true`: a sheet names the app, and its button opens the list of installed apps (KMP-5205)
 - [ ] Decide ADR 0031 and ADR 0032, and which signals should block in your app
 - [ ] Delete the Phase 52 branches (`KMP-5201-device-integrity`, `KMP-5202-harmful-apps`, `KMP-5203-integrity-sheet`, `KMP-5204-sensitive-screens`, and this close-out once merged)
 

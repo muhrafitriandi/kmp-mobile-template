@@ -31,6 +31,7 @@ internal class IntegrityPolicyImpl : IntegrityPolicy {
         IntegritySignal.HOOKED,
         IntegritySignal.REPACKAGED,
         IntegritySignal.HARMFUL_APP,
+        IntegritySignal.SCREEN_CONTROL_APP,
         -> IntegrityAction.Warn
 
         // Only possible with developer options on, which already warns.

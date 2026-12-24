@@ -4,6 +4,8 @@
     <string name="integrity_developer_text">Opsi ini memudahkan orang lain mengakses data Anda di perangkat ini. Matikan jika tidak diperlukan.</string>
     <string name="integrity_app_title">Ada aplikasi yang mungkin berbahaya di perangkat ini</string>
     <string name="integrity_app_text">Aplikasi ini dapat membaca atau mengubah aplikasi lain: %1$s. Hapus untuk menjaga keamanan data Anda.</string>
+    <string name="integrity_control_title">Ada aplikasi yang dapat mengetuk layar untuk Anda</string>
+    <string name="integrity_control_text">Aplikasi ini dapat mengetuk dan menggeser di aplikasi lain, termasuk aplikasi ini: %1$s. Hapus jika Anda tidak memakainya atau tidak memercayainya.</string>
     <string name="integrity_copy_title">Ini bukan aplikasi asli</string>
     <string name="integrity_copy_text">Salinan ini telah diubah. Hapus, lalu pasang aplikasi dari toko resmi.</string>
     <string name="integrity_device_title">Perangkat ini mungkin tidak aman</string>

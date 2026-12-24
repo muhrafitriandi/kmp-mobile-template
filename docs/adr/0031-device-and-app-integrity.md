@@ -27,7 +27,10 @@ Option 3, shaped so that option 2 can be added.
 4. **The environment turns the checks on** (`<ENV>_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN`): off in `dev`, where a debugger and developer options are everyday tools.
 5. **The signing certificate is an environment value too** (`<ENV>_CORE_SECURITY_SIGNING_CERT_STRING`, `none` to skip). With Play App Signing it must be Google's app signing certificate from the Play Console, not the upload key's.
 6. **Harmful apps are a named list** in `HarmfulApps` and `<queries>`, never `QUERY_ALL_PACKAGES`. The sheet names the app, so the user can judge.
-7. **An accessibility service is only counted.** Malware uses them, and so do blind users.
+7. **An accessibility service that is on is only counted.** Malware uses them, and so do blind users.
+   - **An app that can tap in other apps is a warning of its own** (`SCREEN_CONTROL_APP`, since KMP-5205): an auto clicker, a remote control. It is found by what it can do, not by name, so there is no list to keep: its accessibility service asks for gestures and doesn't say that it is an accessibility tool (`isAccessibilityTool`). Installed is enough; it doesn't have to be on.
+   - Below Android 12 a service can't say that it is a tool, so the check finds nothing there instead of warning the people who need one.
+   - The manifest asks to see apps with an accessibility service (`<queries>` by intent), not every app.
 8. **Other apps' windows are hidden** while the app is on screen (Android 12 and later).
 9. **Never block by default.** Developer options are on for many honest users, and every one of these checks can be wrong.
 
@@ -38,4 +41,5 @@ Option 3, shaped so that option 2 can be added.
 - Bad: a skilled attacker gets past all of it. Never let it replace a check on the server.
 - Bad: the lists of root and hooking tools age. They are in `KnownTools`.
 - Bad: iOS has no way to tell that Developer Mode is on, and no signing check here: iOS itself refuses a changed app unless the device is jailbroken.
+- Bad: an honest app that taps for its user (a macro tool, a password manager with gestures) raises the same warning as a harmful one. That's why the sheet names the app and lets the user go on.
 - Neutral: when an app has a backend, add Play Integrity / App Attest there, with an ADR of its own.

@@ -6,6 +6,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        // For the device tests: AndroidIntegrityChecksTest declares an accessibility service, which is configured in XML.
+        androidResources.enable = true
+    }
     sourceSets {
         commonMain.dependencies {
             api(projects.core.common)

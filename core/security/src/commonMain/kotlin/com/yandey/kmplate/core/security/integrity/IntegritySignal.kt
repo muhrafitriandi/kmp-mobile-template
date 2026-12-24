@@ -30,6 +30,12 @@ enum class IntegritySignal {
     HARMFUL_APP,
 
     /**
+     * An app that can tap and swipe in other apps is installed, on or off: an auto clicker, a remote control (Android 12
+     * and later). [IntegrityFinding.details] has its name. Apps made for people with a disability aren't counted here.
+     */
+    SCREEN_CONTROL_APP,
+
+    /**
      * An accessibility service that didn't come with the device is on, so it can read the screen and tap for the user
      * (Android). Only ever count this one: screen readers and switch controls are such services too.
      */

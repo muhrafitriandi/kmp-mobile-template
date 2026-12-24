@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.security.integrity
 
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -21,6 +22,14 @@ class AndroidIntegrityChecksTest {
         DebuggerCheck().find() shouldBe null
         HarmfulAppsCheck(context).find() shouldBe null
         AccessibilityServiceCheck(context).find() shouldBe null
+    }
+
+    @Test
+    fun anAppThatCanTapForTheUser_isFound_evenWhileItsServiceIsOff() {
+        // This test's own APK has such a service (TapsForYouService). Android older than 12 can't tell it from a tool for blind users.
+        val expected = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) IntegritySignal.SCREEN_CONTROL_APP else null
+
+        ScreenControlAppsCheck(context).find()?.signal shouldBe expected
     }
 
     @Test
