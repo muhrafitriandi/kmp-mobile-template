@@ -25,8 +25,6 @@ env:
   DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'false' }}
   DEV_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.DEV_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
 
 jobs:
   # Picks the modules to test on Linux, so the macOS runners only build and test.
@@ -50,14 +48,7 @@ jobs:
         with:
           # On a PR: its merge commit and the first parent (the base branch), to find the changed files.
           fetch-depth: 2
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: ./.github/actions/setup-gradle
       # A PR tests the modules its change can break (none for docs only); nightly and manual runs test every module (the
       # empty tree as the base: every file changed).
       - name: Select and split the modules to test
@@ -82,14 +73,9 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-gradle
         with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          save-cache: "true"
       # Kotlin/Native toolchain and its dependencies (~1 GB): downloaded once per Kotlin version, not per run.
       - uses: actions/cache@v6
         with:
@@ -171,14 +157,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: true
+      - uses: ./.github/actions/setup-gradle
       - uses: actions/cache/restore@v6
         with:
           path: ~/.konan
