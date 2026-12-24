@@ -54,7 +54,7 @@ suspend inline fun <T> safeSdkCall(crossinline block: suspend () -> T): Result<T
 } catch (e: CancellationException) {
     throw e                                   // ← first: cancellation is never turned into a Failure
 } catch (e: SdkException) {                   // the SDK's own failure type; anything else is a bug and crashes
-    Result.Failure(localErrorFor(e.message))
+    Result.Failure(reportedLocalError(e))
 }
 ```
 

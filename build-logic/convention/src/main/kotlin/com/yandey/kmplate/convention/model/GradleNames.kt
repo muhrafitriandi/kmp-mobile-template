@@ -155,11 +155,15 @@ object CoverageConfig {
                 """com\.yandey\.kmplate\.core\.(network|database|datastore|security)(\..*)?""",
             ),
         ),
-        // ViewModels, UI mappers and models, navigation.
+        // ViewModels, UI mappers and models, navigation, and what the shell shows by itself (errors, device integrity).
         CoverageLayer(
             "presentation",
             85,
-            listOf("""com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""", """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?"""),
+            listOf(
+                """com\.yandey\.kmplate\.feature\.[^.]+\.presentation(\..*)?""",
+                """com\.yandey\.kmplate\.core\.(presentation|navigation)(\..*)?""",
+                """com\.yandey\.kmplate\.(error|integrity)(\..*)?""",
+            ),
         ),
         // UI glue: design-system tokens and helpers, the app's wiring. Its composables run only in device UI tests.
         CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di|startup)(\..*)?)?""")),
@@ -187,6 +191,18 @@ object CoverageConfig {
         "com.yandey.kmplate.core.security.KeystoreCipher*",
         "com.yandey.kmplate.core.security.KeystoreConfig",
         "com.yandey.kmplate.core.security.SecureStoreImpl*",
+        "com.yandey.kmplate.core.security.DataKeyStoreImpl",
+        // Questions to the system: AndroidIntegrityChecksTest on a device.
+        "com.yandey.kmplate.core.security.integrity.AccessibilityServiceCheck",
+        "com.yandey.kmplate.core.security.integrity.AndroidIntegrityChecksKt",
+        "com.yandey.kmplate.core.security.integrity.DebuggerCheck",
+        "com.yandey.kmplate.core.security.integrity.DeveloperOptionsCheck",
+        "com.yandey.kmplate.core.security.integrity.EmulatorCheck*",
+        "com.yandey.kmplate.core.security.integrity.HarmfulAppsCheck",
+        "com.yandey.kmplate.core.security.integrity.HookingCheck*",
+        "com.yandey.kmplate.core.security.integrity.RepackagingCheck",
+        "com.yandey.kmplate.core.security.integrity.RootCheck",
+        "com.yandey.kmplate.core.security.integrity.UsbDebuggingCheck",
         // ConnectivityManager callbacks.
         "com.yandey.kmplate.core.network.connectivity.ConnectivityObserverImpl*",
         // android.os.Build fields are null on the host.

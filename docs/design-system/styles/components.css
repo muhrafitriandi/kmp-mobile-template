@@ -229,6 +229,11 @@
 .ds-sheet { position: relative; display: grid; padding-bottom: 16px; box-shadow: var(--md-elevation-1); }
 .ds-drag-handle { justify-self: center; width: 32px; height: 4px; margin: 22px 0; border-radius: 2px; opacity: 0.4; }
 .ds-sheet-form { display: grid; gap: 16px; padding: 0 24px 8px; }
+.ds-sheet-message { display: grid; justify-items: center; gap: 16px; padding: 0 24px 8px; text-align: center; }
+.ds-sheet-actions { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
+.ds-sheet-actions.is-row { grid-auto-flow: column; grid-auto-columns: 1fr; }
+.ds-sheet-action { position: relative; display: grid; }
+.ds-sheet-spinner { position: absolute; left: 16px; top: 0; bottom: 0; display: inline-flex; align-items: center; }
 .ds-overlay-content { width: 100%; align-self: start; }
 .ds-overlay-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; }
 

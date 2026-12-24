@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.datastore
 import androidx.datastore.core.DataStore
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.report.unexpectedFailuresDuring
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.Flow
@@ -22,14 +23,19 @@ class DataStoreKeyValueStoreTest {
     private fun storeFailingWith(failure: Exception) = DataStoreKeyValueStore(FailingDataStore(failure), TestSettings())
 
     @Test
-    fun aReadThatFails_givesTheDefault() = runTest {
-        storeFailingWith(IOException("Permission denied")).current() shouldBe TestSettings()
+    fun aReadThatFails_givesTheDefault_andIsReportedOnce() = runTest {
+        val failure = IOException("Permission denied")
+
+        unexpectedFailuresDuring { storeFailingWith(failure).current() shouldBe TestSettings() } shouldBe listOf(failure)
     }
 
     @Test
-    fun aWriteThatFails_isATypedError() = runTest {
-        storeFailingWith(IOException("Permission denied")).update { it } shouldBe Result.Failure(DataError.Local.UNKNOWN)
-        storeFailingWith(IOException("No space left on device")).update { it } shouldBe Result.Failure(DataError.Local.DISK_FULL)
+    fun aWriteThatFails_isReported_unlessTheDiskIsFull() = runTest {
+        val denied = IOException("Permission denied")
+        val full = IOException("No space left on device")
+
+        unexpectedFailuresDuring { storeFailingWith(denied).update { it } shouldBe Result.Failure(DataError.Local.UNKNOWN) } shouldBe listOf(denied)
+        unexpectedFailuresDuring { storeFailingWith(full).update { it } shouldBe Result.Failure(DataError.Local.DISK_FULL) } shouldBe emptyList()
     }
 
     @Test

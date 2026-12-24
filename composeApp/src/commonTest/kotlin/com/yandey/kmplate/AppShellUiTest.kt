@@ -3,6 +3,7 @@ package com.yandey.kmplate
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -11,14 +12,23 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.presentation.message.MessageDuration
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.presentation.sheet.SheetButton
+import com.yandey.kmplate.core.presentation.sheet.SheetController
+import com.yandey.kmplate.core.presentation.sheet.SheetMessage
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
+import com.yandey.kmplate.core.security.integrity.IntegrityFinding
+import com.yandey.kmplate.core.security.integrity.IntegritySignal
 import com.yandey.kmplate.core.testing.navigation.FakeRoute
 import com.yandey.kmplate.core.testing.navigation.fakeDeepLinks
 import com.yandey.kmplate.core.testing.navigation.fakeDetailLink
 import com.yandey.kmplate.core.testing.navigation.fakeEntries
 import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import com.yandey.kmplate.integrity.FakeDeviceIntegrity
+import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -88,6 +98,30 @@ class AppShellUiTest {
         KoinPlatform.getKoin().get<UserMessageController>().post(UserMessage(UiText.Dynamic("Saved"), duration = MessageDuration.Long))
 
         onNodeWithText("Saved").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSheet_isShownOverTheScreens() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setShellContent { FakeApp() }
+
+        KoinPlatform.getKoin().get<SheetController>().post(SheetMessage(title = UiText.Dynamic("New terms"), primary = SheetButton(UiText.Dynamic("Accept"))))
+
+        onNodeWithText("New terms").assertIsDisplayed()
+    }
+
+    @Test
+    fun developerOptions_openASheetByThemselves_andTheAppGoesOnAfterIt() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        loadKoinModules(module { single<DeviceIntegrity> { FakeDeviceIntegrity(listOf(IntegrityFinding(IntegritySignal.DEVELOPER_OPTIONS))) } })
+        setShellContent { FakeApp() }
+
+        waitUntil { onAllNodesWithText("Developer options are on").fetchSemanticsNodes().isNotEmpty() }
+        waitForIdle()
+        onNodeWithText("Continue anyway").performClick()
+
+        waitUntil { onAllNodesWithText("Developer options are on").fetchSemanticsNodes().isEmpty() }
+        onNodeWithText("Fake home").assertIsDisplayed()
     }
 }
 

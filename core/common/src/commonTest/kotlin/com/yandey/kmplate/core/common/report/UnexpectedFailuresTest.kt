@@ -5,26 +5,14 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 
 class UnexpectedFailuresTest {
-    private class Recorder : CrashReporter {
-        val exceptions = mutableListOf<Throwable>()
-
-        override fun recordException(throwable: Throwable) {
-            exceptions += throwable
-        }
-
-        override fun log(message: String) = Unit
-
-        override fun setUserId(userId: String?) = Unit
-    }
-
     @AfterTest
     fun disconnect() = UnexpectedFailures.sendTo(null)
 
     @Test
     fun aReport_goesToTheConnectedReporter_only() {
         val failure = IllegalStateException("bug")
-        val first = Recorder()
-        val second = Recorder()
+        val first = RecordingCrashReporter()
+        val second = RecordingCrashReporter()
         UnexpectedFailures.report(failure) // nobody connected: ignored
         UnexpectedFailures.sendTo(first)
         UnexpectedFailures.report(failure)

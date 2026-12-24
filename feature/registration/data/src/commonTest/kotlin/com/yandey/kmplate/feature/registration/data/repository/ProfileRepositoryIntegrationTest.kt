@@ -9,6 +9,7 @@ import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
 import com.yandey.kmplate.core.network.connectivity.ConnectivityStatus
 import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
+import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
 import com.yandey.kmplate.feature.registration.data.local.ProfileFiles
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
@@ -45,7 +46,12 @@ class ProfileRepositoryIntegrationTest {
     private fun TestScope.repository() = TakenUsernamesLocalDataSource().let { taken ->
         ProfileRepositoryImpl(
             ProfileStore(
-                DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope)),
+                DataStoreKeyValueStoreFactory(
+                    AppDirectories(directory.toString()),
+                    TestAppDispatchers(StandardTestDispatcher(testScheduler)),
+                    ApplicationScope(backgroundScope),
+                    FakeDataCipher(),
+                ),
             ),
             taken,
             ProfileServiceLocalDataSource(taken, AlwaysOnline),
