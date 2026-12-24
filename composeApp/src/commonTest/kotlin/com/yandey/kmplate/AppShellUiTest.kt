@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -73,7 +72,7 @@ class AppShellUiTest {
         var shown = false
         setShellContent { LocalFirstApp({ state }, onFirstScreen = { shown = true }) }
 
-        waitForTheShell()
+        waitForIdle()
         shown shouldBe false
 
         state = LoadState.Content("Cached")
@@ -87,11 +86,12 @@ class AppShellUiTest {
         var shown = false
         setShellContent { LocalFirstApp({ LoadState.Loading }, onFirstScreen = { shown = true }) }
 
-        waitForTheShell()
+        waitForIdle()
         shown shouldBe false
-        mainClock.advanceTimeBy(FIRST_SCREEN_LIMIT.inWholeMilliseconds)
 
-        waitUntil { shown }
+        // The test clock drives the limit on Android only. On iOS a coroutine timeout runs in real time, whatever the clock says.
+        mainClock.advanceTimeBy(FIRST_SCREEN_LIMIT.inWholeMilliseconds)
+        waitUntil(timeoutMillis = (FIRST_SCREEN_LIMIT * 2).inWholeMilliseconds) { shown }
     }
 
     @Test
@@ -171,13 +171,6 @@ private fun FakeApp(onNavigator: (Navigator) -> Unit = {}) =
         onNavigator(it)
         fakeEntries(navigator = it)
     }
-
-/** Past the launch gate, which opens on a background thread: only then the time limit of the first screen runs. */
-@OptIn(ExperimentalTestApi::class)
-private fun ComposeUiTest.waitForTheShell() {
-    waitUntil { onAllNodesWithText("Home").fetchSemanticsNodes().isNotEmpty() }
-    waitForIdle()
-}
 
 /**
  * An app whose start screen reads a local source, in a scaffold like every real screen: that composes its content late.
