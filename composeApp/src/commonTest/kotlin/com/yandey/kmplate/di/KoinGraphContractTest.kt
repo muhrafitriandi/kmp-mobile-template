@@ -55,6 +55,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
+import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import kotlin.test.AfterTest
@@ -69,8 +70,8 @@ import kotlin.time.Clock
  * function's type is resolved here (`KoinBindingsTest` fails when one is missing).
  */
 abstract class KoinGraphContractTest {
-    /** Starts the app's graph on this platform, without background work, and returns it. */
-    protected abstract fun startGraph(): Koin
+    /** Starts the app's graph on this platform, with [config] on top, and returns it. */
+    protected abstract fun startGraph(config: KoinAppDeclaration = {}): Koin
 
     private lateinit var koin: Koin
 
@@ -79,9 +80,11 @@ abstract class KoinGraphContractTest {
         koin = startGraph()
     }
 
-    /** Cancels the app scope first: it owns every DataStore, and the next test's graph opens the same files again. */
     @AfterTest
-    fun tearDown() = runTest {
+    fun tearDown() = runTest { stopGraph() }
+
+    /** Cancels the app scope first: it owns every DataStore, and the next graph opens the same files again. */
+    private suspend fun stopGraph() {
         koin.get<ApplicationScope>().coroutineContext.job.cancelAndJoin()
         stopKoin()
     }
@@ -173,14 +176,16 @@ abstract class KoinGraphContractTest {
     @Test
     fun twoUnnamedPreloads_bothReachTheLaunchGate() = runTest {
         val awaited = MutableStateFlow(emptySet<String>())
-        koin.loadModules(
-            listOf(
+        // From the start, like a feature's own: the app asks for the gate as soon as its graph runs.
+        stopGraph()
+        koin = startGraph {
+            modules(
                 module {
                     single { ThemePreload(awaited) } bind Preload::class
                     single { BiometricsPreload(awaited) } bind Preload::class
                 },
-            ),
-        )
+            )
+        }
 
         koin.get<LaunchGate>().isOpen.first { it }
 

@@ -3,7 +3,10 @@ package com.yandey.kmplate.feature.articles.presentation.list
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -96,6 +99,23 @@ class ArticleListUiTest {
         setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(), onEvent = {}) } }
 
         onNodeWithContentDescription("Loading").assertDoesNotExist()
+    }
+
+    @Test
+    fun aRefreshOverArticles_showsAnIndicator_onlyWhenTheUserPulled() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        mainClock.autoAdvance = false // the indicator turns forever
+        val listed = ArticleListUiState(articles = LoadState.Content(listOf(article(1))), endReached = true, isRefreshing = true)
+        var state by mutableStateOf(listed)
+        setContent { AppTheme(dynamicColor = false) { ArticleListScreen(state, onEvent = {}) } }
+        val indicator = SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate)
+
+        mainClock.advanceTimeBy(ANIMATION_MILLIS)
+        onNode(indicator).assertDoesNotExist()
+
+        state = listed.copy(isPullRefreshing = true)
+        mainClock.advanceTimeBy(ANIMATION_MILLIS)
+        onNode(indicator).assertExists()
     }
 
     @Test
@@ -192,5 +212,10 @@ class ArticleListUiTest {
         onNodeWithText(getString(Res.string.articles_list_retry)).performClick()
 
         events shouldBe listOf(ArticleListUiEvent.RetrySearch)
+    }
+
+    private companion object {
+        /** Longer than the indicator takes to come in. */
+        const val ANIMATION_MILLIS = 1_000L
     }
 }

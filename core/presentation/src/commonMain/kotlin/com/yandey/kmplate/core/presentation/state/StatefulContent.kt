@@ -17,6 +17,7 @@ import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.presentation.generated.resources.Res
 import com.yandey.kmplate.core.presentation.generated.resources.common_retry
+import com.yandey.kmplate.core.presentation.launch.HoldLaunchScreen
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.presentation.text.asString
 import org.jetbrains.compose.resources.stringResource
@@ -36,8 +37,10 @@ private const val PLACEHOLDER_SUPPORTING = "A shorter line of supporting text"
  * @param emptyActionLabel the empty state's button, e.g. "Retry" or "Back", shown when [onEmptyAction] is given too
  * @param errorBody a line under the error message, e.g. what retrying does
  * @param loading the skeleton: `ListRow` placeholders by default. A screen whose rows look different passes a
- *   [Skeleton] of its own rows in their placeholder mode, so it lines up with the loaded list; `{}` when the value
- *   comes from a local cache in a frame.
+ *   [Skeleton] of its own rows in their placeholder mode, so it lines up with the loaded list. It keeps moving while the
+ *   content is built under it ([SkeletonHandover])
+ * @param showLoading false while the value comes from a local source, which takes a moment: nothing is drawn then,
+ *   and an app that is starting keeps its launch screen (ADR 0023)
  */
 @Composable
 fun <T> StatefulContent(
@@ -51,13 +54,16 @@ fun <T> StatefulContent(
     errorBody: String? = null,
     onRetry: (() -> Unit)? = null,
     loading: @Composable () -> Unit = { ListRowSkeleton() },
+    showLoading: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
+    val handover = rememberSkeletonHandover(state, showLoading)
     Box(modifier) {
         when (state) {
-            LoadState.Loading -> loading()
+            // The skeleton is below, where it can stay over arriving content. Without one the screen is blank.
+            LoadState.Loading -> if (!showLoading) HoldLaunchScreen()
 
-            is LoadState.Content -> content(state.value)
+            is LoadState.Content -> HandedOverContent(handover) { content(state.value) }
 
             LoadState.Empty -> EmptyState(
                 title = emptyTitle,
@@ -77,6 +83,9 @@ fun <T> StatefulContent(
                 modifier = Modifier.fillMaxSize().padding(Spacing.L),
             )
         }
+        // One call for both, so the shimmer goes on where it was.
+        val showSkeleton = if (state is LoadState.Content) handover.isRunning else state == LoadState.Loading && showLoading
+        if (showSkeleton) loading()
     }
 }
 

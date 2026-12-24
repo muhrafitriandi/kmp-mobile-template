@@ -14,9 +14,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Holds the app's first frame until every declared [Preload] is done (ADR 0023): Android keeps its splash screen and
- * `AppShell` draws nothing until [isOpen]. The preloads run at once and side by side, from the moment the gate is first
- * asked for (Android's `MainActivity`, iOS's first composition). With none declared the gate is open from the start.
+ * Holds the app's first frame until every declared [Preload] is done (ADR 0023): `AppShell` draws nothing until
+ * [isOpen], and Android keeps its splash screen. The preloads run at once and side by side, from the moment the gate is first
+ * asked for (`initKoin`). With none declared the gate is open from the start.
  * After [LIMIT] it opens anyway, so a slow or broken read can't keep the app closed, and the late ones are logged; they
  * keep running, and what they read shows up when they finish.
  */

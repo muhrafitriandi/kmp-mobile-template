@@ -280,7 +280,9 @@ object <AppName>App
 
 // composeApp — di/InitKoin.kt (live code, abridged: KDoc left out)
 fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
-    startKoinGraph(environment, config).get<BackgroundWork>().start()
+    val koin = startKoinGraph(environment, config)
+    koin.get<LaunchGate>() // starts reading what the first frame needs, while the platform still opens its window (ADR 0023)
+    koin.get<BackgroundWork>().start()
 }
 
 internal fun startKoinGraph(environment: EnvironmentConfig, config: KoinAppDeclaration? = null): Koin = startKoin<<AppName>App> {

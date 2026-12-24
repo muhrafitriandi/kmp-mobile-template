@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,11 +69,17 @@ internal fun ArticleList(
     }
 }
 
-/** The loading list: [ArticleRow]s in their placeholder mode, where the loaded rows will be. */
+/**
+ * The loading list: [ArticleRow]s in their placeholder mode, where the loaded rows will be. A lazy list like the loaded
+ * one: the first lazy list of an app start is slow to build, and here that happens before the shimmer moves, not between
+ * the shimmer and the articles.
+ */
 @Composable
 internal fun ArticleListSkeleton() {
-    Skeleton(Modifier.padding(top = Spacing.S)) { shimmer ->
-        repeat(SKELETON_ROWS) { ArticleRow(PlaceholderArticle, shimmer = shimmer, onClick = {}) }
+    Skeleton { shimmer ->
+        LazyColumn(contentPadding = PaddingValues(top = Spacing.S), userScrollEnabled = false) {
+            items(SKELETON_ROWS) { ArticleRow(PlaceholderArticle, shimmer = shimmer, onClick = {}) }
+        }
     }
 }
 

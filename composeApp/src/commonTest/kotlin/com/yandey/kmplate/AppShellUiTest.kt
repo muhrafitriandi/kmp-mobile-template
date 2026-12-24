@@ -1,12 +1,19 @@
 package com.yandey.kmplate
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.component.TopBar
+import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.presentation.message.MessageDuration
@@ -15,6 +22,8 @@ import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.sheet.SheetButton
 import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.presentation.sheet.SheetMessage
+import com.yandey.kmplate.core.presentation.state.LoadState
+import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.security.integrity.IntegrityFinding
@@ -26,6 +35,8 @@ import com.yandey.kmplate.core.testing.navigation.fakeEntries
 import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.integrity.FakeDeviceIntegrity
+import com.yandey.kmplate.startup.FIRST_SCREEN_LIMIT
+import io.kotest.matchers.shouldBe
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -53,6 +64,34 @@ class AppShellUiTest {
         setShellContent { FakeApp() }
 
         onNodeWithText("Fake home").assertIsDisplayed()
+    }
+
+    @Test
+    fun theLaunchScreen_stays_untilTheFirstScreenHasSomethingToDraw() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var state by mutableStateOf<LoadState<String>>(LoadState.Loading)
+        var shown = false
+        setShellContent { LocalFirstApp({ state }, onFirstScreen = { shown = true }) }
+
+        waitForTheShell()
+        shown shouldBe false
+
+        state = LoadState.Content("Cached")
+        waitUntil { shown }
+        onNodeWithText("Cached").assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenThatNeverGetsReady_doesNotKeepTheLaunchScreen() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var shown = false
+        setShellContent { LocalFirstApp({ LoadState.Loading }, onFirstScreen = { shown = true }) }
+
+        waitForTheShell()
+        shown shouldBe false
+        mainClock.advanceTimeBy(FIRST_SCREEN_LIMIT.inWholeMilliseconds)
+
+        waitUntil { shown }
     }
 
     @Test
@@ -131,4 +170,25 @@ private fun FakeApp(onNavigator: (Navigator) -> Unit = {}) =
     AppShell(startRoute = FakeRoute.Home, deepLinkParsers = listOf(fakeDeepLinks), routeSerializers = fakeRouteSerializers) {
         onNavigator(it)
         fakeEntries(navigator = it)
+    }
+
+/** Past the launch gate, which opens on a background thread: only then the time limit of the first screen runs. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.waitForTheShell() {
+    waitUntil { onAllNodesWithText("Home").fetchSemanticsNodes().isNotEmpty() }
+    waitForIdle()
+}
+
+/**
+ * An app whose start screen reads a local source, in a scaffold like every real screen: that composes its content late.
+ * [state] is read in the entry, like a ViewModel's: the navigation host keeps the entries it got first.
+ */
+@Composable
+private fun LocalFirstApp(state: () -> LoadState<String>, onFirstScreen: () -> Unit) =
+    AppShell(startRoute = FakeRoute.Home, deepLinkParsers = emptyList(), routeSerializers = fakeRouteSerializers, onFirstScreen = onFirstScreen) {
+        entry<FakeRoute.Home> {
+            ScreenScaffold(topBar = { TopBar(title = "Home") }) {
+                StatefulContent(state(), emptyTitle = "Nothing yet", showLoading = false) { Text(it) }
+            }
+        }
     }

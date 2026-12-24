@@ -7,20 +7,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.yandey.kmplate.di.openDeepLink
 import com.yandey.kmplate.integrity.hideOverlays
-import com.yandey.kmplate.startup.launchGateOpen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: swaps Theme.App.Starting for Theme.App once the first frame is ready. The splash stays
-        // until the preloaded stores are read (at most LaunchGate.LIMIT), so the first frame has their values (ADR 0023).
-        val launched = launchGateOpen()
-        installSplashScreen().setKeepOnScreenCondition { !launched() }
+        // until the first screen has something to draw, at most a few seconds (ADR 0023).
+        var firstScreen = false
+        installSplashScreen().setKeepOnScreenCondition { !firstScreen }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         hideOverlays()
 
         setContent {
-            App()
+            App(onFirstScreen = { firstScreen = true })
         }
         // A link that started the app (not again after a configuration change), then links while it runs.
         if (savedInstanceState == null) intent?.dataString?.let(::openDeepLink)

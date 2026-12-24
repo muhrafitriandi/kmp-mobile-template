@@ -131,6 +131,22 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun theScreenIsReadingItsCache_untilTheArticles_orADownload_areThere() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.readGate = CompletableDeferred()
+        val cached = viewModel()
+        cached.state.value.isReadingCache shouldBe true
+        repository.readGate?.complete(Unit)
+        cached.state.value.isReadingCache shouldBe false
+
+        repository.articles.value = emptyList()
+        repository.gate = CompletableDeferred()
+        val downloading = viewModel()
+        downloading.state.value.articles shouldBe LoadState.Loading
+        downloading.state.value.isReadingCache shouldBe false // the skeleton shows
+    }
+
+    @Test
     fun aFailedCheckBeforeTheCacheIsRead_isAMessage_overTheCachedArticles() = runViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.readGate = CompletableDeferred()
@@ -239,6 +255,62 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun aRefreshTheUserDidNotAskFor_neverShowsThePullIndicator() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        val vm = viewModel()
+        val shown = mutableListOf<ArticleListUiState>()
+        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it } }
+        repository.gate = CompletableDeferred()
+
+        vm.onEvent(ArticleListUiEvent.ScreenStarted) // back from an article
+        repository.gate?.complete(Unit)
+
+        shown.any { it.isRefreshing } shouldBe true
+        shown.none { it.isPullRefreshing } shouldBe true
+    }
+
+    @Test
+    fun aPull_showsTheIndicator_untilTheRefreshEnds_alsoWhenItFails() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        val vm = viewModel()
+        listOf(Result.Success(Unit), Result.Failure(noInternet)).forEach { result ->
+            repository.gate = CompletableDeferred()
+            repository.nextResult = result
+
+            vm.onEvent(ArticleListUiEvent.Refresh)
+            vm.state.value.isPullRefreshing shouldBe true
+
+            repository.gate?.complete(Unit)
+            vm.state.value.isPullRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun aPull_whileTheScreensOwnRefreshRuns_showsTheIndicator_untilThatOneEnds() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        vm.onEvent(ArticleListUiEvent.Refresh)
+        vm.state.value.isPullRefreshing shouldBe true
+
+        repository.gate?.complete(Unit)
+        vm.state.value.isPullRefreshing shouldBe false
+    }
+
+    @Test
+    fun aRetryWithNothingListed_showsTheSkeleton_notThePullIndicator() = runViewModelTest {
+        repository.nextResult = Result.Failure(noInternet)
+        val vm = viewModel()
+        repository.gate = CompletableDeferred()
+
+        vm.onEvent(ArticleListUiEvent.Refresh)
+
+        vm.state.value.articles shouldBe LoadState.Loading
+        vm.state.value.isPullRefreshing shouldBe false
+    }
+
+    @Test
     fun aCancelledRefresh_orLoadMore_clearsItsBusyFlag_soTheNextOneRuns() = runViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.gate = CompletableDeferred()
@@ -333,6 +405,7 @@ class ArticleListViewModelTest {
         vm.test {
             states.awaitItem().articles.shouldBeInstanceOf<LoadState.Content<*>>()
             vm.onEvent(ArticleListUiEvent.Refresh)
+            states.awaitItem().isPullRefreshing shouldBe true
             states.awaitItem().isRefreshing shouldBe true
             repository.articles.value = emptyList()
             states.awaitItem().articles shouldBe LoadState.Loading

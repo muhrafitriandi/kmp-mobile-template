@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,8 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.observability.LogTags
+import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
+import com.yandey.kmplate.core.presentation.launch.LocalLaunchScreenHolds
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.core.presentation.sheet.SheetController
@@ -45,7 +48,9 @@ import com.yandey.kmplate.feature.registration.presentation.navigation.registrat
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.privacy.ProtectScreen
+import com.yandey.kmplate.startup.LaunchCover
 import com.yandey.kmplate.startup.LaunchGate
+import com.yandey.kmplate.startup.rememberLaunchCovered
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 import org.koin.compose.koinInject
@@ -53,15 +58,17 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Root of the shared UI: the start route, which screens exist and which links open them. Everything around them (theme,
- * messages, logging, deep links) is [AppShell].
+ * messages, logging, deep links) is [AppShell]. [onFirstScreen] is called once the first screen has something to draw:
+ * Android's splash screen stays until then (ADR 0023).
  */
 @Composable
-fun App() = AppShell(
+fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     startRoute = ArticlesRoute.List, // sample:articles
     // shell:articles startRoute = ShellRoute.Home,
     // One parser per feature, like the entries below.
     deepLinkParsers = listOf(articlesDeepLinks), // sample:articles
     // shell:articles deepLinkParsers = emptyList(),
+    onFirstScreen = onFirstScreen,
 ) {
     // One line per feature.
     articlesEntries(navigator = it) // sample:articles
@@ -74,7 +81,8 @@ fun App() = AppShell(
 /**
  * The app's frame, the same for every app: the theme (through `AppearanceSource`, so no feature is needed), the message
  * host and the navigation host with refused-route logging, crash breadcrumbs and deep links. It draws once the
- * [LaunchGate] is open, so its first frame has every preloaded value (ADR 0023). [App] fills it in; the shell tests fill
+ * [LaunchGate] is open, so its first frame has every preloaded value, and stays behind the launch screen until the first
+ * screen has something to draw ([LaunchCover], ADR 0023). [App] fills it in; the shell tests fill
  * it with the fake feature from `core:testing` ([routeSerializers]).
  */
 @Composable
@@ -82,16 +90,20 @@ internal fun AppShell(
     startRoute: NavRoute,
     deepLinkParsers: List<DeepLinkParser>,
     routeSerializers: SerializersModule = EmptySerializersModule(),
+    onFirstScreen: () -> Unit = {},
     entries: EntryProviderScope<NavRoute>.(Navigator) -> Unit,
 ) {
     // Nothing is drawn, and no ViewModel is created, until the preloaded stores are read (ADR 0023): a ViewModel that
     // collects one in its init then starts from the stored value. Android keeps its splash screen until then.
     val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
     if (!launched) return
+    val launchScreenHolds = remember { LaunchScreenHolds() }
+    val covered = rememberLaunchCovered(launchScreenHolds)
     val integrity = koinInject<IntegrityGate>()
-    // Now, and each time the user comes back: they may have been in the settings.
-    LifecycleStartEffect(integrity) {
-        integrity.onForeground()
+    // Once the first screen shows (a sheet has a window of its own, in front of the launch screen), and each time the user
+    // comes back: they may have been in the settings.
+    LifecycleStartEffect(integrity, covered) {
+        if (!covered) integrity.onForeground()
         onStopOrDispose { }
     }
     val userMessages = koinInject<UserMessageController>()
@@ -101,12 +113,15 @@ internal fun AppShell(
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
-            AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
+            CompositionLocalProvider(LocalLaunchScreenHolds provides launchScreenHolds) {
+                AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
+            }
             UserMessageHost(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             )
             SheetHost(sheets)
+            if (covered) LaunchCover(onGone = onFirstScreen)
         }
     }
 }

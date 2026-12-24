@@ -666,17 +666,31 @@ import $pkg.presentation.model.${model}UiModel
 /** The list is the main content (ADR 0011); a refresh is a flag over it, never a state of its own. */
 internal data class ${Name}HomeUiState(
     val ${name}: LoadState<List<${model}UiModel>> = LoadState.Loading,
+    /** A refresh runs, the user's or the screen's own. Over rows nothing shows it: see [isPullRefreshing]. */
     val isRefreshing: Boolean = false,
-)
+    /** The user pulled the list down, and that refresh still runs: the only one with an indicator. */
+    val isPullRefreshing: Boolean = false,
+) {
+    /** The local source hasn't answered and nothing downloads: there is nothing to draw yet, for a moment. */
+    val isReadingCache: Boolean get() = ${name} == LoadState.Loading && !isRefreshing
+}
 
 /** The local list arrived: rows replace whatever was shown; no rows leave the decision to the refresh. */
 internal fun ${Name}HomeUiState.with${Name}(rows: List<${model}UiModel>): ${Name}HomeUiState =
     copy(${name} = ${name}.withLocalRows(rows, refreshing = isRefreshing))
 
 /** A refresh starts (shimmer unless rows are shown) or ends after the local list was read (nothing arrived: empty). */
-internal fun ${Name}HomeUiState.refreshing(busy: Boolean): ${Name}HomeUiState = copy(isRefreshing = busy, ${name} = ${name}.withRefresh(busy))
+internal fun ${Name}HomeUiState.refreshing(busy: Boolean): ${Name}HomeUiState = copy(
+    isRefreshing = busy,
+    isPullRefreshing = isPullRefreshing && busy,
+    ${name} = ${name}.withRefresh(busy),
+)
+
+/** The user asked for a refresh: over rows the pull indicator shows until it ends; without any, the skeleton does. */
+internal fun ${Name}HomeUiState.refreshRequested(): ${Name}HomeUiState = copy(isPullRefreshing = ${name} is LoadState.Content)
 
 internal sealed interface ${Name}HomeUiEvent {
+    /** The user pulled the list down or tapped Retry. */
     data object Refresh : ${Name}HomeUiEvent${add_event}
 }
 
@@ -711,7 +725,10 @@ internal class ${Name}HomeViewModel(
     }
 
     override fun onEvent(event: ${Name}HomeUiEvent) = when (event) {
-        ${Name}HomeUiEvent.Refresh -> refresh()${add_branch}
+        ${Name}HomeUiEvent.Refresh -> {
+            updateState { refreshRequested() }
+            refresh()
+        }${add_branch}
     }
 
     // A second Refresh while one runs is ignored; the flag only shows progress.
@@ -826,7 +843,7 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
         topBar = { TopBar(title = stringResource(Res.string.${name}_home_title)) },${fab}
     ) { contentPadding ->
         PullToRefresh(
-            isRefreshing = state.isRefreshing,
+            isRefreshing = state.isPullRefreshing,
             onRefresh = { onEvent(${Name}HomeUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -838,7 +855,8 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
                 onRetry = { onEvent(${Name}HomeUiEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
                 // Only while rows load from the server: before local ones it would show for one frame that doesn't move.
-                loading = { if (state.isRefreshing) ${Name}Skeleton() },
+                loading = { ${Name}Skeleton() },
+                showLoading = !state.isReadingCache,
             ) { rows ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                     items(rows, key = { it.id }) { row -> ${model}Row(row) }
@@ -848,10 +866,10 @@ internal fun ${Name}HomeScreen(state: ${Name}HomeUiState, onEvent: (${Name}HomeU
     }
 }
 
-/** The loading list: [${model}Row]s in their placeholder mode, where the loaded rows will be. */
+/** The loading list: [${model}Row]s in their placeholder mode, where the loaded rows will be; lazy like them, so they draw fast. */
 @Composable
 private fun ${Name}Skeleton() {
-    Skeleton { shimmer -> repeat(SKELETON_ROWS) { ${model}Row(placeholderRow, shimmer) } }
+    Skeleton { shimmer -> LazyColumn(userScrollEnabled = false) { items(SKELETON_ROWS) { ${model}Row(placeholderRow, shimmer) } } }
 }
 
 /** One row; with [shimmer], its placeholder (the skeleton is the real row, so it lines up). */
@@ -937,6 +955,22 @@ class ${Name}HomeViewModelTest {
 
         vm.state.value.${name}.contentOrNull()?.map { it.title } shouldBe listOf("First")
         repository.calls shouldBe listOf(Fake${model}Repository.REFRESH)
+    }
+
+    @Test
+    fun onlyAPull_showsTheIndicator_notTheRefreshOnOpening() = runViewModelTest {
+        repository.${name}.value = listOf(${an}${model}(id = 1))
+        repository.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        vm.state.value.isRefreshing shouldBe true
+        vm.state.value.isPullRefreshing shouldBe false
+
+        vm.onEvent(${Name}HomeUiEvent.Refresh)
+        vm.state.value.isPullRefreshing shouldBe true
+        repository.gate?.complete(Unit)
+
+        vm.state.value.isPullRefreshing shouldBe false
     }
 
     @Test

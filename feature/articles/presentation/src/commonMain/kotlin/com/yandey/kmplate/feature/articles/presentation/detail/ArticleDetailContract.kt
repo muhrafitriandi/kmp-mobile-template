@@ -10,7 +10,10 @@ import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 internal data class ArticleDetailUiState(
     val article: LoadState<ArticleUiModel> = LoadState.Loading,
     val isRefreshing: Boolean = false,
-)
+) {
+    /** The cache hasn't answered and nothing downloads: there is nothing to draw yet, for a moment. */
+    val isReadingCache: Boolean get() = article == LoadState.Loading && !isRefreshing
+}
 
 internal sealed interface ArticleDetailUiEvent {
     data object Back : ArticleDetailUiEvent
