@@ -30,4 +30,10 @@ sealed class AppBuildType(
 object ProguardFiles {
     const val ANDROID_OPTIMIZE = "proguard-android-optimize.txt"
     const val APP_RULES = "proguard-rules.pro"
+
+    /** A KMP module's own rules, next to its build file. They travel with the module into every app that uses it. */
+    const val MODULE_RULES = "consumer-rules.pro"
+
+    /** `:androidApp`: the classes that may keep their name in a release build, each with its reason. */
+    const val READABLE_CLASSES = "readable-classes.txt"
 }
