@@ -277,7 +277,29 @@ interface ArticleDao {
 - Such a column can't be used in `WHERE`, `ORDER BY`, an index or a join. Keep ids, dates and states plain.
 - Reading gives `NOT_FOUND` when the key is lost (a restore onto another device): delete the row, or show it without that value. Any other failure is about now: keep the row.
 - **Encrypting an existing column needs no schema change.** Old rows are read as they are and encrypted when next written. When they must not stay plain, rewrite them all once from a one-time background task.
-- Several values of one row: put them in one `@Serializable` class and encrypt its JSON.
+- **Several private values of one row** are one column too: `EncryptedValue` (`core:database`) encrypts a `@Serializable` class as a whole, so encryption is set up once per table and a property added later is encrypted without further code:
+
+```kotlin
+// Illustrative: notes are private; the date stays plain, because the list is sorted by it
+@Entity(tableName = "notes")
+data class NoteEntity(@PrimaryKey val id: Long, val content: String, @ColumnInfo(name = "edited_at_millis") val editedAtMillis: Long)
+
+@Serializable
+internal data class NoteContent(val title: String, val text: String)
+
+@Factory
+internal class NoteLocalDataSourceImpl(private val dao: NoteDao, cipher: DataCipher) : NoteLocalDataSource {
+    private val contents = EncryptedValue("notes.content", NoteContent.serializer(), cipher)
+
+    override suspend fun save(note: Note): EmptyResult<DataError.Local> = contents.encrypt(note.toContent()).flatMap { encrypted ->
+        safeDbCall { dao.upsert(NoteEntity(note.id, encrypted, note.editedAt.toEpochMilliseconds())) }
+    }
+}
+```
+
+  - `decrypt` gives null for a value that is lost for good (its key is gone, or it no longer fits the class): treat the row as never stored. The loss is reported once. A failure is about now: keep the row.
+  - A property added after a release needs a default value; then older rows are still read, without a database migration.
+  - Each emission of an observed list decrypts every row, so page or filter long lists in the query. Data that is public (a news cache) gains nothing from encryption.
 
 ---
 

@@ -4,7 +4,7 @@ What the template does for each group of the OWASP Mobile Application Security V
 
 | Group | The template | The app |
 | --- | --- | --- |
-| **Storage** | Tokens in `SecureStore` (Keychain, Android Keystore). `encrypted = true` for a DataStore file, `EncryptedColumn` for a database column ([ADR 0030](adr/0030-encrypted-storage.md)). Android backups leave out the tokens, the encryption key and the database; preferences are backed up. HTTP logs hide the sensitive headers, and crash reports carry no personal data | Decide which data is personal and encrypt it. Never log it. Clear it on sign-out |
+| **Storage** | Tokens in `SecureStore` (Keychain, Android Keystore). `encrypted = true` for a DataStore file, `EncryptedColumn` for a database column, `EncryptedValue` for several values of a row ([ADR 0030](adr/0030-encrypted-storage.md)). Android backups leave out the tokens, the encryption key and the database; preferences are backed up. HTTP logs hide the sensitive headers, and crash reports carry no personal data | Decide which data is personal and encrypt it. Never log it. Clear it on sign-out |
 | **Cryptography** | AES-256-GCM from the platform, keys made on the device, nothing written by hand | Don't put a key or a secret in the app: everything in `env.properties` can be read from the APK |
 | **Authentication** | The token hook with a single-flight refresh, `SecureStore.clear()` | The sign-in itself. The server checks every request; the app only hides buttons |
 | **Network** | HTTPS only on both platforms (`TransportSecurityTest`), system certificates only in release builds, optional certificate pinning | Turn pinning on for a backend you control, with a backup pin and a plan for the next certificate |

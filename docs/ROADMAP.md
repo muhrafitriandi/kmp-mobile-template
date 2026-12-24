@@ -1897,6 +1897,7 @@ Goal: an app can keep sensitive data on the device unreadable without its key.
 - [x] KMP-5101: ADR for the encryption library and the key management (one key source; Android keeps `KeystoreCipher`), with a tried-out answer on SQLCipher for Room on iOS. "Not adopted" or "only sensitive columns" are valid outcomes
 - [x] KMP-5102: encrypted DataStore as a serializer wrapper any store can use; existing files are migrated
 - [x] KMP-5103: encrypted Room as an opt-in, as far as the ADR allows; an existing database is migrated
+- [x] KMP-5104 (2026-12-24, asked for in review): `EncryptedValue` in `core:database` encrypts everything private in a row as one value, so encryption is set up once per table instead of once per column. The articles stay unencrypted: news is public, and features are copied from them (owner's choice)
 - [x] KMP-51xx: close-out
 
 **Verify:** the files can't be read without the key; migration tests from the unencrypted files.
