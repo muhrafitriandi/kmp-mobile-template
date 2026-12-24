@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.observability
 
 import co.touchlab.kermit.Logger
+import com.yandey.kmplate.core.common.report.CrashReporter
 import org.koin.core.annotation.Single
 
 /** Logging-only implementation until a crash reporting vendor is chosen (kmp-project-conventions skill, "Approved stack" section). */

@@ -217,7 +217,7 @@ The live code of each layer is in **kmp-data-layer** [Repository (offline-first)
     private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
 ```
 
-It returns an `Observation`: a refresh of the same data calls `awaitLatest()` before it ends, so the list never shows empty before the rows it stored (`kmp-presentation-mvi` [Offline-first lists](../kmp-presentation-mvi/SKILL.md#offline-first-lists)).
+It returns an `Observation`: `launchRefresh` takes it, so the list never shows empty before the rows a refresh stored (`kmp-presentation-mvi` [Offline-first lists](../kmp-presentation-mvi/SKILL.md#offline-first-lists)).
 
 This collects for as long as the ViewModel lives, including while its screen is hidden in the back stack, like `Eagerly` in `viewModelScope`. That is the right trade-off for Room and DataStore flows (cheap, idle until a write). For an upstream that costs something while active (location, a socket, a polling loop), don't keep it running for a hidden screen. Either:
 - *depends on use case*: expose it as its own `StateFlow` with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)` and collect it in the `Entry` with `collectAsStateWithLifecycle()` next to `state`; or
@@ -336,7 +336,7 @@ repository.observeArticles()
 ```
 
 **[Project]** Loading in this project is **state around commands**, not around observation:
-- A command sets its flag before and clears it after the suspend call, whatever the result: `launchSingle(Work.REFRESH, busy = { refreshing(it) }) { refreshArticles(onlyIfStale) }` (`ArticleListViewModel`; `MviViewModel` resets the flag in `finally`).
+- A command sets its flag before and clears it after the suspend call, whatever the result: `launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) { loadMoreArticles() }` (`ArticleListViewModel`; `MviViewModel` resets the flag in `finally`).
 - "Nothing to show yet" is the main content's `LoadState.Loading`, the field's default until the first value arrives (`kmp-presentation-mvi` [Loading](../kmp-presentation-mvi/SKILL.md#loading)).
 
 Legitimate uses:

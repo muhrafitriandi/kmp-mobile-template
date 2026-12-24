@@ -5,9 +5,10 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.platform.ExternalActionError
 import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.platform.ExternalUrls
+import com.yandey.kmplate.core.platform.SystemSettingsPage
 
 /**
- * Records every call in [calls] ("openUrl https://…", "shareText … | subject", "openAppSettings") and answers with
+ * Records every call in [calls] ("openUrl https://…", "shareText … | subject", "openAppSettings", "openSystemSettings …") and answers with
  * [nextResult]. [openUrl] checks the URL as the real one does, so an unsupported URL fails here too.
  */
 class FakeExternalActions : ExternalActions {
@@ -32,6 +33,11 @@ class FakeExternalActions : ExternalActions {
 
     override fun openAppSettings(): EmptyResult<ExternalActionError> {
         calls += "openAppSettings"
+        return nextResult
+    }
+
+    override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> {
+        calls += "openSystemSettings $page"
         return nextResult
     }
 }

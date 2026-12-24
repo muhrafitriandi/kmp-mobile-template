@@ -1,6 +1,5 @@
 package com.yandey.kmplate.feature.articles.presentation.detail
 
-import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.onFailure
 import com.yandey.kmplate.core.platform.ExternalActionError
@@ -19,7 +18,6 @@ import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
@@ -40,11 +38,7 @@ internal class ArticleDetailViewModel(
     private val cachedArticle = collectIntoState(observeArticle(articleId).map { it?.toUiModel() }) { copy(article = article.withLocalValue(it)) }
 
     init {
-        // The cache answers first: a cached article shows at once, and only a missing one shows the skeleton.
-        viewModelScope.launch {
-            cachedArticle.awaitFirstValue()
-            refresh()
-        }
+        refresh()
     }
 
     override fun onEvent(event: ArticleDetailUiEvent) = when (event) {
@@ -55,17 +49,16 @@ internal class ArticleDetailViewModel(
     }
 
     private fun refresh() {
-        launchSingle(Work.REFRESH, busy = { copy(isRefreshing = it) }) {
-            updateState { copy(article = article.withRefresh(busy = true)) }
-            val result = refreshArticle(articleId)
-            // The stored article is in the state before the skeleton goes: no blank screen in between.
-            cachedArticle.awaitLatest()
-            result.onFailure { error ->
-                when {
-                    state.value.article is LoadState.Content -> messages.post(error.toMessage())
-                    error == ArticlesError.NotFound -> updateState { copy(article = LoadState.Empty) }
-                    else -> updateState { copy(article = LoadState.Error(error.toMessage())) }
-                }
+        launchRefresh(
+            key = Work.REFRESH,
+            observation = cachedArticle,
+            busy = { copy(isRefreshing = it, article = article.withRefresh(it)) },
+            refresh = { refreshArticle(articleId) },
+        ) { error ->
+            when {
+                state.value.article is LoadState.Content -> messages.post(error.toMessage())
+                error == ArticlesError.NotFound -> updateState { copy(article = LoadState.Empty) }
+                else -> updateState { copy(article = LoadState.Error(error.toMessage())) }
             }
         }
     }

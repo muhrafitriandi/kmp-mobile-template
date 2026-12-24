@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.security
 
+import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -32,6 +33,7 @@ import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
 import platform.Security.SecItemUpdate
+import platform.Security.errSecInteractionNotAllowed
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -65,7 +67,7 @@ class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleId
 
             errSecItemNotFound -> Result.Success(null)
 
-            else -> Result.Failure(DataError.Local.UNKNOWN)
+            else -> keychainFailure(status)
         }
     }
 
@@ -90,8 +92,13 @@ class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleId
     private fun itemQuery(key: String): List<Pair<CFStringRef?, Any?>> = serviceQuery() + (kSecAttrAccount to key)
 
     /** Deleting something that isn't there is not an error. */
-    private fun Int.toEmptyResult(): EmptyResult<DataError.Local> =
-        if (this == errSecSuccess || this == errSecItemNotFound) Result.Success(Unit) else Result.Failure(DataError.Local.UNKNOWN)
+    private fun Int.toEmptyResult(): EmptyResult<DataError.Local> = if (this == errSecSuccess || this == errSecItemNotFound) Result.Success(Unit) else keychainFailure(this)
+
+    /** Before the first unlock after a restart no item is readable, which is expected; any other status is reported. */
+    private fun keychainFailure(status: Int): Result.Failure<DataError.Local> {
+        if (status != errSecInteractionNotAllowed) UnexpectedFailures.report(KeychainException(status))
+        return Result.Failure(DataError.Local.UNKNOWN)
+    }
 
     /** Builds a CFDictionary for one Security call and releases everything it retained afterwards. */
     private inline fun <T> withQuery(entries: List<Pair<CFStringRef?, Any?>>, block: (CFDictionaryRef?) -> T): T {
@@ -110,6 +117,9 @@ class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleId
         }
     }
 }
+
+/** A Keychain call failed with [status], an `OSStatus` of the Security framework (`errSec…`). */
+class KeychainException internal constructor(status: Int) : Exception("Keychain status $status")
 
 internal object KeychainConfig {
     /** Only used when there is no bundle (unit tests outside an app). */

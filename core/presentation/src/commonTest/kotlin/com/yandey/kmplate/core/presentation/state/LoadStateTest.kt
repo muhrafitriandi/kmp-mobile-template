@@ -60,6 +60,8 @@ class LoadStateTest {
         LoadState.Loading.withLocalRows(listOf(1), refreshing = true) shouldBe LoadState.Content(listOf(1))
         error.withLocalRows(listOf(1), refreshing = false) shouldBe LoadState.Content(listOf(1))
         LoadState.Loading.withLocalRows(emptyList<Int>(), refreshing = true) shouldBe LoadState.Loading
+        LoadState.Loading.withLocalRows(emptyList<Int>(), refreshing = false) shouldBe LoadState.Loading // its refresh hasn't started
+        LoadState.Content(listOf(1)).withLocalRows(emptyList(), refreshing = true) shouldBe LoadState.Loading
         error.withLocalRows(emptyList<Int>(), refreshing = false) shouldBe error
         LoadState.Content(listOf(1)).withLocalRows(emptyList(), refreshing = false) shouldBe LoadState.Empty
     }

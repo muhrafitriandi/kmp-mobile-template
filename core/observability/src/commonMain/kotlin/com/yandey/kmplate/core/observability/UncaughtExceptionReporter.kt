@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.observability
 
+import com.yandey.kmplate.core.common.report.CrashReporter
 import org.koin.core.annotation.Single
 
 /**
