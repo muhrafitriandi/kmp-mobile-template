@@ -100,12 +100,11 @@ jobs:
       - name: Download Gradle
         run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
       # A booted simulator, not a standalone one: only a booted one has a Keychain (core:security tests).
-      - name: Boot an iPhone simulator
+      # Only chosen here: scripts/ios-simulator-tests.sh boots it, after the build, so the two don't compete (KMP-5402).
+      - name: Choose an iPhone simulator
         if: matrix.tasks != ''
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid"
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: iOS simulator tests
         if: matrix.tasks != ''
@@ -121,18 +120,18 @@ jobs:
       - name: Test timings
         if: always() && matrix.tasks != ''
         run: node scripts/test-timings.mjs
-      # A UI test that stalls for minutes leaves nothing in the Gradle log (KMP-3607). The simulator's own errors and
-      # faults of the test window say what it waited on: the last lines in the job log, all of them in the artifact.
-      - name: Simulator log
+      # A UI test that stalls leaves nothing in the Gradle log. The machine's load, swap and busiest processes during the
+      # tests show an overloaded runner (KMP-5402). The simulator's own errors and faults are in the artifact.
+      - name: Machine state and simulator log
         if: failure() && matrix.tasks != ''
         shell: bash
         run: |
           mkdir -p build/reports
+          echo "::group::Machine state during the tests"
+          cat build/reports/machine-state.log || true
+          echo "::endgroup::"
           xcrun simctl spawn "$SIMULATOR_UDID" log show --last 40m --style compact \
             --predicate 'messageType == error OR messageType == fault' > build/reports/simulator.log 2>&1 || true
-          echo "::group::Simulator errors and faults ($(wc -l < build/reports/simulator.log) lines, the last 400)"
-          tail -n 400 build/reports/simulator.log
-          echo "::endgroup::"
       # Once per run, on the first shard.
       - name: Xcode build (KMPlate Dev)
         if: matrix.shard == 1
@@ -189,11 +188,10 @@ jobs:
         run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
       - name: Rename, remove the samples, generate
         run: scripts/ci-scaffold.sh
-      - name: Boot an iPhone simulator
+      # Only chosen here: scripts/ios-simulator-tests.sh boots it, after the build, so the two don't compete (KMP-5402).
+      - name: Choose an iPhone simulator
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid"
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       # The generated modules and the app shell on the simulator: the generated UI tests, the shell's E2E tests, and the
       # tables and migrations of both databases.
