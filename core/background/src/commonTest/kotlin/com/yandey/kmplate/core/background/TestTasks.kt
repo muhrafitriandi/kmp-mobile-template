@@ -2,7 +2,8 @@ package com.yandey.kmplate.core.background
 
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
-import com.yandey.kmplate.core.observability.CrashReporter
+import com.yandey.kmplate.core.common.report.CrashReporter
+import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import com.yandey.kmplate.core.testing.time.TestClock
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.Serializable
@@ -49,17 +50,5 @@ fun <P : Any> handler(
     }
 }
 
-class RecordingCrashReporter : CrashReporter {
-    val exceptions = mutableListOf<Throwable>()
-
-    override fun recordException(throwable: Throwable) {
-        exceptions += throwable
-    }
-
-    override fun log(message: String) = Unit
-
-    override fun setUserId(userId: String?) = Unit
-}
-
-fun testRunner(handlers: List<BackgroundTaskHandler<*>> = testHandlers(), crashReporter: CrashReporter = RecordingCrashReporter()): TaskRunner =
+fun testRunner(handlers: List<BackgroundTaskHandler<*>> = testHandlers(), crashReporter: CrashReporter = FakeCrashReporter()): TaskRunner =
     createTaskRunner(handlers, Logger(StaticConfig()), crashReporter, TestClock())

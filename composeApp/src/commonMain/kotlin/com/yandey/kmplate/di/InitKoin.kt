@@ -2,6 +2,8 @@ package com.yandey.kmplate.di
 
 import com.yandey.kmplate.core.background.BackgroundWork
 import com.yandey.kmplate.core.common.environment.EnvironmentConfig
+import com.yandey.kmplate.core.common.report.CrashReporter
+import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.observability.UncaughtExceptionReporter
 import org.koin.core.Koin
 import org.koin.dsl.KoinAppDeclaration
@@ -12,16 +14,20 @@ import org.koin.plugin.module.dsl.startKoin
  * Starts Koin with [environment], the values of the environment this build was made for (ADR 0024). Call it exactly
  * once per process: `Application.onCreate` on Android, with its flavor's `buildEnvironment`, and `iOSApp.init` on iOS
  * (Swift: `InitKoin_iosKt.doInitKoin()`). Never from a composable or `MainViewController`, which can run more than once.
- * Then every uncaught exception is sent to `CrashReporter` before the app crashes, and background work starts
+ * Then every uncaught exception is sent to `CrashReporter` before the app crashes, and so is every failure an error
+ * boundary didn't expect ([UnexpectedFailures], ADR 0029), and background work starts
  * (WorkManager on Android, the BGTaskScheduler windows on iOS).
  */
 fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
     startKoinGraph(environment, config).get<BackgroundWork>().start()
 }
 
-/** The graph and the crash hook without background work, which leaves the process: app UI tests start this one. */
+/** The graph and the crash reporting without background work, which leaves the process: app UI tests start this one. */
 internal fun startKoinGraph(environment: EnvironmentConfig, config: KoinAppDeclaration? = null): Koin = startKoin<KmplateApp> {
     // Only the platform's app knows its environment, so the providers that read it take it as @Provided.
     modules(module { single { environment } })
     config?.invoke(this)
-}.koin.also { it.get<UncaughtExceptionReporter>().install() }
+}.koin.also {
+    it.get<UncaughtExceptionReporter>().install()
+    UnexpectedFailures.sendTo(it.get<CrashReporter>())
+}

@@ -10,7 +10,7 @@ kotlin {
         commonMain.dependencies {
             // api: Result and DataError are in this module's API (toTaskOutcome, ScheduleError).
             api(projects.core.common)
-            // Logger and CrashReporter for the runner (ADR 0021).
+            // Logger and LogTags for the runner (ADR 0021).
             implementation(projects.core.observability)
             // The iOS task queue's file (ADR 0021).
             implementation(projects.core.datastore)

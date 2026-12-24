@@ -34,6 +34,15 @@ class BugRulesTest {
             .assertFalse { file -> ROOM_BUILDS.any { it in file.code() } }
     }
 
+    @Test
+    fun anyException_isCaughtOnlyAtTheErrorBoundaries() {
+        // A generic catch elsewhere hides a bug from the crash reporter. A boundary reports what it didn't expect
+        // (kmp-error-handling, ADR 0029); a new one is added here with its test.
+        AppSources.production
+            .filterNot { it.name in ERROR_BOUNDARIES }
+            .assertFalse { GENERIC_CATCH.containsMatchIn(it.code()) }
+    }
+
     // `MutableStateFlow`, `MutableList`, `Channel`… by declared type, or by the call that creates it (`mutableStateOf(…)`).
     private fun KoPropertyDeclaration.isMutableHolder(): Boolean = MUTABLE_HOLDER.matches(type?.text ?: value.orEmpty())
 
@@ -45,6 +54,10 @@ class BugRulesTest {
          * `mutableStateOf(…)`), after an optional package. `mutableState.asStateFlow()` is a read-only view: no match.
          */
         val MUTABLE_HOLDER = Regex("""([a-z]\w*\.)*(Mutable\w*|mutable\w*|Channel|ArrayList|HashMap|HashSet)(?=[<(?]|$)[\s\S]*""")
+
+        /** `SingleFlight` hands the failure to its waiting callers and rethrows it; the others report it. */
+        val ERROR_BOUNDARIES = setOf("SafeApiCall", "SecureStoreImpl", "DataCipherImpl", "DeviceIntegrityImpl", "TaskRunner", "BackgroundSchedulerImpl", "SingleFlight")
+        val GENERIC_CATCH = Regex("""catch\s*\(\s*\w+\s*:\s*(kotlin\.|java\.lang\.)?(Exception|Throwable|RuntimeException)\s*\)""")
         const val NOT_NULL_ASSERTION = "!!"
         const val DATABASE_FACTORY = "DatabaseFactory"
         const val DATABASE_BUILDER = "DatabaseBuilder"

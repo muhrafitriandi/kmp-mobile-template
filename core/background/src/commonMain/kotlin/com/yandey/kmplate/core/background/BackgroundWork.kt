@@ -1,8 +1,8 @@
 package com.yandey.kmplate.core.background
 
 import co.touchlab.kermit.Logger
+import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.result.onFailure
-import com.yandey.kmplate.core.observability.CrashReporter
 
 /**
  * Starts background work once per process, from `initKoin`: Android initializes WorkManager (so work the system wakes

@@ -153,6 +153,7 @@ import $base.core.common.result.Result
 import $base.core.common.storage.AppDirectories
 import $base.core.datastore.DataStoreKeyValueStoreFactory
 import $base.core.testing.coroutines.TestAppDispatchers
+import $base.core.testing.security.FakeDataCipher
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -176,7 +177,7 @@ class ${Store}IntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.store() = $Store(
-        DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope)),
+        DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope), FakeDataCipher()),
     )
 
     @Test
@@ -220,4 +221,4 @@ if [ "$preload" = 1 ]; then
 else
   echo "Added $Store ($file_name.json), read when first asked."
 fi
-echo "Next: give $Preferences your fields, inject $Store into the repository that owns the concern, then ./gradlew check."
+echo "Next: give $Preferences your fields, inject $Store into the repository that owns the concern, then ./gradlew check. Personal data in it? Add encrypted = true to the store's factory call."

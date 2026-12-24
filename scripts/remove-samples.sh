@@ -138,13 +138,8 @@ for locale in values values-id; do
     values) title="Your app starts here" body="Add your first feature with scripts/new-feature.sh." ;;
     *) title="Aplikasi Anda dimulai di sini" body="Tambahkan fitur pertama Anda dengan scripts/new-feature.sh." ;;
   esac
-  write "composeApp/src/commonMain/composeResources/$locale/strings.xml" <<EOF
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="shell_home_title">$title</string>
-    <string name="shell_home_body">$body</string>
-</resources>
-EOF
+  TITLE="$title" BODY="$body" perl -0pi -e 's|</resources>|    <string name="shell_home_title">$ENV{TITLE}</string>\n    <string name="shell_home_body">$ENV{BODY}</string>\n</resources>|' \
+    "composeApp/src/commonMain/composeResources/$locale/strings.xml"
 done
 
 write "core/database/src/commonMain/kotlin/$PACKAGE_PATH/core/database/placeholder/PlaceholderEntity.kt" <<EOF
