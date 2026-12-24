@@ -73,10 +73,10 @@ class ArticleListUiTest {
         onNodeWithText(getString(Res.string.articles_list_settings)).assertIsDisplayed()
         onNodeWithText(getString(Res.string.articles_list_form_sample)).performClick()
 
-        events.last() shouldBe ArticleListUiEvent.FormSampleClicked
+        events.last() shouldBe ArticleListUiEvent.MenuItemClicked(ArticleListMenuItem.FORM)
 
         onNodeWithText(getString(Res.string.articles_list_background_tasks)).performClick()
-        events.last() shouldBe ArticleListUiEvent.BackgroundTasksClicked
+        events.last() shouldBe ArticleListUiEvent.MenuItemClicked(ArticleListMenuItem.BACKGROUND_TASKS)
     }
 
     @Test

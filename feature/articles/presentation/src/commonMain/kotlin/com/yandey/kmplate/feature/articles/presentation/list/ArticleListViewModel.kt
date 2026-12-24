@@ -63,17 +63,9 @@ internal class ArticleListViewModel(
 
         ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
 
-        ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
-
-        ArticleListUiEvent.OnlineListClicked -> openFromMenu(ArticleListUiEffect.OpenOnlineList)
-
-        ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
-
-        ArticleListUiEvent.BackgroundTasksClicked -> openFromMenu(ArticleListUiEffect.OpenBackgroundTasks)
-    }
-
-    private fun openFromMenu(effect: ArticleListUiEffect) {
-        updateState { copy(menuOpen = false) }
-        sendEffect(effect)
+        is ArticleListUiEvent.MenuItemClicked -> {
+            updateState { copy(menuOpen = false) }
+            sendEffect(ArticleListUiEffect.OpenMenuItem(event.item))
+        }
     }
 }

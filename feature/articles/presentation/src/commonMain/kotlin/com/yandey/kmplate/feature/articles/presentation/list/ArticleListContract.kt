@@ -37,26 +37,28 @@ internal sealed interface ArticleListUiEvent {
 
     data object MenuDismissed : ArticleListUiEvent
 
-    data object SettingsClicked : ArticleListUiEvent
-
-    data object OnlineListClicked : ArticleListUiEvent
-
-    data object FormSampleClicked : ArticleListUiEvent
-
-    data object BackgroundTasksClicked : ArticleListUiEvent
+    data class MenuItemClicked(val item: ArticleListMenuItem) : ArticleListUiEvent
 }
 
 internal sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
-    data object OpenSettings : ArticleListUiEffect
+    data class OpenMenuItem(val item: ArticleListMenuItem) : ArticleListUiEffect
+}
 
-    /** The same articles without storage: the online paging example. */
-    data object OpenOnlineList : ArticleListUiEffect
+/** What the overflow menu opens (ADR 0013), in its order: Settings and the samples. */
+internal enum class ArticleListMenuItem {
+    SETTINGS,
+
+    /** The same articles without storage: the online paging sample. */
+    ONLINE_LIST,
 
     /** The registration sample: the form validation reference (ADR 0012). */
-    data object OpenFormSample : ArticleListUiEffect
+    FORM,
 
     /** The background-tasks sample (ADR 0017). */
-    data object OpenBackgroundTasks : ArticleListUiEffect
+    BACKGROUND_TASKS,
+
+    /** The publishers sample: an offline-first list without paging. */
+    PUBLISHERS,
 }

@@ -88,13 +88,13 @@ internal sealed interface ArticleListUiEvent {
 
     data class ArticleClicked(val id: Long) : ArticleListUiEvent
 
-    data object SettingsClicked : ArticleListUiEvent
+    data class MenuItemClicked(val item: ArticleListMenuItem) : ArticleListUiEvent
 }
 
 internal sealed interface ArticleListUiEffect {
     data class OpenArticle(val id: Long) : ArticleListUiEffect
 
-    data object OpenSettings : ArticleListUiEffect
+    data class OpenMenuItem(val item: ArticleListMenuItem) : ArticleListUiEffect
 }
 ```
 
@@ -164,8 +164,10 @@ internal class ArticleListViewModel(
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
         ArticleListUiEvent.MenuClicked -> updateState { copy(menuOpen = true) }
         ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
-        ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
-        ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
+        is ArticleListUiEvent.MenuItemClicked -> {
+            updateState { copy(menuOpen = false) }
+            sendEffect(ArticleListUiEffect.OpenMenuItem(event.item))
+        }
     }
 }
 ```
@@ -173,6 +175,7 @@ internal class ArticleListViewModel(
 Rules:
 - **[Project]** ViewModels extend `MviViewModel` and are named `<Screen>ViewModel` (Konsist: `NamingTest.viewModels_extendMviViewModel_andSayViewModel`).
 - **[Project]** ViewModels depend on **use cases**, never on repositories, data sources, `HttpClient` or DAOs. The presentation layer can't even import the data layer (Konsist: `LayerTest.presentation_neverSeesData`). A ViewModel with route arguments takes them as `@InjectedParam` (live: `ArticleDetailViewModel(@InjectedParam private val articleId: Long, observeArticle: ObserveArticleUseCase, …)`, created with `koinViewModel { parametersOf(route.articleId) }`).
+- **[Project]** Many entries that only open something (a menu, a settings list) are one enum with one event and one effect (`ArticleListMenuItem`), not an event per entry: `onEvent` stays short, and a new entry is one enum value with its label, icon and route.
 - **[Project]** Never catch `Exception` in a ViewModel, and never use `runCatching` (Konsist: `CodingRulesTest`). Errors arrive as `Result.Failure` and are handled with `onFailure` / `fold` (`kmp-error-handling`).
 - **[Project] Threads:** `viewModelScope` runs on `Dispatchers.Main.immediate`. Use cases and repositories move work to the injected `AppDispatchers` themselves. ViewModels never reference `Dispatchers.*` and never take a `CoroutineDispatcher` (Konsist: `CodingRulesTest.dispatchers_areInjected_neverReferencedDirectly`); tests run in `runViewModelTest`, which replaces Main (`kmp-unit-testing`).
 - **[Project]** Ignore events that make no sense now. A second `Refresh` while one runs, or a `LoadMore` while one runs, is handled by `launchSingle` ([Duplicate and concurrent events](#duplicate-and-concurrent-events)); a condition on the *content* (`hasMore`: nothing listed, end reached) is a derived state property the ViewModel checks first. Never guard with a busy flag (`if (state.value.isRefreshing) return`): two events in one frame both pass it (Konsist: `CodingRulesTest.viewModels_guardWithLaunchSingle_neverWithABusyFlag`).
@@ -211,8 +214,7 @@ internal fun ArticleListEntry(navigator: Navigator) {
             // In place: on a wide window another article replaces the open one beside the list, so Back closes it.
             is ArticleListUiEffect.OpenArticle -> navigator.goToInPlace(ArticlesRoute.Detail(effect.id))
 
-            // Another feature's screen: only its route, from core:navigation (never feature:settings itself).
-            ArticleListUiEffect.OpenSettings -> navigator.goTo(SettingsRoute.Home)
+            is ArticleListUiEffect.OpenMenuItem -> navigator.goTo(effect.item.route())
         }
     }
 

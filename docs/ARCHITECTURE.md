@@ -68,6 +68,10 @@ graph TD
     feature_backgroundtasks_domain[":feature:backgroundtasks:domain"]
     feature_backgroundtasks_presentation[":feature:backgroundtasks:presentation"]
     feature_backgroundtasks_testing[":feature:backgroundtasks:testing"]
+    feature_publishers_data[":feature:publishers:data"]
+    feature_publishers_domain[":feature:publishers:domain"]
+    feature_publishers_presentation[":feature:publishers:presentation"]
+    feature_publishers_testing[":feature:publishers:testing"]
     feature_registration_data[":feature:registration:data"]
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
@@ -95,6 +99,9 @@ graph TD
     composeApp --> feature_backgroundtasks_data
     composeApp --> feature_backgroundtasks_domain
     composeApp --> feature_backgroundtasks_presentation
+    composeApp --> feature_publishers_data
+    composeApp --> feature_publishers_domain
+    composeApp --> feature_publishers_presentation
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
@@ -141,6 +148,15 @@ graph TD
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
+    feature_publishers_data --> core_database
+    feature_publishers_data --> core_network
+    feature_publishers_data --> feature_publishers_domain
+    feature_publishers_domain --> core_common
+    feature_publishers_presentation --> core_designsystem
+    feature_publishers_presentation --> core_navigation
+    feature_publishers_presentation --> core_presentation
+    feature_publishers_presentation --> feature_publishers_domain
+    feature_publishers_testing --> feature_publishers_domain
     feature_registration_data --> core_background
     feature_registration_data --> core_datastore
     feature_registration_data --> core_network

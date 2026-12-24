@@ -1,7 +1,7 @@
 package com.yandey.kmplate.core.navigation
-
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
+import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -20,6 +20,7 @@ internal val routeSerializersModule = SerializersModule {
         subclassesOfSealed<SettingsRoute>() // sample:settings
         subclassesOfSealed<RegistrationRoute>() // sample:registration
         subclassesOfSealed<BackgroundTasksRoute>() // sample:backgroundtasks
+        subclassesOfSealed<PublishersRoute>() // sample:publishers
         // shell:articles subclassesOfSealed<ShellRoute>()
     }
 }

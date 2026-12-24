@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publishers_home_title">Penerbit</string>
+    <string name="publishers_home_empty_title">Belum ada penerbit</string>
+    <string name="publishers_home_empty_body">Situs berita akan muncul di sini.</string>
+    <string name="publishers_home_error_body">Tarik ke bawah atau ketuk Coba lagi.</string>
+</resources>

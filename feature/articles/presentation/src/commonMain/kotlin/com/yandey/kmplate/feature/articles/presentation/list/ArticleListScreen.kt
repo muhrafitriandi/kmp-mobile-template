@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -36,6 +37,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_online
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_publishers
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_body
@@ -43,6 +45,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_placeholder
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The overflow menu (ADR 0013): Settings and the samples, each opened through a route. */
@@ -56,20 +59,33 @@ private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit
         )
         if (open) {
             PopupMenu(
-                items = listOf(
-                    MenuItem(stringResource(Res.string.articles_list_settings), AppIcons.Settings) { onEvent(ArticleListUiEvent.SettingsClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_online), AppIcons.Refresh) { onEvent(ArticleListUiEvent.OnlineListClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_form_sample), AppIcons.Edit) { onEvent(ArticleListUiEvent.FormSampleClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_background_tasks), AppIcons.Schedule) {
-                        onEvent(ArticleListUiEvent.BackgroundTasksClicked)
-                    },
-                ),
+                items = ArticleListMenuItem.entries.map { item ->
+                    MenuItem(stringResource(item.label), item.icon) { onEvent(ArticleListUiEvent.MenuItemClicked(item)) }
+                },
                 onDismissRequest = { onEvent(ArticleListUiEvent.MenuDismissed) },
                 showLeadingIcons = true,
             )
         }
     }
 }
+
+private val ArticleListMenuItem.label: StringResource
+    get() = when (this) {
+        ArticleListMenuItem.SETTINGS -> Res.string.articles_list_settings
+        ArticleListMenuItem.ONLINE_LIST -> Res.string.articles_list_online
+        ArticleListMenuItem.FORM -> Res.string.articles_list_form_sample
+        ArticleListMenuItem.BACKGROUND_TASKS -> Res.string.articles_list_background_tasks
+        ArticleListMenuItem.PUBLISHERS -> Res.string.articles_list_publishers
+    }
+
+private val ArticleListMenuItem.icon: Painter
+    @Composable get() = when (this) {
+        ArticleListMenuItem.SETTINGS -> AppIcons.Settings
+        ArticleListMenuItem.ONLINE_LIST -> AppIcons.Refresh
+        ArticleListMenuItem.FORM -> AppIcons.Edit
+        ArticleListMenuItem.BACKGROUND_TASKS -> AppIcons.Schedule
+        ArticleListMenuItem.PUBLISHERS -> AppIcons.Group
+    }
 
 @Composable
 internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
