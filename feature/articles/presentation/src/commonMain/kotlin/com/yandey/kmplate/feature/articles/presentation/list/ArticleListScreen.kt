@@ -106,6 +106,8 @@ private fun Feed(
     contentPadding: PaddingValues,
     onEvent: (ArticleListUiEvent) -> Unit,
 ) {
+    println("PROBE compose feed ${state.articles::class.simpleName} refreshing=${state.isRefreshing}")
+    androidx.compose.runtime.SideEffect { println("PROBE applied feed ${state.articles::class.simpleName} refreshing=${state.isRefreshing}") }
     StatefulContent(
         state = state.articles,
         emptyTitle = stringResource(Res.string.articles_list_empty_title),
