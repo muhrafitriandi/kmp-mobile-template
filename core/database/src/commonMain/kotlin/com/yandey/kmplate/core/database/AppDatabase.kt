@@ -35,6 +35,7 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
         AutoMigration(from = 3, to = 4, spec = BackgroundTasksV3ToV4::class),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
     // sample:end
     // shell:articles entities = [PlaceholderEntity::class, PendingWriteEntity::class],
