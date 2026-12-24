@@ -28,11 +28,15 @@ class PagedSearchTest {
     private val failing = mutableSetOf<String>()
     private val slow = mutableMapOf<String, CompletableDeferred<Unit>>()
 
+    // How many new results were published at the top since the search began: they push the others to later offsets.
+    private var published = 0
+
     private fun TestScope.search() = PagedSearch<Int, String, DataError>(
         scope = backgroundScope,
         firstKey = 0,
         state = { state.value },
         update = { change -> state.update(change) },
+        itemKey = { it },
         toMessage = { offline },
     ) { query, offset ->
         requests += query to offset
@@ -43,7 +47,7 @@ class PagedSearchTest {
             query == "none" -> Result.Success(Page(emptyList(), nextKey = null))
 
             else -> {
-                val items = (offset until minOf(offset + 2, 5)).map { "$query $it" }
+                val items = (offset until minOf(offset + 2, 5)).map { "$query ${it - published}" }
                 Result.Success(Page(items, nextKey = (offset + 2).takeIf { it < 5 }))
             }
         }
@@ -181,6 +185,20 @@ class PagedSearchTest {
         state.value.endReached shouldBe true
         state.value.isLoadingMore shouldBe false
         requests shouldContainExactly listOf("moon" to 0, "moon" to 2, "moon" to 4)
+    }
+
+    @Test
+    fun aResultPushedToTheNextPageByANewOne_isListedOnce() = runTest {
+        val search = search()
+        search.onQueryChange("moon")
+        settle()
+
+        published = 1 // page two now starts with "moon 1" again
+        search.loadMore()
+        settle()
+
+        state.value.results shouldBe LoadState.Content(listOf("moon 0", "moon 1", "moon 2"))
+        state.value.hasMore shouldBe true
     }
 
     @Test

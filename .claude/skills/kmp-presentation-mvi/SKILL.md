@@ -493,12 +493,13 @@ private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
     firstKey = 0,
     state = { state.value.search },
     update = { change -> updateState { copy(search = change(search)) } },
+    itemKey = { it.id },
     toMessage = { it.toMessage() },
 ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
 ```
 
 - **Events:** `SearchChanged(query)` → `onQueryChange`; the results' load-more and its footer retry → `loadMore()`; the error screen's retry → `retry()`. The field shows `search.query` at once; the search starts `SEARCH_DEBOUNCE` after the last keystroke.
-- **What the helper guarantees:** a new query cancels the search or page load still running for the old one, so only the latest query's results land; the old results stay shown until then (`isSearching` is set); a blank query asks nothing and clears them; spaces around the same words are the same search.
+- **What the helper guarantees:** a new query cancels the search or page load still running for the old one, so only the latest query's results land; the old results stay shown until then (`isSearching` is set); a blank query asks nothing and clears them; spaces around the same words are the same search; a result that comes back on a later page (offset paging, when something new was published meanwhile) is listed once, by `itemKey`.
 - **Results:** `results` is a `LoadState` (ADR 0011): `Loading` until the first page of a query with nothing shown, then content, empty or an error. A failure is the error screen, not a message, because the results shown belong to another query.
 - **Screen:** `SearchField(trailing = SearchTrailing.Clear)` above the content; while `search.isActive` the results (a `StatefulContent` with the list's own skeleton and a `PagedLazyColumn`) replace the usual content, with an indeterminate `ProgressBar` over shown results while `isSearching`.
 - **Data:** the search is a plain server call that returns a `Page` and stores nothing (**kmp-data-layer** [Search](../kmp-data-layer/SKILL.md#search)).
