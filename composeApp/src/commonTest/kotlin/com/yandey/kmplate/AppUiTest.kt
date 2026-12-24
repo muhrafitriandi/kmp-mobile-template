@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -152,6 +154,32 @@ class AppUiTest {
         // Back closes the article, not the list.
         onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Select an article").assertIsDisplayed()
+        onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
+    }
+
+    @Test
+    fun onATablet_theOnlineList_isBesideItsArticleToo_andBackClosesTheArticleFirst() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        repository.server += listOf(anArticle(id = 11, title = "Straight from the server"), anArticle(id = 12, title = "Never stored"))
+        setShellContent { WindowOfSize(TabletLandscape) { App() } }
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Online paging sample").performClick()
+        onNodeWithText("Select an article").assertIsDisplayed()
+
+        waitPastTheDoubleTapGuard()
+        onNodeWithText("Straight from the server").performClick()
+        onNodeWithText("Summary of article 11").assertIsDisplayed()
+        onNodeWithText("Never stored").assertIsDisplayed()
+
+        waitPastTheDoubleTapGuard()
+        onNodeWithText("Never stored").performClick()
+        onNodeWithText("Summary of article 12").assertIsDisplayed()
+        onNodeWithText("Summary of article 11").assertDoesNotExist()
+
+        // Each pane has its own Back: the article's (the last one) closes the article, then the list's leaves the list.
+        onAllNodesWithContentDescription("Back").onLast().performClick()
+        onNodeWithText("Select an article").assertIsDisplayed()
+        onNodeWithContentDescription("Back").performClick()
         onNodeWithText("Starship clears its 12th flight").assertIsDisplayed()
     }
 

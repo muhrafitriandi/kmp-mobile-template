@@ -24,6 +24,8 @@ internal class FakePageStore<Key : Any, Item> : LocalPageStore<Key, Item> {
     val state = MutableStateFlow<PageState<Key>?>(null)
     var failure: DataError.Local? = null
 
+    override fun observeItems(): Flow<List<Item>> = items
+
     override fun observePageState(): Flow<PageState<Key>?> = state
 
     override suspend fun pageState(): Result<PageState<Key>?, DataError.Local> = failure?.let { Result.Failure(it) } ?: Result.Success(state.value)
@@ -41,14 +43,17 @@ internal class FakePageStore<Key : Any, Item> : LocalPageStore<Key, Item> {
 }
 
 /** Offset keys over the numbers 1..[total], like the Spaceflight News API. */
-internal class OffsetSource(private val total: Int) : RemotePageSource<Int, Int> {
+internal class OffsetSource(
+    private val total: Int,
+    private val pageSize: Int,
+) : RemotePageSource<Int, Int> {
     val requestedKeys = mutableListOf<Int>()
     var failure: DataError.Remote? = null
 
     /** When set, every fetch waits for it: lets a test hold a request in flight. */
     var gate: CompletableDeferred<Unit>? = null
 
-    override suspend fun fetch(key: Int, pageSize: Int): Result<Page<Int, Int>, DataError.Remote> {
+    override suspend fun fetch(key: Int): Result<Page<Int, Int>, DataError.Remote> {
         requestedKeys += key
         gate?.await()
         failure?.let { return Result.Failure(it) }
@@ -61,7 +66,7 @@ internal class OffsetSource(private val total: Int) : RemotePageSource<Int, Int>
 internal class CursorSource(private val pages: Map<String, Page<String, String>>) : RemotePageSource<String, String> {
     val requestedKeys = mutableListOf<String>()
 
-    override suspend fun fetch(key: String, pageSize: Int): Result<Page<String, String>, DataError.Remote> {
+    override suspend fun fetch(key: String): Result<Page<String, String>, DataError.Remote> {
         requestedKeys += key
         return pages[key]?.let { Result.Success(it) } ?: Result.Failure(DataError.Network.NOT_FOUND)
     }

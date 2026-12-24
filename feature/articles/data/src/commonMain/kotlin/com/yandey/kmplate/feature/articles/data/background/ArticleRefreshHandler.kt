@@ -19,7 +19,7 @@ import org.koin.core.annotation.Factory
 internal class ArticleRefreshHandler(private val repository: ArticleRepository) : BackgroundTaskHandler<NoPayload> {
     override val definition = ArticleTasks.Refresh
 
-    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = repository.refreshIfStale().mapError { error ->
+    override suspend fun run(payload: NoPayload, context: TaskContext): TaskOutcome = repository.pagedArticles().refreshIfStale().mapError { error ->
         when (error) {
             is ArticlesError.Data -> error.error
 

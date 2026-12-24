@@ -68,6 +68,10 @@ graph TD
     feature_backgroundtasks_domain[":feature:backgroundtasks:domain"]
     feature_backgroundtasks_presentation[":feature:backgroundtasks:presentation"]
     feature_backgroundtasks_testing[":feature:backgroundtasks:testing"]
+    feature_publishers_data[":feature:publishers:data"]
+    feature_publishers_domain[":feature:publishers:domain"]
+    feature_publishers_presentation[":feature:publishers:presentation"]
+    feature_publishers_testing[":feature:publishers:testing"]
     feature_registration_data[":feature:registration:data"]
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
@@ -95,6 +99,9 @@ graph TD
     composeApp --> feature_backgroundtasks_data
     composeApp --> feature_backgroundtasks_domain
     composeApp --> feature_backgroundtasks_presentation
+    composeApp --> feature_publishers_data
+    composeApp --> feature_publishers_domain
+    composeApp --> feature_publishers_presentation
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
@@ -141,6 +148,15 @@ graph TD
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
+    feature_publishers_data --> core_database
+    feature_publishers_data --> core_network
+    feature_publishers_data --> feature_publishers_domain
+    feature_publishers_domain --> core_common
+    feature_publishers_presentation --> core_designsystem
+    feature_publishers_presentation --> core_navigation
+    feature_publishers_presentation --> core_presentation
+    feature_publishers_presentation --> feature_publishers_domain
+    feature_publishers_testing --> feature_publishers_domain
     feature_registration_data --> core_background
     feature_registration_data --> core_datastore
     feature_registration_data --> core_network
@@ -205,13 +221,14 @@ Kept small on purpose: a helper exists because a feature needed it, and a new on
 
 | Helper | Module | Used by | Verdict |
 | --- | --- | --- | --- |
-| `launchSingle` / `isRunning` | `core:presentation` (`MviViewModel`) | articles list (refresh, load more) | keep: Konsist bans the busy-flag guard it replaces |
+| `launchSingle` / `isRunning` | `core:presentation` (`MviViewModel`) | settings, registration | keep: Konsist bans the busy-flag guard it replaces |
 | `launchLatest` | `core:presentation` (`MviViewModel`) | settings (each setting's save) | keep: a newer value replaces the pending one |
 | Push window | `core:navigation` (`BackStackNavigator`) | every `goTo` | keep: two rows tapped in one frame open one screen |
-| `SingleFlight` | `core:common` | `OfflineFirstPager` (one refresh for concurrent callers) | keep |
-| `OfflineFirstPager` | `core:common` (`paging/`) | articles repository | keep: every app pages a list (KMP-2703) |
-| `isFresh` (`CachePolicy`) | `core:common` | `OfflineFirstPager.refreshIfStale` | keep: one tested TTL rule instead of one per repository |
-| `Result.getOrElse` | `core:common` | `OfflineFirstPager` | keep |
+| `SingleFlight` | `core:common` | `Pager` (one refresh for concurrent callers) | keep |
+| `Pager` (`offlineFirst`, `online`) | `core:common` (`paging/`) | articles repository | keep: every app pages a list (KMP-2703, ADR 0033) |
+| `bindPager` / `PagingState` | `core:presentation` (`paging/`) | articles list | keep: the refresh and load-more rules once, for both pagers |
+| `isFresh` (`CachePolicy`) | `core:common` | `Pager.refreshIfStale` | keep: one tested TTL rule instead of one per repository |
+| `Result.getOrElse` | `core:common` | `Pager` | keep |
 | `AppPreviewWrapper` | `core:designsystem` | every preview (Konsist rule) | keep |
 | `AppInfo` | `core:common` (bound in `core:observability`) | settings ("About"), the `X-Device-Info` header | keep: also for crash reports; the version is read from the platform once (KMP-2705) |
 

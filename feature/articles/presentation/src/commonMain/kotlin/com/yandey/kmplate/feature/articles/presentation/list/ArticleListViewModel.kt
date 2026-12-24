@@ -1,18 +1,15 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
 import androidx.lifecycle.viewModelScope
+import com.yandey.kmplate.core.common.paging.map
 import com.yandey.kmplate.core.common.paging.mapItems
 import com.yandey.kmplate.core.common.result.map
-import com.yandey.kmplate.core.common.result.onFailure
-import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
+import com.yandey.kmplate.core.presentation.paging.bindPager
 import com.yandey.kmplate.core.presentation.search.PagedSearch
-import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
-import com.yandey.kmplate.feature.articles.domain.usecase.LoadMoreArticlesUseCase
-import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleFeedUseCase
-import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticlesUseCase
+import com.yandey.kmplate.feature.articles.domain.usecase.GetArticlesUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.SearchArticlesUseCase
 import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.presentation.mapper.toUiModel
@@ -26,13 +23,15 @@ import org.koin.core.annotation.KoinViewModel
  */
 @KoinViewModel
 internal class ArticleListViewModel(
-    observeFeed: ObserveArticleFeedUseCase,
-    private val refreshArticles: RefreshArticlesUseCase,
-    private val loadMoreArticles: LoadMoreArticlesUseCase,
+    getArticles: GetArticlesUseCase,
     searchArticles: SearchArticlesUseCase,
-    private val messages: UserMessageController,
+    messages: UserMessageController,
 ) : MviViewModel<ArticleListUiState, ArticleListUiEvent, ArticleListUiEffect>(ArticleListUiState()) {
-    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
+    private val articles = bindPager(
+        pager = getArticles().map { it.toUiModel() },
+        toMessage = { it.toMessage() },
+        onRefreshFailed = messages::post,
+    ) { copy(articles = it) }
 
     // Results come from the server page by page; the cached feed stays as it is underneath.
     private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
@@ -44,20 +43,13 @@ internal class ArticleListViewModel(
         toMessage = { it.toMessage() },
     ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
 
-    init {
-        refresh(onlyIfStale = true)
-    }
-
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
         // Coming back hours later, the list may be stale: refresh it if so (a fresh list costs no request).
-        ArticleListUiEvent.ScreenStarted -> refresh(onlyIfStale = true)
+        ArticleListUiEvent.ScreenStarted -> articles.refreshIfStale()
 
-        ArticleListUiEvent.Refresh -> {
-            updateState { refreshRequested() }
-            refresh(onlyIfStale = false)
-        }
+        ArticleListUiEvent.Refresh -> articles.refresh()
 
-        ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
+        ArticleListUiEvent.LoadMore -> articles.loadMore()
 
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
 
@@ -71,37 +63,9 @@ internal class ArticleListViewModel(
 
         ArticleListUiEvent.MenuDismissed -> updateState { copy(menuOpen = false) }
 
-        ArticleListUiEvent.SettingsClicked -> openFromMenu(ArticleListUiEffect.OpenSettings)
-
-        ArticleListUiEvent.FormSampleClicked -> openFromMenu(ArticleListUiEffect.OpenFormSample)
-
-        ArticleListUiEvent.BackgroundTasksClicked -> openFromMenu(ArticleListUiEffect.OpenBackgroundTasks)
-    }
-
-    private fun openFromMenu(effect: ArticleListUiEffect) {
-        updateState { copy(menuOpen = false) }
-        sendEffect(effect)
-    }
-
-    // A second Refresh or LoadMore while one runs is ignored; the flags only show progress.
-    private fun refresh(onlyIfStale: Boolean) {
-        launchRefresh(Work.REFRESH, cachedFeed, busy = { refreshing(it) }, refresh = { refreshArticles(onlyIfStale) }) { error ->
-            if (state.value.articles is LoadState.Content) {
-                messages.post(error.toMessage())
-            } else {
-                updateState { copy(articles = LoadState.Error(error.toMessage())) }
-            }
+        is ArticleListUiEvent.MenuItemClicked -> {
+            updateState { copy(menuOpen = false) }
+            sendEffect(ArticleListUiEffect.OpenMenuItem(event.item))
         }
     }
-
-    private fun loadMore() {
-        // A page loaded while a refresh replaces the list belongs to the old list: the next scroll asks again.
-        if (isRunning(Work.REFRESH) || !state.value.hasMore) return
-        launchSingle(Work.LOAD_MORE, busy = { copy(isLoadingMore = it) }) {
-            updateState { copy(loadMoreError = null) }
-            loadMoreArticles().onFailure { error -> updateState { copy(loadMoreError = error.toMessage()) } }
-        }
-    }
-
-    private enum class Work { REFRESH, LOAD_MORE }
 }

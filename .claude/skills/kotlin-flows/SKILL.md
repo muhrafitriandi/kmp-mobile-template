@@ -63,7 +63,7 @@ Versions in use when this skill was last checked: Kotlin 2.4.21, kotlinx-corouti
 | A reactive read from a multiplatform library | That library's `Flow`, returned as-is | Room 3 DAO `observeAll()`, `DataStore.data` |
 | To adapt a listener/callback API that emits many times | `callbackFlow`, releasing the registration in `awaitClose { … }` | `ConnectivityObserverImpl` (Android + iOS) |
 | A one-time result | A `suspend fun` (no Flow) | `ArticleRemoteDataSource.fetchPage(...)` |
-| A computed stream that isn't any of the above | `flow { }` / operators on other flows | `ObserveArticleFeedUseCase` (`combine`) |
+| A computed stream that isn't any of the above | `flow { }` / operators on other flows | `StoredPager.data` (`combine`) |
 
 Rules of thumb that are **wrong** on their own: "one subscriber → Channel" and "many subscribers → SharedFlow". A `SharedFlow` with one subscriber still drops events emitted while that subscriber is away; a `Channel` with two collectors splits the events between them. Decide by the two questions *must a missed event wait?* and *should every collector see it, or only one?*.
 
@@ -213,11 +213,11 @@ The live code of each layer is in **kmp-data-layer** [Repository (offline-first)
 **[Project]** `MviViewModel` owns one `MutableStateFlow`, so a screen's observed data is folded into it instead of being a separate `stateIn` flow. `collectIntoState(flow) { value -> copy(…) }` (`MviViewModel`) is `flow.onEach { updateState { reduce(it) } }.launchIn(viewModelScope)`, written once:
 
 ```kotlin
-// feature/articles — list/ArticleListViewModel.kt (live code)
-    private val cachedFeed = collectIntoState(observeFeed()) { feed -> withFeed(feed.articles.map { it.toUiModel() }, feed.endReached) }
+// feature/articles — detail/ArticleDetailViewModel.kt (live code)
+    private val cachedArticle = collectIntoState(observeArticle(articleId).map { it?.toUiModel() }) { copy(article = article.withLocalValue(it)) }
 ```
 
-It returns an `Observation`: `launchRefresh` takes it, so the list never shows empty before the rows a refresh stored (`kmp-presentation-mvi` [Offline-first lists](../kmp-presentation-mvi/SKILL.md#offline-first-lists)).
+It returns an `Observation`: `launchRefresh` takes it, so the screen never shows empty before what a refresh stored (`kmp-presentation-mvi` [Offline-first items](../kmp-presentation-mvi/SKILL.md#offline-first-items)).
 
 This collects for as long as the ViewModel lives, including while its screen is hidden in the back stack, like `Eagerly` in `viewModelScope`. That is the right trade-off for Room and DataStore flows (cheap, idle until a write). For an upstream that costs something while active (location, a socket, a polling loop), don't keep it running for a hidden screen. Either:
 - *depends on use case*: expose it as its own `StateFlow` with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)` and collect it in the `Entry` with `collectAsStateWithLifecycle()` next to `state`; or
@@ -314,9 +314,9 @@ The query lives in state; the ViewModel derives the results from it. The full `A
 ### combine: latest from several flows
 
 ```kotlin
-// feature:articles:domain — ObserveArticleFeedUseCase (live code, abridged: the class body)
-    operator fun invoke(): Flow<ArticleFeed> = combine(repository.observeArticles(), repository.observeEndReached()) { articles, endReached ->
-        ArticleFeed(articles.filter { it.title.isNotBlank() }, endReached)
+// core/common — paging/StoredPager.kt (live code, abridged)
+    override val data: Flow<PagedData<Item>> = combine(local.observeItems(), local.observePageState()) { items, state ->
+        PagedData(items, endReached = state != null && state.nextKey == null)
     }.distinctUntilChanged()
 ```
 

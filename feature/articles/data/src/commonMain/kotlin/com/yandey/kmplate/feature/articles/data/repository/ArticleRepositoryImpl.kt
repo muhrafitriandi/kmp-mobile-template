@@ -1,8 +1,10 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
 import com.yandey.kmplate.core.common.cache.OfflineFirstItem
-import com.yandey.kmplate.core.common.paging.OfflineFirstPager
 import com.yandey.kmplate.core.common.paging.Page
+import com.yandey.kmplate.core.common.paging.Pager
+import com.yandey.kmplate.core.common.paging.map
+import com.yandey.kmplate.core.common.paging.mapError
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -26,7 +28,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Offline-first (kmp-data-layer skill, "Offline-first pagination" and "Offline-first single item" sections): Room is the
+ * Offline-first (kmp-data-layer skill, "Paging" and "Offline-first single item" sections): Room is the
  * source of truth, the server only fills it. The [pager] and the [article] helper from `core:common` do the ordering,
  * single-flight refreshes and TTL; this class adds the articles' offset keys, its entities and its error type. An article
  * that isn't listed (a deep link past the first page) is fetched on its own and stored without a place in the list.
@@ -38,14 +40,13 @@ internal class ArticleRepositoryImpl(
     private val local: ArticleLocalDataSource,
     clock: Clock,
 ) : ArticleRepository {
-    private val pager = OfflineFirstPager(
-        remote = ArticleRemotePageSource(remote),
+    private val pager = Pager.offlineFirst(
+        remote = ArticleRemotePageSource(remote, PAGE_SIZE),
         local = ArticleLocalPageStore(local),
         firstKey = 0,
-        pageSize = PAGE_SIZE,
         cacheTtl = CACHE_TTL,
         clock = clock,
-    )
+    ).map { it.toDomain() }.mapError(::toArticlesError)
     private val article = OfflineFirstItem(
         remote = ArticleRemoteItemSource(remote),
         local = ArticleLocalItemStore(local),
@@ -53,26 +54,24 @@ internal class ArticleRepositoryImpl(
         clock = clock,
     )
 
-    override fun observeArticles(): Flow<List<Article>> = local.observeArticles().map { rows -> rows.map { it.toDomain() } }
+    override fun pagedArticles(): Pager<Article, ArticlesError> = pager
+
+    override fun onlineArticles(): Pager<Article, ArticlesError> = Pager.online(firstKey = 0, itemKey = Article::id) { offset ->
+        fetchPage(offset)
+    }.mapError(::toArticlesError)
 
     override fun observeArticle(id: Long): Flow<Article?> = local.observeArticle(id).map { it?.toDomain() }
-
-    override fun observeEndReached(): Flow<Boolean> = pager.observeEndReached()
-
-    override suspend fun refresh(): EmptyResult<ArticlesError> = pager.refresh().mapError(::toArticlesError)
-
-    override suspend fun refreshIfStale(): EmptyResult<ArticlesError> = pager.refreshIfStale().mapError(::toArticlesError)
-
-    override suspend fun loadNextPage(): EmptyResult<ArticlesError> = pager.loadNextPage().mapError(::toArticlesError)
 
     override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> = article.refreshIfStale(id).mapError { error ->
         if (error == DataError.Network.NOT_FOUND) ArticlesError.NotFound else toArticlesError(error)
     }
 
-    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> =
+    override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> = fetchPage(offset, query).mapError(::toArticlesError)
+
+    /** One page that isn't stored: the online list's and the search's. */
+    private suspend fun fetchPage(offset: Int, query: String? = null): Result<Page<Int, Article>, DataError.Remote> =
         remote.fetchPage(offset = offset, limit = PAGE_SIZE, search = query)
             .map { page -> Page(items = page.results.map { it.toDomain() }, nextKey = page.nextOffset(offset)) }
-            .mapError(::toArticlesError)
 
     private fun toArticlesError(error: DataError): ArticlesError = ArticlesError.Data(error)
 

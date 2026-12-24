@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -18,7 +19,6 @@ import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.MenuItem
 import com.yandey.kmplate.core.designsystem.component.PopupMenu
 import com.yandey.kmplate.core.designsystem.component.ProgressBar
-import com.yandey.kmplate.core.designsystem.component.PullToRefresh
 import com.yandey.kmplate.core.designsystem.component.SearchField
 import com.yandey.kmplate.core.designsystem.component.SearchTrailing
 import com.yandey.kmplate.core.designsystem.component.TopBar
@@ -27,18 +27,17 @@ import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.paging.PagingState
 import com.yandey.kmplate.core.presentation.search.SearchState
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_background_tasks
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_body
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_empty_title
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_form_sample
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_retry
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_online
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_publishers
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_body
@@ -46,6 +45,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_placeholder
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The overflow menu (ADR 0013): Settings and the samples, each opened through a route. */
@@ -59,19 +59,33 @@ private fun ArticleListMenu(open: Boolean, onEvent: (ArticleListUiEvent) -> Unit
         )
         if (open) {
             PopupMenu(
-                items = listOf(
-                    MenuItem(stringResource(Res.string.articles_list_settings), AppIcons.Settings) { onEvent(ArticleListUiEvent.SettingsClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_form_sample), AppIcons.Edit) { onEvent(ArticleListUiEvent.FormSampleClicked) },
-                    MenuItem(stringResource(Res.string.articles_list_background_tasks), AppIcons.Schedule) {
-                        onEvent(ArticleListUiEvent.BackgroundTasksClicked)
-                    },
-                ),
+                items = ArticleListMenuItem.entries.map { item ->
+                    MenuItem(stringResource(item.label), item.icon) { onEvent(ArticleListUiEvent.MenuItemClicked(item)) }
+                },
                 onDismissRequest = { onEvent(ArticleListUiEvent.MenuDismissed) },
                 showLeadingIcons = true,
             )
         }
     }
 }
+
+private val ArticleListMenuItem.label: StringResource
+    get() = when (this) {
+        ArticleListMenuItem.SETTINGS -> Res.string.articles_list_settings
+        ArticleListMenuItem.ONLINE_LIST -> Res.string.articles_list_online
+        ArticleListMenuItem.FORM -> Res.string.articles_list_form_sample
+        ArticleListMenuItem.BACKGROUND_TASKS -> Res.string.articles_list_background_tasks
+        ArticleListMenuItem.PUBLISHERS -> Res.string.articles_list_publishers
+    }
+
+private val ArticleListMenuItem.icon: Painter
+    @Composable get() = when (this) {
+        ArticleListMenuItem.SETTINGS -> AppIcons.Settings
+        ArticleListMenuItem.ONLINE_LIST -> AppIcons.Refresh
+        ArticleListMenuItem.FORM -> AppIcons.Edit
+        ArticleListMenuItem.BACKGROUND_TASKS -> AppIcons.Schedule
+        ArticleListMenuItem.PUBLISHERS -> AppIcons.Group
+    }
 
 @Composable
 internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListUiEvent) -> Unit) {
@@ -94,44 +108,14 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             if (state.search.isActive) {
                 SearchResults(state.search, contentPadding, onEvent)
             } else {
-                Feed(state, contentPadding, onEvent)
+                ArticleFeed(
+                    paging = state.articles,
+                    contentPadding = contentPadding,
+                    onRefresh = { onEvent(ArticleListUiEvent.Refresh) },
+                    onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
+                    onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun Feed(
-    state: ArticleListUiState,
-    contentPadding: PaddingValues,
-    onEvent: (ArticleListUiEvent) -> Unit,
-) {
-    // Around the skeleton too, so the loaded list finds everything but its rows in place.
-    PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
-        StatefulContent(
-            state = state.articles,
-            emptyTitle = stringResource(Res.string.articles_list_empty_title),
-            emptyBody = stringResource(Res.string.articles_list_empty_body),
-            emptyIcon = AppIcons.CloudOff,
-            emptyActionLabel = stringResource(Res.string.articles_list_retry),
-            onEmptyAction = { onEvent(ArticleListUiEvent.Refresh) },
-            errorBody = stringResource(Res.string.articles_list_error_body),
-            onRetry = { onEvent(ArticleListUiEvent.Refresh) },
-            modifier = Modifier.fillMaxSize(),
-            // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
-            loading = { ArticleListSkeleton() },
-            showLoading = !state.isReadingCache,
-        ) { articles ->
-            ArticleList(
-                articles = articles,
-                isLoadingMore = state.isLoadingMore,
-                endReached = state.endReached,
-                loadMoreError = state.loadMoreError,
-                contentPadding = contentPadding,
-                onLoadMore = { onEvent(ArticleListUiEvent.LoadMore) },
-                onRetryLoadMore = { onEvent(ArticleListUiEvent.RetryLoadMore) },
-                onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
-            )
         }
     }
 }
@@ -161,7 +145,6 @@ private fun SearchResults(
                 loadMoreError = search.loadMoreError,
                 contentPadding = contentPadding,
                 onLoadMore = { onEvent(ArticleListUiEvent.SearchLoadMore) },
-                onRetryLoadMore = { onEvent(ArticleListUiEvent.SearchLoadMore) },
                 onArticleClick = { onEvent(ArticleListUiEvent.ArticleClicked(it)) },
             )
         }
@@ -183,42 +166,42 @@ internal val SampleArticles = listOf(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListContentPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), isLoadingMore = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), isLoadingMore = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListLoadingPreview() {
-    ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListEmptyPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Empty), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Empty)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListEndPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), endReached = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), endReached = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListLoadMoreErrorPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), loadMoreError = UiText.Dynamic("No internet connection")), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), loadMoreError = UiText.Dynamic("No internet connection"))), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListErrorPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Error(UiText.Dynamic("No internet connection")))), onEvent = {})
 }
 
 @Preview
@@ -226,5 +209,5 @@ private fun ArticleListErrorPreview() {
 @Composable
 private fun ArticleListSearchingPreview() {
     val search = SearchState(query = "Starship", results = LoadState.Content(SampleArticles), isSearching = true)
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), search = search), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles)), search = search), onEvent = {})
 }

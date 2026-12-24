@@ -34,18 +34,21 @@ data class PageState<Key : Any>(
     val refreshedAt: Instant,
 )
 
-/** The server side of an [OfflineFirstPager]: usually a feature's remote data source, mapped to stored items. */
+/** The server side of a [Pager]: usually a feature's remote data source, mapped to the items the pager keeps. */
 fun interface RemotePageSource<Key : Any, Item> {
-    /** The page that starts at [key], with at most [pageSize] items. */
-    suspend fun fetch(key: Key, pageSize: Int): Result<Page<Key, Item>, DataError.Remote>
+    /** The page that starts at [key]. How many items it has is up to the source. */
+    suspend fun fetch(key: Key): Result<Page<Key, Item>, DataError.Remote>
 }
 
 /**
- * The device side of an [OfflineFirstPager]: usually a feature's local data source. The items are what the UI observes,
+ * The device side of an offline-first [Pager]: usually a feature's local data source. The items are what the UI observes,
  * so the store is the single source of truth. [replaceAll] and [append] write the items and the [PageState] in one
  * transaction: a crash between the two would leave a key that points past (or before) the stored list.
  */
 interface LocalPageStore<Key : Any, Item> {
+    /** Every stored item, in order. */
+    fun observeItems(): Flow<List<Item>>
+
     /** The stored [PageState]; null before the first successful refresh. */
     fun observePageState(): Flow<PageState<Key>?>
 

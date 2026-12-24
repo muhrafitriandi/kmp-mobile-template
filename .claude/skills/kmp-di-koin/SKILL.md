@@ -146,7 +146,7 @@ internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : Art
 
 // feature/articles/domain (live code, abridged)
 @Factory
-class RefreshArticlesUseCase(private val repository: ArticleRepository) {
+class GetArticlesUseCase(private val repository: ArticleRepository) {
     // …
 }
 

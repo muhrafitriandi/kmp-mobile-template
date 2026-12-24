@@ -1,6 +1,10 @@
 package com.yandey.kmplate.feature.articles.testing
 
 import com.yandey.kmplate.core.common.paging.Page
+import com.yandey.kmplate.core.common.paging.PagedData
+import com.yandey.kmplate.core.common.paging.Pager
+import com.yandey.kmplate.core.common.paging.mapError
+import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.domain.model.Article
@@ -22,6 +26,8 @@ import kotlinx.coroutines.flow.withIndex
  * (like a deep link past the first page), and fails with [ArticlesError.NotFound] for an id in neither. `searchArticles`
  * pages the cached and [server] articles whose title contains the query, [searchPageSize] at a time. Records every
  * command in [calls].
+ *
+ * `onlineArticles` is a real online pager over [server], [searchPageSize] at a time; [onlineFailure] makes its loads fail.
  */
 class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepository {
     val articles = MutableStateFlow(initial)
@@ -41,22 +47,31 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     val calls = mutableListOf<String>()
     val server = mutableListOf<Article>()
     var searchPageSize = 20
+    var onlineFailure: DataError.Remote? = null
     private val fetched = MutableStateFlow<List<Article>>(emptyList())
 
-    override fun observeArticles(): Flow<List<Article>> = flow {
-        readGate?.await()
-        emitAll(articles.withLateChanges())
+    private val pager = object : Pager<Article, ArticlesError> {
+        override val data: Flow<PagedData<Article>> = flow {
+            readGate?.await()
+            emitAll(combine(articles, endReached, ::PagedData).withLateChanges())
+        }
+
+        override suspend fun refresh() = command(REFRESH)
+
+        override suspend fun refreshIfStale() = command(REFRESH_IF_STALE)
+
+        override suspend fun loadNextPage() = command(LOAD_NEXT_PAGE).also { if (it is Result.Success) articles.value += nextPage }
     }
 
+    override fun pagedArticles(): Pager<Article, ArticlesError> = pager
+
+    override fun onlineArticles(): Pager<Article, ArticlesError> = Pager.online(firstKey = 0, itemKey = Article::id) { offset ->
+        calls += "$LOAD_ONLINE_PAGE $offset"
+        gate?.await()
+        onlineFailure?.let { Result.Failure(it) } ?: Result.Success(server.page(offset))
+    }.mapError { ArticlesError.Data(it) }
+
     override fun observeArticle(id: Long): Flow<Article?> = combine(articles, fetched) { listed, single -> (listed + single).firstOrNull { it.id == id } }.withLateChanges()
-
-    override fun observeEndReached(): Flow<Boolean> = endReached
-
-    override suspend fun refresh() = command(REFRESH)
-
-    override suspend fun refreshIfStale() = command(REFRESH_IF_STALE)
-
-    override suspend fun loadNextPage() = command(LOAD_NEXT_PAGE).also { if (it is Result.Success) articles.value += nextPage }
 
     override suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError> {
         val result = command("$REFRESH_ARTICLE_IF_STALE $id")
@@ -73,9 +88,10 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         val result = command("$SEARCH_ARTICLES $query $offset")
         if (result is Result.Failure) return result
         val matching = (articles.value + server).filter { it.title.contains(query, ignoreCase = true) }
-        val next = (offset + searchPageSize).takeIf { it < matching.size }
-        return Result.Success(Page(matching.drop(offset).take(searchPageSize), nextKey = next))
+        return Result.Success(matching.page(offset))
     }
+
+    private fun List<Article>.page(offset: Int): Page<Int, Article> = Page(drop(offset).take(searchPageSize), nextKey = (offset + searchPageSize).takeIf { it < size })
 
     private suspend fun command(name: String): EmptyResult<ArticlesError> {
         calls += name
@@ -92,6 +108,7 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         const val REFRESH = "refresh"
         const val REFRESH_IF_STALE = "refreshIfStale"
         const val LOAD_NEXT_PAGE = "loadNextPage"
+        const val LOAD_ONLINE_PAGE = "loadOnlinePage"
         const val REFRESH_ARTICLE_IF_STALE = "refreshArticleIfStale"
         const val SEARCH_ARTICLES = "searchArticles"
     }

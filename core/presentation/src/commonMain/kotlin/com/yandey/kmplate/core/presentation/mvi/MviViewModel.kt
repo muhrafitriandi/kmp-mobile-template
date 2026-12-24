@@ -49,6 +49,9 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     protected fun updateState(reduce: S.() -> S): Unit = mutableState.update(reduce)
 
+    // updateState for bindPager: an extension can't call a protected function.
+    internal val stateUpdater: (S.() -> S) -> Unit = ::updateState
+
     /**
      * Folds every value of [flow] into the state with [reduce], for as long as the ViewModel lives. For observed data:
      * `collectIntoState(observeFeed()) { feed -> copy(articles = feed.articles) }`. A refresh of the same data calls

@@ -35,17 +35,18 @@ On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
 
 ## 3. Replace the reference features
 
-The template ships four reference features. `articles` is the start route; the others are reached from its overflow menu:
+The template ships five reference features. `articles` is the start route; the others are reached from its overflow menu:
 
 - **`articles`**: offline-first network + Room, paging, detail, deep links.
 - **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
 - **`registration`**: the form validation sample (ADR 0012): domain rules checked again by the use case, a `FormSchema` with an async username check, submit with focus, and a confirmation. It stores the profile in DataStore and has no backend.
 - **`backgroundtasks`**: background work through `core:background` (one-time, unique, network, retry, failure, cancel, periodic, and a timer that saves each second it counts), each with a timeline in Room of what happened after a tap. `articles` also declares a real periodic refresh.
+- **`publishers`**: an offline-first list without paging (`OfflineFirstItem` with the whole list as one item): the shape for categories, countries and other lists the server sends in one response.
 
 Keep them while they help as examples, or remove them in one step. `scripts/rename-template.sh` asks; later, run it yourself on a clean tree:
 
 ```bash
-bash scripts/remove-samples.sh                   # all four
+bash scripts/remove-samples.sh                   # all five
 bash scripts/remove-samples.sh --keep-settings   # keep settings (the theme switch, app version and environment)
 ./gradlew ktlintFormat generateModuleGraph check
 ```

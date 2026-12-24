@@ -11,7 +11,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * One offline-first item (kmp-data-layer, "Offline-first single item"), the counterpart of `OfflineFirstPager` for a
+ * One offline-first item (kmp-data-layer, "Offline-first single item"), the counterpart of `Pager.offlineFirst` for a
  * detail screen: the [local] store is the source of truth that the UI observes, and the [remote] source only fills it.
  * It owns no data and needs neither Room nor Ktor; a feature's repository holds one and maps its [DataError]s.
  *

@@ -82,7 +82,11 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
             if (state.search.isActive) {
                 SearchResults(state.search, contentPadding, onEvent)
             } else {
-                Feed(state, contentPadding, onEvent)
+                ArticleFeed(
+                    paging = state.articles,
+                    contentPadding = contentPadding,
+                    // … onRefresh, onLoadMore, onArticleClick
+                )
             }
         }
     }
@@ -259,7 +263,6 @@ internal fun ArticleList(
     loadMoreError: UiText?,
     contentPadding: PaddingValues,
     onLoadMore: () -> Unit,
-    onRetryLoadMore: () -> Unit,
     onArticleClick: (Long) -> Unit,
 ) {
     PagedLazyColumn(
@@ -269,7 +272,6 @@ internal fun ArticleList(
         endReached = endReached,
         onLoadMore = onLoadMore,
         loadMoreError = loadMoreError,
-        onRetryLoadMore = onRetryLoadMore,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         // … endOfList: the end-of-feed line
@@ -310,7 +312,7 @@ internal fun ArticleList(
 - **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
 - **[Compose]** Never nest a vertically scrolling lazy list inside `verticalScroll`; use one `LazyColumn` with `item { }` sections. A short, fixed detail screen uses `Column(Modifier.verticalScroll(rememberScrollState()))` (live `ArticleContent`).
-- Pagination state and the load-more guard: **kmp-data-layer** [Offline-first pagination](../kmp-data-layer/SKILL.md#offline-first-pagination-offset-page-or-cursor-apis) and **kmp-presentation-mvi** ([Duplicate and concurrent events](../kmp-presentation-mvi/SKILL.md#duplicate-and-concurrent-events)).
+- Paging, and what stops a page from loading twice: **kmp-data-layer** [Paging](../kmp-data-layer/SKILL.md#paging) and **kmp-presentation-mvi** [Paged lists](../kmp-presentation-mvi/SKILL.md#paged-lists).
 
 ---
 
@@ -402,14 +404,14 @@ internal val SampleArticles = listOf(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListContentPreview() {
-    ArticleListScreen(ArticleListUiState(articles = LoadState.Content(SampleArticles), isLoadingMore = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), isLoadingMore = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 private fun ArticleListLoadingPreview() {
-    ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {})
+    ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 
 // … ArticleListEmptyPreview, ArticleListEndPreview, ArticleListLoadMoreErrorPreview, ArticleListErrorPreview

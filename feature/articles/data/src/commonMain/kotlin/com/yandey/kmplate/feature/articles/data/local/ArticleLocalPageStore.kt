@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 internal class ArticleLocalPageStore(private val local: ArticleLocalDataSource) : LocalPageStore<Int, ArticleEntity> {
+    override fun observeItems(): Flow<List<ArticleEntity>> = local.observeArticles()
+
     override fun observePageState(): Flow<PageState<Int>?> = local.observePageState().map { it?.toPageState() }
 
     override suspend fun pageState(): Result<PageState<Int>?, DataError.Local> = local.pageState().map { it?.toPageState() }

@@ -155,8 +155,16 @@ You must synchronize yourself in three cases:
 // feature/articles — ArticleListUiTest (live code)
 @Test
 fun aShortList_asksForMore() = runComposeUiTest {
+    enablePlatformAccessibilityChecks()
     val events = mutableListOf<ArticleListUiEvent>()
-    setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = LoadState.Content(listOf(article(1)))), onEvent = { events += it }) } }
+    setContent {
+        AppTheme(dynamicColor = false) {
+            ArticleListScreen(
+                ArticleListUiState(articles = PagingState(items = LoadState.Content(listOf(article(1))))),
+                onEvent = { events += it },
+            )
+        }
+    }
 
     waitForIdle()
 
@@ -166,7 +174,7 @@ fun aShortList_asksForMore() = runComposeUiTest {
 @Test
 fun theFirstLoad_showsPlaceholders() = runComposeUiTest {
     mainClock.autoAdvance = false // the shimmer animates forever
-    setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(isRefreshing = true), onEvent = {}) } }
+    setContent { AppTheme(dynamicColor = false) { ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {}) } }
 
     onNodeWithContentDescription("Loading").assertIsDisplayed()
 }
@@ -276,7 +284,7 @@ class ArticleListUiTest {
         val events = mutableListOf<ArticleListUiEvent>()
         setContent {
             AppTheme(dynamicColor = false) {
-                ArticleListScreen(ArticleListUiState(articles = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = { events += it })
+                ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Error(UiText.Dynamic("No internet connection")))), onEvent = { events += it })
             }
         }
 

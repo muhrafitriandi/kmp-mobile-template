@@ -19,7 +19,7 @@ Rules in this skill carry a level, so you know which ones are negotiable:
 | **[Project]** | A mandatory rule of this project, often enforced by the build (Konsist `LayerTest` / `CodingRulesTest` in `:architecture-test`, `checkModuleDependencies`), otherwise checked in review |
 
 How to read its examples:
-- **`articles`** examples (`ArticleRepository`, `ObserveArticleFeedUseCase`, `ArticlesError`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
+- **`articles`** examples (`ArticleRepository`, `GetArticlesUseCase`, `ArticlesError`) come from the reference feature. A project builds its first feature from it, then deletes it; the examples stay valid as the shape to copy.
 - Every other name (`SignInParams`, `CommentsError.SubscriptionRequired`, an `auth` feature) is **illustrative**.
 
 ---
@@ -99,26 +99,20 @@ What enforces the "must not import" row:
 // articles — feature/articles/domain/.../repository/ArticleRepository.kt
 /** Offline-first: observing reads the local cache and never fails; commands talk to the server and fill the cache. */
 interface ArticleRepository {
-    fun observeArticles(): Flow<List<Article>>
+    /** The article list, page by page. Every caller gets the same pager, so a background refresh and the screen share one request. */
+    fun pagedArticles(): Pager<Article, ArticlesError>
 
     /** Emits null while the article isn't cached (never loaded, or gone after a refresh). */
     fun observeArticle(id: Long): Flow<Article?>
 
-    fun observeEndReached(): Flow<Boolean>
-
-    /** Loads the first page again and replaces the cache. */
-    suspend fun refresh(): EmptyResult<ArticlesError>
-
-    /** [refresh], but only when the cache is empty or older than the repository's cache lifetime. */
-    suspend fun refreshIfStale(): EmptyResult<ArticlesError>
-
-    /** Appends the next page; does nothing once the end is reached. */
-    suspend fun loadNextPage(): EmptyResult<ArticlesError>
+    /** Loads article [id] from the server when it isn't cached or is older than the cache lifetime. */
+    suspend fun refreshArticleIfStale(id: Long): EmptyResult<ArticlesError>
 }
 ```
 
 - **[Project] Observe** functions return `Flow<T>`, never `Flow<Result<…>>`. They read local storage, never fail, and emit right away. The data reaches the UI through these flows.
 - **[Project] Commands** are `suspend` and return `Result<T, <Feature>Error>` (`EmptyResult` when there's no value). They report whether the command succeeded, not the data itself. A one-shot call (sign in, submit) is a `suspend` function, never a `Flow` that emits once.
+- **[Project] A paged list** is one function, `paged<Items>(): Pager<Item, <Feature>Error>` (`core:common`): the observed pages and their commands together (**kmp-data-layer** [Paging](../kmp-data-layer/SKILL.md#paging)).
 - **[Project]** Implementations (`<Noun>RepositoryImpl`) live in data (**kmp-data-layer**) and depend only on interfaces (data sources, stores, `Clock`).
 
 ---
@@ -127,23 +121,21 @@ interface ArticleRepository {
 
 - **[Project]** One class per business action: `<Verb><Noun>UseCase` exposing `operator fun invoke(...)`, annotated `@Factory`.
 - **[Project] No base type** ([ADR 0010](../../../docs/adr/0010-use-cases-are-plain-classes.md)): no `UseCase<P, R>`, `SuspendUseCase`, `FlowUseCase` or `BaseUseCase`. `operator fun invoke` is the contract. The reasons:
-  - a base type needs a family of four to six interfaces (sync, suspend, flow, with and without parameters) and a `Params` class for every use case, and it loses named and default arguments (`RefreshArticlesUseCase(onlyIfStale = true)`);
+  - a base type needs a family of four to six interfaces (sync, suspend, flow, with and without parameters) and a `Params` class for every use case, and it loses named and default arguments (`refresh(onlyIfStale = true)`);
   - the hook a base class would offer is not needed here: repositories already own dispatchers, the data layer maps errors, and use cases are never mocked (tests use fakes of the repository);
   - the uniform shape comes from `UseCaseTest` (Konsist) instead: in a domain module, `@Factory`, no supertype, exactly one public member (`operator fun invoke`), and no repository implementation or `.data.` import. Breaking one fails `check`.
   - If a real cross-cutting concern appears (timing every use case, for example), the fallback is one abstract class for that one concern, through a new ADR.
-- **[Project] Add a use case when there is logic**: combining repositories, validation, filtering, business rules. A ViewModel may call a trivial pass-through use case (live: `LoadMoreArticlesUseCase`), but it **never** calls a repository implementation directly.
+- **[Project] Add a use case when there is logic**: combining repositories, validation, filtering, business rules. A ViewModel may call a trivial pass-through use case (live: `ObserveArticleUseCase`), but it **never** calls a repository implementation directly.
 - **[Architecture]** Use cases are stateless and never cache. Caching belongs in the repository.
 - **[Project]** Use cases pass `Result` through and may add business errors (illustrative: `CommentsError.SubscriptionRequired`).
 - **[Project]** Inputs with three or more fields are one `<Action>Params` data class in `model/param/` (illustrative: `SignInParams`), mapped to a request by data (`toRequest()`).
 
 ```kotlin
-// articles — feature/articles/domain/.../usecase/ObserveArticleFeedUseCase.kt
-/** The list to show: an article without a title is never listed. */
+// articles — feature/articles/domain/.../usecase/GetArticlesUseCase.kt
+/** The list to show, page by page: an article without a title is never listed. */
 @Factory
-class ObserveArticleFeedUseCase(private val repository: ArticleRepository) {
-    operator fun invoke(): Flow<ArticleFeed> = combine(repository.observeArticles(), repository.observeEndReached()) { articles, endReached ->
-        ArticleFeed(articles.filter { it.title.isNotBlank() }, endReached)
-    }.distinctUntilChanged()
+class GetArticlesUseCase(private val repository: ArticleRepository) {
+    operator fun invoke(): Pager<Article, ArticlesError> = repository.pagedArticles().filter { it.title.isNotBlank() }
 }
 ```
 
@@ -175,7 +167,7 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 
 | Code | Layer |
 | --- | --- |
-| "An article is visible only when it has a title" | domain (use case or model; live: `ObserveArticleFeedUseCase`) |
+| "An article is visible only when it has a title" | domain (use case or model; live: `GetArticlesUseCase`) |
 | "Cache articles for 15 minutes" | data (repository) |
 | "Show 'Updated 5 min ago'" | presentation (UI model mapper) |
 | Retrying a failed request | data (`core:network` / repository) |
@@ -208,7 +200,7 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 
 | Thing | Pattern | Example |
 | --- | --- | --- |
-| Use case | `<Verb><Noun>UseCase` | `ObserveArticleFeedUseCase`, `RefreshArticlesUseCase` |
+| Use case | `<Verb><Noun>UseCase` | `GetArticlesUseCase`, `RefreshArticleUseCase` |
 | Use case input | `<Action>Params` in `model/param/` | `SignInParams` (illustrative) |
 | Repository | `<Noun>Repository` (domain) / `<Noun>RepositoryImpl` (data) | `ArticleRepository` |
 | Feature error | `<Feature>Error`, a sealed interface with `Data(DataError)` | `ArticlesError` |

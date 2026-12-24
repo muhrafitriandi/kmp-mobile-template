@@ -65,7 +65,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
    - [ ] `remote/`: `<Name>RemoteDataSource` + `<Name>RemoteDataSourceImpl` (calls `safeApiCall`), `resource/<ApiResource>.kt` (typed URLs, ADR 0016), and `model/request` + `model/response` (`kmp-network`).
    - [ ] `local/`: `<Name>LocalDataSource` + `…Impl` (Room via `safeDbCall`), plus a `<Name>Store` + `…Impl` (typed DataStore) if needed.
    - [ ] `mapper/`: `Response/Dto.toEntity()`, `Entity.toDomain()`, `Params.toRequest()`.
-   - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` owns an `OfflineFirstPager` and its `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
+   - [ ] `repository/<Name>RepositoryImpl.kt`: an `internal class`, `@Single` when it holds state (`ArticleRepositoryImpl` holds an offline-first `Pager` and its `Mutex`), otherwise `@Factory` (`SettingsRepositoryImpl`; the store under it is the `@Single`).
    - [ ] `di/<Name>DataModule.kt`: generated; a DataStore file is a store class of its own in `local/` (**kmp-data-layer**).
    - [ ] `background/` (only for background, deferred or periodic work): `<Name>Tasks.kt` + one handler per task (`kmp-background-work`).
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
@@ -87,10 +87,10 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
 
 | Thing | Pattern | Example |
 | --- | --- | --- |
-| Domain model | noun | `Article`, `ArticleFeed` |
+| Domain model | noun | `Article`, `Profile` |
 | Repository | `<Noun>Repository` / `<Noun>RepositoryImpl` | `ArticleRepository` |
 | Any implementation | `<Interface>Impl`, never a library name | `ArticleRepositoryImpl`, not `OfflineFirstArticleRepository` |
-| Use case / input | `<Verb><Noun>UseCase` / `<Action>Params` | `LoadMoreArticlesUseCase`, `SignInParams` |
+| Use case / input | `<Verb><Noun>UseCase` / `<Action>Params` | `GetArticlesUseCase`, `SignInParams` |
 | Remote source | `<Noun>RemoteDataSource` / `<Noun>RemoteDataSourceImpl` | `ArticleRemoteDataSourceImpl`, not `KtorArticleRemoteDataSource` |
 | Local source / store | `<Noun>LocalDataSource(Impl)` / a `KeyValueStore<<Noun>Preferences>` binding | `ArticleLocalDataSourceImpl`, `KeyValueStore<AppSettingsPreferences>` |
 | Network models | `<Action>Request` / `<Name>Response` / `<Name>Dto` | `LoginRequest`, `ArticlePageResponse`, `AuthorDto` |
