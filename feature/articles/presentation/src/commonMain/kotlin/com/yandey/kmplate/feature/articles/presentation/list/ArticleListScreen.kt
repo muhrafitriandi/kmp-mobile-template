@@ -119,7 +119,7 @@ private fun Feed(
         // Only while articles download: before cached ones it would be on screen for one frame that doesn't move.
         loading = { if (state.isRefreshing) ArticleListSkeleton() },
     ) { articles ->
-        PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+        PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
             ArticleList(
                 articles = articles,
                 isLoadingMore = state.isLoadingMore,

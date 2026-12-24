@@ -51,7 +51,10 @@ internal class ArticleListViewModel(
         // Coming back hours later, the list may be stale: refresh it if so (a fresh list costs no request).
         ArticleListUiEvent.ScreenStarted -> refresh(onlyIfStale = true)
 
-        ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
+        ArticleListUiEvent.Refresh -> {
+            updateState { refreshRequested() }
+            refresh(onlyIfStale = false)
+        }
 
         ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
 
