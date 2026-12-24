@@ -16,5 +16,12 @@ internal object ExternalIntents {
 
     fun appSettings(packageName: String): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).newTask()
 
+    fun systemSettings(page: SystemSettingsPage): Intent = Intent(
+        when (page) {
+            SystemSettingsPage.DeveloperOptions -> Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+            SystemSettingsPage.InstalledApps -> Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS
+        },
+    ).newTask()
+
     private fun Intent.newTask(): Intent = addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

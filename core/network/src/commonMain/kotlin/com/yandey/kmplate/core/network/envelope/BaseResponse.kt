@@ -30,11 +30,13 @@ data class BaseResponse<T>(
  *
  * @property code The backend's error code.
  * @property details One entry per problem; an entry with a [ErrorDetailResponse.type] names an input field.
+ * @property display What to show the user, when the backend decides it (kmp-network, "Envelope").
  */
 @Serializable
 data class ErrorResponse(
     @SerialName("code") val code: String? = null,
     @SerialName("details") val details: List<ErrorDetailResponse> = emptyList(),
+    @SerialName("display") val display: ErrorDisplayResponse? = null,
 )
 
 /**
@@ -73,6 +75,7 @@ internal fun BaseResponse<*>.toApiError(fallbackCode: String): DataError.Api = D
     message = errors?.details?.mapNotNull { it.message?.takeIf(String::isNotBlank) }?.joinToString(DETAIL_SEPARATOR)?.ifEmpty { null },
     fieldErrors = errors?.details.orEmpty().mapNotNull { it.toFieldError() },
     correlationId = correlationId,
+    notice = errors?.display?.toNotice(),
 )
 
 /** A detail names an input when its `type` is set; a blank message counts as none, so the form falls back to its own text. */

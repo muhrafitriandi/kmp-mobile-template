@@ -10,6 +10,8 @@
     <string name="error_payload_too_large">File atau data terlalu besar untuk dikirim.</string>
     <string name="error_disk_full">Ruang penyimpanan perangkat Anda penuh.</string>
     <string name="error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
+    <string name="common_close">Tutup</string>
+    <string name="common_open">Buka</string>
     <string name="common_retry">Coba lagi</string>
     <string name="common_validation_required">Wajib diisi</string>
     <plurals name="common_validation_too_short">
