@@ -754,9 +754,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import $nav.Navigator
 import $nav.route.${Name}Route
-import $base.core.presentation.launch.HoldLaunchScreen
 import $base.core.presentation.mvi.ObserveEffects
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -770,9 +768,6 @@ internal fun ${Name}HomeEntry(navigator: Navigator) {
         }
     }
 
-    // If it is part of the launch: the splash stays until the local rows, or the skeleton of a first download, are there.
-    HoldLaunchScreen(koinInject(), whileWaiting = state.isReadingCache)
-
     ${Name}HomeScreen(state = state, onEvent = viewModel::onEvent)
 }
 EOF
@@ -783,8 +778,6 @@ package $screen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import $base.core.presentation.launch.HoldLaunchScreen
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Takes the \`Navigator\` (and handles \`viewModel.effects\` with ObserveEffects) once the screen navigates. */
@@ -792,9 +785,6 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun ${Name}HomeEntry() {
     val viewModel = koinViewModel<${Name}HomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-
-    // If it is part of the launch: the splash stays until the local rows, or the skeleton of a first download, are there.
-    HoldLaunchScreen(koinInject(), whileWaiting = state.isReadingCache)
 
     ${Name}HomeScreen(state = state, onEvent = viewModel::onEvent)
 }

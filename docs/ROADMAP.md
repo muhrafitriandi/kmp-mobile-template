@@ -1802,7 +1802,7 @@ Goal: a fresh install goes from the skeleton to the content, and a skeleton that
 - [x] KMP-48xx: close-out
 - [x] KMP-4803 (2026-12-24, found by the owner): the list area was blank between the splash and the list, and on a fresh install the shimmer stood still just before the articles. Measured on an API 34 emulator, one fresh install and three later launches per build:
   - **Cause:** the splash left when the preferences were read, but the first list of an app start takes the main thread a while to build: about 1.2 s in the debug build and 0.4 to 0.8 s in the release build (run 51545253313). On a fresh install the articles were then built in one go, and the shimmer runs on the same thread, so it stopped for 0.6 s.
-  - **Fix 1:** the splash stays until the first screen has something to draw (`HoldLaunchScreen` in the Entry, at most 2 s, ADR 0023). iOS gets the same through a cover in the background color.
+  - **Fix 1:** the splash stays until the first screen has something to draw (`StatefulContent` holds it while it has nothing to show, at most 2 s, ADR 0023). iOS gets the same through a cover in the background color.
   - **Fix 2:** `StatefulContent` builds the content under the moving skeleton over ten frames (`SkeletonHandover`).
   - **After** (run 51550372695): in all six later launches the first frame already has the articles, and on a fresh install it has the skeleton. While the articles arrive, the longest frame in the debug build is 124 ms, no longer than the skeleton's other frames.
   - **Cost:** the splash is up for the time that used to be blank, and on a fresh install the articles come a few frames later than they could.

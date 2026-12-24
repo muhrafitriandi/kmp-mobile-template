@@ -9,9 +9,7 @@ import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
-import com.yandey.kmplate.core.presentation.launch.HoldLaunchScreen
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -39,9 +37,6 @@ internal fun ArticleListEntry(navigator: Navigator) {
         viewModel.onEvent(ArticleListUiEvent.ScreenStarted)
         onStopOrDispose { }
     }
-
-    // Opened by the launch: the splash stays until the cached list, or the skeleton of a first download, is there.
-    HoldLaunchScreen(koinInject(), whileWaiting = state.isReadingCache)
 
     ArticleListScreen(state = state, onEvent = viewModel::onEvent)
 }

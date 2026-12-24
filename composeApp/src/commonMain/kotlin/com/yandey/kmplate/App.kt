@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,8 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.observability.LogTags
+import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
+import com.yandey.kmplate.core.presentation.launch.LocalLaunchScreenHolds
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.core.presentation.sheet.SheetController
@@ -94,7 +97,8 @@ internal fun AppShell(
     // collects one in its init then starts from the stored value. Android keeps its splash screen until then.
     val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
     if (!launched) return
-    val covered = rememberLaunchCovered(koinInject())
+    val launchScreenHolds = remember { LaunchScreenHolds() }
+    val covered = rememberLaunchCovered(launchScreenHolds)
     val integrity = koinInject<IntegrityGate>()
     // Once the first screen shows (a sheet has a window of its own, in front of the launch screen), and each time the user
     // comes back: they may have been in the settings.
@@ -109,7 +113,9 @@ internal fun AppShell(
     AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
-            AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
+            CompositionLocalProvider(LocalLaunchScreenHolds provides launchScreenHolds) {
+                AppNavigation(startRoute, deepLinkParsers, routeSerializers, entries)
+            }
             UserMessageHost(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),

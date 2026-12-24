@@ -34,7 +34,8 @@ Option 3.
   - With none declared, it is open from the start. That is the empty shell after `remove-samples.sh`.
   - After `LaunchGate.LIMIT` (1 s) it opens anyway and logs the late preloads by name, so a slow or broken file never keeps the app closed.
 - **The first screen's content is waited for too** (since KMP-4803). An open gate isn't enough: a start screen that reads its list from the database is still blank, and building the first rows of an app start takes the main thread a while.
-  - A screen says so in its Entry with `HoldLaunchScreen(…, whileWaiting = state.isReadingCache)` (`core:presentation`). It is never held for a download: that has a skeleton.
+  - `StatefulContent` (`core:presentation`) holds the launch screen while it is loading and has no skeleton to show (`showLoading = false`), so a feature does nothing for it and can't forget it. It is never held for a download: that has a skeleton.
+  - It finds the shell's `LaunchScreenHolds` through a `CompositionLocal`, which is null in previews and in tests of one screen. A call in each Entry was tried first: easy to forget, and it repeated what the screen already says.
   - `AppShell` composes the screens behind `LaunchCover`, the launch screen continued in the app's background color. The cover goes when nothing holds it, or after `FIRST_SCREEN_LIMIT` (2 s). iOS takes its launch screen down at the first frame, so there the cover is what the user sees.
 - **The platforms wait in one place.**
   - Android's `MainActivity` keeps its splash screen until `App(onFirstScreen = …)` says the cover is gone, so `:androidApp` sees no type of the launch. `Theme.App`, the window theme behind the first frame, follows day/night (`values-night/themes.xml`).

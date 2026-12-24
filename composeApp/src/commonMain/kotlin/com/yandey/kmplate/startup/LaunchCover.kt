@@ -26,7 +26,9 @@ internal val FIRST_SCREEN_LIMIT: Duration = 2.seconds
 internal fun rememberLaunchCovered(holds: LaunchScreenHolds): Boolean {
     var covered by remember { mutableStateOf(true) }
     LaunchedEffect(holds) {
-        withFrameNanos {} // the first composition is applied: its screens have said whether they wait
+        // A scaffold composes its content when it is measured, a step after the screen itself. After two frames the content
+        // has said whether it waits.
+        repeat(2) { withFrameNanos {} }
         withTimeoutOrNull(FIRST_SCREEN_LIMIT) { holds.awaitReleased() }
         covered = false
     }

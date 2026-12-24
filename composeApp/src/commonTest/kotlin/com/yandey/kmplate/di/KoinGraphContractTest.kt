@@ -30,7 +30,6 @@ import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.presentation.error.ErrorPresenter
-import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.security.SecureStore
@@ -113,7 +112,6 @@ abstract class KoinGraphContractTest {
         koin.get<PendingWriteStore>()
         koin.get<DeepLinkInbox>()
         koin.get<UserMessageController>()
-        koin.get<LaunchScreenHolds>()
         koin.get<SheetController>()
         koin.get<ErrorPresenter>()
         koin.getAll<PeriodicTask>()
