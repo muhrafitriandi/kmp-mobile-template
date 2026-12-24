@@ -75,7 +75,10 @@ A feature's `presentation` module also has `model/` (UI models), `mapper/` (`toU
 /** The feed is the main content (ADR 0011); refresh and load more are flags over it, never a state of their own. */
 internal data class ArticleListUiState(
     val articles: LoadState<List<ArticleUiModel>> = LoadState.Loading,
+    /** A refresh runs, the user's or the screen's own. Over articles nothing shows it: see [isPullRefreshing]. */
     val isRefreshing: Boolean = false,
+    /** The user pulled the list down, and that refresh still runs: the only one with an indicator. */
+    val isPullRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val endReached: Boolean = false,
     /** A page failed to load: the list stays, and its footer offers a retry. */
@@ -94,6 +97,7 @@ internal fun ArticleListUiState.withFeed(feed: List<ArticleUiModel>, endReached:
 /** A refresh starts (shimmer unless articles are shown) or ends after the cache was read (nothing arrived: empty). */
 internal fun ArticleListUiState.refreshing(busy: Boolean): ArticleListUiState = copy(
     isRefreshing = busy,
+    isPullRefreshing = isPullRefreshing && busy,
     loadMoreError = loadMoreError.takeUnless { busy },
     articles = articles.withRefresh(busy),
 )
@@ -178,7 +182,10 @@ internal class ArticleListViewModel(
     }
 
     override fun onEvent(event: ArticleListUiEvent) = when (event) {
-        ArticleListUiEvent.Refresh -> refresh(onlyIfStale = false)
+        ArticleListUiEvent.Refresh -> {
+            updateState { refreshRequested() } // over articles: the pull indicator
+            refresh(onlyIfStale = false)
+        }
         ArticleListUiEvent.LoadMore, ArticleListUiEvent.RetryLoadMore -> loadMore()
         is ArticleListUiEvent.ArticleClicked -> sendEffect(ArticleListUiEffect.OpenArticle(event.id))
         ArticleListUiEvent.MenuClicked -> updateState { copy(menuOpen = true) }
@@ -425,7 +432,7 @@ suspend fun UiText.asStringAsync(): String = when (this) {
             onRetry = { onEvent(ArticleListUiEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) { articles ->
-            PullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
+            PullToRefresh(isRefreshing = state.isPullRefreshing, onRefresh = { onEvent(ArticleListUiEvent.Refresh) }) {
                 ArticleList(
                     articles = articles,
                     // … the paging flags and events
@@ -439,7 +446,8 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 | First load, nothing to show yet | `LoadState.Loading` (the field's default) | `StatefulContent`: a skeleton of `ListRow` placeholders, the screen's own rows in a `Skeleton` (live: `ArticleListScreen`), the screen's own layout in its placeholder mode while an item loads from the server (live: `ArticleDetailScreen`, `if (state.isRefreshing)`), or `loading = {}` when the value always comes from the local cache in a frame |
 | Loaded, nothing there | `LoadState.Empty` | `StatefulContent`: `EmptyState` with the screen's title, body and action |
 | Failed, nothing to show | `LoadState.Error(message)` | `StatefulContent`: full-screen message with Retry (`onRetry`) |
-| Refresh with content visible | `Content` + `isRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
+| The user pulls to refresh | `Content` + `isPullRefreshing` | pull-to-refresh indicator (live: `PullToRefresh` from `core:designsystem`) |
+| The screen refreshes by itself (on open, on return, when stale) | `Content` + `isRefreshing` | nothing: the user didn't ask for it |
 | Refresh failed with content visible | `Content` stays | a user message ([User messages](#user-messages)) |
 | Load more / a page failed | `Content` + `isLoadingMore` / `loadMoreError` | `PagedLazyColumn` footers: progress, or an error row with retry |
 | A command the user must wait for (sign in, pay, save) | `isSubmitting` | `LoadingOverlay(visible = state.isSubmitting, mode = LoadingMode.Blocking)`: dims the screen and blocks input |
@@ -458,6 +466,7 @@ suspend fun UiText.asStringAsync(): String = when (this) {
 - The reducers are `LoadState<List<T>>.withLocalRows(rows, refreshing)` (rows are content; no rows keep what is shown, so the refresh decides; rows that are gone are loading during a refresh, else empty) and `LoadState<T>.withRefresh(busy)` (loading unless content is shown; a refresh that ends still loading is empty). Don't hand-write them per screen, and never add an `isPreLoaded`-style flag next to the `LoadState` (ADR 0011).
 - `launchRefresh(key, observation, busy, refresh) { error -> }` (`MviViewModel`) runs the refresh with the `Observation` that `collectIntoState` returns. It starts once the local source has answered, so `isRefreshing` is never set while the first read runs; and it ends with `awaitLatest()`, which observes the source again (a new observer sees the write at once), so what is shown is judged with what was stored. The flow must start with its current value (Room, DataStore, a `StateFlow`), and its reducer must replace, not add up.
 - The screen draws its skeleton only while something downloads: `loading = { if (state.isRefreshing) <Item>ListSkeleton() }`. Measured on an emulator (KMP-4802): before cached rows a skeleton got a single frame, which then stood still while the main thread composed the list.
+- **The pull indicator belongs to the pull.** `PullToRefresh(isRefreshing = state.isPullRefreshing)`, never `isRefreshing`: that one is also set for a moment when the screen starts and finds its list fresh, so the indicator flashed on every visit (KMP-4804). The `Refresh` event sets it over content (`refreshRequested()`), and the end of any refresh clears it.
 
 The tests use the feature's fake repository: `readGate` makes the first local read answer after the refresh, `changeGate` makes running observers hear of a write late. The state must go from `Loading` to the rows (live: `ArticleListViewModelTest.theFirstDownload_goesFromLoadingToTheArticles_neverThroughEmpty`).
 

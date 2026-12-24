@@ -239,6 +239,62 @@ class ArticleListViewModelTest {
     }
 
     @Test
+    fun aRefreshTheUserDidNotAskFor_neverShowsThePullIndicator() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        val vm = viewModel()
+        val shown = mutableListOf<ArticleListUiState>()
+        backgroundScope.launch(Dispatchers.Main) { vm.state.collect { shown += it } }
+        repository.gate = CompletableDeferred()
+
+        vm.onEvent(ArticleListUiEvent.ScreenStarted) // back from an article
+        repository.gate?.complete(Unit)
+
+        shown.any { it.isRefreshing } shouldBe true
+        shown.none { it.isPullRefreshing } shouldBe true
+    }
+
+    @Test
+    fun aPull_showsTheIndicator_untilTheRefreshEnds_alsoWhenItFails() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        val vm = viewModel()
+        listOf(Result.Success(Unit), Result.Failure(noInternet)).forEach { result ->
+            repository.gate = CompletableDeferred()
+            repository.nextResult = result
+
+            vm.onEvent(ArticleListUiEvent.Refresh)
+            vm.state.value.isPullRefreshing shouldBe true
+
+            repository.gate?.complete(Unit)
+            vm.state.value.isPullRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun aPull_whileTheScreensOwnRefreshRuns_showsTheIndicator_untilThatOneEnds() = runViewModelTest {
+        repository.articles.value = listOf(anArticle(id = 1))
+        repository.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        vm.onEvent(ArticleListUiEvent.Refresh)
+        vm.state.value.isPullRefreshing shouldBe true
+
+        repository.gate?.complete(Unit)
+        vm.state.value.isPullRefreshing shouldBe false
+    }
+
+    @Test
+    fun aRetryWithNothingListed_showsTheSkeleton_notThePullIndicator() = runViewModelTest {
+        repository.nextResult = Result.Failure(noInternet)
+        val vm = viewModel()
+        repository.gate = CompletableDeferred()
+
+        vm.onEvent(ArticleListUiEvent.Refresh)
+
+        vm.state.value.articles shouldBe LoadState.Loading
+        vm.state.value.isPullRefreshing shouldBe false
+    }
+
+    @Test
     fun aCancelledRefresh_orLoadMore_clearsItsBusyFlag_soTheNextOneRuns() = runViewModelTest {
         repository.articles.value = listOf(anArticle(id = 1))
         repository.gate = CompletableDeferred()
