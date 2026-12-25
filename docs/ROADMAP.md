@@ -2001,7 +2001,7 @@ Owner steps:
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
-| 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out) | 54 | ⏳ |
+| 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out-) | 54 | ✅ |
 | 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app) | 55 | ⏳ |
 | 9 | 57 | [Memory leaks](#phase-57-memory-leaks) | 56 | ⏳ |
 | 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings) | 57 | ⏳ |
@@ -2017,16 +2017,30 @@ Goal: a red build means that the change is wrong.
 
 **Verify:** a pull request that changes a build file restores a cache; the iOS tests pass on `main` with the first UI test well under its limit.
 
-## Phase 55: Dates in and out
+## Phase 55: Dates in and out ✅
 
 Goal: an app shows a date in any form and reads it from any backend format, with no date code in the features.
 
-- [ ] KMP-5501: showing dates: a style, a skeleton (the default) or an exact pattern, as types and not strings; date and time, relative and range; the app's own formats as named constants
-- [ ] KMP-5502: reading dates: several input formats tried in order, a typed error instead of a silent 1970, a serializer for DTO fields
-- [ ] KMP-5503: dates in validation messages in the user's locale, and `Rules.length` counts what users see as one character
-- [ ] KMP-55xx: close-out
+- [x] KMP-5501: showing dates: a style (the default), a skeleton or an exact pattern, as types and not strings; date and time, relative and range; the app's own formats as named constants
+- [x] KMP-5502: reading dates: several input formats tried in order, a typed error instead of a silent 1970, a serializer for DTO fields
+- [x] KMP-5503: dates in validation messages in the user's locale, and `Rules.length` counts what users see as one character
+- [x] KMP-55xx: close-out
 
 **Verify:** tests in 20 locales on both platforms; the design system spec and the code match.
+
+Result (2026-12-25):
+- **Showing dates:** `LocaleFormat` takes a `DateDisplay`: a style, a skeleton or an exact pattern, for dates, date and time, relative times and ranges. The medium style became the default, not the skeleton as planned: a mapper's test on the JVM can't format a skeleton (ADR 0034).
+- **Reading dates:** a `DateInput` tries a backend's formats in order. A text that fits none is a typed error, never 1970, and DTO fields have a serializer for it.
+- **Validation:** limits in messages are written in the user's locale, and `Rules.length` counts what users see as one character.
+- **Verified:** the property and contract tests cover 20 locales, and passed on an emulator and the iOS simulator. The spec and the code match (`DesignSystemSpecParityTest`). The full local check and the scaffold check passed for each ticket.
+- **Known limits:** the two platforms can differ in small words and spaces, because each has its own locale data. No calendar other than the Gregorian.
+- **CI (last run of each PR):**
+  - #263 (3df61c7): CI 51712972627, Scaffold 51712972661, Android device 51712972649. iOS 51712972647 has one shard that never got a Mac; #265 contains the same code and ran both.
+  - #264 (7940d74): CI 51721385813, Scaffold 51721385806, Android device 51721386410.
+  - #265 (a1c7484): CI 51721391626, Scaffold 51721391599, Android device 51721391611, iOS 51721391594.
+
+Owner steps:
+- [ ] Delete the Phase 55 branches once merged (`KMP-5501-date-display`, `KMP-5502-date-reading`, `KMP-5503-validation-messages`, and this close-out)
 
 ## Phase 56: Web pages in the app
 
