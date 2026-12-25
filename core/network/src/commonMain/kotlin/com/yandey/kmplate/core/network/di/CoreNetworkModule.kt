@@ -4,9 +4,11 @@ import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.environment.EnvironmentConfig
 import com.yandey.kmplate.core.network.CoreNetworkEnvironment
+import com.yandey.kmplate.core.network.MediaHttpClient
 import com.yandey.kmplate.core.network.NetworkConfig
 import com.yandey.kmplate.core.network.TokenProvider
 import com.yandey.kmplate.core.network.createHttpClient
+import com.yandey.kmplate.core.network.createMediaHttpClient
 import com.yandey.kmplate.core.network.from
 import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.HeaderProvider
@@ -44,4 +46,8 @@ class CoreNetworkModule {
         tokens: TokenProvider,
         logger: Logger,
     ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger)
+
+    /** For images and other public files, on the same engine (ADR 0037). */
+    @Single
+    fun mediaHttpClient(engine: HttpClientEngine, config: NetworkConfig, logger: Logger): MediaHttpClient = createMediaHttpClient(engine, config, logger)
 }
