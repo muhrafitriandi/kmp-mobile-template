@@ -34,6 +34,14 @@ object LocaleFormat {
         return formatPattern(date.atTime(0, 0), pattern, localeTag)
     }
 
+    /** The day [instant] falls on in [timeZone], the reader's by default, as [display] says. A date with its time is [dateTime]. */
+    fun date(
+        instant: Instant,
+        display: DateDisplay = DateDisplay.Style.MEDIUM,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        localeTag: String = currentLocaleTag(),
+    ): String = date(instant.toLocalDateTime(timeZone).date, display, localeTag)
+
     /**
      * [instant] in [timeZone]: the date as [display] says, then hours and minutes in [hourCycle], joined the locale's way:
      * "Dec 3, 2026, 2:05 PM". A [DateDisplay.Pattern] is written as it is, so its hours don't follow [hourCycle].

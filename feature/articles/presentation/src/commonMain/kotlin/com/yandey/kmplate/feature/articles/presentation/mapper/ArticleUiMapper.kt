@@ -5,7 +5,6 @@ import com.yandey.kmplate.core.designsystem.format.currentLocaleTag
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 
 /**
  * The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar,
@@ -17,6 +16,6 @@ internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefaul
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = publishedAt?.let { LocaleFormat.date(it.toLocalDateTime(timeZone).date, localeTag = localeTag) },
+    publishedLabel = publishedAt?.let { LocaleFormat.date(it, timeZone = timeZone, localeTag = localeTag) },
     url = url,
 )
