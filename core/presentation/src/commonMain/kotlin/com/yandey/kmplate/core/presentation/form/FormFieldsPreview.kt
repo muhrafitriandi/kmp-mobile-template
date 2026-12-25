@@ -23,7 +23,7 @@ private fun FormFieldsPreview(field: FieldState, checkbox: FieldState = FieldSta
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FormFieldsErrorPreview() = FormFieldsPreview(
+internal fun FormFieldsErrorPreview() = FormFieldsPreview(
     field = FieldState(text = "ada", error = ValidationError.TooShort(8).toUiText(), showError = true),
     checkbox = FieldState(error = ValidationError.NotChecked.toUiText(), showError = true),
 )
@@ -31,14 +31,14 @@ private fun FormFieldsErrorPreview() = FormFieldsPreview(
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FormFieldsCheckingPreview() = FormFieldsPreview(FieldState(text = "astronaut", async = AsyncCheck.Checking))
+internal fun FormFieldsCheckingPreview() = FormFieldsPreview(FieldState(text = "astronaut", async = AsyncCheck.Checking))
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FormFieldsUnavailablePreview() = FormFieldsPreview(FieldState(text = "astronaut", async = AsyncCheck.Unavailable(AsyncUnavailableMessage)))
+internal fun FormFieldsUnavailablePreview() = FormFieldsPreview(FieldState(text = "astronaut", async = AsyncCheck.Unavailable(AsyncUnavailableMessage)))
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FormFieldsValidPreview() = FormFieldsPreview(FieldState(text = "astronaut", async = AsyncCheck.Done), FieldState(checked = true))
+internal fun FormFieldsValidPreview() = FormFieldsPreview(FieldState(text = "astronaut", async = AsyncCheck.Done), FieldState(checked = true))

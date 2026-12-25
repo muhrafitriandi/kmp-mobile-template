@@ -201,7 +201,7 @@ private val EventDotSize = 6.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CalendarStripStatesPreview() {
+internal fun CalendarStripStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         val events = setOf(LocalDate(2026, 6, 16), LocalDate(2026, 6, 18), LocalDate(2026, 6, 19))
         CalendarStrip(selectedDate = LocalDate(2026, 6, 18), onDateSelected = {}, today = LocalDate(2026, 6, 15), eventDates = events)

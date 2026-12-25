@@ -149,7 +149,7 @@ private fun EmptyStateText(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun EmptyStateVerticalPreview() {
+internal fun EmptyStateVerticalPreview() {
     EmptyState(
         icon = AppIcons.Inbox,
         title = "No trips yet",
@@ -162,13 +162,13 @@ private fun EmptyStateVerticalPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun EmptyStateCompactPreview() {
+internal fun EmptyStateCompactPreview() {
     EmptyState(icon = AppIcons.Inbox, title = "No messages", body = "Hosts reply here.", layout = EmptyStateLayout.Compact)
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun EmptyStateTitleOnlyPreview() {
+internal fun EmptyStateTitleOnlyPreview() {
     EmptyState(title = "Nothing matches your filters")
 }

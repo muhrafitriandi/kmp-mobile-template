@@ -225,7 +225,7 @@ private fun Modifier.perforation(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CouponTicketTonesPreview() {
+internal fun CouponTicketTonesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         listOf(StatusTone.Brand, StatusTone.Success, StatusTone.Warning).forEach { tone ->
             CouponTicket(title = "Early bird", discount = "20% off", code = "TRIP20", expiry = "Ends 30 June", tone = tone)
@@ -236,7 +236,7 @@ private fun CouponTicketTonesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CouponTicketLayoutsPreview() {
+internal fun CouponTicketLayoutsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         CouponTicket(title = "Free shipping", discount = "Rp 0 delivery", perforation = Perforation.Dotted)
         CouponTicket(title = "Weekend pass", discount = "\$15 off", code = "WKND15", layout = TicketLayout.Vertical, showCopyAction = false, perforation = Perforation.None)

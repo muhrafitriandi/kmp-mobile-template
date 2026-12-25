@@ -75,7 +75,7 @@ object BoxButtonDefaults {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BoxButtonStylesPreview() {
+internal fun BoxButtonStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ButtonStyle.entries.forEach { BoxButton(text = it.name, onClick = {}, style = it, trailingIcon = AppIcons.ChevronRight) }
     }
@@ -84,7 +84,7 @@ private fun BoxButtonStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BoxButtonSizesPreview() {
+internal fun BoxButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ComponentSize.entries.forEach { BoxButton(text = it.name, onClick = {}, size = it) }
     }
@@ -93,7 +93,7 @@ private fun BoxButtonSizesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BoxButtonTogglePreview() {
+internal fun BoxButtonTogglePreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         BoxButton(text = "Checked", onClick = {}, checked = true)
         BoxButton(text = "Unchecked", onClick = {}, checked = false)

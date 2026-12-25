@@ -222,7 +222,7 @@ private fun SampleActions() {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TopBarTypesPreview() {
+internal fun TopBarTypesPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TopBarType.entries.forEach { type ->
             TopBar(
@@ -240,7 +240,7 @@ private fun TopBarTypesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TopBarSubtitleAndScrolledPreview() {
+internal fun TopBarSubtitleAndScrolledPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TopBar(title = "Lisbon", subtitle = "14 – 21 June", navigationIcon = AppIcons.ArrowBack, onNavigationClick = {}, navigationContentDescription = "Back")
         TopBar(title = "Scrolled", scrolled = true, actions = { SampleActions() })

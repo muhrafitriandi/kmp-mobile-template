@@ -192,7 +192,7 @@ private val RuleIconSize = 16.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PasswordStrengthMeterStatesPreview() {
+internal fun PasswordStrengthMeterStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         PasswordStrengthMeter(password = "")
         PasswordStrengthMeter(password = "abc")

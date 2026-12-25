@@ -82,7 +82,7 @@ fun BottomSheet(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BottomSheetContentPreview() {
+internal fun BottomSheetContentPreview() {
     // A preview can't show the sheet window, so it shows the content the sheet hosts.
     Column(Modifier.padding(bottom = Spacing.L)) {
         ListRow(headline = "Share trip", leadingContent = { Icon(AppIcons.Share, contentDescription = null) }, onClick = {})

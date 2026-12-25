@@ -1,0 +1,74 @@
+package com.yandey.kmplate.core.testing.ui
+
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
+
+/** Every control on the screen that a user can't read or reach, and what the platform's accessibility checks find. */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.controlProblems(): List<String> {
+    val accessibility = platformAccessibilityProblem()
+    val controls = onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.id }
+    var cutOff = emptyList<String>()
+    // Scrolling would run the accessibility checks again for every control.
+    withoutPlatformAccessibilityChecks { cutOff = controls.mapNotNull { problemOf(it) } }
+    return listOfNotNull(accessibility) + cutOff
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.problemOf(id: Int): String? {
+    val nodes = onAllNodes(SemanticsMatcher("id $id") { it.id == id }, useUnmergedTree = true)
+    val scrolls = nodes.firstOrNull()?.ancestors()?.any { SemanticsActions.ScrollBy in it.config } ?: return null
+    if (scrolls) nodes.onFirst().performScrollTo()
+    // A list may drop an item while it scrolls to another one.
+    return nodes.firstOrNull()?.problem(scrolls)
+}
+
+private fun SemanticsNodeInteractionCollection.firstOrNull(): SemanticsNode? = fetchSemanticsNodes(atLeastOneRootRequired = false).firstOrNull()
+
+private fun SemanticsNode.ancestors(): Sequence<SemanticsNode> = generateSequence(parent) { it.parent }
+
+private fun SemanticsNode.problem(scrolls: Boolean): String? {
+    val shown = boundsInRoot
+    return when {
+        shown.isEmpty -> "${label()} can't be reached"
+        shown.width < size.width - ROUNDING -> "${label()} is cut off: ${shown.width} of ${size.width} px wide"
+        shown.height < size.height - ROUNDING && !scrolls -> "${label()} is cut off: ${shown.height} of ${size.height} px high"
+        isLabelCutOff() -> "the text of ${label()} is cut off"
+        else -> null
+    }
+}
+
+/** Only for a control whose text is its name. A row or card shows content, which may end in "…". */
+private fun SemanticsNode.isLabelCutOff(): Boolean = config.getOrNull(SemanticsProperties.Role) in ROLES_WITH_A_LABEL && family().any { it.textLayout()?.hasVisualOverflow == true }
+
+private fun SemanticsNode.textLayout(): TextLayoutResult? {
+    val results = mutableListOf<TextLayoutResult>()
+    config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+    return results.firstOrNull()
+}
+
+private fun SemanticsNode.label(): String {
+    val names = family().flatMap { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    }
+    return names.joinToString(" ", prefix = "\"", postfix = "\"").ifBlank { "a control without a name" }
+}
+
+private fun SemanticsNode.family(): Sequence<SemanticsNode> = sequence {
+    yield(this@family)
+    children.forEach { yieldAll(it.family()) }
+}
+
+private const val ROUNDING = 1.5f
+private val ROLES_WITH_A_LABEL = setOf(Role.Button, Role.Tab, Role.Checkbox, Role.Switch, Role.RadioButton, Role.DropdownList)

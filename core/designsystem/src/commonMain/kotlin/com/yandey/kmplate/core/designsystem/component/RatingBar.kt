@@ -219,7 +219,7 @@ private val DefaultSpacing = 4.dp
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun RatingBarStatesPreview() {
+internal fun RatingBarStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         RatingIcon.entries.forEach { RatingBar(value = 3.5f, onValueChange = {}, icon = it, showValue = true) }
         RatingBar(value = 4f, onValueChange = {}, max = 10, allowHalf = false, iconSize = 16.dp, readOnly = true)

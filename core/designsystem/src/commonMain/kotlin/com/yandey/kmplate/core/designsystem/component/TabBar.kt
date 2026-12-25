@@ -139,7 +139,7 @@ private val SampleTabs
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TabBarTypesPreview() {
+internal fun TabBarTypesPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         TabBarType.entries.forEach { type ->
             TabBar(tabs = SampleTabs.take(3), selectedIndex = 0, onTabSelected = {}, type = type)
@@ -151,7 +151,7 @@ private fun TabBarTypesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TabBarScrollablePreview() {
+internal fun TabBarScrollablePreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         TabBar(tabs = SampleTabs, selectedIndex = 4, onTabSelected = {}, scrollable = true)
         TabBar(tabs = SampleTabs, selectedIndex = 2, onTabSelected = {}, type = TabBarType.Secondary, scrollable = true)
