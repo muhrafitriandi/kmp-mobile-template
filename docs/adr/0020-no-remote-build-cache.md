@@ -40,3 +40,12 @@ The decision stands: no remote cache, and only `main` writes. How the Gradle use
 - `setup-gradle`'s `basic` provider looks up one exact key, a hash of the build files. A pull request that changes any of them found nothing and downloaded every dependency, in each of its jobs at the same time (run 51642145517). `.github/actions/setup-gradle` now uses `actions/cache` itself, with a fallback to `main`'s last entry, so such a pull request downloads only what it adds.
 - Any job on `main` could save the entry, and the first one to finish did, with only what it had needed. Now one job per operating system saves it: `ci` on Linux, `ios` on macOS.
 - Gradle asks a refusing server three times within 3 seconds. On CI it now asks seven times over about a minute. This is not a test retry ([ADR 0008](0008-flaky-tests-retry-on-ci-and-quarantine.md)): no test runs twice, and a server that keeps refusing still fails the build. The two properties are Gradle internals, so check them when Gradle is upgraded.
+
+## Update (2026-12-25, KMP-5403)
+
+The cache can only help with libraries `main` already has. A pull request that adds one was still refused by Maven Central, for longer than the minute Gradle waits (LeakCanary, runs 51734611711, 51738828595 and 51739246980).
+
+- **On CI, Maven Central is replaced by [Google's public mirror](https://storage-download.googleapis.com/maven-central/index.html) of it** (owner decision). `.github/actions/setup-gradle` installs an init script that changes the URL for every build of a job, `build-logic` and release builds included. Maven Central itself is asked last, for a release the mirror doesn't have yet.
+- The project's own repositories don't change, so a developer's build still uses Maven Central.
+- The cost: CI trusts Google's copy as well. Google already serves the Android libraries of every build.
+- To go back, delete the init script and its step.

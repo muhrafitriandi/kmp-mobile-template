@@ -2012,6 +2012,7 @@ Goal: a red build means that the change is wrong.
 
 - [ ] KMP-5401: Maven Central refuses downloads (HTTP 429). A pull request that changes a build file still starts from `main`'s cache, one job per operating system saves it, and Gradle waits about a minute for a refusal to pass
 - [ ] KMP-5402: the first UI test on the iOS simulator stalls for one to three minutes. Find the cause; the fix follows it, with no retries (ADR 0008)
+- [ ] KMP-5403: on CI, libraries come from Google's mirror of Maven Central: the cache can't help with a library `main` doesn't have yet (added 2026-12-25, owner decision)
 - [ ] KMP-54xx: close-out
 
 **Verify:** a pull request that changes a build file restores a cache; the iOS tests pass on `main` with the first UI test well under its limit.
