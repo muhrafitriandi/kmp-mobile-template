@@ -32,7 +32,8 @@ class DatePatternsContractIntegrationTest {
         TEST_LOCALES.forEach { locale ->
             withClue(locale) {
                 dateTime(HourCycle.H24, locale) shouldContain Regex("14.05")
-                dateTime(HourCycle.H12, locale) shouldContain Regex("\\b2.05")
+                // Not 12:05. "\\b" finds no edge in "午後2:05".
+                dateTime(HourCycle.H12, locale) shouldContain Regex("(^|\\D)2.05")
             }
         }
     }
