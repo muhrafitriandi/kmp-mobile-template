@@ -2182,8 +2182,8 @@ Goal: apps made from the template can take its later improvements, and a new eng
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure-) | none | ✅ |
-| 10 | 61 | [Images done once](#phase-61-images-done-once) | 60 | 🔄 |
-| 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | ⬜ |
+| 10 | 61 | [Images done once](#phase-61-images-done-once-) | 60 | ✅ |
+| 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | 🔄 |
 | 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
 
 ## Phase 60: Speed you can measure ✅
@@ -2211,15 +2211,30 @@ Owner steps:
 - [ ] Run `bash scripts/benchmark.sh startup` and `scroll` once on a phone and note the numbers: they are the ones to compare a later change with
 - [ ] Delete the Phase 60 branches once merged (`KMP-6001-scroll-benchmark`, `KMP-6002-startup-off-main`, and this close-out)
 
-## Phase 61: Images done once
+## Phase 61: Images done once ✅
 
 Goal: every image in the app loads by the app's own rules, and a feature writes no code for loading or failure.
 
-- [ ] KMP-6101: one image setup with an ADR: the app's network rules, memory and disk limits
-- [ ] KMP-6102: one shared image component with a loading and a failure look, and a Konsist rule that features use it
-- [ ] KMP-61xx: close-out
+- [x] KMP-6101: one image setup with an ADR: the app's network rules, memory and disk limits
+- [x] KMP-6102: one shared image component with a loading and a failure look, and a Konsist rule that features use it
+- [x] KMP-61xx: close-out
 
 **Verify:** tests for a slow, a missing and a failed image; the scrolling benchmark doesn't get worse.
+
+Result (2026-12-25):
+- **One setup (KMP-6101, ADR 0037):** `AppImages` in `:composeApp` loads every image through `MediaHttpClient`, so with the app's timeouts, retries and log and without the user's token. A fifth of the app's memory and 100 MB on disk are the limits.
+- **One component (KMP-6102):** `RemoteImage` in `core:presentation` has the loading and the failure look. `PlacementTest` fails when another module uses the image library.
+- **A bug the tests found:** the library also keeps failed answers on disk, so a picture that was missing for a moment would have stayed missing. Only pictures are kept now (`KeepOnlyPictures`).
+- **Verified:** `RemoteImageUiTest` covers a slow, a missing and a failed picture, and `AppImagesUiTest` the disk, on an emulator and the iOS simulator. The full local check passed for each ticket, and the scaffold check on KMP-6102.
+- **Scrolling doesn't get worse:** P95 of `frameDurationCpuMs` with the Baseline Profile on an emulator, old code against both tickets, in turns: 301 → 257, 304 → 267 (run 51813404886), 273 → 264, 264 → 241 ms (run 51825368734). The median is noise: 159 → 182 and 161 → 186 ms in the first run, 180 → 172 and 172 → 171 ms in the second. The fade-in makes no difference (run 51820298008). An emulator draws without a graphics chip, so only the comparison counts, not the numbers.
+- **CI (last run of each PR):**
+  - #288 (6a8b0be): CI 51817397193, Scaffold 51817397150, Android device 51817397181, iOS 51817397267.
+  - #290 (b505ae9): CI 51820274651, Scaffold 51820274703, Android device 51820274664, iOS 51820274681 (its second half got no Mac and was started again; the same tests passed in the iOS run of #291, which holds this code).
+
+Owner steps:
+- [ ] Accept ADR 0037
+- [ ] Run `bash scripts/benchmark.sh scroll` on a phone with `main` before and after the merge
+- [ ] Delete the Phase 61 branches once merged (`KMP-6101-image-setup`, `KMP-6102-remote-image`, and this close-out)
 
 ## Phase 62: Sending files
 
