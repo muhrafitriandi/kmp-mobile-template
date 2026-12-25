@@ -55,12 +55,12 @@ class RemoteImageUiTest {
         enablePlatformAccessibilityChecks()
         show()
         val whileLoading = center()
+        // The same color everywhere: no icon that would flash before every picture.
+        whileLoading shouldBe surface()
 
         downloads.getValue(MOON).complete(Color.Red)
-        waitUntil { center() == Color.Red }
 
-        whileLoading shouldNotBe Color.Red
-        whileLoading shouldBe surface()
+        waitUntil { center() == Color.Red }
     }
 
     @Test
