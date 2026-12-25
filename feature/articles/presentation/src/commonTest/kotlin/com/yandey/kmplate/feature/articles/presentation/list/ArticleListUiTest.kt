@@ -19,6 +19,7 @@ import com.yandey.kmplate.core.presentation.paging.PagingState
 import com.yandey.kmplate.core.presentation.search.SearchState
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_background_tasks
@@ -39,6 +40,20 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class ArticleListUiTest {
     private fun article(id: Long) = ArticleUiModel(id, "Article $id", "Summary $id", null, "NASA", "3 Dec 2026", "https://example.com/$id")
+
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("Content") { ArticleListContentPreview() }
+            sample("Loading") { ArticleListLoadingPreview() }
+            sample("Empty") { ArticleListEmptyPreview() }
+            sample("End") { ArticleListEndPreview() }
+            sample("Load more error") { ArticleListLoadMoreErrorPreview() }
+            sample("Error") { ArticleListErrorPreview() }
+            sample("Searching") { ArticleListSearchingPreview() }
+        }
+    }
 
     @Test
     fun articles_areListed_andAClickOpensOne() = runComposeUiTest {

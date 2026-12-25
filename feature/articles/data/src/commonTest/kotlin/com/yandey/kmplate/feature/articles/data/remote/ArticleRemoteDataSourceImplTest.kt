@@ -11,6 +11,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.time.Instant
 
 /** The data source on the production `HttpClient` with a MockEngine server (kmp-integration-testing, host-safe). */
 class ArticleRemoteDataSourceImplTest {
@@ -27,6 +28,7 @@ class ArticleRemoteDataSourceImplTest {
         data.next shouldBe "https://api.test.local/v4/articles/?limit=20&offset=60"
         data.results.single().title shouldBe "Starship"
         data.results.single().imageUrl shouldBe null
+        data.results.single().publishedAt shouldBe Instant.parse("2026-12-03T10:15:00Z")
     }
 
     @Test
@@ -68,6 +70,17 @@ class ArticleRemoteDataSourceImplTest {
         (source.fetchArticle(7) as Result.Success).data.title shouldBe "Starship"
         source.fetchArticle(8) shouldBe Result.Failure(DataError.Network.NOT_FOUND)
         server.requests.first().url.toString() shouldBe "${TEST_BASE_URL}v4/articles/7/"
+    }
+
+    @Test
+    fun anArticleWithAnUnreadableDate_stillArrives_withoutADate() = runTest {
+        val body = ARTICLE.replace("2026-12-03T10:15:00Z", "soon")
+        val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson(body) }), this))
+
+        val article = (source.fetchArticle(7) as Result.Success).data
+
+        article.title shouldBe "Starship"
+        article.publishedAt shouldBe null
     }
 
     private companion object {

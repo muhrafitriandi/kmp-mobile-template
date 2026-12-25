@@ -192,7 +192,7 @@ private fun PresenceStatus.label(): String? = when (this) {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun AvatarSizesPreview() {
+internal fun AvatarSizesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
         ComponentSize.entries.forEach { Avatar(initials = "AL", size = it, status = PresenceStatus.Online) }
     }
@@ -201,7 +201,7 @@ private fun AvatarSizesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun AvatarContentAndShapesPreview() {
+internal fun AvatarContentAndShapesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             AvatarContent.entries.forEach { Avatar(initials = "GH", content = it, size = ComponentSize.Large) }

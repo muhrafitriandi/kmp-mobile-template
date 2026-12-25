@@ -114,19 +114,19 @@ private fun StatefulContentPreview(state: LoadState<String>) {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatefulContentLoadingPreview() = StatefulContentPreview(LoadState.Loading)
+internal fun StatefulContentLoadingPreview() = StatefulContentPreview(LoadState.Loading)
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatefulContentContentPreview() = StatefulContentPreview(LoadState.Content("Lisbon, 3 nights"))
+internal fun StatefulContentContentPreview() = StatefulContentPreview(LoadState.Content("Lisbon, 3 nights"))
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatefulContentEmptyPreview() = StatefulContentPreview(LoadState.Empty)
+internal fun StatefulContentEmptyPreview() = StatefulContentPreview(LoadState.Empty)
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatefulContentErrorPreview() = StatefulContentPreview(LoadState.Error(UiText.Dynamic("No internet connection")))
+internal fun StatefulContentErrorPreview() = StatefulContentPreview(LoadState.Error(UiText.Dynamic("No internet connection")))

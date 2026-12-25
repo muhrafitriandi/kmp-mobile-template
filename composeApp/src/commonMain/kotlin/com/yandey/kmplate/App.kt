@@ -67,8 +67,11 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     deepLinkParsers = listOf(articlesDeepLinks), // sample:articles
     // shell:articles deepLinkParsers = emptyList(),
     onFirstScreen = onFirstScreen,
-) {
-    // One line per feature.
+    entries = appEntries,
+)
+
+/** Every screen of the app, one line per feature. */
+internal val appEntries: EntryProviderScope<NavRoute>.(Navigator) -> Unit = {
     articlesEntries(navigator = it) // sample:articles
     settingsEntries(navigator = it) // sample:settings
     registrationEntries(navigator = it) // sample:registration

@@ -415,7 +415,7 @@ The Android test uses the real dispatchers because the Keystore is real I/O. Pla
 | `systemFileSystem` | `JsonDataStoreIntegrationTest` | device, simulator |
 | `dynamicColorScheme` | `DynamicColorSchemeUiTest` per platform: wallpaper schemes from Android 12, null on iOS | device, simulator |
 | `installUncaughtExceptionHook` | `UncaughtExceptionReporterTest` (Android, host JVM), `UncaughtExceptionHookTest` (iOS): report first, then the previous hook | host, simulator |
-| `currentLocaleTag`, `stylePattern`, `timePattern`, `formatPattern`, `platformDecimal` (`java.time`, `NSDateFormatter`) | `LocaleFormatTest`: the same strings for `en` and `id` on both | host, simulator |
+| `currentLocaleTag`, `stylePattern`, `timePattern`, `formatPattern`, `platformDecimal`, `platformNumber` (`java.time`, `NSDateFormatter`) | `LocaleFormatTest`: the same strings for `en` and `id` on both | host, simulator |
 | `skeletonPattern`, `relativeText`, `rangeText` (`android.icu`, Foundation) | `DatePatternsContractIntegrationTest`: the same strings on both, 20 locales | device, simulator |
 | `platformNetworkError` mapping table | `PlatformNetworkErrorTest` per platform | host, simulator |
 

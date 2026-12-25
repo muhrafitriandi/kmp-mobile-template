@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.absoluteValue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -100,6 +101,21 @@ object LocaleFormat {
         return platformDecimal(value, fractionDigits, localeTag)
     }
 
+    /** [value] with the decimals it has and the locale's grouping: 1500000 is "1,500,000" in en-US, "1.500.000" in id-ID. */
+    fun number(value: Number, localeTag: String = currentLocaleTag()): String = when {
+        value is Double && value.absoluteValue >= LONGEST_NUMBER -> value.toString()
+
+        value is Float && value.absoluteValue >= LONGEST_NUMBER -> value.toString()
+
+        // Through its text: 0.1f is 0.10000000149 as a Double.
+        value is Float -> platformNumber(value.toString().toDouble(), localeTag)
+
+        else -> platformNumber(value, localeTag)
+    }
+
+    // A Double can have 309 digits; past these it is written as "1.0E15".
+    private const val LONGEST_NUMBER = 1e15
+
     // Any day: only the time of it is shown.
     private val EPOCH_DAY = LocalDate(1970, 1, 1)
 }
@@ -112,3 +128,9 @@ internal expect fun platformDecimal(
     fractionDigits: Int,
     localeTag: String,
 ): String
+
+/** At most [MAX_FRACTION_DIGITS] decimals. */
+internal expect fun platformNumber(value: Number, localeTag: String): String
+
+/** Enough for any limit a person types; more would show a Double's rounding error. */
+internal const val MAX_FRACTION_DIGITS = 10

@@ -52,7 +52,7 @@ fun Separator(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SeparatorHorizontalPreview() {
+internal fun SeparatorHorizontalPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Morning run")
         Separator()
@@ -65,7 +65,7 @@ private fun SeparatorHorizontalPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SeparatorVerticalPreview() {
+internal fun SeparatorVerticalPreview() {
     Row(Modifier.padding(Spacing.L).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Distance")
         Separator(orientation = Orientation.Vertical)

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
@@ -20,6 +21,14 @@ import kotlin.test.Test
 /** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class SettingsHomeUiTest {
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("Settings home") { SettingsHomeScreenPreview() }
+        }
+    }
+
     @Test
     fun theSettingsAndAppInfo_areShown_andEveryControlSendsItsEvent() = runComposeUiTest {
         enablePlatformAccessibilityChecks()

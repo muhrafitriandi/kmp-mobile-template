@@ -103,7 +103,7 @@ fun LabeledCheckbox(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun LabeledCheckboxStatesPreview() {
+internal fun LabeledCheckboxStatesPreview() {
     Column(Modifier.padding(Spacing.L)) {
         ToggleableState.entries.forEach { LabeledCheckbox(label = "Checkbox ${it.name}", onClick = {}, state = it) }
         LabeledCheckbox(label = "Error", onClick = {}, isError = true)

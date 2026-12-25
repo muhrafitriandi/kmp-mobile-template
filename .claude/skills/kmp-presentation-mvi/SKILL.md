@@ -230,7 +230,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() {
+internal fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 ```
@@ -254,7 +254,7 @@ private fun ArticleListLoadingPreview() {
 
 ```kotlin
 // feature/articles — model/ArticleUiModel.kt (live code)
-/** An article as the screens show it: everything already formatted. */
+/** An article as the screens show it: everything already formatted. [publishedLabel] is null when the date isn't known. */
 @Immutable
 internal data class ArticleUiModel(
     val id: Long,
@@ -262,7 +262,7 @@ internal data class ArticleUiModel(
     val summary: String,
     val imageUrl: String?,
     val siteName: String,
-    val publishedLabel: String,
+    val publishedLabel: String?,
     val url: String,
 )
 
@@ -277,7 +277,7 @@ internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefaul
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = LocaleFormat.date(publishedAt.toLocalDateTime(timeZone).date, localeTag = localeTag),
+    publishedLabel = publishedAt?.let { LocaleFormat.date(it.toLocalDateTime(timeZone).date, localeTag = localeTag) },
     url = url,
 )
 
@@ -316,7 +316,8 @@ Messages that travel through state or effects (errors, field errors, snackbars) 
 @Immutable
 sealed interface UiText {
     /**
-     * A string resource with its format arguments (`%1$s`, `%2$d`), in order.
+     * A string resource with its format arguments (`%1$s`, `%2$d`), in order. A `LocalDate` and a [LocalizedNumber] are written
+     * in the user's locale when the text is shown; any other argument as it is.
      *
      * @property res The string resource.
      * @property args Its format arguments, in order.
@@ -350,15 +351,15 @@ sealed interface UiText {
 
 @Composable
 fun UiText.asString(): String = when (this) {
-    is UiText.Resource -> stringResource(res, *args.toTypedArray())
-    is UiText.Plural -> pluralStringResource(res, quantity, *args.toTypedArray())
+    is UiText.Resource -> stringResource(res, *args.localized())
+    is UiText.Plural -> pluralStringResource(res, quantity, *args.localized())
     is UiText.Dynamic -> value
 }
 
 /** For use outside composition, e.g. right before `showSnackbar`. */
 suspend fun UiText.asStringAsync(): String = when (this) {
-    is UiText.Resource -> getString(res, *args.toTypedArray())
-    is UiText.Plural -> getPluralString(res, quantity, *args.toTypedArray())
+    is UiText.Resource -> getString(res, *args.localized())
+    is UiText.Plural -> getPluralString(res, quantity, *args.localized())
     is UiText.Dynamic -> value
 }
 ```

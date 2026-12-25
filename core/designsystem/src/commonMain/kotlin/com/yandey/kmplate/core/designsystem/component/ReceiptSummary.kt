@@ -181,7 +181,7 @@ private val SampleLines = listOf(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ReceiptSummaryFullPreview() {
+internal fun ReceiptSummaryFullPreview() {
     ReceiptSummary(
         lines = SampleLines,
         modifier = Modifier.padding(Spacing.L),
@@ -197,7 +197,7 @@ private fun ReceiptSummaryFullPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ReceiptSummaryCompactLeadersPreview() {
+internal fun ReceiptSummaryCompactLeadersPreview() {
     ReceiptSummary(
         lines = SampleLines.map { it.copy(amount = it.amount * 160) },
         modifier = Modifier.padding(Spacing.L),

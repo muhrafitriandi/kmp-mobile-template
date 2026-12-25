@@ -221,6 +221,11 @@ object CoverageConfig {
         // Intents and UIKit: ExternalActionsTest on a device, ExternalActionsSimulatorTest on iOS.
         "com.yandey.kmplate.core.platform.ExternalActionsImpl*",
         "com.yandey.kmplate.core.platform.ExternalIntents*",
+        // A real WebView: WebPageClientTest on a device, WebPageDelegateTest on iOS.
+        "com.yandey.kmplate.core.webview.PlatformWebView_androidKt*",
+        "com.yandey.kmplate.core.webview.WebPageClient*",
+        "com.yandey.kmplate.core.webview.WebPageKt*",
+        "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
     )
 
     /**

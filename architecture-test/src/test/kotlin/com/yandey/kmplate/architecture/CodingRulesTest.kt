@@ -91,6 +91,14 @@ class CodingRulesTest {
     }
 
     @Test
+    fun featureData_readsTheBackendsDates_throughADateInput() {
+        // Its own parsing needs its own fallback, and that was 1970. A DateInput names the formats once and has a typed error.
+        AppSources.production
+            .filter { "feature/" in it.repoPath && "/data/" in it.repoPath }
+            .assertFalse { DATE_PARSING.containsMatchIn(it.code()) }
+    }
+
+    @Test
     fun uiTests_turnOnTheAccessibilityChecks_inEveryTest() {
         AppSources.all
             .filter { it.name.endsWith(UI_TEST_SUFFIX) }
@@ -131,11 +139,12 @@ class CodingRulesTest {
         /** `// Quarantined: https://github.com/<owner>/<repo>/issues/<n>`, right above the `@Ignore`. */
         val QUARANTINE = Regex("""// Quarantined: https://github\.com/[\w.-]+/[\w.-]+/issues/\d+.*""")
 
+        /** The standard library's and kotlinx-datetime's own parsing of a date. */
+        val DATE_PARSING = Regex("""\b(Instant|LocalDate|LocalDateTime)(\.Formats\.\w+)?\.parse(OrNull)?\(""")
+
         /**
          * `?: ""` / `?: emptyList()` in a mapper: that fallback belongs in the DTO default (kmp-data-layer, Network models).
-         * A fallback after parsing (`parseOrNull(…) ?: 0`) is the mapper's job and stays allowed.
          */
-
         val MAPPER_FALLBACK = Regex("""\?:\s*(""|empty(List|Map|Set)\(\))""")
 
         /**

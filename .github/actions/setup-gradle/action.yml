@@ -47,6 +47,12 @@ runs:
           echo "systemProp.org.gradle.internal.repository.max.tentatives=7"
           echo "systemProp.org.gradle.internal.repository.initial.backoff=1000"
         } >> ~/.gradle/gradle.properties
+    # For a library main's cache doesn't have yet: even a patient build was refused by Maven Central (KMP-5403).
+    - name: Download through a Maven Central mirror
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cp "$GITHUB_ACTION_PATH/maven-central-mirror.init.gradle.kts" ~/.gradle/init.d/
     # Still used for the wrapper check and the build summary. cache-provider basic: MIT; the default since v6, 'enhanced',
     # is a proprietary library under Gradle's terms of use, free for private repositories only during a preview.
     - uses: gradle/actions/setup-gradle@v6

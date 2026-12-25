@@ -248,7 +248,7 @@ private val SampleSteps
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StepIndicatorStylesPreview() {
+internal fun StepIndicatorStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         StepIndicatorStyle.entries.forEach { StepIndicator(steps = SampleSteps, currentStep = 2, style = it) }
         StepIndicator(steps = SampleSteps, currentStep = 1, showLabels = false)
@@ -258,6 +258,6 @@ private fun StepIndicatorStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StepIndicatorVerticalPreview() {
+internal fun StepIndicatorVerticalPreview() {
     StepIndicator(steps = SampleSteps, currentStep = 1, modifier = Modifier.padding(Spacing.L), orientation = Orientation.Vertical, style = StepIndicatorStyle.Icons)
 }

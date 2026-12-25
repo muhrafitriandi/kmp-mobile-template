@@ -322,7 +322,7 @@ fun Shimmer(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ShimmerShapesPreview() {
+internal fun ShimmerShapesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Shimmer(Modifier.width(280.dp), shape = ShimmerShape.Rectangle, height = 80.dp)
         Shimmer(Modifier.width(280.dp), height = 80.dp)
@@ -334,7 +334,7 @@ private fun ShimmerShapesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ShimmerStaticPreview() {
+internal fun ShimmerStaticPreview() {
     // Not animated: what reduced motion shows, and what a static preview renders anyway.
     Shimmer(Modifier.padding(Spacing.L).width(280.dp), shape = ShimmerShape.TextLines, lineCount = 5, effect = ShimmerEffect.None)
 }

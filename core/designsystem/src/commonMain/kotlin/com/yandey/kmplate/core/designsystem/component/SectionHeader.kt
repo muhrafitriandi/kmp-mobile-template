@@ -96,7 +96,7 @@ fun SectionHeader(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SectionHeaderStatesPreview() {
+internal fun SectionHeaderStatesPreview() {
     Column {
         SectionHeader(title = "Upcoming trips")
         SectionHeader(title = "Upcoming trips", actionLabel = "See all", showDivider = true)

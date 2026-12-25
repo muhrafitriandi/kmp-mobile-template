@@ -80,7 +80,7 @@ object RegistrationRules {
 - **[Project]** Two rules for one input when the use case takes a parsed value: `ageText` (what the form types) ends in `age` (what `CreateProfileUseCase` checks again on the `Int`).
 - **[Project]** A rule only this form has is `Rules.rule(error) { … }` with the feature's own sealed error (`ProfileRuleError`), next to the rules.
 
-- **[Kotlin]** Lengths are **code points of the trimmed value**: surrounding spaces never satisfy a minimum, and an emoji counts as one character. A grapheme built from several code points (a flag, a ZWJ family emoji) still counts as several; a form that cares needs a grapheme breaker first.
+- **[Kotlin]** Lengths are **the characters a user sees in the trimmed value**: surrounding spaces never satisfy a minimum, and an emoji, a flag, a family emoji or a letter with accents is one. The same text can be many more bytes, so the backend's own limit has to leave room.
 - **[Kotlin]** `required()` also rejects invisible-only text (zero-width spaces, direction marks), which `isBlank()` lets through. Parsers (`int()`, `decimal()`, `date()`) read the trimmed text and never wrap around: an `Int` overflow is `TooLarge(Int.MAX_VALUE)`.
 - **[Project]** Each rule is an extension on the `Rules` object, one file per kind (`Rules.kt`, `TextRules.kt`, `NumberRules.kt`, `DateRules.kt`): call it as `Rules.int()` and import it (`core.common.validation.int`).
 - **[Project]** Text rules return the input unchanged: put `Normalize.trim()` first when the trimmed value is what gets submitted.
@@ -309,7 +309,7 @@ The Entry holds `rememberFormFocus<RegistrationField>()` and calls `focus.focus(
 - **[Compose]** `rememberFormFocus<K>()` holds one `FocusRequester` per field; the screen calls `focus.focus(field)` on the ViewModel's `Focus` effect, and the focused field scrolls itself into view. Use a `Column` with `verticalScroll`, not a lazy list: a field that isn't composed can't take focus.
 
 - **[Project]** A new generic message goes in `core:presentation`'s `ValidationMessages.kt` with a `common_validation_<rule>` string in every language; a form's own message is `<feature>_validation_<field>_<rule>` (**kmp-compose-components** [String Resources](../kmp-compose-components/SKILL.md#string-resources)).
-- **[Project]** Limits are arguments (`%1$d`, plurals for counts), never written into the text.
+- **[Project]** Limits are arguments (`%1$s`, plurals for counts), never written into the text. Pass a date as the `LocalDate` and a number as `LocalizedNumber(value)`, never as text: `UiText` writes them in the user's locale when it is shown ("before 3 Des 2026", "1.500.000 atau kurang").
 - **[Compose]** The Screen never decides *whether* a field is invalid: that is already in the state, and the adapters show it.
 
 ---
@@ -384,7 +384,7 @@ UnsavedChangesGuard(
 | `onUsernameChange`, `onPasswordChange` events / actions | One `FieldChanged(field, value)` with a `<Screen>Field` enum |
 | A `StateFlow` per field, a `FormViewModel` base | Pure reducers on one `FormState` inside the screen's `UiState` |
 | Submitting the raw text and parsing again | `validatedValues()`: the parsed values |
-| `value.length < min` | `Rules.length(min)`: code points of the trimmed value |
+| `value.length < min` | `Rules.length(min)`: visible characters of the trimmed value |
 | One "required" string per form | `ValidationError.Required` and its one default message |
 | Showing `e.message` | `UiText.Dynamic` only for backend validation text ([Backend field errors](#backend-field-errors)) |
 | `"VALIDATION_ERROR"` / `"username"` literals in code | `<Feature>ApiCodes` / `<Feature>ApiFields` constants |

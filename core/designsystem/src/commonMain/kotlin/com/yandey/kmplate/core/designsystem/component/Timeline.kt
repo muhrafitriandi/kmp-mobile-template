@@ -216,7 +216,7 @@ private val SampleEvents
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TimelineMarkersPreview() {
+internal fun TimelineMarkersPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
         TimelineMarker.entries.forEach { Timeline(events = SampleEvents, currentIndex = 2, modifier = Modifier.weight(1f), marker = it, showDescriptions = false) }
     }
@@ -225,7 +225,7 @@ private fun TimelineMarkersPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun TimelineTimeStartDashedPreview() {
+internal fun TimelineTimeStartDashedPreview() {
     Timeline(
         events = SampleEvents,
         currentIndex = 3,

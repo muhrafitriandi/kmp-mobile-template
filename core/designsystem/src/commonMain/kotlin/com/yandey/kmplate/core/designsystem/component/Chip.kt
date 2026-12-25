@@ -196,7 +196,7 @@ private val BorderWidth = 1.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ChipStatesPreview() {
+internal fun ChipStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         ChipType.entries.forEach { type ->
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
