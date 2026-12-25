@@ -1,0 +1,19 @@
+<resources>
+    <string name="webpages_home_title">Halaman web</string>
+    <string name="webpages_site_title">Sebuah situs web</string>
+    <string name="webpages_site_summary">Tetap di situs yang diizinkan. Tautan lain dibuka di browser.</string>
+    <string name="webpages_site_not_allowed_title">Situs ini tidak diizinkan</string>
+    <string name="webpages_site_not_allowed_body">Tambahkan host dari %1$s ke DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING di env.properties, lalu build ulang aplikasi.</string>
+    <string name="webpages_feedback_title">Halaman yang berbicara dengan aplikasi</string>
+    <string name="webpages_feedback_summary">Disertakan dalam aplikasi dan berfungsi tanpa internet.</string>
+    <string name="webpages_feedback_question">Bagaimana pendapat Anda tentang aplikasi ini?</string>
+    <string name="webpages_feedback_nothing">Halaman belum mengirim penilaian.</string>
+    <plurals name="webpages_feedback_heard">
+        <item quantity="other">Halaman mengirim %1$d bintang.</item>
+    </plurals>
+    <string name="webpages_feedback_clear">Kosongkan halaman</string>
+    <string name="webpages_link_failed">Tautan ini tidak dapat dibuka.</string>
+    <string name="webpages_failed_title">Halaman tidak dapat ditampilkan</string>
+    <string name="webpages_failed_body">Periksa koneksi Anda, lalu coba lagi.</string>
+    <string name="webpages_failed_retry">Coba lagi</string>
+</resources>

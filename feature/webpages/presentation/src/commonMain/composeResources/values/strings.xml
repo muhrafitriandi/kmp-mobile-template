@@ -1,0 +1,20 @@
+<resources>
+    <string name="webpages_home_title">Web pages</string>
+    <string name="webpages_site_title">A website</string>
+    <string name="webpages_site_summary">Stays on the allowed sites. Other links open in the browser.</string>
+    <string name="webpages_site_not_allowed_title">This site isn\'t allowed</string>
+    <string name="webpages_site_not_allowed_body">Add the host of %1$s to DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING in env.properties and build the app again.</string>
+    <string name="webpages_feedback_title">A page that talks to the app</string>
+    <string name="webpages_feedback_summary">Ships with the app and works offline.</string>
+    <string name="webpages_feedback_question">How do you like this app?</string>
+    <string name="webpages_feedback_nothing">The page hasn\'t sent a rating yet.</string>
+    <plurals name="webpages_feedback_heard">
+        <item quantity="one">The page sent %1$d star.</item>
+        <item quantity="other">The page sent %1$d stars.</item>
+    </plurals>
+    <string name="webpages_feedback_clear">Clear the page</string>
+    <string name="webpages_link_failed">This link can\'t be opened.</string>
+    <string name="webpages_failed_title">The page can\'t be shown</string>
+    <string name="webpages_failed_body">Check your connection and try again.</string>
+    <string name="webpages_failed_retry">Retry</string>
+</resources>

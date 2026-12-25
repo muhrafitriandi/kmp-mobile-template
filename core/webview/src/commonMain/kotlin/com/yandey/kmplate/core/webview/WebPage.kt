@@ -15,10 +15,10 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 
 /**
- * Shows a page of an allowed site inside the app (ADR 0035). The page can't leave the allowed sites, and it never reaches the
+ * Shows a page of an allowed site, or one that ships with the app, inside the app (ADR 0035). The page can't leave the allowed sites, and it never reaches the
  * device's files. Back goes to the page before, then leaves the screen as usual.
  *
- * @param address The page, from [WebSites.address].
+ * @param address The page, from [WebSites.address] or [BundledPages].
  * @param loading Drawn over the page until it has loaded once.
  * @param failed Drawn instead of the page when it can't be loaded; its parameter tries again.
  * @param onExternalLink A tapped link that leaves the allowed sites. Send it to the ViewModel, which can hand it to the browser

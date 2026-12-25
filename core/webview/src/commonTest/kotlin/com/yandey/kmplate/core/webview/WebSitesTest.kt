@@ -4,11 +4,22 @@ import com.yandey.kmplate.core.common.result.Result
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
 class WebSitesTest {
     private val sites = WebSites.parse("help.example.com, *.shop.test")
+
+    @Test
+    fun aBundledPage_isAloneOnItsAddress_andAnotherTextIsAnotherPage() {
+        val page = bundledPage("<p>Hello</p>")
+
+        page.sites.allows(page.url) shouldBe true
+        page.sites.allows("https://help.example.com/") shouldBe false
+        page shouldBe bundledPage("<p>Hello</p>")
+        page shouldNotBe bundledPage("<p>Bye</p>")
+    }
 
     @Test
     fun aPageOfAnAllowedSite_getsAnAddress() {

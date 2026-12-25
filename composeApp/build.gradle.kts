@@ -32,6 +32,7 @@ kotlin {
             implementation(projects.feature.publishers.domain)
             implementation(projects.feature.publishers.data)
             implementation(projects.feature.publishers.presentation)
+            implementation(projects.feature.webpages.presentation)
 
             implementation(projects.core.designsystem)
             implementation(projects.core.webview)

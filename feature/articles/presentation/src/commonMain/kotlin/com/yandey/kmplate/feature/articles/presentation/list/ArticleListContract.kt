@@ -61,4 +61,7 @@ internal enum class ArticleListMenuItem {
 
     /** The publishers sample: an offline-first list without paging. */
     PUBLISHERS,
+
+    /** The web pages sample: a website and a page that talks to the app (ADR 0035). */
+    WEB_PAGES,
 }

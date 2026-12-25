@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
 import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
+import com.yandey.kmplate.core.navigation.route.WebpagesRoute
 
 /**
  * Every screen of the app, one route each, for the tests that go through all of them. The generators add a new screen;
@@ -13,6 +14,9 @@ import com.yandey.kmplate.core.navigation.route.SettingsRoute
  */
 val appRoutes: List<NavRoute> = listOf(
     PublishersRoute.Home, // sample:publishers
+    WebpagesRoute.Home, // sample:webpages
+    WebpagesRoute.Site, // sample:webpages
+    WebpagesRoute.Feedback, // sample:webpages
     BackgroundTasksRoute.Home, // sample:backgroundtasks
     SettingsRoute.Home, // sample:settings
     ArticlesRoute.List, // sample:articles

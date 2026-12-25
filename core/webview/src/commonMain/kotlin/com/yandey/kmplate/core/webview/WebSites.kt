@@ -60,7 +60,8 @@ class WebSites internal constructor(private val hosts: Set<String>) {
 }
 
 /**
- * A page on one of the allowed sites. Only [WebSites.address] creates one, so an unchecked URL can't reach [WebPage].
+ * A page on one of the allowed sites, from [WebSites.address], or one that ships with the app, from [BundledPages]. There is no
+ * other way to make one, so an unchecked URL can't reach [WebPage].
  *
  * @property url The page's URL.
  */
@@ -68,8 +69,9 @@ class WebSites internal constructor(private val hosts: Set<String>) {
 class WebAddress internal constructor(
     val url: String,
     internal val sites: WebSites,
+    internal val html: String? = null,
 ) {
-    override fun equals(other: Any?): Boolean = other is WebAddress && other.url == url
+    override fun equals(other: Any?): Boolean = other is WebAddress && other.url == url && other.html == html
 
     override fun hashCode(): Int = url.hashCode()
 
