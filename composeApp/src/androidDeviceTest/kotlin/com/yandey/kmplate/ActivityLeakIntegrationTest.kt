@@ -6,13 +6,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.yandey.kmplate.core.common.memory.LeakWatch
 import com.yandey.kmplate.core.testing.memory.ReleaseWatcher
-import io.kotest.assertions.nondeterministic.eventually
-import io.kotest.matchers.collections.shouldBeEmpty
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.fail
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -40,12 +42,14 @@ class ActivityLeakIntegrationTest {
                 scenario.onActivity(LeakWatch::expectReleased)
                 scenario.recreate()
             }
-            runBlocking { eventually(LIMIT) { watcher.stillHeld().shouldBeEmpty() } }
+            val isReleased = runBlocking { withTimeoutOrNull(LIMIT) { while (watcher.stillHeld().isNotEmpty()) delay(POLL) } != null }
+            if (!isReleased) fail("A replaced activity is still held:\n${whatHoldsActivities()}")
         }
     }
 
     private companion object {
         const val TURNS = 2
         val LIMIT = 10.seconds
+        val POLL = 100.milliseconds
     }
 }

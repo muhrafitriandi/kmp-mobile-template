@@ -53,6 +53,8 @@ kotlin {
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.koin.android)
+            // Names what holds a leaked activity, when the leak test fails (ADR 0036).
+            implementation(libs.leakcanary.shark.android)
         }
     }
 }
