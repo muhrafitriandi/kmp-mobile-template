@@ -15,10 +15,10 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 
 /**
- * Shows a page of an allowed site inside the app (ADR 0035). The page can't leave the allowed sites, and it never reaches the
+ * Shows a page of an allowed site, or one that ships with the app, inside the app (ADR 0035). The page can't leave the allowed sites, and it never reaches the
  * device's files. Back goes to the page before, then leaves the screen as usual.
  *
- * @param address The page, from [WebSites.address].
+ * @param address The page, from [WebSites.address] or [BundledPages].
  * @param loading Drawn over the page until it has loaded once.
  * @param failed Drawn instead of the page when it can't be loaded; its parameter tries again.
  * @param onExternalLink A tapped link that leaves the allowed sites. Send it to the ViewModel, which can hand it to the browser
@@ -64,7 +64,7 @@ internal class WebPageState(val onExternalLink: (String) -> Unit) {
         private set
     var canGoBack by mutableStateOf(false)
 
-    /** Set by the platform's web view. */
+    /** Set by the platform's web view, which it holds: gone as soon as that view is ([onFailed]), or the state would keep it. */
     var goBack: () -> Unit = {}
 
     fun onLoaded() {
@@ -75,6 +75,7 @@ internal class WebPageState(val onExternalLink: (String) -> Unit) {
     fun onFailed() {
         status = WebPageStatus.FAILED
         canGoBack = false
+        goBack = {}
     }
 
     /** A page that was already shown stays; one that only led away from the allowed sites has nothing to show. */

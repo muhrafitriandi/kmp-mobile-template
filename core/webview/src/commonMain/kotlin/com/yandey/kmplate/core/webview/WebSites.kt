@@ -12,8 +12,8 @@ enum class WebPageError : Error {
 
 /**
  * The sites the app shows inside itself, from `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`: host names separated by commas
- * (`help.example.com`), `*.example.com` for every site below one, or `none`. Inject it into a ViewModel and turn a URL into a
- * [WebAddress], the only thing [WebPage] shows.
+ * (`help.example.com`, or `https://help.example.com/`), `*.example.com` for every site below one, or `none`. Inject it into a
+ * ViewModel and turn a URL into a [WebAddress], the only thing [WebPage] shows.
  */
 class WebSites internal constructor(private val hosts: Set<String>) {
     /** [url] as an address that may be shown, or why not. */
@@ -38,11 +38,13 @@ class WebSites internal constructor(private val hosts: Set<String>) {
     companion object {
         /**
          * Reads the environment's value. An app never calls this itself: it injects [WebSites], and a ViewModel's test makes its own
-         * with `WebSites.parse("help.example.com")`. Fails at start-up on an entry that isn't a host name, so a typo never ships as "nothing is allowed", or as too much.
+         * with `WebSites.parse("help.example.com")`.
+         * Fails, and so stops the app at start-up, on an entry that isn't a host name, so a typo never ships as "nothing is allowed", or as too much.
          */
         fun parse(value: String): WebSites {
             if (value.trim() == NO_SITES) return WebSites(emptySet())
-            val hosts = value.split(',').map { it.trim().lowercase() }
+            // A site's plain address, as a browser shows it, can only mean its host. One with a path, a port or `http` can't.
+            val hosts = value.split(',').map { it.trim().lowercase().removePrefix("https://").removeSuffix("/") }
             val invalid = hosts.filterNot { HOST.matches(it.removePrefix(ANY_BELOW)) }
             check(invalid.isEmpty()) {
                 "Invalid ALLOWED_SITES entries $invalid; expected \"$NO_SITES\" or host names such as help.example.com or *.example.com, comma-separated"
@@ -60,7 +62,8 @@ class WebSites internal constructor(private val hosts: Set<String>) {
 }
 
 /**
- * A page on one of the allowed sites. Only [WebSites.address] creates one, so an unchecked URL can't reach [WebPage].
+ * A page on one of the allowed sites, from [WebSites.address], or one that ships with the app, from [BundledPages]. There is no
+ * other way to make one, so an unchecked URL can't reach [WebPage].
  *
  * @property url The page's URL.
  */
@@ -68,8 +71,9 @@ class WebSites internal constructor(private val hosts: Set<String>) {
 class WebAddress internal constructor(
     val url: String,
     internal val sites: WebSites,
+    internal val html: String? = null,
 ) {
-    override fun equals(other: Any?): Boolean = other is WebAddress && other.url == url
+    override fun equals(other: Any?): Boolean = other is WebAddress && other.url == url && other.html == html
 
     override fun hashCode(): Int = url.hashCode()
 
