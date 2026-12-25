@@ -165,49 +165,49 @@ internal val SampleArticles = listOf(
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListContentPreview() {
+internal fun ArticleListContentPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), isLoadingMore = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() {
+internal fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListEmptyPreview() {
+internal fun ArticleListEmptyPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Empty)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListEndPreview() {
+internal fun ArticleListEndPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), endReached = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadMoreErrorPreview() {
+internal fun ArticleListLoadMoreErrorPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), loadMoreError = UiText.Dynamic("No internet connection"))), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListErrorPreview() {
+internal fun ArticleListErrorPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Error(UiText.Dynamic("No internet connection")))), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListSearchingPreview() {
+internal fun ArticleListSearchingPreview() {
     val search = SearchState(query = "Starship", results = LoadState.Content(SampleArticles), isSearching = true)
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles)), search = search), onEvent = {})
 }

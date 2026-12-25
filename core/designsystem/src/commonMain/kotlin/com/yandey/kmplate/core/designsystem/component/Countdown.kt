@@ -216,7 +216,7 @@ private fun UnitRing(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CountdownStylesPreview() {
+internal fun CountdownStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CountdownStyle.entries.forEach { Countdown(remaining = 93_784.seconds, style = it) }
     }
@@ -225,7 +225,7 @@ private fun CountdownStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CountdownUnitsAndUrgentPreview() {
+internal fun CountdownUnitsAndUrgentPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Countdown(remaining = 93_784.seconds, units = CountdownUnits.HoursMinutesSeconds, separator = CountdownSeparator.Space)
         Countdown(remaining = 1_500.seconds, units = CountdownUnits.MinutesSeconds, showLabels = false)

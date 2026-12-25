@@ -94,7 +94,7 @@ fun MessageBar(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun MessageBarStatesPreview() {
+internal fun MessageBarStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         MessageBar(message = "Trip saved")
         MessageBar(message = "Trip deleted", actionLabel = "Undo")

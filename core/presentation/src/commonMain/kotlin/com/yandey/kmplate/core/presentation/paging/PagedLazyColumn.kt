@@ -129,14 +129,14 @@ private fun PagedLazyColumnPreview(
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PagedLazyColumnLoadingMorePreview() = PagedLazyColumnPreview(isLoadingMore = true)
+internal fun PagedLazyColumnLoadingMorePreview() = PagedLazyColumnPreview(isLoadingMore = true)
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PagedLazyColumnErrorPreview() = PagedLazyColumnPreview(loadMoreError = UiText.Dynamic("No internet connection"))
+internal fun PagedLazyColumnErrorPreview() = PagedLazyColumnPreview(loadMoreError = UiText.Dynamic("No internet connection"))
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PagedLazyColumnEndPreview() = PagedLazyColumnPreview(endReached = true)
+internal fun PagedLazyColumnEndPreview() = PagedLazyColumnPreview(endReached = true)

@@ -224,7 +224,7 @@ private fun statusText(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FileAttachmentCardStatesPreview() {
+internal fun FileAttachmentCardStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         FileAttachment(fileName = "Itinerary-Lisbon-June-2026-final.pdf", sizeBytes = 1_240_000)
         FileAttachment(fileName = "beach.jpg", sizeBytes = 3_800_000, state = UploadState.Uploading, progress = 0.42f)
@@ -236,7 +236,7 @@ private fun FileAttachmentCardStatesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FileAttachmentChipStatesPreview() {
+internal fun FileAttachmentChipStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         UploadState.entries.forEach { FileAttachment(fileName = "booking.docx", sizeBytes = 84_000, state = it, progress = 0.6f, style = AttachmentStyle.Chip) }
     }

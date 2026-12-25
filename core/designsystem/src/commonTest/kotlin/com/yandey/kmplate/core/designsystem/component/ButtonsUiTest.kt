@@ -1,9 +1,13 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,9 +15,12 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -118,6 +125,24 @@ class ButtonsUiTest {
         mainClock.advanceTimeBy(ANIMATION_MILLIS)
 
         fab.assertIsDisplayed().getUnclippedBoundsInRoot().width shouldBeLessThan expandedWidth
+    }
+
+    @Test
+    fun pillButton_wrapsALabelThatDoesntFit_andKeepsItsTrailingIcon() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                Column {
+                    PillButton(text = "Go", onClick = {}, trailingIcon = AppIcons.Add)
+                    PillButton(text = "Continue with email", onClick = {}, Modifier.width(180.dp).testTag("long"), trailingIcon = AppIcons.Add)
+                }
+            }
+        }
+        val label = onNodeWithText("Continue with email", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        onNodeWithText("Go", useUnmergedTree = true).getUnclippedBoundsInRoot().height shouldBeLessThan label.height
+        // 24 dp of padding, the icon and the space before it stay beside the label.
+        label.right shouldBeLessThan onNodeWithTag("long").getUnclippedBoundsInRoot().right - 24.dp
     }
 
     private companion object {

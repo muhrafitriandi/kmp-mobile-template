@@ -81,7 +81,7 @@ fun RangeValueSlider(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun RangeValueSliderStatesPreview() {
+internal fun RangeValueSliderStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         RangeValueSlider(value = 20..80, onValueChange = {})
         RangeValueSlider(value = 20..60, onValueChange = {}, trackSize = ComponentSize.Medium, showValueLabel = true)

@@ -65,7 +65,7 @@ object SquareIconButtonDefaults {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SquareIconButtonStylesPreview() {
+internal fun SquareIconButtonStylesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         IconButtonStyle.entries.forEach { SquareIconButton(icon = AppIcons.Edit, contentDescription = it.name, onClick = {}, style = it) }
     }
@@ -74,7 +74,7 @@ private fun SquareIconButtonStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SquareIconButtonTogglePreview() {
+internal fun SquareIconButtonTogglePreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         SquareIconButton(icon = AppIcons.Bookmark, contentDescription = "Checked", onClick = {}, style = IconButtonStyle.Tonal, checked = true)
         SquareIconButton(icon = AppIcons.Bookmark, contentDescription = "Unchecked", onClick = {}, style = IconButtonStyle.Tonal, checked = false)

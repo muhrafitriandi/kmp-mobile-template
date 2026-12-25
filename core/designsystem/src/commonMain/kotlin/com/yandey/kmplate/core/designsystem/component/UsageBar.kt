@@ -164,7 +164,7 @@ private val SampleSegments
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun UsageBarLegendsPreview() {
+internal fun UsageBarLegendsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         UsageBar(segments = SampleSegments, totalLabel = "88 GB of 100 GB used", showPercent = true)
         UsageBar(segments = SampleSegments.take(3), legend = LegendPosition.Inline)

@@ -413,14 +413,14 @@ internal val SampleArticles = listOf(
 @PreviewLightDark
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListContentPreview() {
+internal fun ArticleListContentPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(items = LoadState.Content(SampleArticles), isLoadingMore = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() {
+internal fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 

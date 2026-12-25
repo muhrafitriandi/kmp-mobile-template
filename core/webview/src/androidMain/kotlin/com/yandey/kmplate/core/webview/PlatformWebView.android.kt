@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.yandey.kmplate.core.common.memory.LeakWatch
 
 @Composable
 internal actual fun PlatformWebView(
@@ -42,6 +43,7 @@ internal actual fun PlatformWebView(
             bridge?.disconnect()
             it.stopLoading()
             it.destroy()
+            LeakWatch.expectReleased(it)
         },
     )
 }

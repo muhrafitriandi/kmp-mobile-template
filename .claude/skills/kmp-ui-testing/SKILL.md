@@ -130,6 +130,26 @@ A UI test is done when it is green on **both**.
 - **[Project]** The navigator ignores a push within 300 ms of the last screen being shown, on the real clock (**kmp-navigation**). A test that opens a screen and right away taps something on it that opens the next one calls `waitPastTheDoubleTapGuard()` (`core:testing`, `ui/`) before that tap, as a person would wait; a fast simulator otherwise taps inside the window and the next screen never opens (live: `AppUiTest.thePickedCountry_comesBackToTheForm_andFillsItsField`). Back is never held back, so it needs no wait.
 - **[Project]** Don't switch the checks off for a failing component. Fix the component (`kmp-compose-components`, Accessibility). If the framework is wrong, write a test-specific suppression with a comment that says why.
 
+## Users' settings
+
+**[Project]** Every screen and component is drawn with large text (twice the size), in the dark theme, right to left and in a 320 dp wide window. `checkInEveryUserSetting` (`core:testing`) takes a screen's previews, so a state is written once:
+
+```kotlin
+@Test
+fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+    enablePlatformAccessibilityChecks()
+    checkInEveryUserSetting {
+        sample("content") { OrdersHomeContentPreview() }
+        sample("empty") { OrdersHomeEmptyPreview() }
+    }
+}
+```
+
+- It fails with the name of every control that is cut off, whose label is cut off, or that no scrolling reaches. On Android it also runs the accessibility checks in each setting, which find a dark theme with too little contrast.
+- It lists every problem at once. The usual fixes: let the screen scroll, let a row wrap (`FlowRow`), use `heightIn(min = …)` instead of `height(…)`, and give a label room instead of `maxLines = 1`.
+- Previews are `internal`, not `private`, so the test can use them. The generators write the test, and Konsist (`ScreenStateTest`) fails when a preview is in no test. Pass `scrolls = true` for a component's previews, which may be higher than a screen.
+- Another window on top (a dialog, a menu) keeps the device's own text size: check those by hand.
+
 ## Synchronization — the v2 dispatcher rules
 
 This is the most common reason a UI test hangs, flakes, or passes for the wrong reason. Read it before writing any test that touches `LaunchedEffect`, `produceState`, `rememberCoroutineScope`, animations, or a ViewModel.
@@ -447,6 +467,13 @@ fun app_loadsFromTheNetwork_andOpensTheArticle() = runComposeUiTest {
 `ARTICLES_JSON` is a response body in the API's shape (`{"next":null,"results":[{"id":7,"title":"Mocked launch","summary":"Mocked summary",…}]}`). `core:testing`'s `TestServer` needs a `TestScope`, which `runComposeUiTest` doesn't give; build the `MockEngine` directly as above. Assert on what the user sees. The response is fetched and stored on background dispatchers, which Compose's idling doesn't track, so wait for it with `waitUntil` ([Synchronization](#synchronization--the-v2-dispatcher-rules)). On the emulator the test also passed without it, but that depends on timing. Keep one happy path per feature plus the realistic failure paths (a `500`, no connection). E2E tests are slow: don't redo unit-level coverage at this level.
 
 ---
+
+## Leaks
+
+**[Project]** `LeakUiTest` (`:composeApp`) opens and leaves every route in `appRoutes` (`core:testing`) on the real graph and requires that each screen's ViewModel can be collected, on Android and iOS ([ADR 0036](../../../docs/adr/0036-memory-leaks.md)). A new screen needs nothing: the generators add its route, and Konsist (`ModuleBoundariesTest`) fails when a route is missing.
+
+- When it names a ViewModel, open and leave that screen in a debug build: LeakCanary shows the chain of references that holds it. Usually a singleton kept a callback (`viewModel::onEvent`) or a job runs in the app's scope.
+- Another object that ends its own life (a player, a map) calls `LeakWatch.expectReleased(it)` where it is thrown away, and both the test and LeakCanary watch it.
 
 ## Robot pattern (E2E only)
 

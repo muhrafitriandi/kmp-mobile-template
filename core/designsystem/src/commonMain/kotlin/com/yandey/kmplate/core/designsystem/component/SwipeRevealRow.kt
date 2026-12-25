@@ -251,7 +251,7 @@ private fun SampleRow() = ListRow(headline = "Flight to Lisbon", supportingText 
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SwipeRevealRowStatesPreview() {
+internal fun SwipeRevealRowStatesPreview() {
     // Frozen swipes: closed, actions revealed, past the full-swipe threshold, and revealed on the start side.
     val width = with(LocalDensity.current) { 360.dp.toPx() }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

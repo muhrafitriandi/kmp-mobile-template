@@ -238,7 +238,7 @@ private val ChipIconSize = 18.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CurrencyFieldStatesPreview() {
+internal fun CurrencyFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         CurrencyField(amount = 123_456, onAmountChange = {}, label = "USD")
         CurrencyField(amount = 1_250_000, onAmountChange = {}, label = "IDR", currency = Currency.IDR, showCurrencyPicker = true, onCurrencyClick = {})
