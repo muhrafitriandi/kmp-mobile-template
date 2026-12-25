@@ -2127,6 +2127,7 @@ Goal: what the owner found while trying the whole cycle on a device is fixed bef
 - [ ] KMP-5904: one ready reader for a backend's dates: moments, days and milliseconds, and an instant shown without conversion code
 - [ ] KMP-5905: the leak audit: a web view held by its failure screen, and checks for web views and activities
 - [ ] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
+- [ ] KMP-5907: lists scroll smoothly: a clickable `ListRow` no longer prepares Material's press animations for every row
 - [ ] KMP-59xx: close-out
 
 **Verify:** each finding has a test that fails without its fix.
