@@ -243,6 +243,15 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): permissions, biometric prompt. The ViewModel calls it, or a use case when it returns data.
 4. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
 
+### Web pages in the app
+
+**[Project]** A page inside the app is a `WebPage` from `core:webview` ([ADR 0035](../../../docs/adr/0035-core-webview.md)); any other page opens in the browser through `ExternalActions`. No feature uses a platform's web view (Konsist: `PlacementTest`).
+
+- The ViewModel injects `WebSites` and turns the URL into a `WebAddress`: `sites.address(url)` returns `WebPageError.SITE_NOT_ALLOWED` for anything outside `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING` (`help.example.com, *.example.com`, or `none`). The address goes into the `UiState`; a screen can't build one itself. In a ViewModel test: `WebSites.parse("help.example.com")`.
+- The Screen shows `WebPage(address, loading = { … }, failed = { retry -> … })` with design-system components in both slots. `onExternalLink` sends an event, and the ViewModel calls `ExternalActions.openUrl`.
+- Scripts are off. Pass `javaScript = true` only for a page that doesn't work without them. Files on the device are never readable.
+- Put only hosts you control in the list. What such a page embeds from elsewhere (a video) is the site's own choice.
+
 Back handling inside a screen (unsaved changes) and system back: **kmp-navigation** (the multiplatform back handler, not yet in the catalog until a module needs it).
 
 ### CompositionLocal

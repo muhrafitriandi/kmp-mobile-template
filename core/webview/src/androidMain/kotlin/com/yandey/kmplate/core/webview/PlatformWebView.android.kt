@@ -1,0 +1,53 @@
+package com.yandey.kmplate.core.webview
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.view.ViewGroup.LayoutParams
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.webkit.CookieManager
+import android.webkit.WebSettings
+import android.webkit.WebView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+
+@Composable
+internal actual fun PlatformWebView(
+    address: WebAddress,
+    javaScript: Boolean,
+    state: WebPageState,
+    modifier: Modifier,
+) {
+    // None while Android updates it, or on a device without it: creating a WebView would crash.
+    if (WebView.getCurrentWebViewPackage() == null) {
+        LaunchedEffect(state) { state.onFailed() }
+        return
+    }
+    AndroidView(
+        factory = { context ->
+            createWebView(context, javaScript).apply {
+                webViewClient = WebPageClient(address.sites, state)
+                state.goBack = ::goBack
+                loadUrl(address.url)
+            }
+        },
+        modifier = modifier,
+        onRelease = {
+            it.stopLoading()
+            it.destroy()
+        },
+    )
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+internal fun createWebView(context: Context, javaScript: Boolean): WebView = WebView(context).apply {
+    layoutParams = LayoutParams(MATCH_PARENT, MATCH_PARENT)
+    settings.javaScriptEnabled = javaScript
+    settings.domStorageEnabled = javaScript
+    settings.allowFileAccess = false
+    settings.allowContentAccess = false
+    settings.setGeolocationEnabled(false)
+    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+}

@@ -1,0 +1,52 @@
+package com.yandey.kmplate.core.webview
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import kotlin.test.Test
+
+/** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
+@OptIn(ExperimentalTestApi::class)
+class WebPageUiTest {
+    @Test
+    fun aPageThatCantBeReached_showsTheFailure_andTryingAgainLoadsItOnceMore() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        // `.invalid` never resolves (RFC 2606), with or without a network.
+        val address = (WebSites.parse("help.example.invalid").address("https://help.example.invalid/") as Result.Success).data
+        var retries = 0
+        setContent {
+            WebPage(
+                address = address,
+                loading = { BasicText("Loading") },
+                failed = { retry ->
+                    BasicText(
+                        "Try again",
+                        modifier = Modifier.fillMaxSize().clickable {
+                            retries++
+                            retry()
+                        },
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        waitUntil(timeoutMillis = TIMEOUT_MILLIS) { onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Try again").performClick()
+        waitUntil(timeoutMillis = TIMEOUT_MILLIS) { retries == 1 && onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 20_000L
+    }
+}

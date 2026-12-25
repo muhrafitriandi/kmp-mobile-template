@@ -1,5 +1,6 @@
 package com.yandey.kmplate.architecture
 
+import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.repoPath
 import kotlin.test.Test
@@ -29,7 +30,18 @@ class PlacementTest {
             .assertTrue { file -> file.imports.none { import -> DESIGNSYSTEM_FORBIDDEN_IMPORTS.any { import.name.startsWith(it) } } }
     }
 
+    @Test
+    fun thePlatformsWebView_staysInsideCoreWebview_andSoDoesTheListOfAllowedSites() {
+        // A web view of its own, or its own list, would skip the check of where a page may go (ADR 0035).
+        AppSources.production
+            .filterNot { it.repoPath.startsWith(CORE_WEBVIEW) }
+            .assertFalse { file -> file.imports.any { import -> WEB_VIEW_IMPORTS.any { import.name.startsWith(it) } } || "WebSites.parse(" in file.text }
+    }
+
     private companion object {
+        const val CORE_WEBVIEW = "/core/webview/"
+        val WEB_VIEW_IMPORTS = listOf("android.webkit.", "androidx.webkit.", "platform.WebKit.", "platform.SafariServices.")
+
         const val CORE_COMMON = "/core/common/"
         const val CORE_DESIGNSYSTEM = "/core/designsystem/"
 

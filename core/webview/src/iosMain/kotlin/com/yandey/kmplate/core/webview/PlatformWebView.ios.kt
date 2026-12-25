@@ -1,0 +1,47 @@
+package com.yandey.kmplate.core.webview
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.UIKitView
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readValue
+import platform.CoreGraphics.CGRectZero
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequest
+import platform.WebKit.WKWebView
+import platform.WebKit.WKWebViewConfiguration
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+internal actual fun PlatformWebView(
+    address: WebAddress,
+    javaScript: Boolean,
+    state: WebPageState,
+    modifier: Modifier,
+) {
+    // WKWebView holds its delegate weakly: this keeps it alive.
+    val delegate = remember(address, state) { WebPageDelegate(address.sites, state) }
+    UIKitView(
+        factory = {
+            createWebView(javaScript).apply {
+                navigationDelegate = delegate
+                state.goBack = { goBack() }
+                NSURL.URLWithString(address.url)?.let { loadRequest(NSURLRequest(uRL = it)) } ?: state.onFailed()
+            }
+        },
+        modifier = modifier,
+        onRelease = {
+            it.stopLoading()
+            it.navigationDelegate = null
+        },
+    )
+}
+
+/** WKWebView reads no app files unless asked with `loadFileURL`, which nothing here calls. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun createWebView(javaScript: Boolean): WKWebView {
+    val configuration = WKWebViewConfiguration()
+    configuration.defaultWebpagePreferences.allowsContentJavaScript = javaScript
+    return WKWebView(frame = CGRectZero.readValue(), configuration = configuration)
+}
