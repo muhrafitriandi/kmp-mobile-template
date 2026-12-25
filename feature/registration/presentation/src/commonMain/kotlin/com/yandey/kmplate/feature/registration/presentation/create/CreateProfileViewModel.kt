@@ -69,13 +69,7 @@ internal class CreateProfileViewModel(
 
         CreateProfileUiEvent.PickCountry -> sendEffect(CreateProfileUiEffect.OpenCountryPicker(state.value.form[RegistrationField.COUNTRY].text.ifBlank { null }))
 
-        CreateProfileUiEvent.PickPhoto -> sendEffect(CreateProfileUiEffect.OpenPhotoPicker)
-
-        is CreateProfileUiEvent.PhotoPicked -> keepPhoto(event.picked)
-
-        CreateProfileUiEvent.RetryPhoto -> state.value.photo?.let { upload(it.file) } ?: Unit
-
-        CreateProfileUiEvent.RemovePhoto -> removePhoto()
+        is CreateProfileUiEvent.Photo -> onPhotoEvent(event)
 
         CreateProfileUiEvent.Submit -> submit()
 
@@ -89,6 +83,16 @@ internal class CreateProfileViewModel(
         }
 
         CreateProfileUiEvent.KeepEditing -> updateState { copy(confirmingDiscard = false) }
+    }
+
+    private fun onPhotoEvent(event: CreateProfileUiEvent.Photo) = when (event) {
+        CreateProfileUiEvent.PickPhoto -> sendEffect(CreateProfileUiEffect.OpenPhotoPicker)
+
+        is CreateProfileUiEvent.PhotoPicked -> keepPhoto(event.picked)
+
+        CreateProfileUiEvent.RetryPhoto -> state.value.photo?.let { upload(it.file) } ?: Unit
+
+        CreateProfileUiEvent.RemovePhoto -> removePhoto()
     }
 
     private fun submit() {

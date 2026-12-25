@@ -2,13 +2,21 @@ package com.yandey.kmplate.image
 
 import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
+import coil3.network.CacheStrategy
+import coil3.network.CacheStrategy.WriteResult
+import coil3.network.NetworkRequest
+import coil3.network.NetworkResponse
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import coil3.request.Options
 import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.network.MediaHttpClient
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Single
 
@@ -18,6 +26,7 @@ import org.koin.core.annotation.Single
  * `RemoteImage` (`core:presentation`) draws what it loads.
  */
 @Single
+@OptIn(ExperimentalCoilApi::class)
 class AppImages(
     private val directories: AppDirectories,
     private val http: Lazy<MediaHttpClient>,
@@ -26,7 +35,7 @@ class AppImages(
     fun createLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         // Only what is added here: Coil would otherwise find its own network client on its own.
         .serviceLoaderEnabled(false)
-        .components { add(KtorNetworkFetcherFactory(httpClient = { http.value.client })) }
+        .components { add(KtorNetworkFetcherFactory(httpClient = { http.value.client }, cacheStrategy = { KeepOnlyPictures })) }
         .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build() }
         .diskCache { DiskCache.Builder().directory("${directories.cache}/$DISK_FOLDER".toPath()).maxSizeBytes(DISK_BYTES).build() }
         .crossfade(true)
@@ -39,5 +48,21 @@ class AppImages(
         /** Some hundreds of pictures. The least recently used one goes first. */
         const val DISK_BYTES: Long = 100L * 1024 * 1024
         private const val DISK_FOLDER = "images"
+    }
+}
+
+/** Coil also keeps a 404 or a 500, and a picture that was missing for a moment would stay missing. */
+@OptIn(ExperimentalCoilApi::class)
+private object KeepOnlyPictures : CacheStrategy by CacheStrategy.DEFAULT {
+    override suspend fun write(
+        cacheResponse: NetworkResponse?,
+        networkRequest: NetworkRequest,
+        networkResponse: NetworkResponse,
+        options: Options,
+    ): WriteResult = when {
+        HttpStatusCode.fromValue(networkResponse.code).isSuccess() ->
+            CacheStrategy.DEFAULT.write(cacheResponse, networkRequest, networkResponse, options)
+
+        else -> WriteResult.DISABLED
     }
 }
