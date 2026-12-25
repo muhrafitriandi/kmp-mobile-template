@@ -33,7 +33,7 @@ Versions in use when this skill was last checked: Kotlin 2.4.21, Compose Multipl
 | `collectAsStateWithLifecycle`, `LocalLifecycleOwner`, `LifecycleStartEffect`, `LifecycleResumeEffect`, `repeatOnLifecycle` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
 | `@Preview` (`androidx.compose.ui.tooling.preview.Preview`) | `org.jetbrains.compose.ui:ui-tooling-preview` (`ui-tooling` on the Android runtime classpath only) | `cmp.library` |
 | `stringResource`, `Res.string.*` (the module's own generated `Res`) | `org.jetbrains.compose.components:components-resources` | the feature's `build.gradle.kts` (live: `libs.compose.components.resources`); the API is also reachable through `core:designsystem` |
-| `AsyncImage` | `io.coil-kt.coil3:coil-compose` + `io.coil-kt.coil3:coil-network-ktor3` (the network fetcher; without it remote URLs don't load) | the feature's `build.gradle.kts`, when it shows remote images (live: `feature/articles/presentation`; `kmp-build-logic`) |
+| `RemoteImage` | `:core:presentation`, never Coil itself ([ADR 0037](../../../docs/adr/0037-images.md), Konsist `PlacementTest`) | `cmp.feature` |
 | `AppTheme`, tokens (`Spacing`, `ShapeTokens`), `AppIcons`, all components | `core:designsystem` | `cmp.feature` |
 | `ObserveEffects`, `UiText.asString()` | `core:presentation` | `cmp.feature` |
 | `ScreenScaffold`, `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:designsystem` (`layout`) | `cmp.feature` |
@@ -322,10 +322,7 @@ internal fun ArticleList(
 - **[Project]** A paged list is `PagedLazyColumn` (`core:presentation`): it owns the end trigger and the footers. A feature never writes its own load-more `snapshotFlow`.
 - **[Compose]** Fixed extra rows (footer, header) get a constant key that can't collide with item ids (`FooterKeys.LOADING`).
 - **[Compose]** Mixed row types (headers + items + ads) pass `contentType` so rows are reused only for the same layout.
-- **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
-<<<<<<< HEAD
-- **[Project]** A row is built while the list scrolls, in the same 16 ms as the frame, so it stays cheap: no animation, coroutine or `graphicsLayer` that waits for something rare such as a press. That is why `ListRow` lays out its clickable row itself: M3's clickable `ListItem` prepares eight animations per row, and the list stood still each time new rows came in (KMP-5907). Judge scrolling on a release build; a debug build is several times slower.
-=======
+- **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. A picture from a URL is a `RemoteImage` with a fixed size (`ThumbnailSize`), so rows don't jump when it arrives; it draws the loading and the failed state itself, and a decorative one has `contentDescription = null`.
 - **[Project]** Judge scrolling on a release build (`./gradlew :androidApp:installDevRelease`), never on debug: Android compiles a debug build's code while the list scrolls, so it freezes where release doesn't (KMP-5907). To compare two versions, measure instead of looking: `bash scripts/benchmark.sh scroll` (**kmp-build-logic**, "Baseline profiles").
 >>>>>>> KMP-6002-startup-off-main
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).

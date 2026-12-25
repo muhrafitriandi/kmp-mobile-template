@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.network.header.CommonHeaders
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.network.header.HttpHeaderNames
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
@@ -12,6 +13,7 @@ import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.resources.Resources
 import io.ktor.client.request.accept
@@ -39,21 +41,8 @@ fun createHttpClient(
     install(ContentNegotiation) { json(NetworkJson) }
     // Typed URLs from @Resource classes (ADR 0016); they resolve under the defaultRequest base URL below.
     install(Resources)
-    install(HttpTimeout) {
-        connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
-        socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
-        requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
-    }
-    install(HttpRequestRetry) {
-        // Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH.
-        retryIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, response ->
-            request.method in HttpClientDefaults.IDEMPOTENT_METHODS && response.status.value >= HttpClientDefaults.FIRST_SERVER_ERROR
-        }
-        retryOnExceptionIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, cause ->
-            request.method in HttpClientDefaults.IDEMPOTENT_METHODS && cause !is CancellationException
-        }
-        exponentialDelay(maxDelayMs = HttpClientDefaults.MAX_RETRY_DELAY_MS)
-    }
+    installTimeouts()
+    installRetry()
     install(Auth) {
         bearer {
             loadTokens { tokens.current() }
@@ -61,14 +50,7 @@ fun createHttpClient(
         }
     }
     install(CommonHeaders) { providers = headerProviders }
-    install(Logging) {
-        val networkLogger = logger.withTag(HttpClientDefaults.LOG_TAG)
-        this.logger = object : KtorLogger {
-            override fun log(message: String) = networkLogger.d { message }
-        }
-        level = config.logLevel
-        sanitizeHeader { it == HttpHeaders.Authorization || it == HttpHeaderNames.CLIENT_ID }
-    }
+    installLogging(logger, config.logLevel)
     defaultRequest {
         url(config.baseUrl)
         contentType(ContentType.Application.Json)
@@ -81,6 +63,34 @@ internal val NetworkJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
     coerceInputValues = true
+}
+
+/** The same limits for every client of the app. */
+internal fun HttpClientConfig<*>.installTimeouts() = install(HttpTimeout) {
+    connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
+    socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
+    requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
+}
+
+/** Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH. */
+internal fun HttpClientConfig<*>.installRetry() = install(HttpRequestRetry) {
+    retryIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, response ->
+        request.method in HttpClientDefaults.IDEMPOTENT_METHODS && response.status.value >= HttpClientDefaults.FIRST_SERVER_ERROR
+    }
+    retryOnExceptionIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, cause ->
+        request.method in HttpClientDefaults.IDEMPOTENT_METHODS && cause !is CancellationException
+    }
+    exponentialDelay(maxDelayMs = HttpClientDefaults.MAX_RETRY_DELAY_MS)
+}
+
+/** Into the app's [logger], without the headers that identify the user or the app. */
+internal fun HttpClientConfig<*>.installLogging(logger: Logger, logLevel: LogLevel) = install(Logging) {
+    val networkLogger = logger.withTag(HttpClientDefaults.LOG_TAG)
+    this.logger = object : KtorLogger {
+        override fun log(message: String) = networkLogger.d { message }
+    }
+    level = logLevel
+    sanitizeHeader { it == HttpHeaders.Authorization || it == HttpHeaderNames.CLIENT_ID }
 }
 
 internal object HttpClientDefaults {
