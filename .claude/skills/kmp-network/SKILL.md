@@ -89,8 +89,21 @@ fun createHttpClient(
     followRedirects = false
 
     install(ContentNegotiation) { json(NetworkJson) }
-    installTimeouts()
-    installRetry()
+    install(HttpTimeout) {
+        connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
+        socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
+        requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
+    }
+    install(HttpRequestRetry) {
+        // Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH.
+        retryIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, response ->
+            request.method in HttpClientDefaults.IDEMPOTENT_METHODS && response.status.value >= HttpClientDefaults.FIRST_SERVER_ERROR
+        }
+        retryOnExceptionIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, cause ->
+            request.method in HttpClientDefaults.IDEMPOTENT_METHODS && cause !is CancellationException
+        }
+        exponentialDelay(maxDelayMs = HttpClientDefaults.MAX_RETRY_DELAY_MS)
+    }
     install(Auth) {
         bearer {
             loadTokens { tokens.current() }
@@ -98,17 +111,19 @@ fun createHttpClient(
         }
     }
     install(CommonHeaders) { providers = headerProviders }
-    installLogging(logger, config.logLevel)
+    install(Logging) {
+        val networkLogger = logger.withTag(HttpClientDefaults.LOG_TAG)
+        this.logger = object : KtorLogger {
+            override fun log(message: String) = networkLogger.d { message }
+        }
+        level = config.logLevel
+        sanitizeHeader { it == HttpHeaders.Authorization || it == HttpHeaderNames.CLIENT_ID }
+    }
     defaultRequest {
         url(config.baseUrl)
         contentType(ContentType.Application.Json)
         accept(ContentType.Application.Json)
     }
-}
-
-/** Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH. */
-internal fun HttpClientConfig<*>.installRetry() = install(HttpRequestRetry) {
-    // … retryIf, retryOnExceptionIf, exponentialDelay
 }
 
 /** Lenient on purpose: new or missing backend fields must not break older app versions. */
@@ -217,10 +232,6 @@ fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProvid
 
 - **[Project]** The remote data source that needs it asks for `auth: AuthHttpClient` and calls `auth.client`.
 - **[Project]** Pinning applies to the base URL host only, so a pinned second host needs its own engine. Never build absolute URLs by string concatenation in a data source.
-
-### Images and other public files
-
-**[Project]** `MediaHttpClient` ([ADR 0037](../../../docs/adr/0037-images.md)) is the client for files on hosts that aren't the backend. It shares the engine, timeouts, retries and log with the API's client, follows redirects, and sends no token and none of the app's headers. `AppImages` (`:composeApp`) gives it to Coil. Never load a stranger's URL with the API's `HttpClient`: that host would get the user's token.
 
 ---
 

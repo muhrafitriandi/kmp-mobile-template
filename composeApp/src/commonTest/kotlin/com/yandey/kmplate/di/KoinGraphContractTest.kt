@@ -20,7 +20,6 @@ import com.yandey.kmplate.core.database.publishers.PublisherDao
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
-import com.yandey.kmplate.core.network.MediaHttpClient
 import com.yandey.kmplate.core.network.NetworkConfig
 import com.yandey.kmplate.core.network.TokenProvider
 import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
@@ -108,7 +107,6 @@ abstract class KoinGraphContractTest {
         koin.get<DeviceInfoHeaderProvider>()
         koin.get<HttpClientEngine>()
         koin.get<HttpClient>()
-        koin.get<MediaHttpClient>()
         koin.get<TaskRunner>()
         koin.get<AppDatabase>()
         koin.get<ArticleDao>() // sample:articles
