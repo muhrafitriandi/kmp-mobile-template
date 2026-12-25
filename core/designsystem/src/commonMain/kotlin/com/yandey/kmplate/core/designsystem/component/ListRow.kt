@@ -195,7 +195,7 @@ private fun RowSlot(
     textStyle: TextStyle,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalContentColor provides color, LocalTextStyle provides textStyle) { Box { content() } }
+    CompositionLocalProvider(LocalContentColor provides color, LocalTextStyle provides LocalTextStyle.current.merge(textStyle)) { Box { content() } }
 }
 
 /** [text] as usual, or with [shimmer] one shimmer line where each line of the text would be. */
@@ -204,14 +204,16 @@ private fun RowText(
     text: String,
     shimmer: ShimmerState?,
     color: Color = Color.Unspecified,
-    style: TextStyle = LocalTextStyle.current,
+    style: TextStyle = TextStyle.Default,
 ) {
+    // Merged like M3 does: the local style keeps the full line height, a typography style alone trims the first and last line.
+    val mergedStyle = LocalTextStyle.current.merge(style)
     if (shimmer == null) {
-        Text(text, color = color, style = style)
+        Text(text, color = color, style = mergedStyle)
         return
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    Text(text, color = color, style = style, onTextLayout = { layout = it }, modifier = Modifier.drawWithContent { layout?.let { drawShimmerLines(it, shimmer) } })
+    Text(text, color = color, style = mergedStyle, onTextLayout = { layout = it }, modifier = Modifier.drawWithContent { layout?.let { drawShimmerLines(it, shimmer) } })
 }
 
 @PreviewLightDark
