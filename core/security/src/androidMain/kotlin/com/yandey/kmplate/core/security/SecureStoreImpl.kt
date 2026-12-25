@@ -17,7 +17,8 @@ import java.security.GeneralSecurityException
 
 /**
  * Values are encrypted by [KeystoreCipher] (AES-256-GCM, key inside the Android Keystore) and stored in a private SharedPreferences
- * file; both are named [name]. `EncryptedSharedPreferences` is deprecated, so it isn't used.
+ * file; both are named [name]. `EncryptedSharedPreferences` is deprecated, so it isn't used. The file is opened by the
+ * first call, on the IO dispatcher: Koin builds this class while the app starts.
  */
 @Single
 class SecureStoreImpl(
@@ -25,7 +26,7 @@ class SecureStoreImpl(
     private val dispatchers: AppDispatchers,
     name: String = KeystoreConfig.SECURE_STORE,
 ) : SecureStore {
-    private val preferences: SharedPreferences = context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+    private val preferences: SharedPreferences by lazy { context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE) }
     private val cipher = KeystoreCipher(keyAlias = name)
     private val mutex = Mutex()
 
