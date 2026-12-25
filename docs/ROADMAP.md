@@ -2181,8 +2181,8 @@ Goal: apps made from the template can take its later improvements, and a new eng
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure) | none | 🔄 |
-| 10 | 61 | [Images done once](#phase-61-images-done-once) | 60 | ⬜ |
+| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure) | none | ✅ 2026-12-25 (owner steps open) |
+| 10 | 61 | [Images done once](#phase-61-images-done-once) | 60 | 🔄 |
 | 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | ⬜ |
 | 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
 
@@ -2198,7 +2198,7 @@ Goal: "it feels slow" becomes a number, and start-up does no slow work on the ma
 
 Result (2026-12-25):
 - **Scrolling (KMP-6001):** `bash scripts/benchmark.sh scroll` flings the article list of a release build on the connected phone and prints the frame times, with and without the Baseline Profile. `startup` and `all` work the same way. None of them runs on CI: an emulator's numbers mislead, so the script refuses one.
-- **Start-up (KMP-6002):** `DataCipherImpl` and `SecureStoreImpl` read their key and open their file at the first use, off the main thread, and no longer when Koin builds them. The rule is in the `kotlin-coroutines` skill.
+- **Start-up (KMP-6002):** `DataCipherImpl` and `SecureStoreImpl` read their key and open their file at the first use, off the main thread, instead of when Koin builds them. The rule is in the `kotlin-coroutines` skill.
 - **Verified:** `KoinGraphTest` builds the whole graph on the main thread with StrictMode on and fails with the file and line of every read there. With the fix taken out it failed at `SecureStoreImpl.kt:28`; with the fix it passes (run 51810005961). A second test reads the disk on purpose and checks that it is found.
 - **Start-up numbers:** time to the first frame with the Baseline Profile, median of each run on an emulator (run 51810844453, two runs each, in turns): 1050 and 961 ms before, 955 and 1022 ms after. **The difference is smaller than the noise.** What the ticket gives is a main thread that no longer waits for the keystore and the disk, not a faster start that these numbers can show.
 - **Scroll numbers:** this phase changes nothing about scrolling. The before and after come with the shared image in Phase 61, which does.
