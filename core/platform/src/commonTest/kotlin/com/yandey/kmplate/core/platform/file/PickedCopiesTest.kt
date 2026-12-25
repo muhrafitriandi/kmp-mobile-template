@@ -116,13 +116,15 @@ class PickedCopiesTest {
     }
 
     @Test
-    fun aNameFromAnotherApp_neverLeavesItsFolder() {
-        safeName("../../files/profile.json") shouldBe "profile.json"
-        safeName("C:\\photos\\ada.jpg") shouldBe "ada.jpg"
-        safeName("..") shouldBe "file"
-        safeName(" \n") shouldBe "file"
-        safeName("файл 📷.jpg") shouldBe "файл 📷.jpg"
-        safeName("a".repeat(500) + ".jpg").endsWith("a.jpg") shouldBe true
+    fun aNameFromAnotherApp_isOnlyShown_andNeverPartOfThePath() = runTest {
+        val file = add(Buffer().apply { writeString("hello") }, name = "../../50% #1?.jpg").getOrNull().shouldNotBeNull()
+
+        file.name shouldBe "50% #1?.jpg"
+        file.path.substringAfter("$cache/picked/").all { it.isLetterOrDigit() || it == '_' } shouldBe true
+        shownName("C:\\photos\\ada.jpg") shouldBe "ada.jpg"
+        shownName(" \n") shouldBe "file"
+        shownName("файл 📷.jpg") shouldBe "файл 📷.jpg"
+        shownName("a".repeat(500) + ".jpg").endsWith("a.jpg") shouldBe true
     }
 
     private fun deleteAll(path: Path) {

@@ -20,8 +20,8 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * The folder of copied files: `<cache>/picked/<time>_<random>/<name>`. Each copy has a folder of its own, so two files of
- * one name never meet, and the folder's name says when it can go.
+ * The folder of copied files, `<cache>/picked/<time>_<random>`: the name says when a copy can go. The file's own name is
+ * only in [LocalFile.name], so a path never has a character that an address (`RemoteImage`) reads as something else.
  */
 @Factory
 internal class PickedCopies(
@@ -39,37 +39,30 @@ internal class PickedCopies(
         maxSizeBytes: Long,
     ): Result<LocalFile, PickedFileError> {
         deleteOld()
-        val folder = Path(root, "${clock.now().toEpochMilliseconds()}_${Uuid.random().toHexString()}")
-        val copy = Path(folder, safeName(name))
+        val copy = Path(root, "${clock.now().toEpochMilliseconds()}_${Uuid.random().toHexString()}")
         var size = 0L
         try {
-            files.createDirectories(folder)
+            files.createDirectories(root)
             size = source.use { from -> files.sink(copy).buffered().use { to -> from.copyTo(to, limit = maxSizeBytes) } }
         } catch (_: IOException) {
             // No room left, or the app that owns the file stopped sending: the user picks again.
             size = 0L
         } finally {
-            if (size !in 1..maxSizeBytes) delete(folder)
+            if (size !in 1..maxSizeBytes) files.delete(copy, mustExist = false)
         }
         return when {
             size == 0L -> Result.Failure(PickedFileError.Unreadable)
             size > maxSizeBytes -> Result.Failure(PickedFileError.TooLarge(maxSizeBytes))
-            else -> Result.Success(LocalFile(copy.toString(), copy.name, mimeType, size))
+            else -> Result.Success(LocalFile(copy.toString(), shownName(name), mimeType, size))
         }
     }
 
     private fun deleteOld() {
         if (!files.exists(root)) return
-        files.list(root).filter { it.createdAt() < clock.now() - KEPT }.forEach(::delete)
+        files.list(root).filter { it.createdAt() < clock.now() - KEPT }.forEach { files.delete(it, mustExist = false) }
     }
 
     private fun Path.createdAt(): Instant = Instant.fromEpochMilliseconds(name.substringBefore('_').toLongOrNull() ?: 0)
-
-    private fun delete(folder: Path) {
-        if (!files.exists(folder)) return
-        files.list(folder).forEach { files.delete(it) }
-        files.delete(folder)
-    }
 
     private companion object {
         const val FOLDER = "picked"
@@ -77,9 +70,9 @@ internal class PickedCopies(
     }
 }
 
-/** A provider may answer with anything: a path, or nothing. Only the last part is a name. */
-internal fun safeName(name: String): String = name.substringAfterLast('/').substringAfterLast('\\').filterNot { it.isISOControl() }.trim()
-    .takeUnless { it.isEmpty() || it == "." || it == ".." }?.takeLast(MAX_NAME_LENGTH) ?: "file"
+/** Another app chose this name: only its last part, without line breaks, and never empty. */
+internal fun shownName(name: String): String =
+    name.substringAfterLast('/').substringAfterLast('\\').filterNot { it.isISOControl() }.trim().takeLast(MAX_NAME_LENGTH).ifEmpty { "file" }
 
 private const val MAX_NAME_LENGTH = 100
 
