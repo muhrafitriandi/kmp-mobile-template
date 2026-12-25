@@ -2186,15 +2186,30 @@ Goal: apps made from the template can take its later improvements, and a new eng
 | 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | ⬜ |
 | 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
 
-## Phase 60: Speed you can measure
+## Phase 60: Speed you can measure ✅
 
 Goal: "it feels slow" becomes a number, and start-up does no slow work on the main thread.
 
-- [ ] KMP-6001: a scrolling benchmark on a release build, run on a connected phone with one command; not on CI
-- [ ] KMP-6002: the encryption and settings-file setup leaves the main thread at start-up
-- [ ] KMP-60xx: close-out
+- [x] KMP-6001: a scrolling benchmark on a release build, run on a connected phone with one command; not on CI
+- [x] KMP-6002: the encryption and settings-file setup leaves the main thread at start-up
+- [x] KMP-60xx: close-out
 
 **Verify:** both benchmarks give numbers before and after; a test fails when that setup is back on the main thread.
+
+Result (2026-12-25):
+- **Scrolling (KMP-6001):** `bash scripts/benchmark.sh scroll` flings the article list of a release build on the connected phone and prints the frame times, with and without the Baseline Profile. `startup` and `all` work the same way. None of them runs on CI: an emulator's numbers mislead, so the script refuses one.
+- **Start-up (KMP-6002):** `DataCipherImpl` and `SecureStoreImpl` read their key and open their file at the first use, off the main thread, and no longer when Koin builds them. The rule is in the `kotlin-coroutines` skill.
+- **Verified:** `KoinGraphTest` builds the whole graph on the main thread with StrictMode on and fails with the file and line of every read there. With the fix taken out it failed at `SecureStoreImpl.kt:28`; with the fix it passes (run 51810005961). A second test reads the disk on purpose and checks that it is found.
+- **Start-up numbers:** time to the first frame with the Baseline Profile, median of each run on an emulator (run 51810844453, two runs each, in turns): 1050 and 961 ms before, 955 and 1022 ms after. **The difference is smaller than the noise.** What the ticket gives is a main thread that no longer waits for the keystore and the disk, not a faster start that these numbers can show.
+- **Scroll numbers:** this phase changes nothing about scrolling. The before and after come with the shared image in Phase 61, which does.
+- **Not explained:** one earlier start-up run with the fix failed on an emulator that had just started (run 51808358889). Five later runs, two of the old code and three with the fix, passed.
+- **CI (last run of each PR):**
+  - #286 (0ec70cd): CI 51808473305, Scaffold 51808473232.
+  - #287 (cce590b): CI 51810757803, Scaffold 51810757747, Android device 51810758554.
+
+Owner steps:
+- [ ] Run `bash scripts/benchmark.sh startup` and `scroll` once on a phone and note the numbers: they are the ones to compare a later change with
+- [ ] Delete the Phase 60 branches once merged (`KMP-6001-scroll-benchmark`, `KMP-6002-startup-off-main`, and this close-out)
 
 ## Phase 61: Images done once
 
