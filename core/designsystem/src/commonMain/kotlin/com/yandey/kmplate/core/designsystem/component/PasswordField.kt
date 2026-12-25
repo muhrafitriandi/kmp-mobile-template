@@ -82,7 +82,7 @@ fun PasswordField(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PasswordFieldStatesPreview() {
+internal fun PasswordFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         PasswordField(value = "hunter2", onValueChange = {}, onVisibilityChange = {}, label = "Masked")
         PasswordField(value = "hunter2", onValueChange = {}, onVisibilityChange = {}, label = "Visible", visible = true)

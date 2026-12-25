@@ -67,7 +67,7 @@ fun MorphLoader(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun MorphLoaderStatesPreview() {
+internal fun MorphLoaderStatesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
         MorphLoader()
         MorphLoader(contained = true)

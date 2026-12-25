@@ -20,3 +20,7 @@ expect fun ComposeUiTest.enablePlatformAccessibilityChecks()
  */
 @OptIn(ExperimentalTestApi::class)
 expect fun ComposeUiTest.withoutPlatformAccessibilityChecks(block: ComposeUiTest.() -> Unit)
+
+/** What the accessibility checks find on the screen now, as text instead of a failed test. Null when they find nothing. */
+@OptIn(ExperimentalTestApi::class)
+internal expect fun ComposeUiTest.platformAccessibilityProblem(): String?

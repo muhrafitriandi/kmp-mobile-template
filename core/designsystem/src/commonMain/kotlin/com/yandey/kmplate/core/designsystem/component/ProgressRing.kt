@@ -94,7 +94,7 @@ fun ProgressRing(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ProgressRingStatesPreview() {
+internal fun ProgressRingStatesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
         ProgressRing(progress = 0.6f)
         ProgressRing(determinate = false)

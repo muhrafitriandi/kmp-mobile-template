@@ -888,14 +888,14 @@ private val previewRows = listOf(${model}UiModel(1, "First"), ${model}UiModel(2,
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${Name}HomeContentPreview() {
+internal fun ${Name}HomeContentPreview() {
     ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Content(previewRows)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${Name}HomeEmptyPreview() {
+internal fun ${Name}HomeEmptyPreview() {
     ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Empty), onEvent = {})
 }
 EOF
@@ -1053,6 +1053,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import $base.core.designsystem.theme.AppTheme
 import $base.core.presentation.state.LoadState
 import $base.core.presentation.text.UiText
+import $base.core.testing.ui.checkInEveryUserSetting
 import $base.core.testing.ui.enablePlatformAccessibilityChecks
 import $pkg.presentation.model.${model}UiModel
 import $res.Res
@@ -1064,6 +1065,15 @@ import kotlin.test.Test
 /** On a device and the iOS simulator (\`*UiTest\` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class ${Name}HomeUiTest {
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("content") { ${Name}HomeContentPreview() }
+            sample("empty") { ${Name}HomeEmptyPreview() }
+        }
+    }
+
     @Test
     fun theRows_areListed() = runComposeUiTest {
         enablePlatformAccessibilityChecks()

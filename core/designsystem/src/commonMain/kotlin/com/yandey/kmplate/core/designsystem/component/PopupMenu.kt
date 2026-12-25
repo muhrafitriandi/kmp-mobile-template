@@ -105,7 +105,7 @@ fun PopupMenu(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PopupMenuStatesPreview() {
+internal fun PopupMenuStatesPreview() {
     Box {
         PopupMenu(
             items = listOf(

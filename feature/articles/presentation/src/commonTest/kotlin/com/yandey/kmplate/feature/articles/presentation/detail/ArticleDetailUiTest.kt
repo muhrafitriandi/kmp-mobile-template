@@ -10,6 +10,7 @@ import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_back
@@ -24,6 +25,18 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class ArticleDetailUiTest {
     private val article = ArticleUiModel(7, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/7")
+
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("Article detail content") { ArticleDetailContentPreview() }
+            sample("Article detail loading") { ArticleDetailLoadingPreview() }
+            sample("Article detail error") { ArticleDetailErrorPreview() }
+            sample("Article detail not found") { ArticleDetailNotFoundPreview() }
+            sample("No article selected") { NoArticleSelectedPreview() }
+        }
+    }
 
     @Test
     fun theArticle_isShown_withItsActions() = runComposeUiTest {

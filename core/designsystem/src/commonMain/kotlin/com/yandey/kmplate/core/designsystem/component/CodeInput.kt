@@ -232,7 +232,7 @@ private val CaretWidth = 2.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CodeInputStatesPreview() {
+internal fun CodeInputStatesPreview() {
     Column(Modifier.padding(Spacing.L).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CodeInputStyle.entries.forEach { style -> CodeInput(value = "123", onValueChange = {}, style = style) }
         CodeInput(value = "1234", onValueChange = {}, length = 4, masked = true)

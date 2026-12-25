@@ -230,7 +230,7 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleListLoadingPreview() {
+internal fun ArticleListLoadingPreview() {
     ArticleListScreen(ArticleListUiState(articles = PagingState(isRefreshing = true)), onEvent = {})
 }
 ```

@@ -86,7 +86,7 @@ private val ThemePreference.label: StringResource
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SettingsHomeScreenPreview() {
+internal fun SettingsHomeScreenPreview() {
     SettingsHomeScreen(
         SettingsHomeUiState(themePreference = ThemePreference.DARK, appVersion = "1.4.0", environment = "qa"),
         onEvent = {},

@@ -228,7 +228,7 @@ private val SampleSparkline = listOf(12f, 18f, 15f, 22f, 20f, 28f, 26f, 34f, 31f
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatCardStylesPreview() {
+internal fun StatCardStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         CardStyle.entries.forEach { StatCard(label = "Bookings", value = 1284, style = it, deltaPercent = 12.4f) }
     }
@@ -237,7 +237,7 @@ private fun StatCardStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatCardFormatsPreview() {
+internal fun StatCardFormatsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         StatCard(
             label = "Balance",
