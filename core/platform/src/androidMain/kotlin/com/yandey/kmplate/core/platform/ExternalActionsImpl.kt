@@ -23,12 +23,11 @@ internal class ExternalActionsImpl(@Provided context: Context) : ExternalActions
 
     override val hasLanguageSettings: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-    override fun openLanguageSettings(): EmptyResult<ExternalActionError> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            start(ExternalIntents.languageSettings(appContext.packageName))
-        } else {
-            Result.Failure(ExternalActionError.NoHandler)
-        }
+    override fun openLanguageSettings(): EmptyResult<ExternalActionError> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        start(ExternalIntents.languageSettings(appContext.packageName))
+    } else {
+        Result.Failure(ExternalActionError.NoHandler)
+    }
 
     override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> = start(ExternalIntents.systemSettings(page))
 

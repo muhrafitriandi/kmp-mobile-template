@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.paging.PagingState
 import com.yandey.kmplate.core.presentation.search.SearchState
@@ -32,6 +33,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_title
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -39,7 +41,7 @@ import kotlin.test.Test
 /** Each list state and its events, on a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class ArticleListUiTest {
-    private fun article(id: Long) = ArticleUiModel(id, "Article $id", "Summary $id", null, "NASA", "3 Dec 2026", "https://example.com/$id")
+    private fun article(id: Long) = ArticleUiModel(id, "Article $id", "Summary $id", null, "NASA", LocalDate(2026, 12, 3), "https://example.com/$id")
 
     @Test
     fun everyState_worksWithTheUsersSettings() = runComposeUiTest {

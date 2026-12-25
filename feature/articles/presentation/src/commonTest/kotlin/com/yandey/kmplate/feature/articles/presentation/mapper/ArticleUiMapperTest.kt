@@ -2,10 +2,10 @@ package com.yandey.kmplate.feature.articles.presentation.mapper
 
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.shouldBe
-import kotlin.test.Test
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.time.Instant
 
 class ArticleUiMapperTest {
     private val lateEveningUtc = Instant.parse("2026-12-03T23:30:00Z")
