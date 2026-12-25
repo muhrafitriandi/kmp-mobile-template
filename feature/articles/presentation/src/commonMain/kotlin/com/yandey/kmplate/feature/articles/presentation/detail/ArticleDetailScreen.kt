@@ -162,27 +162,27 @@ private val PlaceholderArticle = ArticleUiModel(
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailContentPreview() {
+internal fun ArticleDetailContentPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Content(SampleArticles.first())), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailLoadingPreview() {
+internal fun ArticleDetailLoadingPreview() {
     ArticleDetailScreen(ArticleDetailUiState(isRefreshing = true), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailErrorPreview() {
+internal fun ArticleDetailErrorPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailNotFoundPreview() {
+internal fun ArticleDetailNotFoundPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Empty), onEvent = {})
 }

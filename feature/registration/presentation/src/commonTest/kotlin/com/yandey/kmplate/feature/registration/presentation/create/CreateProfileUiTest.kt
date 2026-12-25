@@ -24,6 +24,7 @@ import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import com.yandey.kmplate.core.testing.error.FakeErrorPresenter
+import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
@@ -73,6 +74,17 @@ class CreateProfileUiTest {
 
     private fun ComposeUiTest.waitForUsernameCheck() = waitUntil(timeoutMillis = CHECK_TIMEOUT_MS) {
         viewModel.state.value.form[RegistrationField.USERNAME].async != AsyncCheck.Checking
+    }
+
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("Empty") { CreateProfileEmptyPreview() }
+            sample("Errors") { CreateProfileErrorsPreview() }
+            sample("Saved") { CreateProfileSavedPreview() }
+            sample("Saved offline") { CreateProfileSavedOfflinePreview() }
+        }
     }
 
     @Test

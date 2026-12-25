@@ -148,7 +148,7 @@ private fun RowText(text: String, shimmer: ShimmerState?) {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ListRowLinesPreview() {
+internal fun ListRowLinesPreview() {
     Column {
         ListRow(headline = "Glacier hike", showDivider = true)
         ListRow(headline = "Glacier hike", supportingText = "Saturday · 6.4 km", leadingContent = { Icon(AppIcons.DirectionsRun, contentDescription = null) }, showDivider = true)
@@ -164,7 +164,7 @@ private fun ListRowLinesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ListRowInteractivePreview() {
+internal fun ListRowInteractivePreview() {
     Column {
         ListRow(headline = "Wi-Fi", onClick = {}, trailingContent = { Switch(checked = true, onCheckedChange = null) })
         ListRow(headline = "Remember me", onClick = {}, leadingContent = { Checkbox(checked = true, onCheckedChange = null) })
@@ -175,7 +175,7 @@ private fun ListRowInteractivePreview() {
 @PreviewLightDark
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ListRowPlaceholderPreview() {
+internal fun ListRowPlaceholderPreview() {
     val shimmer = rememberShimmer(ShimmerEffect.None)
     Column {
         ListRow(headline = "Glacier hike", supportingText = "Saturday · 6.4 km", shimmer = shimmer, showDivider = true)

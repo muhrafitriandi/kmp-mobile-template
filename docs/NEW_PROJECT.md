@@ -57,6 +57,7 @@ It removes the samples' modules, routes, entries, Room tables and schemas, strin
 - `AppDatabase` is at `version = 1` with one `PlaceholderEntity`, because Room needs a table. Replace it with your first feature's entities and keep version 1 until the app ships. Room exports the new v1 schema on the next build.
 - Without `settings`, nothing binds an `AppearanceSource`, so the app follows the system theme.
 - `core:platform` stays (`ExternalActions`, with no caller left).
+- `core:webview` stays, with no caller. Name your sites in `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`, or leave `none`.
 - `core:background` stays, with no task declared: `BackgroundWork.start()` then schedules nothing. See [Background work on iOS](#background-work-on-ios) for the `Info.plist` keys.
 - The shell's own tests keep running on a fake feature in `core:testing` (`AppShellUiTest`, `NavigationHostUiTest`, `ProcessDeathUiTest`).
 - Still yours to change: the API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API), and mentions of the samples in docs. The script prints the `git grep` that finds them; skill excerpts that quote a removed sample are skipped by `check-skills`.

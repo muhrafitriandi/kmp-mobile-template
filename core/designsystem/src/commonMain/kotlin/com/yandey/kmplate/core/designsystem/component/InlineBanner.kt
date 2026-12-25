@@ -141,7 +141,7 @@ fun InlineBanner(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun InlineBannerTonesPreview() {
+internal fun InlineBannerTonesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         StatusTone.entries.forEach { InlineBanner(message = "$it: changes sync when you're back online.", tone = it, icon = AppIcons.Info) }
     }
@@ -150,7 +150,7 @@ private fun InlineBannerTonesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun InlineBannerStylesPreview() {
+internal fun InlineBannerStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         BannerStyle.entries.forEach { style ->
             InlineBanner(

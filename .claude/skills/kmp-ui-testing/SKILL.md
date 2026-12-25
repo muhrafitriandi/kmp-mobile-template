@@ -130,6 +130,26 @@ A UI test is done when it is green on **both**.
 - **[Project]** The navigator ignores a push within 300 ms of the last screen being shown, on the real clock (**kmp-navigation**). A test that opens a screen and right away taps something on it that opens the next one calls `waitPastTheDoubleTapGuard()` (`core:testing`, `ui/`) before that tap, as a person would wait; a fast simulator otherwise taps inside the window and the next screen never opens (live: `AppUiTest.thePickedCountry_comesBackToTheForm_andFillsItsField`). Back is never held back, so it needs no wait.
 - **[Project]** Don't switch the checks off for a failing component. Fix the component (`kmp-compose-components`, Accessibility). If the framework is wrong, write a test-specific suppression with a comment that says why.
 
+## Users' settings
+
+**[Project]** Every screen and component is drawn with large text (twice the size), in the dark theme, right to left and in a 320 dp wide window. `checkInEveryUserSetting` (`core:testing`) takes a screen's previews, so a state is written once:
+
+```kotlin
+@Test
+fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+    enablePlatformAccessibilityChecks()
+    checkInEveryUserSetting {
+        sample("content") { OrdersHomeContentPreview() }
+        sample("empty") { OrdersHomeEmptyPreview() }
+    }
+}
+```
+
+- It fails with the name of every control that is cut off, whose label is cut off, or that no scrolling reaches. On Android it also runs the accessibility checks in each setting, which find a dark theme with too little contrast.
+- It lists every problem at once. The usual fixes: let the screen scroll, let a row wrap (`FlowRow`), use `heightIn(min = …)` instead of `height(…)`, and give a label room instead of `maxLines = 1`.
+- Previews are `internal`, not `private`, so the test can use them. The generators write the test, and Konsist (`ScreenStateTest`) fails when a preview is in no test. Pass `scrolls = true` for a component's previews, which may be higher than a screen.
+- Another window on top (a dialog, a menu) keeps the device's own text size: check those by hand.
+
 ## Synchronization — the v2 dispatcher rules
 
 This is the most common reason a UI test hangs, flakes, or passes for the wrong reason. Read it before writing any test that touches `LaunchedEffect`, `produceState`, `rememberCoroutineScope`, animations, or a ViewModel.
@@ -448,6 +468,13 @@ fun app_loadsFromTheNetwork_andOpensTheArticle() = runComposeUiTest {
 
 ---
 
+## Leaks
+
+**[Project]** `LeakUiTest` (`:composeApp`) opens and leaves every route in `appRoutes` (`core:testing`) on the real graph and requires that each screen's ViewModel can be collected, on Android and iOS ([ADR 0036](../../../docs/adr/0036-memory-leaks.md)). A new screen needs nothing: the generators add its route, and Konsist (`ModuleBoundariesTest`) fails when a route is missing.
+
+- When it names a ViewModel, open and leave that screen in a debug build: LeakCanary shows the chain of references that holds it. Usually a singleton kept a callback (`viewModel::onEvent`) or a job runs in the app's scope.
+- Another object that ends its own life (a player, a map) calls `LeakWatch.expectReleased(it)` where it is thrown away, and both the test and LeakCanary watch it.
+
 ## Robot pattern (E2E only)
 
 When an E2E flow has 3+ test cases, or when multiple tests share the same multi-step setup/assertions, use the Robot pattern to encapsulate UI interactions. Don't reach for it on a single-screen test: the boilerplate isn't worth it there.
@@ -563,6 +590,7 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | Starting Koin in an E2E test and not stopping it | `stopKoin()` in `@AfterTest`; replace bindings with `loadKoinModules` after `startKoinGraph(…)` (`startAppTestKoin`). |
 | A `commonTest` E2E that replaces only the `HttpClientEngine` / `AppDatabase` | On Android it fails with `NoDefinitionFoundException: android.content.Context` (the network stack needs it). In `commonTest`, replace the repository; for the real data layer, use `androidDeviceTest` with `initKoin { androidContext(…) }`. |
 | Content without `AppTheme(dynamicColor = false)` | Wrap it: real theme, fixed colors. |
+| A `commonTest` UI test that draws a native view (`UIKitView`, so `WebPage` too) | On iOS it fails with `LocalInteropContainer not provided`: the test scene has no place for native views. Put it in `androidDeviceTest`, and test the iOS half without Compose, as `WebPageDelegateTest` does. |
 | Only running UI tests on Android, or trusting CI for them | Run `connectedAndroidDeviceTest` and `iosSimulatorArm64Test` (Mac) yourself: CI runs neither, and text input, insets, and back navigation behave differently on iOS. |
 | Asserting on intermediate UI states without controlling the clock | `autoAdvance = false`, advance to the moment, assert. |
 | Re-testing ViewModel logic through UI | Move to `kmp-unit-testing`. UI tests verify the UI reflects the state. |

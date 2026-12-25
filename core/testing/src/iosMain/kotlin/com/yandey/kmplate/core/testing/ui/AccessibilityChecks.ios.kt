@@ -9,3 +9,6 @@ actual fun ComposeUiTest.enablePlatformAccessibilityChecks() = Unit
 
 @OptIn(ExperimentalTestApi::class)
 actual fun ComposeUiTest.withoutPlatformAccessibilityChecks(block: ComposeUiTest.() -> Unit) = block()
+
+@OptIn(ExperimentalTestApi::class)
+internal actual fun ComposeUiTest.platformAccessibilityProblem(): String? = null

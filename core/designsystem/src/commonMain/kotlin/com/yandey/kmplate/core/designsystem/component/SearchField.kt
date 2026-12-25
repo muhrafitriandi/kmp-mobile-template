@@ -199,7 +199,7 @@ private val AvatarIconSize = 20.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SearchFieldStatesPreview() {
+internal fun SearchFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         SearchField(query = "", onQueryChange = {}, placeholder = "Search", modifier = Modifier.fillMaxWidth())
         SearchField(query = "Hiking", onQueryChange = {}, trailing = SearchTrailing.Clear, modifier = Modifier.fillMaxWidth())

@@ -35,6 +35,7 @@ import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.security.integrity.IntegrityConfig
+import com.yandey.kmplate.core.webview.WebSites
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.publishers.domain.repository.PublisherRepository
 import com.yandey.kmplate.feature.registration.domain.repository.ProfileRepository
@@ -99,6 +100,7 @@ abstract class KoinGraphContractTest {
         koin.get<AppDirectories>()
         koin.get<NetworkConfig>()
         koin.get<IntegrityConfig>()
+        koin.get<WebSites>()
         koin.get<DeviceInfo>()
         koin.get<ClientIdHeaderProvider>()
         koin.get<DeviceInfoHeaderProvider>()

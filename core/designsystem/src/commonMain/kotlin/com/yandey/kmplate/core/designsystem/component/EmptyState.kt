@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,7 +93,9 @@ fun EmptyState(
         ) {
             EmptyStateText(title, body, compact, colors.titleColor, titleStyle)
             if (primaryActionLabel != null || secondaryActionLabel != null) {
-                Row(Modifier.padding(top = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                // The second action goes below the first when a large text leaves no room beside it.
+                val alignment = if (compact) Alignment.Start else Alignment.CenterHorizontally
+                FlowRow(Modifier.padding(top = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S, alignment)) {
                     primaryActionLabel?.let { PillButton(text = it, onClick = onPrimaryActionClick ?: {}) }
                     secondaryActionLabel?.let { PillButton(text = it, onClick = onSecondaryActionClick ?: {}, style = ButtonStyle.Text) }
                 }
@@ -149,7 +152,7 @@ private fun EmptyStateText(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun EmptyStateVerticalPreview() {
+internal fun EmptyStateVerticalPreview() {
     EmptyState(
         icon = AppIcons.Inbox,
         title = "No trips yet",
@@ -162,13 +165,13 @@ private fun EmptyStateVerticalPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun EmptyStateCompactPreview() {
+internal fun EmptyStateCompactPreview() {
     EmptyState(icon = AppIcons.Inbox, title = "No messages", body = "Hosts reply here.", layout = EmptyStateLayout.Compact)
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun EmptyStateTitleOnlyPreview() {
+internal fun EmptyStateTitleOnlyPreview() {
     EmptyState(title = "Nothing matches your filters")
 }

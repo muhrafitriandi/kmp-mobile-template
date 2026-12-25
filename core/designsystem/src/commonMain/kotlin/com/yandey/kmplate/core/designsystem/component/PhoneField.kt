@@ -190,7 +190,7 @@ private val ChipIconSize = 18.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PhoneFieldStatesPreview() {
+internal fun PhoneFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         PhoneField(number = "81234567890", onNumberChange = {}, onCountryClick = {}, label = "Indonesia")
         PhoneField(number = "4155550123", onNumberChange = {}, onCountryClick = {}, label = "United States", country = PhoneCountry.US, style = InputFieldStyle.Outlined)

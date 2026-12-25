@@ -60,6 +60,7 @@ graph TD
     core_presentation[":core:presentation"]
     core_security[":core:security"]
     core_testing[":core:testing"]
+    core_webview[":core:webview"]
     feature_articles_data[":feature:articles:data"]
     feature_articles_domain[":feature:articles:domain"]
     feature_articles_presentation[":feature:articles:presentation"]
@@ -93,6 +94,7 @@ graph TD
     composeApp --> core_platform
     composeApp --> core_presentation
     composeApp --> core_security
+    composeApp --> core_webview
     composeApp --> feature_articles_data
     composeApp --> feature_articles_domain
     composeApp --> feature_articles_presentation
@@ -127,6 +129,7 @@ graph TD
     core_testing --> core_network
     core_testing --> core_platform
     core_testing --> core_presentation
+    core_webview --> core_common
     feature_articles_data --> core_background
     feature_articles_data --> core_database
     feature_articles_data --> core_network
@@ -210,6 +213,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
 | Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
 | Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
+| Web pages | `core:webview`: `WebPage` shows only a `WebAddress`, which `WebSites` makes for the environment's allowed sites; scripts off by default, device files never readable (ADR 0035) | `kmp-compose-architecture` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
 | Logging | Kermit behind `core:observability` | `kmp-project-conventions` |
