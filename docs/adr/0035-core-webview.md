@@ -18,7 +18,7 @@ Apps show pages they don't build natively: help, terms, a payment step. A web vi
 
 Option 3, closed by default. Option 1 stays the way to open every other page.
 
-1. **The environment names the sites** (`<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`): host names, `*.example.com`, or `none`. Only `https`, without a port or a user name. An entry that isn't a host name stops the app at start-up.
+1. **The environment names the sites** (`<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`): host names, `*.example.com`, or `none`. A site's plain address (`https://help.example.com/`) counts as its host name. Only `https`, without a port or a user name. An entry that isn't a host name stops the app at start-up.
 2. **`WebPage` takes a `WebAddress`, not a string.** Only `WebSites.address(url)` makes one, so a URL that wasn't checked doesn't compile.
 3. **The page can't leave the sites.** One common function (`decide`) answers for both platforms. A tapped link that leads elsewhere is given to the screen; a redirect, script or form is stopped before it is sent.
 4. **Scripts are off** unless the page asks for them with `javaScript = true`. **Files on the device are never readable**: there is no parameter for it, because no page of a website needs it.

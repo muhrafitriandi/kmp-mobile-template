@@ -70,9 +70,32 @@ class WebSitesTest {
         WebSites.parse("none").address("https://help.example.com/") shouldBe Result.Failure(WebPageError.SITE_NOT_ALLOWED)
     }
 
+    /** Copied from a browser's address bar. */
+    @Test
+    fun anEntryWrittenAsTheSitesAddress_isItsHostName() {
+        val copied = WebSites.parse("https://help.example.com/, HTTPS://*.Shop.test")
+
+        copied.origins shouldBe sites.origins
+        copied.address("https://help.example.com/faq") shouldBe Result.Success(WebAddress("https://help.example.com/faq", copied))
+        copied.address("https://evil.test/") shouldBe Result.Failure(WebPageError.SITE_NOT_ALLOWED)
+    }
+
     @Test
     fun anEntryThatIsNotAHostName_failsAtStartUp_andIsNamed() {
-        listOf("https://help.example.com", "help.example.com/faq", "*", "*.com", "localhost", "a..b.com", "help.example.com,", "-a.com").forEach {
+        listOf(
+            "http://help.example.com",
+            "https://help.example.com/faq",
+            "https://help.example.com:8443",
+            "https://a@help.example.com",
+            "https://",
+            "help.example.com/faq",
+            "*",
+            "*.com",
+            "localhost",
+            "a..b.com",
+            "help.example.com,",
+            "-a.com",
+        ).forEach {
             withClue(it) { shouldThrow<IllegalStateException> { WebSites.parse(it) }.message shouldContain "ALLOWED_SITES" }
         }
     }

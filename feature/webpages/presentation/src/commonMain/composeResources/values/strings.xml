@@ -3,7 +3,7 @@
     <string name="webpages_site_title">A website</string>
     <string name="webpages_site_summary">Stays on the allowed sites. Other links open in the browser.</string>
     <string name="webpages_site_not_allowed_title">This site isn\'t allowed</string>
-    <string name="webpages_site_not_allowed_body">Add the host of %1$s to DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING in env.properties and build the app again.</string>
+    <string name="webpages_site_not_allowed_body">Add %1$s to DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING in env.properties and build the app again.</string>
     <string name="webpages_feedback_title">A page that talks to the app</string>
     <string name="webpages_feedback_summary">Ships with the app and works offline.</string>
     <string name="webpages_feedback_question">How do you like this app?</string>

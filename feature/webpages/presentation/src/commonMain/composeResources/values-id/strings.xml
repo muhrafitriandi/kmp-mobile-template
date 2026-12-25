@@ -3,7 +3,7 @@
     <string name="webpages_site_title">Sebuah situs web</string>
     <string name="webpages_site_summary">Tetap di situs yang diizinkan. Tautan lain dibuka di browser.</string>
     <string name="webpages_site_not_allowed_title">Situs ini tidak diizinkan</string>
-    <string name="webpages_site_not_allowed_body">Tambahkan host dari %1$s ke DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING di env.properties, lalu build ulang aplikasi.</string>
+    <string name="webpages_site_not_allowed_body">Tambahkan %1$s ke DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING di env.properties, lalu build ulang aplikasi.</string>
     <string name="webpages_feedback_title">Halaman yang berbicara dengan aplikasi</string>
     <string name="webpages_feedback_summary">Disertakan dalam aplikasi dan berfungsi tanpa internet.</string>
     <string name="webpages_feedback_question">Bagaimana pendapat Anda tentang aplikasi ini?</string>
