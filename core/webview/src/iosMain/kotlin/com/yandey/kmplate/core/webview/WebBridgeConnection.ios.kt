@@ -31,10 +31,12 @@ internal class WebBridgeHandler(
     WKScriptMessageHandlerProtocol {
     override fun userContentController(userContentController: WKUserContentController, didReceiveScriptMessage: WKScriptMessage) {
         val message = didReceiveScriptMessage
-        val text = message.body as? String ?: return
-        val webView = message.webView ?: return
-        if (!message.frameInfo.mainFrame || !sites.allows(message.frameInfo.securityOrigin.url())) return
-        bridge.receive(text) { reply -> webView.evaluateJavaScript(replyScript(reply), completionHandler = null) }
+        val webView = message.webView
+        val fromThePage = message.frameInfo.mainFrame && sites.allows(message.frameInfo.securityOrigin.url())
+        val text = message.body as? String
+        if (webView != null && fromThePage && text != null) {
+            bridge.receive(text) { reply -> webView.evaluateJavaScript(replyScript(reply), completionHandler = null) }
+        }
     }
 }
 
