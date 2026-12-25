@@ -172,14 +172,16 @@ class FileBodyTest {
 
     @Test
     fun aLostConnection_isATypedError_andTheFileIsNotSentTwice() = runTest {
+        var requests = 0
         val server = server { request ->
+            requests++
             request.body.shouldBeInstanceOf<OutgoingContent.ReadChannelContent>().readFrom().readByteArray(MB)
             throw IOException("Connection reset")
         }
 
         upload(server, file(ByteArray(2 * MB))).shouldBeInstanceOf<Result.Failure<DataError.Remote>>().error.shouldBeInstanceOf<DataError.Network>()
 
-        server.requestHistory.size shouldBe 1
+        requests shouldBe 1
     }
 
     @Test
