@@ -7,6 +7,8 @@
 # time, and the tests started at a load of 140 with 3 GB swapped out (KMP-5402). The first Compose UI test then overran
 # runComposeUiTest's 60 s limit now and then (UncompletedCoroutinesError).
 # The machine's state goes to build/reports/machine-state.log every 10 seconds, for a test that still stalls.
+# A simulator that died on the way (KMP-5404) is reported as such, with what macOS recorded about it: Gradle only says
+# "device is not booted", once per module, which reads like failing tests. The run still fails.
 # Usage: scripts/ios-simulator-tests.sh <simulator name or UDID> <module>:iosSimulatorArm64Test...
 set -uo pipefail
 
@@ -58,3 +60,17 @@ watcher=$!
 trap 'kill "$watcher" 2> /dev/null' EXIT
 
 ./gradlew "${tests[@]}" -Pios.simulator.device="$device" --continue
+result=$?
+
+is_booted() { xcrun simctl list devices booted | grep -q "$device"; }
+
+if ((result != 0)) && ! is_booted; then
+  echo "::error::The simulator died, so tests that had not finished by then have no result. The reason is in the log, under 'Crash reports' and 'CoreSimulator log'"
+  echo "::group::Crash reports"
+  node scripts/crash-reports.mjs
+  echo "::endgroup::"
+  echo "::group::CoreSimulator log"
+  tail -n 80 "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log"
+  echo "::endgroup::"
+fi
+exit "$result"

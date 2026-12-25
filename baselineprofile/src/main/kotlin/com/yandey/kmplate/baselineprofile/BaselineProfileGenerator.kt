@@ -20,6 +20,6 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         // Then what the start screen does most: add your app's main journey here.
-        scrollArticleList() // sample:articles
+        flingArticleList() // sample:articles
     }
 }

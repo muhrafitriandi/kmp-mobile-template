@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is in progress: [its plan and status table](#cycle-10-phases-6063-speed-images-files-language).
 
 ---
 
@@ -2005,11 +2005,13 @@ Owner steps:
 | 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
 | 9 | 57 | [Memory leaks](#phase-57-memory-leaks-) | 56 | ✅ |
 | 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings-) | 57 | ✅ |
+| 9 | 59 | [Owner review before Cycle 9 is merged](#phase-59-owner-review-before-cycle-9-is-merged-) | 58 | ✅ |
 
 ## Phase 54: CI that fails only for real reasons
 
 Goal: a red build means that the change is wrong.
 
+- [ ] KMP-5404: the iOS simulator dies before the first test (twice on 2026-12-25), and the run only says "device is not booted". A run whose simulator died now says so, with macOS's crash reports and the simulator service's log; the fix follows the cause, with no retries (ADR 0008)
 - [ ] KMP-5401: Maven Central refuses downloads (HTTP 429). A pull request that changes a build file still starts from `main`'s cache, one job per operating system saves it, and Gradle waits about a minute for a refusal to pass
 - [ ] KMP-5402: the first UI test on the iOS simulator stalls for one to three minutes. Find the cause; the fix follows it, with no retries (ADR 0008)
 - [ ] KMP-5403: on CI, libraries come from Google's mirror of Maven Central: the cache can't help with a library `main` doesn't have yet (added 2026-12-25, owner decision)
@@ -2117,10 +2119,11 @@ Owner steps:
 - [ ] Set the largest text size on a phone and open each screen once
 - [ ] Delete the Phase 58 branches once merged (`KMP-5801-user-settings`, `KMP-5802-generated-settings-checks`, and this close-out)
 
-## Phase 59: Owner review before Cycle 9 is merged
+## Phase 59: Owner review before Cycle 9 is merged ✅
 
 Goal: what the owner found while trying the whole cycle on a device is fixed before it reaches `main` (added 2026-12-25).
 
+<<<<<<< HEAD
 - [ ] KMP-5901: a security sheet nobody can pass, and a risky app that is installed again is found again without a restart
 - [ ] KMP-5902: Android's navigation bar in the theme's color, also under a bottom sheet
 - [ ] KMP-5903: search waits for a pause that fits typing on a phone, and each search can set its own
@@ -2129,8 +2132,33 @@ Goal: what the owner found while trying the whole cycle on a device is fixed bef
 - [ ] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
 - [ ] KMP-5907: lists scroll smoothly: a clickable `ListRow` no longer prepares Material's press animations for every row
 - [ ] KMP-59xx: close-out
+=======
+- [x] KMP-5901: a security sheet nobody can pass, and a risky app that is installed again is found again without a restart
+- [x] KMP-5902: Android's navigation bar in the theme's color, also under a bottom sheet
+- [x] KMP-5903: search waits for a pause that fits typing on a phone, and each search can set its own
+- [x] KMP-5904: one ready reader for a backend's dates: moments, days and milliseconds, and an instant shown without conversion code
+- [x] KMP-5905: the leak audit: a web view held by its failure screen, and checks for web views and activities
+- [x] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
+- [x] KMP-59xx: close-out
+>>>>>>> KMP-6002-startup-off-main
 
 **Verify:** each finding has a test that fails without its fix.
+
+Result (2026-12-25):
+- **Security sheet (KMP-5901):** developer options, root, a hooking tool, a changed copy, a harmful app and an app that taps for the user close the app off until a check finds nothing. The sheet shows what the last check found, not what the user answered, so an app installed again is found again.
+- **Navigation bar (KMP-5902):** a screen's content ends above the bar, which shows the theme's background; a bottom sheet turns off the gray veil Android lays over it.
+- **Search (KMP-5903):** the pause is 500 ms, longer than the usual gap between two letters on a phone, and a search can set its own.
+- **A backend's dates (KMP-5904):** one annotation per DTO field, for a moment (`ApiDateSerializer`) or a calendar day (`ApiDaySerializer`).
+- **Leaks (KMP-5905):** a failed web page let go of its web view too late; it does so at once now. New checks watch web views and activities.
+- **Web pages (KMP-5906):** the `webpages` sample shows a website and a page that ships with the app and talks to it.
+- **Verified:** with the old behavior put back, the tests of KMP-5901 (`IntegrityGateTest`), KMP-5903 (`PagedSearchTest`) and KMP-5905 (`WebPageStateTest`) fail. `ApiDatesTest` reads one response with every form of date; KMP-5906 has ViewModel and device tests. The full local check and the scaffold check passed.
+- **Not shown:** `NavigationBarUiTest` (KMP-5902) passes on an emulator, but wasn't run without its fix.
+- **Scrolling (KMP-5907, not merged):** the owner saw lists freeze. On an emulator the debug build does about 3.5 times the main-thread work of the release build for the same scroll, and on the owner's phone the release build scrolls well. A clickable `ListRow` of our own (#284) made a row cheaper to build, but was one more copy of a Material component to maintain, so it was closed. The skill now says to judge scrolling on a release build.
+- **CI (#263 at 33ec079, with all six tickets):** CI 51778194718, Scaffold 51778194664, Android device 51778194669, iOS 51778194738 (third attempt: GitHub had no free Mac for the first two).
+
+Owner steps:
+- [ ] On a phone: the navigation bar with 3 buttons, the keyboard over a form, and the security sheet
+- [ ] Delete the merged Phase 59 branches (`KMP-5901-mandatory-security-sheet`, `KMP-5902-navigation-bar`, `KMP-5903-search-debounce`, `KMP-5904-backend-dates`, `KMP-5905-leaks`, `KMP-5906-webview-sample`, and this close-out), and `KMP-5907-smooth-lists`
 
 ---
 
@@ -2150,6 +2178,64 @@ Goal: apps made from the template can take its later improvements, and a new eng
 - [x] CI leftover: check whether two unnamed `@Single PeriodicTask` bindings can replace each other in Koin; add a test, and fix it if it's real (KMP-4102: it was real, two `PeriodicTask` functions are one key and only one task ran. Each task is now its own class, Konsist forbids a list member as a binding function, and `KoinGraphContractTest` names both declared tasks on the device and the simulator)
 
 **Verify:** a renamed copy from the previous tag takes the newest template release by following `UPGRADING.md` and passes `check`. Each handbook recipe is followed once in CI or by hand, with the result recorded.
+
+## Cycle 10 (Phases 60–63): speed, images, files, language
+
+**Approved by the owner on 2026-12-25**, while Phase 54 still waits for an iOS run on `main`. The phases run in order, one at a time.
+
+**Order and why.**
+- **60 first:** its scrolling benchmark shows whether the images of 61 make lists slower.
+- **61 before 62:** the profile photo of 62 is shown with the shared image component.
+- **63 last:** it depends on none of the others.
+
+**Rules for every ticket:** as in Cycles 5–9 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure) | none | 🔄 |
+| 10 | 61 | [Images done once](#phase-61-images-done-once) | 60 | ⬜ |
+| 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | ⬜ |
+| 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
+
+## Phase 60: Speed you can measure
+
+Goal: "it feels slow" becomes a number, and start-up does no slow work on the main thread.
+
+- [ ] KMP-6001: a scrolling benchmark on a release build, run on a connected phone with one command; not on CI
+- [ ] KMP-6002: the encryption and settings-file setup leaves the main thread at start-up
+- [ ] KMP-60xx: close-out
+
+**Verify:** both benchmarks give numbers before and after; a test fails when that setup is back on the main thread.
+
+## Phase 61: Images done once
+
+Goal: every image in the app loads by the app's own rules, and a feature writes no code for loading or failure.
+
+- [ ] KMP-6101: one image setup with an ADR: the app's network rules, memory and disk limits
+- [ ] KMP-6102: one shared image component with a loading and a failure look, and a Konsist rule that features use it
+- [ ] KMP-61xx: close-out
+
+**Verify:** tests for a slow, a missing and a failed image; the scrolling benchmark doesn't get worse.
+
+## Phase 62: Sending files
+
+Goal: a feature lets the user pick a file and sends it, with progress and typed errors.
+
+- [ ] KMP-6201: pick a photo or a file on both platforms, with no permission
+- [ ] KMP-6202: upload with progress, cancel and typed errors, without the whole file in memory
+- [ ] KMP-6203: a profile photo in the `registration` sample
+- [ ] KMP-62xx: close-out
+
+**Verify:** tests for a large file, a cancelled upload and a lost connection.
+
+## Phase 63: App language
+
+Goal: the user picks the app's language apart from the phone's (the open decision of Phase 19).
+
+- [ ] KMP-6301: the app's language through each system's own setting, with a link from the settings screen
+- [ ] KMP-63xx: close-out
+
+**Verify:** texts, dates and the language sent to the server change together.
 
 ---
 
