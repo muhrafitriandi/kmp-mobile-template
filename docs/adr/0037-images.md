@@ -23,7 +23,7 @@ Option 2.
 3. **`AppDirectories.cache`** is each platform's caches directory: never backed up, emptied by the system only when space runs out.
 4. **`RemoteImage`** (`core:presentation`) is the only way a feature shows a picture from a URL (KMP-6102).
 
-A file is kept until space is needed, whatever the server's cache headers say (Coil's default). A picture that changes needs a new URL.
+A file is kept until space is needed, whatever the server's cache headers say (Coil's default). A picture that changes needs a new URL. An answer that isn't a picture (404, 500) is never kept: Coil would, and a picture that was missing for a moment would stay missing.
 
 ## Consequences
 
