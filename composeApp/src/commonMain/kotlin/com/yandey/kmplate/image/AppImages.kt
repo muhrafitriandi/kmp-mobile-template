@@ -62,6 +62,7 @@ private object KeepOnlyPictures : CacheStrategy by CacheStrategy.DEFAULT {
     ): WriteResult = when {
         HttpStatusCode.fromValue(networkResponse.code).isSuccess() ->
             CacheStrategy.DEFAULT.write(cacheResponse, networkRequest, networkResponse, options)
+
         else -> WriteResult.DISABLED
     }
 }
