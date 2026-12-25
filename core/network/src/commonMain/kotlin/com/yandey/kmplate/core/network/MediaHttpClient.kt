@@ -15,7 +15,11 @@ class MediaHttpClient(
 )
 
 /** The API client's engine, timeouts, retries and log, and nothing that says who asks. The log never holds a file's bytes. */
-fun createMediaHttpClient(engine: HttpClientEngine, config: NetworkConfig, logger: Logger): MediaHttpClient = MediaHttpClient(
+fun createMediaHttpClient(
+    engine: HttpClientEngine,
+    config: NetworkConfig,
+    logger: Logger,
+): MediaHttpClient = MediaHttpClient(
     HttpClient(engine) {
         installTimeouts()
         installRetry()
