@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings).
 
 ---
 
@@ -1796,8 +1796,6 @@ Owner steps:
 | 8 | 52 | [Device and app integrity](#phase-52-device-and-app-integrity-) | 49, 50 | ✅ 2026-12-23 (owner steps open) |
 | 8 | 53 | [Code obfuscation](#phase-53-code-obfuscation-) | 52 | ✅ 2026-12-23 (owner steps open) |
 
-**Proposed for Cycle 9, not approved yet:** 54 date formatting (display styles, skeletons and exact patterns; several input formats with typed errors; validation messages in the user's locale; `Rules.length` counts what users see as one character), 55 an own `core:webview` with a typed JS bridge, 56 memory leaks (LeakCanary in debug, leak checks in the nightly device tests, iOS release tests), 57 the UI with users' real settings (large text, dark theme, right-to-left, narrow windows).
-
 ## Phase 48: First launch without flicker ✅
 
 Goal: a fresh install goes from the skeleton to the content, and a skeleton that is shown moves.
@@ -1988,6 +1986,79 @@ Owner steps:
 
 ---
 
+## Cycle 9 (Phases 54–58): steady CI, dates, web pages, leaks, real settings
+
+**Approved by the owner on 2026-12-24.** The phases run in order, one at a time.
+
+**Order and why.**
+- **54 first:** the other phases are checked on iOS and on CI, and both fail now for reasons outside the change.
+- **55 before 56:** a small change to shared code before a new module.
+- **57 after 56:** the leak checks also cover the web view, which holds a platform view.
+- **58 last:** it checks every screen and component the phases before it leave behind.
+
+**Rules for every ticket:** as in Cycles 5–8 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
+| 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out) | 54 | ⏳ |
+| 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app) | 55 | ⏳ |
+| 9 | 57 | [Memory leaks](#phase-57-memory-leaks) | 56 | ⏳ |
+| 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings) | 57 | ⏳ |
+
+## Phase 54: CI that fails only for real reasons
+
+Goal: a red build means that the change is wrong.
+
+- [ ] KMP-5401: Maven Central refuses downloads (HTTP 429). A pull request that changes a build file still starts from `main`'s cache, one job per operating system saves it, and Gradle waits about a minute for a refusal to pass
+- [ ] KMP-5402: the first UI test on the iOS simulator stalls for one to three minutes. Find the cause; the fix follows it, with no retries (ADR 0008)
+- [ ] KMP-54xx: close-out
+
+**Verify:** a pull request that changes a build file restores a cache; the iOS tests pass on `main` with the first UI test well under its limit.
+
+## Phase 55: Dates in and out
+
+Goal: an app shows a date in any form and reads it from any backend format, with no date code in the features.
+
+- [ ] KMP-5501: showing dates: a style, a skeleton (the default) or an exact pattern, as types and not strings; date and time, relative and range; the app's own formats as named constants
+- [ ] KMP-5502: reading dates: several input formats tried in order, a typed error instead of a silent 1970, a serializer for DTO fields
+- [ ] KMP-5503: dates in validation messages in the user's locale, and `Rules.length` counts what users see as one character
+- [ ] KMP-55xx: close-out
+
+**Verify:** tests in 20 locales on both platforms; the design system spec and the code match.
+
+## Phase 56: Web pages in the app
+
+Goal: a feature shows a web page and talks to it through typed messages, and never sees the platform's web view.
+
+- [ ] KMP-5601: `core:webview` with an ADR: allowed sites from configuration; JavaScript and file access off unless asked for
+- [ ] KMP-5602: the bridge: `@Serializable` sealed messages in both directions, only from allowed sites
+- [ ] KMP-56xx: close-out
+
+**Verify:** a page outside the allowed sites doesn't load and can't send a message; both platforms.
+
+## Phase 57: Memory leaks
+
+Goal: a leak is found by a check, not by a user.
+
+- [ ] KMP-5701: LeakCanary in debug builds, with an ADR
+- [ ] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
+- [ ] KMP-57xx: close-out
+
+**Verify:** a leak added on purpose makes the check fail.
+
+## Phase 58: The UI with users' real settings
+
+Goal: every screen works with large text, the dark theme, right-to-left and a narrow window.
+
+- [ ] KMP-5801: checks that run each screen and component in those settings, and fixes for what they find
+- [ ] KMP-5802: the generators write the same checks for a new screen
+- [ ] KMP-58xx: close-out
+
+**Verify:** a control that is cut off or can't be reached on purpose makes the check fail.
+
+---
+
 ## Later: Template lifecycle & engineering handbook
 
 Goal: apps made from the template can take its later improvements, and a new engineer is productive from the docs alone.
@@ -2000,7 +2071,7 @@ Goal: apps made from the template can take its later improvements, and a new eng
 - [ ] Skill drift check: `check-skills.mjs` also fails when a class, task or file a skill names in backticks no longer exists
 - [ ] Engineering handbook (`docs/handbook/`): recipes, each one a short, tested walk-through. Add a screen, add a form, add an endpoint, add a table and migration, add an environment key, add a platform `expect`/`actual`, release
 - [ ] Docs site: Dokka API docs plus the handbook and ADRs published to GitHub Pages from `main`
-- [ ] CI leftover: the iOS stall in the first UI test of a test binary (Phase 36, "Not met"). Find the cause from the simulator logs KMP-3607 prints; the fix follows the cause, with no retries (ADR 0008)
+- [ ] CI leftover: the iOS stall in the first UI test of a test binary (Phase 36, "Not met"). Moved to Phase 54 (KMP-5402)
 - [x] CI leftover: check whether two unnamed `@Single PeriodicTask` bindings can replace each other in Koin; add a test, and fix it if it's real (KMP-4102: it was real, two `PeriodicTask` functions are one key and only one task ran. Each task is now its own class, Konsist forbids a list member as a binding function, and `KoinGraphContractTest` names both declared tasks on the device and the simulator)
 
 **Verify:** a renamed copy from the previous tag takes the newest template release by following `UPGRADING.md` and passes `check`. Each handbook recipe is followed once in CI or by hand, with the result recorded.

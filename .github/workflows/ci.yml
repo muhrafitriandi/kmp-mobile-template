@@ -41,9 +41,6 @@ env:
   PROD_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.PROD_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'true' }}
   PROD_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.PROD_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  # The daemon JVM Gradle asks for (gradle/gradle-daemon-jvm.properties), so it isn't downloaded again.
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
 
 jobs:
   ci:
@@ -52,16 +49,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-gradle
         with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      # cache-provider basic (every workflow): the MIT provider over actions/cache. The default since v6, 'enhanced', is a
-      # proprietary library under Gradle's terms of use, free for private repositories only during a preview.
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          save-cache: "true"
       # The dev build needs every DEV_ key; an unset Variable and Secret arrives as an empty value.
       - name: Check env values
         run: |
@@ -100,14 +90,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: ./.github/actions/setup-gradle
       # The dev release build: R8 on, signed with the debug key without the signing secrets (same size as the upload key's).
       - run: ./gradlew :androidApp:assembleDevRelease
       - name: Baseline from the last main build

@@ -25,8 +25,6 @@ env:
   DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'false' }}
   DEV_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.DEV_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
   # The emulator image: API 34 x86_64, the newest image that boots reliably on hosted runners.
   EMULATOR_API_LEVEL: "34"
 
@@ -49,14 +47,7 @@ jobs:
         with:
           # On a PR: its merge commit and the first parent (the base branch), to find the changed files.
           fetch-depth: 2
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: ./.github/actions/setup-gradle
       # A PR tests the modules its change can break (none for docs only); nightly and manual runs test every module.
       - name: Select the modules to test
         id: affected

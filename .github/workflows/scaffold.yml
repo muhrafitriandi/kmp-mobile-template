@@ -40,9 +40,6 @@ env:
   PROD_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.PROD_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'true' }}
   PROD_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.PROD_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.PROD_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  # The daemon JVM Gradle asks for (gradle/gradle-daemon-jvm.properties), so it isn't downloaded again.
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
 
 jobs:
   scaffold:
@@ -51,14 +48,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: true
+      - uses: ./.github/actions/setup-gradle
       - name: Rename, remove the samples, generate
         run: scripts/ci-scaffold.sh
       # The same gate as ci.yml, on the scaffolded app. shell: bash adds pipefail, so tee doesn't hide a Gradle failure.

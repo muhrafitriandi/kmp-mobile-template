@@ -20,8 +20,6 @@ env:
   DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'false' }}
   DEV_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.DEV_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
   # Macrobenchmark refuses emulators unless told: the numbers show the direction, a real phone shows the size.
   BENCHMARK_ARGS: -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 
@@ -40,14 +38,7 @@ jobs:
         with:
           # The PR branch itself (not the merge commit), so the new profile can be pushed back to it.
           ref: ${{ github.head_ref || github.ref }}
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: true
+      - uses: ./.github/actions/setup-gradle
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

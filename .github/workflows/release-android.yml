@@ -35,8 +35,6 @@ env:
   DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'false' }}
   DEV_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.DEV_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
   BUNDLETOOL_VERSION: "1.18.1"
   IS_DRY_RUN: ${{ github.event_name == 'pull_request' }}
   # The dry run's throwaway key. Not secrets: the key is made on the runner and expires after a day.
@@ -53,14 +51,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: true
+      - uses: ./.github/actions/setup-gradle
       # Only the keystore file is written here, to the runner's temp folder. The passwords reach only the build step, as
       # step env (masked in logs), never $GITHUB_ENV, so no other step or action sees them.
       - name: Upload key

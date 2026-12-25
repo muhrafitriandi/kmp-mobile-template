@@ -32,3 +32,11 @@ CI already shares outputs through GitHub's cache: `gradle/actions/setup-gradle` 
 - Nothing new to host, secure or pay for, and no cache credential in CI.
 - A developer's first build after pulling `main` still builds locally; the local build cache and the configuration cache keep later builds fast.
 - A future remote cache needs a new ADR that supersedes this one, with the measurement that justifies it.
+
+## Update (2026-12-24, KMP-5401)
+
+The decision stands: no remote cache, and only `main` writes. How the Gradle user home is saved and restored changed, because Maven Central refused downloads (HTTP 429) and failed jobs for no reason in the code:
+
+- `setup-gradle`'s `basic` provider looks up one exact key, a hash of the build files. A pull request that changes any of them found nothing and downloaded every dependency, in each of its jobs at the same time (run 51642145517). `.github/actions/setup-gradle` now uses `actions/cache` itself, with a fallback to `main`'s last entry, so such a pull request downloads only what it adds.
+- Any job on `main` could save the entry, and the first one to finish did, with only what it had needed. Now one job per operating system saves it: `ci` on Linux, `ios` on macOS.
+- Gradle asks a refusing server three times within 3 seconds. On CI it now asks seven times over about a minute. This is not a test retry ([ADR 0008](0008-flaky-tests-retry-on-ci-and-quarantine.md)): no test runs twice, and a server that keeps refusing still fails the build. The two properties are Gradle internals, so check them when Gradle is upgraded.
