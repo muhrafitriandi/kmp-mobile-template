@@ -7,6 +7,8 @@ import com.yandey.kmplate.core.common.result.Result
 /**
  * What the user picked, as [rememberFilePicker] reports it: an address only the platform can read, and only for a while.
  * [PickedFiles.keep] turns it into a file of the app.
+ *
+ * @property uri A content address on Android, a path on iOS.
  */
 data class PickedFile(val uri: String)
 
