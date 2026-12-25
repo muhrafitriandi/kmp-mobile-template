@@ -2096,7 +2096,7 @@ Considered during the roadmap review and rejected for now, each with the reason.
 | Ktorfit | Not adopted | Adds KSP code generation for little gain over plain Ktor calls in data sources |
 | SQLDelight | Not adopted | Room 3 is KMP and already in place, with migrations and tests |
 | Decompose, Voyager | Not adopted | Navigation 3 (JetBrains KMP) is in place |
-| LeakCanary | Optional | Could be added to ADR 0006 if a leak hunt needs it; not part of the baseline |
+| LeakCanary | Adopted in Phase 57 (ADR 0036) | Debug builds only, told about cleared ViewModels by `LeakWatch` |
 | Remote config, feature flags, analytics and crash vendors | Out of scope | Product capabilities; the `Analytics` and `CrashReporter` interfaces are the extension points |
 | Session & auth foundation (Phase 20), sample sign-in screen | Skipped (owner, 2026-12-08) | The template is a foundation, not an app with accounts. `TokenProvider`, bearer auth, single-flight refresh and `SecureStore` stay as extension points |
 | Sample features in the shipped app | Kept as references (owner, 2026-12-09, reversing 2026-12-08) | `articles`, `settings`, `registration` (Phase 29) and `backgroundtasks` (Phase 34) show the patterns live. `scripts/remove-samples.sh` (Phase 30) removes them for a new app. A sample sign-in screen is still skipped (Phase 20) |

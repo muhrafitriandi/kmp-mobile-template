@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.presentation.mvi
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yandey.kmplate.core.common.memory.LeakWatch
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Error
 import com.yandey.kmplate.core.common.result.onFailure
@@ -40,6 +41,11 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /** One-off effects (navigation, a message), each delivered at most once. Collect them with `ObserveEffects`. */
     val effects: Flow<F> = effectChannel.receiveAsFlow()
+
+    init {
+        // Not onCleared: a subclass that overrides it without calling super would switch the leak checks off.
+        addCloseable(AutoCloseable { LeakWatch.expectReleased(this) })
+    }
 
     // Jobs started by launchSingle / launchLatest, by key. Only touched on the main thread (onEvent and viewModelScope).
     private val keyedJobs = mutableMapOf<Any, Job>()

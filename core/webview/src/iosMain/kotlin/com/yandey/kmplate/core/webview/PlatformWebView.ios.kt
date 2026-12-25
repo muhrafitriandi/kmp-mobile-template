@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
+import com.yandey.kmplate.core.common.memory.LeakWatch
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import platform.CoreGraphics.CGRectZero
@@ -39,6 +40,7 @@ internal actual fun PlatformWebView(
             bridge?.disconnect()
             // The web view's settings hold the handler, and so the bridge, until told otherwise.
             it.configuration.userContentController.removeScriptMessageHandlerForName(BRIDGE_NAME)
+            LeakWatch.expectReleased(it)
         },
     )
 }

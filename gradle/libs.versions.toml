@@ -53,6 +53,7 @@ androidx-webkit = "1.18.0"
 
 # Third-party
 chucker = "4.4.0"
+leakcanary = "2.14"
 koin = "4.2.2"
 koin-compiler-plugin = "1.2.4"
 ktor = "3.6.2"
@@ -140,6 +141,7 @@ androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidx-work" }
 
 # DI
+leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 chucker = { module = "com.github.chuckerteam.chucker:library", version.ref = "chucker" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koin" }
