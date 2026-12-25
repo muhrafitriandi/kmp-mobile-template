@@ -480,7 +480,7 @@ This one branches only on one element, so `if (!configuration.isMobile || config
   @Preview(widthDp = 411, heightDp = 891)
   @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutMobilePortraitPreview() {
+  internal fun AdaptiveFormLayoutMobilePortraitPreview() {
       AdaptiveFormLayout(
           header = { Text("Welcome back") },
           configuration = DeviceConfiguration.MOBILE_PORTRAIT,
@@ -491,12 +491,12 @@ This one branches only on one element, so `if (!configuration.isMobile || config
   @Preview(widthDp = 891, heightDp = 411)
   @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutMobileLandscapePreview() { /* MOBILE_LANDSCAPE */ }
+  internal fun AdaptiveFormLayoutMobileLandscapePreview() { /* MOBILE_LANDSCAPE */ }
 
   @Preview(widthDp = 1280, heightDp = 800)
   @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutWidePreview() { /* TABLET_LANDSCAPE */ }
+  internal fun AdaptiveFormLayoutWidePreview() { /* TABLET_LANDSCAPE */ }
   ```
 
   `import androidx.compose.ui.tooling.preview.Preview` (the common annotation; it has `widthDp` / `heightDp`). Preview text may be literal, like the design-system component previews.

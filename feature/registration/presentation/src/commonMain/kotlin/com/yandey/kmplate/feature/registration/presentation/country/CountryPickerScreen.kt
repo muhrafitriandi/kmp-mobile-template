@@ -60,6 +60,6 @@ internal fun countryLabel(code: String?): String = stringResource(code?.let { co
 @PreviewLightDark
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CountryPickerPreview() {
+internal fun CountryPickerPreview() {
     CountryPickerScreen(selected = "JP", onPick = {}, onBack = {})
 }

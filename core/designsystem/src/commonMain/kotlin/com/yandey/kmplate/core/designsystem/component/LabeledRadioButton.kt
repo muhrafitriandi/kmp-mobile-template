@@ -92,7 +92,7 @@ fun LabeledRadioButton(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun LabeledRadioButtonStatesPreview() {
+internal fun LabeledRadioButtonStatesPreview() {
     Column(Modifier.padding(Spacing.L)) {
         LabeledRadioButton(label = "Selected", onClick = {}, selected = true)
         LabeledRadioButton(label = "Unselected", onClick = {})

@@ -3,6 +3,7 @@ package com.yandey.kmplate.architecture
 import com.lemonappdev.konsist.api.verify.assertTrue
 import com.yandey.kmplate.architecture.AppSources.code
 import com.yandey.kmplate.architecture.AppSources.repoPath
+import io.kotest.matchers.collections.shouldBeEmpty
 import kotlin.test.Test
 
 /** The fences of the module trade-offs that were kept on purpose (ADR 0015) and of the background-work libraries (ADR 0017). */
@@ -43,6 +44,16 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun everyRoute_isInAppRoutes_soTheTestsOfEveryScreenOpenIt() {
+        val listed = AppSources.all.single { it.name == APP_ROUTES }.code()
+        AppSources.production
+            .filter { it.repoPath.startsWith(CORE_NAVIGATION) && it.packagee?.name == ROUTE_PACKAGE }
+            .flatMap { file -> ROUTE.findAll(file.code()).map { "${file.name}.${it.groupValues[1]}" } }
+            .filterNot { Regex("""\b${Regex.escape(it)}\b""").containsMatchIn(listed) }
+            .shouldBeEmpty()
+    }
+
+    @Test
     fun backgroundPlatformApis_stayInCoreBackgroundsPlatformSourceSets() {
         // ADR 0017 amends ADR 0006: WorkManager and BGTaskScheduler only behind core:background's common API.
         AppSources.production
@@ -66,6 +77,8 @@ class ModuleBoundariesTest {
         const val FEATURE_PACKAGE = "com.yandey.kmplate.feature."
         const val ROUTE_PACKAGE = "com.yandey.kmplate.core.navigation.route"
         const val ROUTE_SUFFIX = "Route"
+        const val APP_ROUTES = "AppRoutes"
+        val ROUTE = Regex("""data (?:object|class) (\w+)""")
 
         /** Packages of core:database that hold its own plumbing, not a feature's tables. */
         val DATABASE_INFRASTRUCTURE_PACKAGES = setOf("di")

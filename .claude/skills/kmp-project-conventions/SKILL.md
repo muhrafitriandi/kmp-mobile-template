@@ -70,7 +70,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
    - [ ] `background/` (only for background, deferred or periodic work): `<Name>Tasks.kt` + one handler per task (`kmp-background-work`).
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
    - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
-   - [ ] Each route you add goes into `RouteSerializersTest` (the generator registered the group in `RouteSerializers.kt` and added `Home`).
+   - [ ] Each route you add goes into `appRoutes` in `core:testing`, so the tests of every screen open it (the generator registered the group in `RouteSerializers.kt` and added `Home`).
 6. **Presentation** (`feature/<name>/presentation`), following `kmp-presentation-mvi`
    - [ ] Per screen: `<Screen>Contract.kt`, `<Screen>ViewModel.kt`, `<Screen>Entry.kt`, `<Screen>Screen.kt`.
    - [ ] `model/` UI models and `mapper/` (`toUiModel()`, `toMessage(): UiText`, field `toUiText()`).

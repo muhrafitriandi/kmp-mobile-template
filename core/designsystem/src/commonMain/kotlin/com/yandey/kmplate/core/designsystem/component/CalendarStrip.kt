@@ -1,7 +1,9 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +25,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +93,8 @@ object CalendarStripDefaults {
 
 /**
  * Picks a day from the week that holds [selectedDate], with [today] outlined and the days in [eventDates] marked by a
- * dot. Common in booking and habit apps. Moving to another week is the screen's job: select a day in it.
+ * dot. Common in booking and habit apps. Moving to another week is the screen's job: select a day in it. A window too narrow
+ * for seven days scrolls sideways and starts at the selected day.
  */
 @Composable
 fun CalendarStrip(
@@ -116,8 +121,10 @@ fun CalendarStrip(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            weekOf(selectedDate, firstDayOfWeek).forEach { date ->
+        val week = weekOf(selectedDate, firstDayOfWeek)
+        // Seven 48 dp touch targets need 336 dp; with that much room there is nothing to scroll.
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollStateAt(week.indexOf(selectedDate))), horizontalArrangement = Arrangement.SpaceBetween) {
+            week.forEach { date ->
                 DayCell(
                     date = date,
                     weekday = if (showWeekdayLabels) weekdays.getOrElse(date.dayOfWeek.isoDayNumber - 1) { "" } else null,
@@ -132,6 +139,18 @@ fun CalendarStrip(
             }
         }
     }
+}
+
+/** A scroll position that shows the day at [index] of the week, and follows it when it changes. */
+@Composable
+private fun rememberScrollStateAt(index: Int): ScrollState {
+    val state = rememberScrollState()
+    val end = state.maxValue
+    LaunchedEffect(state, index, end) {
+        // MAX_VALUE: not measured yet.
+        if (end != Int.MAX_VALUE) state.animateScrollTo(end * index / (DAYS_IN_WEEK - 1))
+    }
+    return state
 }
 
 @Composable
@@ -159,7 +178,6 @@ private fun DayCell(
         else -> colors.eventColor.takeOrElse { scheme.tertiary }
     }
     // The 48 dp touch target is the selectable box; the cell inside keeps its size, and the ripple stays in its shape.
-    // Seven 48 dp targets need 336 dp: on a narrower window the last days get less (every supported phone is wider).
     val interactions = remember { MutableInteractionSource() }
     Column(
         Modifier
@@ -201,7 +219,7 @@ private val EventDotSize = 6.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CalendarStripStatesPreview() {
+internal fun CalendarStripStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         val events = setOf(LocalDate(2026, 6, 16), LocalDate(2026, 6, 18), LocalDate(2026, 6, 19))
         CalendarStrip(selectedDate = LocalDate(2026, 6, 18), onDateSelected = {}, today = LocalDate(2026, 6, 15), eventDates = events)

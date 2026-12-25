@@ -136,14 +136,14 @@ private fun SegmentedControlColors.toM3(): SegmentedButtonColors {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SegmentedControlSinglePreview() {
+internal fun SegmentedControlSinglePreview() {
     SegmentedControl(options = listOf("Day", "Week", "Month"), selected = setOf(1), onSelectionChange = {}, modifier = Modifier.padding(Spacing.L))
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SegmentedControlMultiPreview() {
+internal fun SegmentedControlMultiPreview() {
     SegmentedControl(
         options = listOf("Day", "Week", "Month", "All"),
         selected = setOf(0, 2),
@@ -158,6 +158,6 @@ private fun SegmentedControlMultiPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun SegmentedControlDisabledPreview() {
+internal fun SegmentedControlDisabledPreview() {
     SegmentedControl(options = listOf("On", "Off"), selected = setOf(0), onSelectionChange = {}, modifier = Modifier.padding(Spacing.L), enabled = false)
 }

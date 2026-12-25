@@ -219,7 +219,7 @@ private fun ColorScheme.destructiveColors(style: ButtonStyle): ComponentColors =
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun MessageSheetPreview() {
+internal fun MessageSheetPreview() {
     MessageSheet(
         icon = AppIcons.Inbox,
         title = "We couldn't load your trips",
@@ -234,7 +234,7 @@ private fun MessageSheetPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun MessageSheetDestructivePreview() {
+internal fun MessageSheetDestructivePreview() {
     MessageSheet(
         icon = AppIcons.Delete,
         title = "Delete this trip?",

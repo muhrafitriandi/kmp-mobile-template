@@ -175,7 +175,7 @@ private fun StepButton(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun QuantityStepperStylesPreview() {
+internal fun QuantityStepperStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         StepperStyle.entries.forEach { style ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -189,7 +189,7 @@ private fun QuantityStepperStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun QuantityStepperStatesPreview() {
+internal fun QuantityStepperStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         QuantityStepper(value = 0, onValueChange = {})
         QuantityStepper(value = 10, onValueChange = {})
