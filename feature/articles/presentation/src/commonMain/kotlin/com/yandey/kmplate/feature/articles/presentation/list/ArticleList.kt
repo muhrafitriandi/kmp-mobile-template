@@ -26,8 +26,8 @@ import com.yandey.kmplate.core.presentation.paging.PagedLazyColumn
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_source_and_date
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,7 +90,7 @@ private fun ArticleRow(
 ) {
     ListRow(
         headline = article.title,
-        overline = stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
+        overline = article.sourceAndDate(),
         onClick = onClick,
         leadingContent = {
             // Decorative: the title says what the article is.

@@ -254,7 +254,7 @@ private fun ArticleListLoadingPreview() {
 
 ```kotlin
 // feature/articles — model/ArticleUiModel.kt (live code)
-/** An article as the screens show it: everything already formatted. */
+/** An article as the screens show it: everything already formatted. [publishedLabel] is null when the date isn't known. */
 @Immutable
 internal data class ArticleUiModel(
     val id: Long,
@@ -262,7 +262,7 @@ internal data class ArticleUiModel(
     val summary: String,
     val imageUrl: String?,
     val siteName: String,
-    val publishedLabel: String,
+    val publishedLabel: String?,
     val url: String,
 )
 
@@ -277,7 +277,7 @@ internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefaul
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = LocaleFormat.mediumDate(publishedAt.toLocalDateTime(timeZone).date, localeTag),
+    publishedLabel = publishedAt?.let { LocaleFormat.mediumDate(it.toLocalDateTime(timeZone).date, localeTag) },
     url = url,
 )
 

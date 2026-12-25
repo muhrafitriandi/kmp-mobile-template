@@ -106,14 +106,17 @@ internal data class ArticleDto(
     @SerialName("id") val id: Long,
     @SerialName("title") val title: String = "",
     @SerialName("image_url") val imageUrl: String? = null,
-    @SerialName("published_at") val publishedAt: String,
+    @Serializable(ArticleDateSerializer::class) @SerialName("published_at") val publishedAt: Instant? = null,
     // …
 )
+
+internal object ArticleDateSerializer : DateSerializer(DateInput(DateInputFormat.Iso))
 ```
 
 - **[Project]** All are `internal @Serializable data class`, with `@SerialName` on every property and defaults for optional fields. They never leave the data module.
-- **[Project]** Missing values get their fallback **once, in the DTO default**, never again in the mapper. The shared `Json` (`HttpClientFactory.kt`) has `explicitNulls = false` and `coerceInputValues = true`, so an absent key and a `null` for a non-null property with a default both decode to that default. A mapper then reads `dto.title`, not `dto.title ?: ""`. Keep a property nullable only when "absent" means something different to the domain (`imageUrl: String? = null` → no image). Don't add `orEmpty()`-style extensions to `core:common` either: the stdlib already has them for `String?`, `List?`, `Set?`, `Map?` and `Sequence?`, for the few places (UI text, log messages) that need one. Konsist (`CodingRulesTest.dataMappers_neverRepeatDtoDefaults`) fails on `?: ""` or `?: emptyList()` / `emptyMap()` / `emptySet()` in a data module's `mapper/` package. A fallback after parsing (`Instant.parseOrNull(publishedAt)?.toEpochMilliseconds() ?: 0`) is the mapper's job and stays.
-- **[Kotlin]** Keep server types raw (dates as `String`, enums as `String`): parsing happens in the mapper, with a fallback, so one bad field never fails the whole page with `SERIALIZATION`.
+- **[Project]** Missing values get their fallback **once, in the DTO default**, never again in the mapper. The shared `Json` (`HttpClientFactory.kt`) has `explicitNulls = false` and `coerceInputValues = true`, so an absent key and a `null` for a non-null property with a default both decode to that default. A mapper then reads `dto.title`, not `dto.title ?: ""`. Keep a property nullable only when "absent" means something different to the domain (`imageUrl: String? = null` → no image). Don't add `orEmpty()`-style extensions to `core:common` either: the stdlib already has them for `String?`, `List?`, `Set?`, `Map?` and `Sequence?`, for the few places (UI text, log messages) that need one. Konsist (`CodingRulesTest.dataMappers_neverRepeatDtoDefaults`) fails on `?: ""` or `?: emptyList()` / `emptyMap()` / `emptySet()` in a data module's `mapper/` package.
+- **[Kotlin]** Keep enums raw (`String`): parsing happens in the mapper, with a fallback, so one bad field never fails the whole page with `SERIALIZATION`.
+- **[Project] Dates are read by a `DateInput`** (`core:common/date`), declared once per backend with the formats it uses, tried in order: `Iso`, `Rfc1123`, `EpochSeconds` or `EpochMillis`, `Pattern("dd/MM/yyyy HH:mm")`, `Custom` for month names. `zone` is the backend's, for text without an offset. A DTO field uses it through an `object : DateSerializer(…)` (`core:network/serialization`) and is an `Instant?`: null when missing or unreadable, never 1970. The entity, the domain model and the screen keep it nullable. Where the reason matters, keep the field a `String?` and call `DateInput.parse`, which returns a `DateParseError`. Konsist (`CodingRulesTest.featureData_readsTheBackendsDates_throughADateInput`) fails on `Instant.parse` and the like in a feature's data module.
 - **[Project]** The envelope (`BaseResponse<T>`) is **not** declared per feature. `safeApiCall` unwraps it, so a feature only declares the payload type (**kmp-network** [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)).
 - **[Project]** Domain inputs with three or more fields arrive as `<Action>Params` (domain) and map with `Params.toRequest()` in `mapper/`.
 
@@ -177,7 +180,7 @@ data class ArticleEntity(
     @PrimaryKey val id: Long,
     val title: String,
     @ColumnInfo(name = "image_url") val imageUrl: String?,
-    @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long,
+    @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long?,
     val position: Int,
     // …
 )
@@ -653,7 +656,7 @@ internal fun ArticleDto.toEntity(position: Int?) = ArticleEntity(
     id = id,
     title = title.trim(),
     imageUrl = imageUrl?.takeIf { it.isNotBlank() },
-    publishedAtMillis = Instant.parseOrNull(publishedAt)?.toEpochMilliseconds() ?: 0,
+    publishedAtMillis = publishedAt?.toEpochMilliseconds(),
     position = position,
     // …
 )
