@@ -52,6 +52,7 @@ class RemoteImageUiTest {
 
     @Test
     fun aSlowImage_showsAPlainSurface_untilItArrives() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         show()
         val whileLoading = center()
 
@@ -64,6 +65,7 @@ class RemoteImageUiTest {
 
     @Test
     fun aFailedImage_showsTheFallback_withTheSameDescription() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         show()
         val whileLoading = center()
 
@@ -75,6 +77,7 @@ class RemoteImageUiTest {
 
     @Test
     fun aMissingImage_showsTheFallback_atOnce() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         url = " "
         show()
 
@@ -83,6 +86,7 @@ class RemoteImageUiTest {
 
     @Test
     fun anotherUrl_startsOver_afterAFailure() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         show()
         val whileLoading = center()
         downloads.getValue(MOON).completeExceptionally(IllegalStateException("offline"))
@@ -95,7 +99,6 @@ class RemoteImageUiTest {
     }
 
     private fun ComposeUiTest.show() {
-        enablePlatformAccessibilityChecks()
         SingletonImageLoader.setUnsafe { context -> loader(context) }
         setContent {
             AppTheme(dynamicColor = false) { RemoteImage(url, DESCRIPTION, Modifier.testTag(TAG).size(48.dp), fallback = ColorPainter(Color.Green)) }
