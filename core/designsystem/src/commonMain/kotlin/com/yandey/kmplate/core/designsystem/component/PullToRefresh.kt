@@ -83,13 +83,13 @@ private fun SampleList() = LazyColumn(verticalArrangement = Arrangement.spacedBy
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PullToRefreshRefreshingPreview() {
+internal fun PullToRefreshRefreshingPreview() {
     PullToRefresh(isRefreshing = true, onRefresh = {}) { SampleList() }
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PullToRefreshIdlePreview() {
+internal fun PullToRefreshIdlePreview() {
     Box { PullToRefresh(isRefreshing = false, onRefresh = {}) { SampleList() } }
 }

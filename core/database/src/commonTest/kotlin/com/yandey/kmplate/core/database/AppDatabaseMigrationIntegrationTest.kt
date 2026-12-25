@@ -130,4 +130,27 @@ class AppDatabaseMigrationIntegrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun version7To8_keepsTheArticlesDates_andAcceptsAnUnknownOne() = runTest {
+        val path = testDatabasePath("migration_7_8.db")
+        BundledSQLiteDriver().open(path).run {
+            createExportedSchema<AppDatabase>(version = 7)
+            execSQL(
+                "INSERT INTO articles (id, title, summary, image_url, site_name, url, published_at_millis, position, stored_at_millis) " +
+                    "VALUES (7, 'Starship', 'Flight 12', NULL, 'NASA', 'https://example.com/7', 1700000000000, 0, 5)",
+            )
+            close()
+        }
+
+        val db = fileDatabaseBuilder<AppDatabase>(path).buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            val article = requireNotNull(db.articleDao().articleById(7))
+            article.publishedAtMillis shouldBe 1_700_000_000_000
+            db.articleDao().upsert(listOf(article.copy(publishedAtMillis = null)))
+            db.articleDao().articleById(7)?.publishedAtMillis shouldBe null
+        } finally {
+            db.close()
+        }
+    }
 }

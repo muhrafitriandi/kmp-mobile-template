@@ -25,8 +25,9 @@ Android-only libraries are allowed **in the Android shell only**, each listed he
 | Chucker (`com.github.chuckerteam.chucker:library`) | `:androidApp` `src/debug`, handed to the OkHttp engine through a `core:network` `androidMain` hook | `debugImplementation` only; `src/release` has an empty module of the same name. Not `library-no-op`: it still ships stub classes | none; Proxyman / Charles plus the Kermit network log at debug level (`kmp-network`) | 16 |
 | `androidx.core:core-splashscreen` | `:androidApp` (`installSplashScreen` in `MainActivity`) | all | the launch screen of `iosApp` (`UILaunchScreen`) | 17 |
 | `androidx.profileinstaller:profileinstaller` + the baseline-profile Gradle plugin, Macrobenchmark (`benchmark-macro-junit4`, with `uiautomator` and `androidx.test.ext:junit` to drive it) | `:androidApp` and a `:baselineprofile` test module | release (`profileinstaller`); the rest only in `:baselineprofile` | none: Kotlin/Native is compiled ahead of time | 21 |
+| LeakCanary (`com.squareup.leakcanary:leakcanary-android`) | `:androidApp` `src/debug`, connected to `LeakWatch` in `core:common` | `debugImplementation` only | the leak tests, on both platforms ([ADR 0036](0036-memory-leaks.md)); Xcode's memory graph for what holds an object | 57 |
 
-Not listed, so still out: LeakCanary (optional, add a row here if a leak hunt needs it), Flipper, Stetho, and any Android-only library inside shared modules.
+Not listed, so still out: Flipper, Stetho, and any Android-only library inside shared modules.
 
 ## Consequences
 

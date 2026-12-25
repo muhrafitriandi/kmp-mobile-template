@@ -109,7 +109,7 @@ fun LabeledSwitch(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun LabeledSwitchStatesPreview() {
+internal fun LabeledSwitchStatesPreview() {
     Column(Modifier.padding(Spacing.L)) {
         LabeledSwitch(label = "Wi-Fi", onCheckedChange = {}, checked = true, thumbIcon = AppIcons.Check)
         LabeledSwitch(label = "Bluetooth", onCheckedChange = {})

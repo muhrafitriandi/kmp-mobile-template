@@ -135,7 +135,7 @@ private fun SampleMedia() = Surface(Modifier.fillMaxWidth().height(MediaHeight),
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardStylesPreview() {
+internal fun ContentCardStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CardStyle.entries.forEach { ContentCard(style = it, title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
     }
@@ -144,7 +144,7 @@ private fun ContentCardStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardFullPreview() {
+internal fun ContentCardFullPreview() {
     ContentCard(
         modifier = Modifier.padding(Spacing.L),
         media = { SampleMedia() },
@@ -161,6 +161,6 @@ private fun ContentCardFullPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardDisabledPreview() {
+internal fun ContentCardDisabledPreview() {
     ContentCard(modifier = Modifier.padding(Spacing.L), title = "Sold out", body = "Next date opens in May.", onClick = {}, enabled = false)
 }

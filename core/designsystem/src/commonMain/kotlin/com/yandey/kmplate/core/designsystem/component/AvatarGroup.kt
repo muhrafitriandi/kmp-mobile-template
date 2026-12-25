@@ -129,7 +129,7 @@ private val SamplePeople = listOf("AL", "GH", "KJ", "MT", "RB", "SC", "DW", "EN"
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun AvatarGroupPreview() {
+internal fun AvatarGroupPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         AvatarGroup(avatars = SamplePeople.take(3))
         AvatarGroup(avatars = SamplePeople)

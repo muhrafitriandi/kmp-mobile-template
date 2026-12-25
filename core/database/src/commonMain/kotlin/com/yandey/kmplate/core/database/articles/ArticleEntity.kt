@@ -14,7 +14,7 @@ import androidx.room3.PrimaryKey
  * @property imageUrl The cover image, or null.
  * @property siteName The publishing site.
  * @property url The full article on the publisher's site.
- * @property publishedAtMillis When it was published, in epoch millis.
+ * @property publishedAtMillis When it was published, in epoch millis, or null when that isn't known.
  * @property position Its place in the server's order, or null when it was fetched on its own and isn't listed.
  * @property storedAtMillis When it was last stored from the server, in epoch millis (an article from the list: when the
  *   list was refreshed); 0 for one stored before version 5, which is stale.
@@ -27,7 +27,7 @@ data class ArticleEntity(
     @ColumnInfo(name = "image_url") val imageUrl: String?,
     @ColumnInfo(name = "site_name") val siteName: String,
     val url: String,
-    @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long,
+    @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long?,
     val position: Int?,
     @ColumnInfo(name = "stored_at_millis", defaultValue = "0") val storedAtMillis: Long,
 )

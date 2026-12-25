@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Removes the sample features (articles, registration, backgroundtasks, publishers, settings) and leaves an empty app shell that builds and passes check.
+# Removes the sample features (articles, registration, backgroundtasks, publishers, webpages, settings) and leaves an empty app shell that builds and passes check.
 # Usage: scripts/remove-samples.sh [--keep-settings] [--allow-dirty]
 # Run it on a clean git tree, from any directory. Then: ./gradlew ktlintFormat generateModuleGraph check. Guide: docs/NEW_PROJECT.md.
 set -euo pipefail
@@ -21,7 +21,7 @@ cd "$(git rev-parse --show-toplevel)"
 $allow_dirty || [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first, so the removal is one reviewable diff"
 
 # articles is the start route and links to the others, so it always goes with them; settings (the theme) may stay.
-samples="articles registration backgroundtasks publishers"
+samples="articles registration backgroundtasks publishers webpages"
 $keep_settings || samples="$samples settings"
 echo "Removing the samples: $samples"
 
@@ -175,5 +175,5 @@ $left"
 echo
 echo "Done. Review with 'git status', then:"
 echo "  ./gradlew ktlintFormat generateModuleGraph check   # ktlintFormat drops the imports the samples used"
-echo "Docs that still mention the samples (examples in skills are skipped by check-skills): git grep -l -i -e articles -e registration -e backgroundtasks -e publishers -- '*.md'"
+echo "Docs that still mention the samples (examples in skills are skipped by check-skills): git grep -l -i -e articles -e registration -e backgroundtasks -e publishers -e webpages -- '*.md'"
 echo "Next: your first feature, bash scripts/new-feature.sh <name> (docs/NEW_PROJECT.md)."

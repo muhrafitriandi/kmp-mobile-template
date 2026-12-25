@@ -15,7 +15,7 @@ class ArticleMappersTest {
         imageUrl = " ",
         newsSite = "SpaceNews",
         url = "https://example.com/7",
-        publishedAt = "2026-12-03T10:15:00+02:00",
+        publishedAt = Instant.parse("2026-12-03T08:15:00Z"),
     )
 
     @Test
@@ -31,8 +31,8 @@ class ArticleMappersTest {
     }
 
     @Test
-    fun anUnreadableDate_sortsAsTheEpoch_insteadOfFailingThePage() {
-        dto.copy(publishedAt = "yesterday").toEntity(0).publishedAtMillis shouldBe 0
+    fun aMissingDate_staysMissing_neverBecomes1970() {
+        dto.copy(publishedAt = null).toEntity(0).toDomain().publishedAt.shouldBeNull()
     }
 
     @Test

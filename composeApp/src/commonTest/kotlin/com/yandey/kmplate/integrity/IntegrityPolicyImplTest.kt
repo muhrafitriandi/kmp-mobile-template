@@ -9,14 +9,13 @@ class IntegrityPolicyImplTest {
     private val actions = IntegritySignal.entries.associateWith(IntegrityPolicyImpl()::actionFor)
 
     @Test
-    fun everythingIsCounted_andNothingShutsTheUserOut() {
+    fun everythingIsCounted() {
         actions.values shouldNotContain IntegrityAction.Ignore
-        actions.values shouldNotContain IntegrityAction.Block
     }
 
     @Test
-    fun theUserIsToldWhatTheyCanActOn() {
-        actions.filterValues { it == IntegrityAction.Warn }.keys shouldBe
+    fun aRiskyDevice_isShutOut() {
+        actions.filterValues { it == IntegrityAction.Block }.keys shouldBe
             setOf(
                 IntegritySignal.DEVELOPER_OPTIONS,
                 IntegritySignal.ROOTED,
@@ -28,7 +27,7 @@ class IntegrityPolicyImplTest {
     }
 
     @Test
-    fun anAccessibilityService_isNeverAReasonToBotherTheUser() {
+    fun anAccessibilityService_isNeverAReasonToShutTheUserOut() {
         actions[IntegritySignal.ACCESSIBILITY_SERVICE] shouldBe IntegrityAction.Report
     }
 }

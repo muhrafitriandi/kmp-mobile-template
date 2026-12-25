@@ -165,7 +165,7 @@ private const val SAMPLE_ANSWER = "Cancel up to 48 hours before the start for a 
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ExpandableSectionStylesPreview() {
+internal fun ExpandableSectionStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         SectionStyle.entries.forEach { style ->
             ExpandableSection(title = "Cancellation policy", subtitle = style.name, expanded = true, onExpandedChange = {}, style = style) { Text(SAMPLE_ANSWER) }
@@ -176,7 +176,7 @@ private fun ExpandableSectionStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ExpandableSectionCollapsedPreview() {
+internal fun ExpandableSectionCollapsedPreview() {
     var open by remember { mutableStateOf(false) }
     Column {
         ExpandableSection(title = "What's included", leadingIcon = AppIcons.Info, expanded = open, onExpandedChange = { open = it }, showDivider = true) { Text(SAMPLE_ANSWER) }

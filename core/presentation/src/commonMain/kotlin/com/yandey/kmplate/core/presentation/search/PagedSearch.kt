@@ -16,8 +16,11 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How long a search waits for the user to stop typing before it asks the server. */
-val SEARCH_DEBOUNCE: Duration = 300.milliseconds
+/**
+ * How long a search waits for the user to stop typing before it asks the server. Typing on a phone leaves 200 to 400 ms between
+ * two letters: a shorter wait sends a request for many of them, and each is cancelled by the next letter.
+ */
+val SEARCH_DEBOUNCE: Duration = 500.milliseconds
 
 /**
  * A search in a screen's UiState, run by [PagedSearch] (kmp-presentation-mvi, "Search").
@@ -61,8 +64,8 @@ data class SearchState<Item>(
  * ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
  * ```
  *
- * A query is searched [SEARCH_DEBOUNCE] after the last keystroke. A new query cancels the search or page load still running
- * for the old one, so only the latest query's results land, and the old results stay shown until then. A blank query asks
+ * A query is searched [debounce] after the last keystroke. A new query cancels the search or page load still running
+ * for the old one (a network log shows it as "Canceled"), so only the latest query's results land, and the old results stay shown until then. A blank query asks
  * nothing and clears the results. A result the server moved to a later page, because a new one was published meanwhile, is
  * listed once: a lazy list crashes on two items with the same key. Results aren't cached: [fetch] is a plain server call. Call the functions on the main
  * thread (from `onEvent`).
@@ -72,6 +75,7 @@ data class SearchState<Item>(
  * @param update changes it in the ViewModel's state
  * @param itemKey what identifies a result, as for the list's `key`
  * @param toMessage the error's mapper, for the error screen and the load-more footer
+ * @param debounce how long typing has to pause; longer for a search that is slow or costs money
  * @param fetch the page of results for a trimmed, non-blank query that starts at a key
  */
 class PagedSearch<Key : Any, Item, E : Error>(
@@ -81,6 +85,7 @@ class PagedSearch<Key : Any, Item, E : Error>(
     private val update: ((SearchState<Item>) -> SearchState<Item>) -> Unit,
     private val itemKey: (Item) -> Any,
     private val toMessage: (E) -> UiText,
+    private val debounce: Duration = SEARCH_DEBOUNCE,
     private val fetch: suspend (query: String, key: Key) -> Result<Page<Key, Item>, E>,
 ) {
     // The running search or page load; only one runs at a time, and a new query cancels it.
@@ -92,7 +97,7 @@ class PagedSearch<Key : Any, Item, E : Error>(
         val searched = state().query.trim()
         update { it.copy(query = query) }
         // Only spaces around the same words: the same search, which keeps running or keeps its results.
-        if (query.trim() != searched) search(query.trim(), wait = SEARCH_DEBOUNCE)
+        if (query.trim() != searched) search(query.trim(), wait = debounce)
     }
 
     /** Searches the current query again, right away: the error screen's retry. */

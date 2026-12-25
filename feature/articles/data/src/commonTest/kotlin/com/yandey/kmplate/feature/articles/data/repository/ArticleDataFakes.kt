@@ -13,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlin.time.Instant
 
 /**
  * Serves [total] articles in pages (with a search, those whose title contains it), and each of them (and any id up to
@@ -57,8 +58,15 @@ internal class FakeArticleRemoteDataSource(
     }
 }
 
-internal fun dto(id: Long, title: String = "Article $id") =
-    ArticleDto(id = id, title = title, summary = "Summary $id", imageUrl = null, newsSite = "NASA", url = "https://example.com/$id", publishedAt = "2026-12-03T10:15:00Z")
+internal fun dto(id: Long, title: String = "Article $id") = ArticleDto(
+    id = id,
+    title = title,
+    summary = "Summary $id",
+    imageUrl = null,
+    newsSite = "NASA",
+    url = "https://example.com/$id",
+    publishedAt = Instant.parse("2026-12-03T10:15:00Z"),
+)
 
 /** Room's behavior without Room: a replace drops the listed articles, an append upserts by id, one saved article keeps its place. */
 internal class FakeArticleLocalDataSource : ArticleLocalDataSource {

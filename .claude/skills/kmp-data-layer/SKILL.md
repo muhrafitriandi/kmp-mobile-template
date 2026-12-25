@@ -106,14 +106,23 @@ internal data class ArticleDto(
     @SerialName("id") val id: Long,
     @SerialName("title") val title: String = "",
     @SerialName("image_url") val imageUrl: String? = null,
-    @SerialName("published_at") val publishedAt: String,
+    @Serializable(ApiDateSerializer::class) @SerialName("published_at") val publishedAt: Instant? = null,
     // …
 )
 ```
 
 - **[Project]** All are `internal @Serializable data class`, with `@SerialName` on every property and defaults for optional fields. They never leave the data module.
-- **[Project]** Missing values get their fallback **once, in the DTO default**, never again in the mapper. The shared `Json` (`HttpClientFactory.kt`) has `explicitNulls = false` and `coerceInputValues = true`, so an absent key and a `null` for a non-null property with a default both decode to that default. A mapper then reads `dto.title`, not `dto.title ?: ""`. Keep a property nullable only when "absent" means something different to the domain (`imageUrl: String? = null` → no image). Don't add `orEmpty()`-style extensions to `core:common` either: the stdlib already has them for `String?`, `List?`, `Set?`, `Map?` and `Sequence?`, for the few places (UI text, log messages) that need one. Konsist (`CodingRulesTest.dataMappers_neverRepeatDtoDefaults`) fails on `?: ""` or `?: emptyList()` / `emptyMap()` / `emptySet()` in a data module's `mapper/` package. A fallback after parsing (`Instant.parseOrNull(publishedAt)?.toEpochMilliseconds() ?: 0`) is the mapper's job and stays.
-- **[Kotlin]** Keep server types raw (dates as `String`, enums as `String`): parsing happens in the mapper, with a fallback, so one bad field never fails the whole page with `SERIALIZATION`.
+- **[Project]** Missing values get their fallback **once, in the DTO default**, never again in the mapper. The shared `Json` (`HttpClientFactory.kt`) has `explicitNulls = false` and `coerceInputValues = true`, so an absent key and a `null` for a non-null property with a default both decode to that default. A mapper then reads `dto.title`, not `dto.title ?: ""`. Keep a property nullable only when "absent" means something different to the domain (`imageUrl: String? = null` → no image). Don't add `orEmpty()`-style extensions to `core:common` either: the stdlib already has them for `String?`, `List?`, `Set?`, `Map?` and `Sequence?`, for the few places (UI text, log messages) that need one. Konsist (`CodingRulesTest.dataMappers_neverRepeatDtoDefaults`) fails on `?: ""` or `?: emptyList()` / `emptyMap()` / `emptySet()` in a data module's `mapper/` package.
+- **[Kotlin]** Keep enums raw (`String`): parsing happens in the mapper, with a fallback, so one bad field never fails the whole page with `SERIALIZATION`.
+- **[Project] A date field is annotated, never parsed.** `ApiDates` (`core:network/serialization`) names the backend's formats once, ISO 8601 and milliseconds as shipped; change it there for the whole app.
+
+  | The backend sends | DTO field | Shown with (`LocaleFormat`, **kmp-presentation-mvi**) |
+  | --- | --- | --- |
+  | `"2026-12-25T14:30:45+07:00"`, `"…Z"`, `1798209045000` | `@Serializable(ApiDateSerializer::class) val createdAt: Instant? = null` | `date(createdAt)` or `dateTime(createdAt, deviceHourCycle())`, in the reader's time zone |
+  | `"2027-01-25"` (a due date, a birthday) | `@Serializable(ApiDaySerializer::class) val dueDate: LocalDate? = null` | `date(dueDate)`, the same day everywhere |
+
+  Each takes a `DateDisplay` for another look: `date(dueDate, DateDisplay.Pattern("dd/MM/yyyy"))`. Never keep a day as an `Instant`: it shows as the day before further west.
+- **[Project] A second backend gets its own `DateInput`** (`core:common/date`) with the formats it uses, tried in order: `Iso`, `Rfc1123`, `EpochSeconds` or `EpochMillis`, `Pattern("dd/MM/yyyy HH:mm")`, `Custom` for month names. `zone` is the backend's, for text without an offset. A DTO field uses it through an `object : DateSerializer(…)` or `DaySerializer(…)` and is an `Instant?` or `LocalDate?`: null when missing or unreadable, never 1970. The entity, the domain model and the screen keep it nullable. Where the reason matters, keep the field a `String?` and call `DateInput.parse` or `parseDay`, which returns a `DateParseError`. Konsist (`CodingRulesTest.featureData_readsTheBackendsDates_throughADateInput`) fails on `Instant.parse` and the like in a feature's data module.
 - **[Project]** The envelope (`BaseResponse<T>`) is **not** declared per feature. `safeApiCall` unwraps it, so a feature only declares the payload type (**kmp-network** [Envelope](../kmp-network/SKILL.md#envelope-baseresponset)).
 - **[Project]** Domain inputs with three or more fields arrive as `<Action>Params` (domain) and map with `Params.toRequest()` in `mapper/`.
 
@@ -177,7 +186,7 @@ data class ArticleEntity(
     @PrimaryKey val id: Long,
     val title: String,
     @ColumnInfo(name = "image_url") val imageUrl: String?,
-    @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long,
+    @ColumnInfo(name = "published_at_millis") val publishedAtMillis: Long?,
     val position: Int,
     // …
 )
@@ -653,7 +662,7 @@ internal fun ArticleDto.toEntity(position: Int?) = ArticleEntity(
     id = id,
     title = title.trim(),
     imageUrl = imageUrl?.takeIf { it.isNotBlank() },
-    publishedAtMillis = Instant.parseOrNull(publishedAt)?.toEpochMilliseconds() ?: 0,
+    publishedAtMillis = publishedAt?.toEpochMilliseconds(),
     position = position,
     // …
 )

@@ -455,7 +455,7 @@ This one branches only on one element, so `if (!configuration.isMobile || config
 
 **[KMP]** Both apps draw edge to edge: Android calls `enableEdgeToEdge()` in `MainActivity` (the bars are fully transparent, `SystemBarsFollowTheme`), and iOS shows the Compose view with `.ignoresSafeArea()` in `ContentView.swift`. Content goes under the status bar, navigation bar, notch, Dynamic Island and home indicator unless something pads it.
 
-- **[Project]** **Inside `ScreenScaffold`** (every screen, **kmp-compose-architecture** [Screen anatomy](../kmp-compose-architecture/SKILL.md#screen-anatomy)): the top bar, the side cutouts and the keyboard are already handled, so forms add no `imePadding()`. The content lambda's `contentPadding` is the navigation bar or home indicator: a layout that scrolls puts it inside its scroll; one that doesn't takes it as `Modifier.padding(contentPadding)`. The layout does nothing else.
+- **[Project]** **Inside `ScreenScaffold`** (every screen, **kmp-compose-architecture** [Screen anatomy](../kmp-compose-architecture/SKILL.md#screen-anatomy)): the top bar, the side cutouts and the keyboard are already handled, so forms add no `imePadding()`. Android's navigation bar shows the theme's background, below the content. The content lambda's `contentPadding` is the home indicator (iPhone; nothing on Android): a layout that scrolls puts it inside its scroll; one that doesn't takes it as `Modifier.padding(contentPadding)`. The layout does nothing else.
 - **[Compose]** **No `ScreenScaffold`** (a full-screen layout used as the screen root): the layout's caller applies `Modifier.safeDrawingPadding()` (plus `imePadding()` for forms). The layout itself never decides.
 - **[Compose]** Never `consumeWindowInsets(…)` without also applying padding for those insets somewhere above: consuming only marks insets as handled, it moves nothing, so the content stays under the bars.
 - **[Compose]** In `MOBILE_LANDSCAPE` the display cutout and navigation bar are on the **sides**; `safeDrawingPadding()` / `ScreenScaffold` handle that. Don't hard-code start/end padding for it.
@@ -480,7 +480,7 @@ This one branches only on one element, so `if (!configuration.isMobile || config
   @Preview(widthDp = 411, heightDp = 891)
   @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutMobilePortraitPreview() {
+  internal fun AdaptiveFormLayoutMobilePortraitPreview() {
       AdaptiveFormLayout(
           header = { Text("Welcome back") },
           configuration = DeviceConfiguration.MOBILE_PORTRAIT,
@@ -491,12 +491,12 @@ This one branches only on one element, so `if (!configuration.isMobile || config
   @Preview(widthDp = 891, heightDp = 411)
   @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutMobileLandscapePreview() { /* MOBILE_LANDSCAPE */ }
+  internal fun AdaptiveFormLayoutMobileLandscapePreview() { /* MOBILE_LANDSCAPE */ }
 
   @Preview(widthDp = 1280, heightDp = 800)
   @PreviewWrapper(AppPreviewWrapper::class)
   @Composable
-  private fun AdaptiveFormLayoutWidePreview() { /* TABLET_LANDSCAPE */ }
+  internal fun AdaptiveFormLayoutWidePreview() { /* TABLET_LANDSCAPE */ }
   ```
 
   `import androidx.compose.ui.tooling.preview.Preview` (the common annotation; it has `widthDp` / `heightDp`). Preview text may be literal, like the design-system component previews.

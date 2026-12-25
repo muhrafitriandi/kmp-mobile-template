@@ -3,23 +3,72 @@ package com.yandey.kmplate.core.designsystem.format
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 // Runs on the host JVM (the Android actual) and the iOS simulator: both platforms use CLDR data, so the strings match.
 class LocaleFormatTest {
     private val date = LocalDate(2026, 12, 3)
 
     @Test
-    fun mediumDate_followsTheLocale() {
-        LocaleFormat.mediumDate(date, "en-US") shouldBe "Dec 3, 2026"
-        LocaleFormat.mediumDate(date, "id-ID") shouldBe "3 Des 2026"
+    fun date_followsTheLocale() {
+        LocaleFormat.date(date, localeTag = "en-US") shouldBe "Dec 3, 2026"
+        LocaleFormat.date(date, localeTag = "id-ID") shouldBe "3 Des 2026"
     }
 
     @Test
-    fun mediumDate_keepsTheCalendarDay_atTheEdgesOfTheYear() {
-        LocaleFormat.mediumDate(LocalDate(2026, 1, 1), "id-ID") shouldBe "1 Jan 2026"
-        LocaleFormat.mediumDate(LocalDate(2026, 12, 31), "en-US") shouldBe "Dec 31, 2026"
+    fun date_keepsTheCalendarDay_atTheEdgesOfTheYear() {
+        LocaleFormat.date(LocalDate(2026, 1, 1), localeTag = "id-ID") shouldBe "1 Jan 2026"
+        LocaleFormat.date(LocalDate(2026, 12, 31), localeTag = "en-US") shouldBe "Dec 31, 2026"
+    }
+
+    @Test
+    fun date_inEachStyle() {
+        LocaleFormat.date(date, DateDisplay.Style.SHORT, "en-US") shouldBe "12/3/26"
+        LocaleFormat.date(date, DateDisplay.Style.LONG, "en-US") shouldBe "December 3, 2026"
+        LocaleFormat.date(date, DateDisplay.Style.FULL, "en-US") shouldBe "Thursday, December 3, 2026"
+        LocaleFormat.date(date, DateDisplay.Style.LONG, "id-ID") shouldBe "3 Desember 2026"
+    }
+
+    @Test
+    fun date_inAnExactPattern_translatesOnlyTheNames() {
+        LocaleFormat.date(date, DateDisplay.Pattern("dd MMM yyyy"), "en-US") shouldBe "03 Dec 2026"
+        LocaleFormat.date(date, DateDisplay.Pattern("dd MMM yyyy"), "id-ID") shouldBe "03 Des 2026"
+        LocaleFormat.date(LocalDate(2026, 12, 31), DateDisplay.Pattern("yyyy"), "en-US") shouldBe "2026"
+    }
+
+    @Test
+    fun theDateOfAnInstant_isTheDayInTheReadersZone() {
+        val lateEvening = Instant.parse("2026-12-03T18:30:00Z")
+
+        LocaleFormat.date(lateEvening, timeZone = TimeZone.UTC, localeTag = "en-US") shouldBe "Dec 3, 2026"
+        LocaleFormat.date(lateEvening, DateDisplay.Pattern("dd/MM/yyyy"), TimeZone.of("Asia/Jakarta"), "en-US") shouldBe "04/12/2026"
+    }
+
+    @Test
+    fun dateTime_isInTheZone_soTheDayCanDiffer() {
+        val lateEvening = Instant.parse("2026-12-03T18:30:00Z")
+        val pattern = DateDisplay.Pattern("yyyy-MM-dd HH:mm")
+
+        LocaleFormat.dateTime(lateEvening, HourCycle.H12, pattern, TimeZone.UTC, "id-ID") shouldBe "2026-12-03 18:30"
+        LocaleFormat.dateTime(lateEvening, HourCycle.H12, pattern, TimeZone.of("Asia/Jakarta"), "id-ID") shouldBe "2026-12-04 01:30"
+    }
+
+    @Test
+    fun relative_isNull_pastItsLimit() {
+        val now = Instant.parse("2026-12-03T10:00:00Z")
+
+        LocaleFormat.relative(now - 8.days, now) shouldBe null
+        LocaleFormat.relative(now + 2.hours, now, limit = 1.hours) shouldBe null
+    }
+
+    @Test
+    fun aRange_thatEndsBeforeItStarts_isRefused() {
+        assertFailsWith<IllegalArgumentException> { LocaleFormat.range(date, LocalDate(2026, 12, 2)) }
     }
 
     @Test
@@ -75,4 +124,21 @@ class LocaleFormatTest {
 
     // CLDR puts a narrow no-break space before AM/PM on both platforms; compare the words, not the space.
     private fun String.spaced() = replace('\u202F', ' ').replace('\u00A0', ' ')
+
+    @Test
+    fun number_isGrouped_withTheDecimalsItHas() {
+        LocaleFormat.number(1_500_000, "en-US") shouldBe "1,500,000"
+        LocaleFormat.number(1_500_000, "id-ID") shouldBe "1.500.000"
+        LocaleFormat.number(18.0, "en-US") shouldBe "18"
+        LocaleFormat.number(0.5, "id-ID") shouldBe "0,5"
+        LocaleFormat.number(0.1f, "en-US") shouldBe "0.1"
+        LocaleFormat.number(-7, "en-US") shouldBe "-7"
+        LocaleFormat.number(Long.MAX_VALUE, "en-US") shouldBe "9,223,372,036,854,775,807"
+    }
+
+    @Test
+    fun number_tooLongToRead_staysShort() {
+        (LocaleFormat.number(Double.MAX_VALUE, "en-US").length < 30) shouldBe true
+        (LocaleFormat.number(Float.MAX_VALUE, "en-US").length < 30) shouldBe true
+    }
 }

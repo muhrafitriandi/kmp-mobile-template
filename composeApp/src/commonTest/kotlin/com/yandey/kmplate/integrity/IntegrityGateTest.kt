@@ -2,16 +2,14 @@ package com.yandey.kmplate.integrity
 
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.observability.Analytics
-import com.yandey.kmplate.core.presentation.sheet.SheetController
-import com.yandey.kmplate.core.presentation.sheet.SheetMessage
-import com.yandey.kmplate.core.presentation.sheet.SheetResult
 import com.yandey.kmplate.core.security.integrity.IntegrityFinding
 import com.yandey.kmplate.core.security.integrity.IntegritySignal
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -29,104 +27,107 @@ class IntegrityGateTest {
 
     private val developerOptions = IntegrityFinding(IntegritySignal.DEVELOPER_OPTIONS)
     private val harmfulApp = IntegrityFinding(IntegritySignal.HARMFUL_APP, details = listOf("Lucky Patcher"))
+    private val autoClicker = IntegrityFinding(IntegritySignal.SCREEN_CONTROL_APP, details = listOf("Auto Clicker"))
     private val device = FakeDeviceIntegrity()
-    private val sheets = SheetController()
     private val externalActions = FakeExternalActions()
     private val analytics = FakeAnalytics()
 
     private fun TestScope.gate(policy: IntegrityPolicy = IntegrityPolicyImpl()) =
-        IntegrityGate(device, policy, sheets, externalActions, analytics, FakeCrashReporter(), ApplicationScope(backgroundScope))
+        IntegrityGate(device, policy, externalActions, analytics, FakeCrashReporter(), ApplicationScope(backgroundScope))
 
-    private suspend fun TestScope.shown(): SheetMessage? {
-        runCurrent()
-        return sheets.current.first()
-    }
-
-    private suspend fun TestScope.answer(result: SheetResult) {
-        sheets.onResult(checkNotNull(shown()), result)
+    /** The user leaves the app and comes back to it, without closing it. */
+    private fun TestScope.comeBack(gate: IntegrityGate) {
+        gate.stop()
+        gate.start()
         runCurrent()
     }
 
     @Test
-    fun aSafeDevice_seesNothing() = runTest {
-        gate().onForeground()
+    fun aSafeDevice_isNotStopped() = runTest {
+        val gate = gate()
+        gate.start()
+        runCurrent()
 
-        shown() shouldBe null
+        gate.blockedBy.value shouldBe null
         analytics.events shouldBe emptyList()
     }
 
     @Test
-    fun aWarning_opensByItself_oncePerAppStart() = runTest {
+    fun anAppThatWasRemovedAndInstalledAgain_isFoundAgain_withoutARestart() = runTest {
+        val gate = gate()
+        device.findings = listOf(autoClicker)
+        comeBack(gate)
+        gate.blockedBy.value shouldBe autoClicker
+
+        device.findings = emptyList()
+        comeBack(gate)
+        gate.blockedBy.value shouldBe null
+
+        device.findings = listOf(autoClicker)
+        comeBack(gate)
+        gate.blockedBy.value shouldBe autoClicker
+        analytics.events shouldBe List(2) { "integrity_signal {signal=screen_control_app}" }
+    }
+
+    @Test
+    fun checkingAgain_orComingBack_doesNotOpenTheApp_whileTheSignalIsThere() = runTest {
         device.findings = listOf(developerOptions)
         val gate = gate()
+        val seen = mutableListOf<IntegrityFinding?>()
+        backgroundScope.launch { gate.blockedBy.collect { seen += it } }
+        comeBack(gate)
 
-        gate.onForeground()
-        shown() shouldBe developerOptions.toSheetMessage(blocking = false)
-        answer(SheetResult.Dismissed)
-        gate.onForeground()
+        repeat(3) { comeBack(gate) }
 
-        shown() shouldBe null
-        externalActions.calls shouldBe emptyList()
+        seen shouldBe listOf(null, developerOptions)
         analytics.events shouldBe listOf("integrity_signal {signal=developer_options}")
     }
 
     @Test
-    fun whatIsFoundOnALaterReturn_isStillWarnedAbout() = runTest {
+    fun aChangeWhileTheAppStaysVisible_isNoticedToo_butNotAfterItIsLeft() = runTest {
         val gate = gate()
-        gate.onForeground()
-        shown() shouldBe null
+        comeBack(gate)
 
         device.findings = listOf(harmfulApp)
-        gate.onForeground()
+        advanceTimeBy(IntegrityGate.INTERVAL)
+        runCurrent()
+        gate.blockedBy.value shouldBe harmfulApp
 
-        shown() shouldBe harmfulApp.toSheetMessage(blocking = false)
-    }
-
-    @Test
-    fun twoFindings_areShownOneAfterTheOther_andTheButtonOpensTheRightSettings() = runTest {
-        device.findings = listOf(developerOptions, harmfulApp)
-        gate().onForeground()
-
-        answer(SheetResult.Primary)
-        answer(SheetResult.Primary)
-
-        shown() shouldBe null
-        externalActions.calls shouldBe listOf("openSystemSettings DeveloperOptions", "openSystemSettings InstalledApps")
-    }
-
-    @Test
-    fun comingBackWhileTheSheetIsOpen_opensNoSecondOne() = runTest {
-        device.findings = listOf(developerOptions)
-        val gate = gate()
-        gate.onForeground()
-        shown()
-
-        gate.onForeground()
-        answer(SheetResult.Secondary)
-
-        shown() shouldBe null
-    }
-
-    @Test
-    fun aBlockingSheet_comesBackUntilTheSignalIsGone() = runTest {
-        device.findings = listOf(developerOptions)
-        gate { IntegrityAction.Block }.onForeground()
-
-        shown() shouldBe developerOptions.toSheetMessage(blocking = true)
-        answer(SheetResult.Primary)
-        shown() shouldBe developerOptions.toSheetMessage(blocking = true)
+        gate.stop()
         device.findings = emptyList()
-        answer(SheetResult.Secondary)
+        advanceTimeBy(IntegrityGate.INTERVAL * 3)
+        gate.blockedBy.value shouldBe harmfulApp
+    }
 
-        shown() shouldBe null
+    @Test
+    fun twoSignals_blockOneAfterTheOther() = runTest {
+        device.findings = listOf(harmfulApp, developerOptions)
+        val gate = gate()
+        comeBack(gate)
+        gate.blockedBy.value shouldBe developerOptions
+
+        device.findings = listOf(harmfulApp)
+        comeBack(gate)
+
+        gate.blockedBy.value shouldBe harmfulApp
+    }
+
+    @Test
+    fun theFix_opensTheRightSettings_andNothingWhereThereIsNone() = runTest {
+        val gate = gate()
+
+        listOf(developerOptions, harmfulApp, IntegrityFinding(IntegritySignal.ROOTED)).forEach(gate::openFix)
+
+        externalActions.calls shouldBe listOf("openSystemSettings DeveloperOptions", "openSystemSettings InstalledApps")
     }
 
     @Test
     fun aReportedSignal_isCountedOnly_withoutItsDetails_andAnIgnoredOneNotEvenThat() = runTest {
         device.findings = listOf(developerOptions, harmfulApp)
-        gate { if (it == IntegritySignal.HARMFUL_APP) IntegrityAction.Report else IntegrityAction.Ignore }.onForeground()
+        val gate = gate { if (it == IntegritySignal.HARMFUL_APP) IntegrityAction.Report else IntegrityAction.Ignore }
+        comeBack(gate)
 
-        shown() shouldBe null
+        gate.blockedBy.value shouldBe null
         analytics.events shouldBe listOf("integrity_signal {signal=harmful_app}")
     }
 }

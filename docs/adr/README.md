@@ -37,6 +37,9 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0031](0031-device-and-app-integrity.md) | Device and app integrity: own small checks, a policy in the app, and no promise | Proposed |
 | [0032](0032-no-server-attestation.md) | No Play Integrity or App Attest in the template | Proposed |
 | [0033](0033-one-pager.md) | One pager for online and offline-first lists | Proposed |
+| [0034](0034-date-display-types.md) | Dates are shown through `DateDisplay` types, formatted by the platform | Proposed |
+| [0035](0035-core-webview.md) | `core:webview`: web pages that stay on allowed sites | Proposed |
+| [0036](0036-memory-leaks.md) | Finding memory leaks | Proposed |
 
 ## Writing an ADR
 

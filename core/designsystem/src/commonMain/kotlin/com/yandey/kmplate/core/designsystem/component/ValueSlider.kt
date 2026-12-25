@@ -145,7 +145,7 @@ private val HandleWidth = 4.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ValueSliderStatesPreview() {
+internal fun ValueSliderStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         ComponentSize.entries.forEach { ValueSlider(value = 40, onValueChange = {}, trackSize = it) }
         ValueSlider(value = 60, onValueChange = {}, steps = 4, showValueLabel = true)

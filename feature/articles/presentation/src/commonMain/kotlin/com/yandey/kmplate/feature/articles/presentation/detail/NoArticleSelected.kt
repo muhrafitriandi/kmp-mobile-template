@@ -32,6 +32,6 @@ internal fun NoArticleSelected() {
 @Preview(widthDp = 600, heightDp = 800)
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun NoArticleSelectedPreview() {
+internal fun NoArticleSelectedPreview() {
     NoArticleSelected()
 }

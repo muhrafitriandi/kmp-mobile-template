@@ -59,7 +59,7 @@ class RulesTest {
     }
 
     @Test
-    fun length_countsTrimmedCodePoints_atBothEnds() {
+    fun length_countsTrimmedCharacters_atBothEnds() {
         val rule = Rules.length(min = 3, max = 5)
         rule.acceptsUnchanged("abc", "abcde", "  abc  ", "😀😀😀", "åäö", "שלום")
         rule.rejects(
@@ -71,6 +71,28 @@ class RulesTest {
         )
         // Broken UTF-16 (a lone low surrogate, here first) is counted, never dropped or paired with its neighbour.
         rule.acceptsUnchanged("\uDC00ab", "a\uDC00b")
+    }
+
+    @Test
+    fun length_countsWhatAUserSees_asOne() {
+        val one = Rules.length(min = 1, max = 1)
+        val two = Rules.length(min = 2, max = 2)
+
+        one.acceptsUnchanged(
+            "😀", "👍🏽", "🇮🇩", "👨\u200D👩\u200D👧", "👩🏽\u200D🚀", "❤\uFE0F\u200D🔥", "1\uFE0F\u20E3",
+            "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F", // Scotland
+            "e\u0301", "a\u0308\u0301", "กำ", "नि", "\u1112\u1161\u11AB", "한", "\u1112\uC560",
+        )
+        two.acceptsUnchanged("🇮🇩🇯🇵", "😀😀", "👨👩", "각하", "กก", "a\u200Db", "ae\u0301")
+        // Three halves: a flag and one left over.
+        two.acceptsUnchanged("🇮🇩🇯", "🇮x")
+    }
+
+    @Test
+    fun length_refusesACharacterBuiltFromAbsurdlyManyParts() {
+        Rules.length(max = 20).rejects("a" + "\u0301".repeat(400) to TooLong(20))
+        Rules.length(max = 20).acceptsUnchanged("e\u0301".repeat(20))
+        Rules.length().acceptsUnchanged("a".repeat(1000)) // no limit: no overflow
     }
 
     @Test

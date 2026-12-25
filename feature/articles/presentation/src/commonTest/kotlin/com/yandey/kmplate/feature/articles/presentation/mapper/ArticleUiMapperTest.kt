@@ -21,6 +21,11 @@ class ArticleUiMapperTest {
     }
 
     @Test
+    fun anUnknownPublishDate_hasNoLabel() {
+        anArticle(publishedAt = null).toUiModel(TimeZone.UTC, "en-US").publishedLabel shouldBe null
+    }
+
+    @Test
     fun everyOtherField_isCarriedOver() {
         val article = anArticle(id = 3, title = "🚀 Launch", imageUrl = "https://example.com/3.jpg")
 

@@ -13,14 +13,14 @@ sealed interface ValidationError : Error {
     data object Required : ValidationError
 
     /**
-     * Fewer than [min] characters (code points, after trimming).
+     * Fewer than [min] characters (as a user sees them, after trimming).
      *
      * @property min The minimum length.
      */
     data class TooShort(val min: Int) : ValidationError
 
     /**
-     * More than [max] characters (code points, after trimming).
+     * More than [max] characters (as a user sees them, after trimming).
      *
      * @property max The maximum length.
      */

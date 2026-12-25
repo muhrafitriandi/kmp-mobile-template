@@ -17,6 +17,7 @@ dependencies {
     kover(projects.core.designsystem)
     kover(projects.core.background)
     kover(projects.core.platform)
+    kover(projects.core.webview)
     kover(projects.feature.articles.domain)
     kover(projects.feature.articles.data)
     kover(projects.feature.articles.presentation)
@@ -32,4 +33,5 @@ dependencies {
     kover(projects.feature.publishers.domain)
     kover(projects.feature.publishers.data)
     kover(projects.feature.publishers.presentation)
+    kover(projects.feature.webpages.presentation)
 }

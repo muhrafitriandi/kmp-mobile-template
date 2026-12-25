@@ -81,9 +81,7 @@ EOF
 serializers="$(dirname "$nav_route")/RouteSerializers.kt"
 add_import "$serializers" "$nav.route.${Name}Route"
 insert_after_last "$serializers" "subclassesOfSealed<" "        subclassesOfSealed<${Name}Route>()"
-serializers_test="$(find core/navigation/src/commonTest -name RouteSerializersTest.kt | head -n 1)"
-add_import "$serializers_test" "$nav.route.${Name}Route"
-insert_after "$serializers_test" "val routes: List<NavRoute> = listOf(" "            ${Name}Route.Home,"
+add_app_route "${Name}" Home
 
 # --- domain ------------------------------------------------------------------------------------------------------------
 D="$(dir domain commonMain)"
@@ -890,14 +888,14 @@ private val previewRows = listOf(${model}UiModel(1, "First"), ${model}UiModel(2,
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${Name}HomeContentPreview() {
+internal fun ${Name}HomeContentPreview() {
     ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Content(previewRows)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${Name}HomeEmptyPreview() {
+internal fun ${Name}HomeEmptyPreview() {
     ${Name}HomeScreen(${Name}HomeUiState(${name} = LoadState.Empty), onEvent = {})
 }
 EOF
@@ -1055,6 +1053,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import $base.core.designsystem.theme.AppTheme
 import $base.core.presentation.state.LoadState
 import $base.core.presentation.text.UiText
+import $base.core.testing.ui.checkInEveryUserSetting
 import $base.core.testing.ui.enablePlatformAccessibilityChecks
 import $pkg.presentation.model.${model}UiModel
 import $res.Res
@@ -1066,6 +1065,15 @@ import kotlin.test.Test
 /** On a device and the iOS simulator (\`*UiTest\` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class ${Name}HomeUiTest {
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("content") { ${Name}HomeContentPreview() }
+            sample("empty") { ${Name}HomeEmptyPreview() }
+        }
+    }
+
     @Test
     fun theRows_areListed() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
@@ -1117,7 +1125,7 @@ if [ "$shell" = 1 ]; then
   NAME="$Name" FEATURE="$name" perl -0pi -e 's/startRoute = ShellRoute\.Home,/startRoute = $ENV{NAME}Route.Home,/; s/^(\s*)shellEntries\(\)$/$1$ENV{FEATURE}Entries(navigator = it)/m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$app"
   add_import "$app" "$nav.route.${Name}Route"
   perl -0pi -e 's/^\s*subclassesOfSealed<ShellRoute>\(\)\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers"
-  perl -0pi -e 's/^\s*ShellRoute\.Home,\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$serializers_test"
+  perl -0pi -e 's/^\s*ShellRoute\.Home,\n//m; s/^import [\w.]+\.route\.ShellRoute\n//m' "$(app_routes)"
   rm -f "$route_dir/ShellRoute.kt" "$(dirname "$app")/ShellHome.kt"
   # The shell screen's strings go with it.
   perl -ni -e 'print unless /<string name="shell_/' composeApp/src/commonMain/composeResources/values*/strings.xml

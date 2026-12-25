@@ -11,7 +11,7 @@ fun anArticle(
     imageUrl: String? = null,
     siteName: String = "NASA",
     url: String = "https://example.com/articles/$id",
-    publishedAt: Instant = Instant.fromEpochSeconds(FIRST_PUBLISHED_EPOCH_SECONDS + id),
+    publishedAt: Instant? = Instant.fromEpochSeconds(FIRST_PUBLISHED_EPOCH_SECONDS + id),
 ) = Article(id, title, summary, imageUrl, siteName, url, publishedAt)
 
 /** 2023-11-14: articles get one second apart, so their order is stable. */

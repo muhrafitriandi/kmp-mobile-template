@@ -11,10 +11,15 @@ import com.yandey.kmplate.core.common.validation.rule
 import com.yandey.kmplate.core.common.validation.then
 import com.yandey.kmplate.core.presentation.generated.resources.Res
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_invalid
+import com.yandey.kmplate.core.presentation.generated.resources.common_validation_not_after
+import com.yandey.kmplate.core.presentation.generated.resources.common_validation_not_before
+import com.yandey.kmplate.core.presentation.generated.resources.common_validation_too_long
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_too_small
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_too_young
+import com.yandey.kmplate.core.presentation.text.LocalizedNumber
 import com.yandey.kmplate.core.presentation.text.UiText
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 
 class ValidationMessagesTest {
@@ -23,11 +28,13 @@ class ValidationMessagesTest {
     private enum class NameError : Error { TAKEN, RESERVED }
 
     @Test
-    fun limits_areArguments_andAWholeNumberReadsAsOne() {
-        ValidationError.TooSmall(18.0).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "18")
-        ValidationError.TooSmall(0.5).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "0.5")
-        ValidationError.TooSmall(18f).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "18")
-        ValidationError.TooSmall(0.5f).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, "0.5")
+    fun limits_areArguments_thatTheTextWritesInTheUsersLocale() {
+        val christmas = LocalDate(2026, 12, 25)
+
+        ValidationError.TooSmall(0.5).toUiText() shouldBe UiText.Resource(Res.string.common_validation_too_small, LocalizedNumber(0.5))
+        ValidationError.TooLong(1000).toUiText() shouldBe UiText.Plural(Res.plurals.common_validation_too_long, 1000, LocalizedNumber(1000))
+        ValidationError.NotBefore(christmas).toUiText() shouldBe UiText.Resource(Res.string.common_validation_not_before, christmas)
+        ValidationError.NotAfter(christmas).toUiText() shouldBe UiText.Resource(Res.string.common_validation_not_after, christmas)
         ValidationError.TooYoung(18).toUiText() shouldBe UiText.Plural(Res.plurals.common_validation_too_young, 18, 18)
     }
 

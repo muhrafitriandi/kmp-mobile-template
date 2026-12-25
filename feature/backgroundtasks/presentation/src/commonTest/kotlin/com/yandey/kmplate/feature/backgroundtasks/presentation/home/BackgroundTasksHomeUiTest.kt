@@ -15,6 +15,7 @@ import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.designsystem.format.deviceHourCycle
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTask
 import com.yandey.kmplate.feature.backgroundtasks.domain.model.DemoTaskStatus
@@ -43,6 +44,15 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class BackgroundTasksHomeUiTest {
     private val list get() = hasScrollAction()
+
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("Content") { BackgroundTasksHomeContentPreview() }
+            sample("Never run") { BackgroundTasksHomeNeverRunPreview() }
+        }
+    }
 
     @Test
     fun aStatusIsShown_andTheActionsSendTheirEvents() = runComposeUiTest {

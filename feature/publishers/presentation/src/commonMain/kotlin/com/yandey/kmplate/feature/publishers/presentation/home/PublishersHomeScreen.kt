@@ -89,13 +89,13 @@ private val previewRows = listOf(PublisherUiModel("ESA"), PublisherUiModel("NASA
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PublishersHomeContentPreview() {
+internal fun PublishersHomeContentPreview() {
     PublishersHomeScreen(PublishersHomeUiState(publishers = LoadState.Content(previewRows)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PublishersHomeEmptyPreview() {
+internal fun PublishersHomeEmptyPreview() {
     PublishersHomeScreen(PublishersHomeUiState(publishers = LoadState.Empty), onEvent = {})
 }

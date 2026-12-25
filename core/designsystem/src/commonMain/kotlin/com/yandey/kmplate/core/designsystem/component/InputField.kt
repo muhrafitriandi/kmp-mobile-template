@@ -100,7 +100,7 @@ internal fun SupportingRow(text: String?, counter: String? = null) {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun InputFieldStatesPreview() {
+internal fun InputFieldStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         InputFieldStyle.entries.forEach { style ->
             InputField(value = "", onValueChange = {}, label = "Empty", placeholder = "Placeholder", style = style)

@@ -49,9 +49,9 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_not_found_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_read_on_site
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_share
-import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_source_and_date
 import com.yandey.kmplate.feature.articles.presentation.list.SampleArticles
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
 import org.jetbrains.compose.resources.stringResource
 
 private const val IMAGE_ASPECT_RATIO = 16f / 9f
@@ -130,7 +130,7 @@ private fun ArticleContent(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            stringResource(Res.string.articles_source_and_date, article.siteName, article.publishedLabel),
+            article.sourceAndDate(),
             modifier = Modifier.shimmer(shimmer),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -162,27 +162,27 @@ private val PlaceholderArticle = ArticleUiModel(
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailContentPreview() {
+internal fun ArticleDetailContentPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Content(SampleArticles.first())), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailLoadingPreview() {
+internal fun ArticleDetailLoadingPreview() {
     ArticleDetailScreen(ArticleDetailUiState(isRefreshing = true), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailErrorPreview() {
+internal fun ArticleDetailErrorPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Error(UiText.Dynamic("No internet connection"))), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ArticleDetailNotFoundPreview() {
+internal fun ArticleDetailNotFoundPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Empty), onEvent = {})
 }

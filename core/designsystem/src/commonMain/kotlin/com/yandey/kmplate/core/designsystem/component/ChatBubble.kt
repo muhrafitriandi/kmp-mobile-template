@@ -176,7 +176,7 @@ private fun Modifier.replyBar(color: Color): Modifier = drawBehind {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ChatBubbleGroupPreview() {
+internal fun ChatBubbleGroupPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
         ChatBubble(text = "Are we still on for the hike?", sender = MessageSender.Other, groupPosition = BubbleGroupPosition.First)
         ChatBubble(text = "Meeting at 7 at the trailhead", sender = MessageSender.Other, groupPosition = BubbleGroupPosition.Last, timestamp = "08:41")
@@ -189,7 +189,7 @@ private fun ChatBubbleGroupPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ChatBubbleStatusesPreview() {
+internal fun ChatBubbleStatusesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         MessageStatus.entries.forEach { ChatBubble(text = it.name, timestamp = "09:12", status = it) }
         ChatBubble(text = "Sure, 7 works", sender = MessageSender.Other, replyTo = "Meeting at 7 at the trailhead", showTail = false)

@@ -24,11 +24,12 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
  * v5: articles.stored_at_millis, and articles.position nullable (an article fetched on its own isn't listed). // sample:articles
  * v6: pending_writes (the outbox, ADR 0027). // sample:articles
  * v7: publisher (the publishers sample). // sample:articles
+ * v8: articles.published_at_millis nullable (an unknown date isn't 1970). // sample:articles
  */
 @Database(
     // sample:start articles backgroundtasks publishers
     entities = [ArticleEntity::class, ArticlePageStateEntity::class, TaskEventEntity::class, TimerRunEntity::class, PendingWriteEntity::class, PublisherEntity::class],
-    version = 7,
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -36,6 +37,7 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
     // sample:end
     // shell:articles entities = [PlaceholderEntity::class, PendingWriteEntity::class],

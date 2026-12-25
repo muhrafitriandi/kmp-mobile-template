@@ -88,6 +88,18 @@ add_import() {
   grep -qx "import $import" "$file" || insert_after "$file" "package " "import $import"
 }
 
+# The list of every screen, which the tests that go through all of them use (core:testing).
+app_routes() { find core/testing/src/commonMain -name AppRoutes.kt | head -n 1; }
+
+# Adds a route to that list. Usage: add_app_route <Feature> <Screen>
+add_app_route() {
+  local file
+  file="$(app_routes)"
+  [ -n "$file" ] || fail "core/testing has no AppRoutes.kt"
+  add_import "$file" "$nav.route.$1Route"
+  insert_after "$file" "val appRoutes: List<NavRoute> = listOf(" "    $1Route.$2,"
+}
+
 # The app's languages, read from AppLanguages.supported (the first is the default, in values/). Sets: languages.
 read_languages() {
   local file

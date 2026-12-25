@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.designsystem.format
 
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -15,6 +16,9 @@ import io.kotest.property.checkAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import kotlin.math.pow
 import kotlin.test.Test
 
@@ -23,10 +27,7 @@ import kotlin.test.Test
  * (Foundation), so both platforms keep the same guarantees. The locales write digits 0–9.
  */
 class LocaleFormatPropertyTest {
-    private val locales = Arb.element(
-        "en-US", "en-GB", "id-ID", "de-DE", "fr-FR", "es-ES", "it-IT", "nl-NL", "pt-BR", "sv-SE", "pl-PL", "ru-RU",
-        "tr-TR", "ja-JP", "ko-KR", "zh-CN", "zh-TW", "vi-VN", "fi-FI", "de-CH",
-    )
+    private val locales = Arb.element(TEST_LOCALES)
     private val times = Arb.bind(Arb.int(0..23), Arb.int(0..59), Arb.int(0..59)) { h, m, s -> LocalTime(h, m, s) }
     private val dates = Arb.bind(Arb.int(1900..2100), Arb.int(1..12), Arb.int(1..28)) { y, m, d -> LocalDate(y, m, d) }
 
@@ -58,10 +59,28 @@ class LocaleFormatPropertyTest {
     @Test
     fun twoDifferentDates_neverLookTheSame_andShowTheYear() = runTest {
         checkAll(dates, dates, locales) { first, second, locale ->
-            val shown = LocaleFormat.mediumDate(first, locale)
+            val shown = LocaleFormat.date(first, localeTag = locale)
 
             shown shouldContain first.year.toString()
-            if (first != second) shown shouldNotBe LocaleFormat.mediumDate(second, locale)
+            if (first != second) shown shouldNotBe LocaleFormat.date(second, localeTag = locale)
+        }
+    }
+
+    @Test
+    fun aDateTime_showsItsMinute_andTheHourOfTheClock_inEveryStyle() = runTest {
+        checkAll(dates, times, Arb.enum<DateDisplay.Style>(), Arb.enum<HourCycle>(), locales) { date, time, style, cycle, locale ->
+            val hour = if (cycle == HourCycle.H24) time.hour else (time.hour % 12).let { if (it == 0) 12 else it }
+            val shown = LocaleFormat.dateTime(date.atTime(time).toInstant(TimeZone.UTC), cycle, style, TimeZone.UTC, locale)
+
+            // Vietnamese writes the time first.
+            numbersIn(shown).zipWithNext() shouldContain (hour to time.minute)
+        }
+    }
+
+    @Test
+    fun anExactPattern_keepsItsOrder_inEveryLocale() = runTest {
+        checkAll(dates, locales) { date, locale ->
+            LocaleFormat.date(date, DateDisplay.Pattern("yyyy/MM/dd"), locale) shouldBe date.toString().replace('-', '/')
         }
     }
 
