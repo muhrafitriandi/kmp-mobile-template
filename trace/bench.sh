@@ -1,6 +1,7 @@
 E=-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 run() {
-  git restore --source=$2 --staged --worktree -- . ':!trace'
+  F=composeApp/src/commonMain/kotlin/com/yandey/kmplate/image/AppImages.kt
+  git checkout -q HEAD -- $F; sed -i "s/crossfade(true)/crossfade($2)/" $F; grep crossfade\( $F
   adb logcat -c || true
   echo "=== $1 scroll"; bash scripts/benchmark.sh scroll $E > r.log 2>&1; r=$?; echo "exit $r"
   grep -A10 "### Macro" r.log
@@ -10,4 +11,4 @@ run() {
     adb logcat -d -b crash | tail -40
   fi
 }
-run before cce590b768d1ba4c20d595e2dc19f9021dff7f24; run after 1188f55cc5cbf4b2bf20b1192c0b98e360b68725; run before cce590b768d1ba4c20d595e2dc19f9021dff7f24; run after 1188f55cc5cbf4b2bf20b1192c0b98e360b68725
+run fade true; run no-fade false; run fade true; run no-fade false
