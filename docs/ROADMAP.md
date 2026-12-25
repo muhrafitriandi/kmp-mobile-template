@@ -2005,6 +2005,7 @@ Owner steps:
 | 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
 | 9 | 57 | [Memory leaks](#phase-57-memory-leaks-) | 56 | ✅ |
 | 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings-) | 57 | ✅ |
+| 9 | 59 | [Owner review before Cycle 9 is merged](#phase-59-owner-review-before-cycle-9-is-merged-) | 58 | ✅ |
 
 ## Phase 54: CI that fails only for real reasons
 
@@ -2118,19 +2119,35 @@ Owner steps:
 - [ ] Set the largest text size on a phone and open each screen once
 - [ ] Delete the Phase 58 branches once merged (`KMP-5801-user-settings`, `KMP-5802-generated-settings-checks`, and this close-out)
 
-## Phase 59: Owner review before Cycle 9 is merged
+## Phase 59: Owner review before Cycle 9 is merged ✅
 
 Goal: what the owner found while trying the whole cycle on a device is fixed before it reaches `main` (added 2026-12-25).
 
-- [ ] KMP-5901: a security sheet nobody can pass, and a risky app that is installed again is found again without a restart
-- [ ] KMP-5902: Android's navigation bar in the theme's color, also under a bottom sheet
-- [ ] KMP-5903: search waits for a pause that fits typing on a phone, and each search can set its own
-- [ ] KMP-5904: one ready reader for a backend's dates: moments, days and milliseconds, and an instant shown without conversion code
-- [ ] KMP-5905: the leak audit: a web view held by its failure screen, and checks for web views and activities
-- [ ] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
-- [ ] KMP-59xx: close-out
+- [x] KMP-5901: a security sheet nobody can pass, and a risky app that is installed again is found again without a restart
+- [x] KMP-5902: Android's navigation bar in the theme's color, also under a bottom sheet
+- [x] KMP-5903: search waits for a pause that fits typing on a phone, and each search can set its own
+- [x] KMP-5904: one ready reader for a backend's dates: moments, days and milliseconds, and an instant shown without conversion code
+- [x] KMP-5905: the leak audit: a web view held by its failure screen, and checks for web views and activities
+- [x] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
+- [x] KMP-59xx: close-out
 
 **Verify:** each finding has a test that fails without its fix.
+
+Result (2026-12-25):
+- **Security sheet (KMP-5901):** developer options, root, a hooking tool, a changed copy, a harmful app and an app that taps for the user close the app off until a check finds nothing. The sheet shows what the last check found, not what the user answered, so an app installed again is found again.
+- **Navigation bar (KMP-5902):** a screen's content ends above the bar, which shows the theme's background; a bottom sheet turns off the gray veil Android lays over it.
+- **Search (KMP-5903):** the pause is 500 ms, longer than the usual gap between two letters on a phone, and a search can set its own.
+- **A backend's dates (KMP-5904):** one annotation per DTO field, for a moment (`ApiDateSerializer`) or a calendar day (`ApiDaySerializer`).
+- **Leaks (KMP-5905):** a failed web page let go of its web view too late; it does so at once now. New checks watch web views and activities.
+- **Web pages (KMP-5906):** the `webpages` sample shows a website and a page that ships with the app and talks to it.
+- **Verified:** with the old behavior put back, the tests of KMP-5901 (`IntegrityGateTest`), KMP-5903 (`PagedSearchTest`) and KMP-5905 (`WebPageStateTest`) fail. `ApiDatesTest` reads one response with every form of date; KMP-5906 has ViewModel and device tests. The full local check and the scaffold check passed.
+- **Not shown:** `NavigationBarUiTest` (KMP-5902) passes on an emulator, but wasn't run without its fix.
+- **Scrolling (KMP-5907, not merged):** the owner saw lists freeze. On an emulator the debug build does about 3.5 times the main-thread work of the release build for the same scroll, and on the owner's phone the release build scrolls well. A clickable `ListRow` of our own (#284) made a row cheaper to build, but was one more copy of a Material component to maintain, so it was closed. The skill now says to judge scrolling on a release build.
+- **CI (#263 at 33ec079, with all six tickets):** CI 51778194718, Scaffold 51778194664, Android device 51778194669, iOS 51778194738 (third attempt: GitHub had no free Mac for the first two).
+
+Owner steps:
+- [ ] On a phone: the navigation bar with 3 buttons, the keyboard over a form, and the security sheet
+- [ ] Delete the merged Phase 59 branches (`KMP-5901-mandatory-security-sheet`, `KMP-5902-navigation-bar`, `KMP-5903-search-debounce`, `KMP-5904-backend-dates`, `KMP-5905-leaks`, `KMP-5906-webview-sample`, and this close-out), and `KMP-5907-smooth-lists`
 
 ---
 
