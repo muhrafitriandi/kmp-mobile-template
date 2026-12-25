@@ -207,7 +207,7 @@ internal fun ${prefix}Screen(state: ${prefix}UiState, onEvent: (${prefix}UiEvent
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${prefix}ScreenPreview() {
+internal fun ${prefix}ScreenPreview() {
     ${prefix}Screen(${prefix}UiState(), onEvent = {})
 }
 EOF
@@ -242,6 +242,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import $base.core.designsystem.component.TopBarDefaults
 import $base.core.designsystem.theme.AppTheme
+import $base.core.testing.ui.checkInEveryUserSetting
 import $base.core.testing.ui.enablePlatformAccessibilityChecks
 import $res.Res
 import $res.${name}_${screen_name}_empty_title
@@ -252,6 +253,14 @@ import kotlin.test.Test
 /** On a device and the iOS simulator (\`*UiTest\` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class ${prefix}UiTest {
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("start") { ${prefix}ScreenPreview() }
+        }
+    }
+
     @Test
     fun theEmptyState_isShown_andBackIsSent() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
@@ -664,7 +673,7 @@ internal fun ${prefix}Screen(
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ${prefix}ScreenPreview() {
+internal fun ${prefix}ScreenPreview() {
     ${prefix}Screen(${prefix}UiState(form = ${prefix}Form().schema.initialState()), onEvent = {}, focus = rememberFormFocus())
 }
 EOF
@@ -771,6 +780,7 @@ import $base.core.designsystem.theme.AppTheme
 import $base.core.presentation.form.onChange
 import $base.core.presentation.form.rememberFormFocus
 import $base.core.presentation.form.UnsavedChangesGuardDefaults
+import $base.core.testing.ui.checkInEveryUserSetting
 import $base.core.testing.ui.enablePlatformAccessibilityChecks
 import $res.Res
 import $res.${name}_${screen_name}_submit
@@ -783,6 +793,14 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class ${prefix}UiTest {
     private val schema = ${prefix}Form().schema
+
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("start") { ${prefix}ScreenPreview() }
+        }
+    }
 
     @Test
     fun typing_sendsTheText() = runComposeUiTest {
