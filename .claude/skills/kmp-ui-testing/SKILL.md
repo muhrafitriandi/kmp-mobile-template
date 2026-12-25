@@ -590,6 +590,7 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | Starting Koin in an E2E test and not stopping it | `stopKoin()` in `@AfterTest`; replace bindings with `loadKoinModules` after `startKoinGraph(…)` (`startAppTestKoin`). |
 | A `commonTest` E2E that replaces only the `HttpClientEngine` / `AppDatabase` | On Android it fails with `NoDefinitionFoundException: android.content.Context` (the network stack needs it). In `commonTest`, replace the repository; for the real data layer, use `androidDeviceTest` with `initKoin { androidContext(…) }`. |
 | Content without `AppTheme(dynamicColor = false)` | Wrap it: real theme, fixed colors. |
+| A `commonTest` UI test that draws a native view (`UIKitView`, so `WebPage` too) | On iOS it fails with `LocalInteropContainer not provided`: the test scene has no place for native views. Put it in `androidDeviceTest`, and test the iOS half without Compose, as `WebPageDelegateTest` does. |
 | Only running UI tests on Android, or trusting CI for them | Run `connectedAndroidDeviceTest` and `iosSimulatorArm64Test` (Mac) yourself: CI runs neither, and text input, insets, and back navigation behave differently on iOS. |
 | Asserting on intermediate UI states without controlling the clock | `autoAdvance = false`, advance to the moment, assert. |
 | Re-testing ViewModel logic through UI | Move to `kmp-unit-testing`. UI tests verify the UI reflects the state. |

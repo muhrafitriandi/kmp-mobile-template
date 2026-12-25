@@ -18,7 +18,8 @@ import androidx.compose.ui.text.TextLayoutResult
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.controlProblems(): List<String> {
     val accessibility = platformAccessibilityProblem()
-    val controls = onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.id }
+    // The merged tree: what a screen reader finds, so not what a loading skeleton hides.
+    val controls = onAllNodes(hasClickAction()).fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.id }
     var cutOff = emptyList<String>()
     // Scrolling would run the accessibility checks again for every control.
     withoutPlatformAccessibilityChecks { cutOff = controls.mapNotNull { problemOf(it) } }
@@ -50,7 +51,11 @@ private fun SemanticsNode.problem(scrolls: Boolean): String? {
 }
 
 /** Only for a control whose text is its name. A row or card shows content, which may end in "…". */
-private fun SemanticsNode.isLabelCutOff(): Boolean = config.getOrNull(SemanticsProperties.Role) in ROLES_WITH_A_LABEL && family().any { it.textLayout()?.hasVisualOverflow == true }
+private fun SemanticsNode.isLabelCutOff(): Boolean = config.getOrNull(SemanticsProperties.Role) in ROLES_WITH_A_LABEL && family().any { it.textLayout()?.isCutOff() == true }
+
+/** Not `hasVisualOverflow`: this layout is made again at the widest width allowed, so a short text always "overflows" its own. */
+private fun TextLayoutResult.isCutOff(): Boolean =
+    didOverflowHeight || (0 until lineCount).any { isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + ROUNDING }
 
 private fun SemanticsNode.textLayout(): TextLayoutResult? {
     val results = mutableListOf<TextLayoutResult>()

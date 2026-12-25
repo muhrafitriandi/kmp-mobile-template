@@ -5,15 +5,16 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Every component's previews with large text, in the dark theme, right to left and in a narrow window. A new preview goes in
- * here (Konsist: `CodingRulesTest`). On a device and the iOS simulator (`*UiTest` never runs on the host JVM).
+ * here (Konsist: `ScreenStateTest`). On a device and the iOS simulator (`*UiTest` never runs on the host JVM).
  */
 @OptIn(ExperimentalTestApi::class)
 class UserSettingsUiTest {
     @Test
-    fun componentsAToL_workWithEverySetting() = runComposeUiTest {
+    fun componentsAToL_workWithEverySetting() = runComposeUiTest(testTimeout = TIMEOUT) {
         enablePlatformAccessibilityChecks()
         checkInEveryUserSetting(scrolls = true) {
             sample("Avatar sizes") { AvatarSizesPreview() }
@@ -72,7 +73,7 @@ class UserSettingsUiTest {
     }
 
     @Test
-    fun componentsMToZ_workWithEverySetting() = runComposeUiTest {
+    fun componentsMToZ_workWithEverySetting() = runComposeUiTest(testTimeout = TIMEOUT) {
         enablePlatformAccessibilityChecks()
         checkInEveryUserSetting(scrolls = true) {
             sample("Message bar states") { MessageBarStatesPreview() }
@@ -123,5 +124,10 @@ class UserSettingsUiTest {
             sample("Usage bar legends") { UsageBarLegendsPreview() }
             sample("Value slider states") { ValueSliderStatesPreview() }
         }
+    }
+
+    private companion object {
+        /** About 200 screens, each with its accessibility checks. */
+        val TIMEOUT = 5.minutes
     }
 }
