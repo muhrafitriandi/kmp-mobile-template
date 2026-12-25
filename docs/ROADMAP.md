@@ -2123,16 +2123,6 @@ Owner steps:
 
 Goal: what the owner found while trying the whole cycle on a device is fixed before it reaches `main` (added 2026-12-25).
 
-<<<<<<< HEAD
-- [ ] KMP-5901: a security sheet nobody can pass, and a risky app that is installed again is found again without a restart
-- [ ] KMP-5902: Android's navigation bar in the theme's color, also under a bottom sheet
-- [ ] KMP-5903: search waits for a pause that fits typing on a phone, and each search can set its own
-- [ ] KMP-5904: one ready reader for a backend's dates: moments, days and milliseconds, and an instant shown without conversion code
-- [ ] KMP-5905: the leak audit: a web view held by its failure screen, and checks for web views and activities
-- [ ] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
-- [ ] KMP-5907: lists scroll smoothly: a clickable `ListRow` no longer prepares Material's press animations for every row
-- [ ] KMP-59xx: close-out
-=======
 - [x] KMP-5901: a security sheet nobody can pass, and a risky app that is installed again is found again without a restart
 - [x] KMP-5902: Android's navigation bar in the theme's color, also under a bottom sheet
 - [x] KMP-5903: search waits for a pause that fits typing on a phone, and each search can set its own
@@ -2140,7 +2130,6 @@ Goal: what the owner found while trying the whole cycle on a device is fixed bef
 - [x] KMP-5905: the leak audit: a web view held by its failure screen, and checks for web views and activities
 - [x] KMP-5906: a sample feature with web pages: a website and a page that talks to the app
 - [x] KMP-59xx: close-out
->>>>>>> KMP-6002-startup-off-main
 
 **Verify:** each finding has a test that fails without its fix.
 

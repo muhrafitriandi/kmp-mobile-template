@@ -324,7 +324,6 @@ internal fun ArticleList(
 - **[Compose]** Mixed row types (headers + items + ads) pass `contentType` so rows are reused only for the same layout.
 - **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. A picture from a URL is a `RemoteImage` with a fixed size (`ThumbnailSize`), so rows don't jump when it arrives; it draws the loading and the failed state itself, and a decorative one has `contentDescription = null`.
 - **[Project]** Judge scrolling on a release build (`./gradlew :androidApp:installDevRelease`), never on debug: Android compiles a debug build's code while the list scrolls, so it freezes where release doesn't (KMP-5907). To compare two versions, measure instead of looking: `bash scripts/benchmark.sh scroll` (**kmp-build-logic**, "Baseline profiles").
->>>>>>> KMP-6002-startup-off-main
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
 - **[Compose]** Never nest a vertically scrolling lazy list inside `verticalScroll`; use one `LazyColumn` with `item { }` sections. A short, fixed detail screen uses `Column(Modifier.verticalScroll(rememberScrollState()))` (live `ArticleContent`).
 - Paging, and what stops a page from loading twice: **kmp-data-layer** [Paging](../kmp-data-layer/SKILL.md#paging) and **kmp-presentation-mvi** [Paged lists](../kmp-presentation-mvi/SKILL.md#paged-lists).
