@@ -11,10 +11,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.net.HttpURLConnection.HTTP_FORBIDDEN
 
-/** Keeps the page on the allowed [sites] and tells [state] what happens. */
+/** Keeps the page on the allowed [sites], answers with [html] when the page ships with the app, and tells [state] what happens. */
 internal open class WebPageClient(
     private val sites: WebSites,
     private val state: WebPageState,
+    private val html: String? = null,
     private val onNewPage: () -> Unit = {},
 ) : WebViewClient() {
     /** Links, redirects and scripts. Not the first page, and not a form that posts: those reach [shouldInterceptRequest]. */
@@ -34,8 +35,15 @@ internal open class WebPageClient(
 
     /** Runs on a background thread, before anything is sent. */
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-        if (!request.isForMainFrame || sites.allows(request.url.toString())) return null
-        return WebResourceResponse("text/plain", "utf-8", HTTP_FORBIDDEN, "Not allowed", emptyMap(), "".byteInputStream())
+        val allowed = !request.isForMainFrame || sites.allows(request.url.toString())
+        return when {
+            !allowed -> WebResourceResponse("text/plain", "utf-8", HTTP_FORBIDDEN, "Not allowed", emptyMap(), "".byteInputStream())
+
+            // Answered here and not with loadData: the page then has a real https address, which the bridge checks.
+            html != null && request.isForMainFrame -> WebResourceResponse("text/html", "utf-8", html.byteInputStream())
+
+            else -> null
+        }
     }
 
     /** The last line: whatever way the page got here, it isn't shown. */

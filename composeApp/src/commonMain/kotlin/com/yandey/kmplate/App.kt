@@ -43,7 +43,9 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgr
 import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
+import com.yandey.kmplate.feature.webpages.presentation.navigation.webpagesEntries
 import com.yandey.kmplate.integrity.IntegrityGate
+import com.yandey.kmplate.integrity.IntegritySheet
 import com.yandey.kmplate.privacy.ProtectScreen
 import com.yandey.kmplate.privacy.rememberScreenProtection
 import com.yandey.kmplate.startup.LaunchCover
@@ -77,6 +79,7 @@ internal val appEntries: EntryProviderScope<NavRoute>.(Navigator) -> Unit = {
     registrationEntries(navigator = it) // sample:registration
     backgroundTasksEntries(navigator = it) // sample:backgroundtasks
     publishersEntries(navigator = it) // sample:publishers
+    webpagesEntries(navigator = it) // sample:webpages
     // shell:articles shellEntries()
 }
 
@@ -102,11 +105,11 @@ internal fun AppShell(
     val launchScreenHolds = remember { LaunchScreenHolds() }
     val covered = rememberLaunchCovered(launchScreenHolds)
     val integrity = koinInject<IntegrityGate>()
-    // Once the first screen shows (a sheet has a window of its own, in front of the launch screen), and each time the user
-    // comes back: they may have been in the settings.
-    LifecycleStartEffect(integrity, covered) {
-        if (!covered) integrity.onForeground()
-        onStopOrDispose { }
+    val blockedBy by integrity.blockedBy.collectAsStateWithLifecycle()
+    // Checks from the start and again on each return, before the user can do anything.
+    LifecycleStartEffect(integrity) {
+        integrity.start()
+        onStopOrDispose { integrity.stop() }
     }
     val userMessages = koinInject<UserMessageController>()
     val sheets = koinInject<SheetController>()
@@ -122,7 +125,14 @@ internal fun AppShell(
                 controller = userMessages,
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             )
-            SheetHost(sheets)
+            val finding = blockedBy
+            // A sheet has a window of its own, in front of the launch screen, so it waits for that to go. No other sheet can
+            // cover it: the queue waits until the device is fine.
+            if (finding == null || covered) {
+                SheetHost(sheets)
+            } else {
+                IntegritySheet(finding, onFix = { integrity.openFix(finding) }, onCheckAgain = integrity::start)
+            }
             if (covered) LaunchCover(onGone = onFirstScreen)
         }
     }

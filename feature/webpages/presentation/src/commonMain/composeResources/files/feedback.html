@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Nothing from anywhere else: no script, image or request. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>Feedback</title>
+  <style>
+    :root { color-scheme: light; }
+    :root.dark { color-scheme: dark; }
+    body { font: 1.125rem system-ui, sans-serif; margin: 0; padding: 1rem; text-align: center; }
+    button { font-size: 2rem; min-width: 3rem; min-height: 3rem; border: 0; background: none; color: inherit; }
+  </style>
+</head>
+<body>
+  <h1 id="question"></h1>
+  <div id="stars" role="group" aria-labelledby="question"></div>
+  <script>
+    const stars = document.getElementById("stars");
+
+    // The app hears what happens here ...
+    const tell = (message) => appBridge.postMessage(JSON.stringify(message));
+
+    // ... and the page does what the app says.
+    const answers = {
+      show: ({ question, dark }) => {
+        document.getElementById("question").textContent = question;
+        document.documentElement.classList.toggle("dark", dark);
+      },
+      clear: () => fill(0),
+    };
+    appBridge.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      answers[message.type]?.(message);
+    };
+
+    function fill(count) {
+      [...stars.children].forEach((star, index) => {
+        star.textContent = index < count ? "★" : "☆";
+        star.setAttribute("aria-pressed", index + 1 === count);
+      });
+    }
+
+    for (let count = 1; count <= 5; count++) {
+      const star = document.createElement("button");
+      star.setAttribute("aria-label", count + " / 5");
+      star.onclick = () => {
+        fill(count);
+        tell({ type: "rated", stars: count });
+      };
+      stars.append(star);
+    }
+    fill(0);
+
+    // The page speaks first; the app then sends the question.
+    tell({ type: "ready" });
+  </script>
+</body>
+</html>

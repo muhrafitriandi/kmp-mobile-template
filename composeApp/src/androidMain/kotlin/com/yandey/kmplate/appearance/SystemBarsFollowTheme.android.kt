@@ -13,7 +13,8 @@ import com.yandey.kmplate.core.designsystem.theme.isDark
 
 /**
  * `enableEdgeToEdge` again, with the app's dark or light instead of the system's (MainActivity's first call uses the
- * system's). Both bars are fully transparent: screens draw behind them (`ScreenScaffold`). `light`/`dark` rather than
+ * system's). Both bars are fully transparent, and `ScreenScaffold` puts the theme's background behind them: since Android 15 an app
+ * can't color them any other way. `light`/`dark` rather than
  * `auto` also turn off the scrim Android adds behind 3-button navigation, so every navigation mode looks the same; the
  * icons follow the app's theme, which keeps them readable on its background.
  */

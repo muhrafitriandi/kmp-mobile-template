@@ -4,11 +4,22 @@ import com.yandey.kmplate.core.common.result.Result
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
 class WebSitesTest {
     private val sites = WebSites.parse("help.example.com, *.shop.test")
+
+    @Test
+    fun aBundledPage_isAloneOnItsAddress_andAnotherTextIsAnotherPage() {
+        val page = bundledPage("<p>Hello</p>")
+
+        page.sites.allows(page.url) shouldBe true
+        page.sites.allows("https://help.example.com/") shouldBe false
+        page shouldBe bundledPage("<p>Hello</p>")
+        page shouldNotBe bundledPage("<p>Bye</p>")
+    }
 
     @Test
     fun aPageOfAnAllowedSite_getsAnAddress() {
@@ -59,9 +70,32 @@ class WebSitesTest {
         WebSites.parse("none").address("https://help.example.com/") shouldBe Result.Failure(WebPageError.SITE_NOT_ALLOWED)
     }
 
+    /** Copied from a browser's address bar. */
+    @Test
+    fun anEntryWrittenAsTheSitesAddress_isItsHostName() {
+        val copied = WebSites.parse("https://help.example.com/, HTTPS://*.Shop.test")
+
+        copied.origins shouldBe sites.origins
+        copied.address("https://help.example.com/faq") shouldBe Result.Success(WebAddress("https://help.example.com/faq", copied))
+        copied.address("https://evil.test/") shouldBe Result.Failure(WebPageError.SITE_NOT_ALLOWED)
+    }
+
     @Test
     fun anEntryThatIsNotAHostName_failsAtStartUp_andIsNamed() {
-        listOf("https://help.example.com", "help.example.com/faq", "*", "*.com", "localhost", "a..b.com", "help.example.com,", "-a.com").forEach {
+        listOf(
+            "http://help.example.com",
+            "https://help.example.com/faq",
+            "https://help.example.com:8443",
+            "https://a@help.example.com",
+            "https://",
+            "help.example.com/faq",
+            "*",
+            "*.com",
+            "localhost",
+            "a..b.com",
+            "help.example.com,",
+            "-a.com",
+        ).forEach {
             withClue(it) { shouldThrow<IllegalStateException> { WebSites.parse(it) }.message shouldContain "ALLOWED_SITES" }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -20,6 +21,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.SheetColoredNavigationBar
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -67,15 +69,18 @@ fun BottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded),
+        // The one place every way of closing asks, also one a later Material version adds.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded, confirmValueChange = { dismissible || it != SheetValue.Hidden }),
         sheetGesturesEnabled = dismissible,
         shape = shape ?: androidx.compose.material3.BottomSheetDefaults.ExpandedShape,
         containerColor = colors.containerColor.takeOrElse { androidx.compose.material3.BottomSheetDefaults.ContainerColor },
         scrimColor = scrimColor.takeOrElse { scheme.scrim }.copy(alpha = scrimOpacity.coerceIn(0f, 1f)),
         dragHandle = if (showDragHandle && dismissible) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible, shouldDismissOnClickOutside = dismissible),
-        content = content,
-    )
+    ) {
+        SheetColoredNavigationBar()
+        content()
+    }
 }
 
 @PreviewLightDark

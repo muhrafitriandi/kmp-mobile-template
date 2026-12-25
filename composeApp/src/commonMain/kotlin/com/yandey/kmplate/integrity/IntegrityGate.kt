@@ -4,69 +4,84 @@ import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.platform.ExternalActions
-import com.yandey.kmplate.core.presentation.sheet.SheetController
-import com.yandey.kmplate.core.presentation.sheet.SheetResult
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.security.integrity.IntegrityFinding
 import com.yandey.kmplate.core.security.integrity.IntegritySignal
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * Checks the device each time the app comes to the foreground and does what the [IntegrityPolicy] says about each
- * finding (ADR 0031): counts it, opens a sheet once per app start, or opens one that stays until the finding is gone.
- * `AppShell` calls it once the splash is over, so no screen knows about it.
+ * Checks the device for as long as the app is on screen, and closes the app off while the [IntegrityPolicy] says so (ADR 0031).
+ * It remembers no answer of the user: [blockedBy] is only ever what the last check found, so an app that was removed and
+ * installed again is found again, and one that is gone opens the app by itself. `AppShell` draws it as [IntegritySheet].
  */
 @Single
 class IntegrityGate(
     private val integrity: DeviceIntegrity,
     private val policy: IntegrityPolicy,
-    private val sheets: SheetController,
     private val externalActions: ExternalActions,
     private val analytics: Analytics,
     private val crashReporter: CrashReporter,
     private val scope: ApplicationScope,
 ) {
-    // Both live as long as the process: "once" means once per app start.
-    private val reported = mutableSetOf<IntegritySignal>()
-    private val warned = mutableSetOf<IntegritySignal>()
-    private var running: Job? = null
+    private val blocked = MutableStateFlow<IntegrityFinding?>(null)
+    private var present = emptySet<IntegritySignal>()
+    private var watching: Job? = null
 
-    /** Call it from the main thread, each time the app becomes visible. While a sheet of an earlier check is open, it does nothing. */
-    fun onForeground() {
-        if (running?.isActive == true) return
-        running = scope.launch { check() }
+    /** What keeps the user out right now, or null: the app can be used. */
+    val blockedBy: StateFlow<IntegrityFinding?> = blocked.asStateFlow()
+
+    /** Checks now and then every [INTERVAL], until [stop]. Call it each time the app becomes visible, and to check again at once. */
+    fun start() {
+        val previous = watching
+        watching = scope.launch {
+            // Its last check has to be over: an older answer must not replace a newer one.
+            previous?.cancelAndJoin()
+            while (true) {
+                check()
+                delay(INTERVAL)
+            }
+        }
+    }
+
+    /** The app isn't visible any more. [blockedBy] stays, so the app doesn't open for a moment when the user comes back. */
+    fun stop() {
+        watching?.cancel()
+    }
+
+    /** Opens the settings page where the user can undo [finding], if there is one. */
+    fun openFix(finding: IntegrityFinding) {
+        finding.signal.fixedIn?.let(externalActions::openSystemSettings)
     }
 
     private suspend fun check() {
-        var findings = integrity.findings()
-        findings.filter { policy.actionFor(it.signal) != IntegrityAction.Ignore }.forEach(::report)
-        while (true) {
-            val blocked = findings.firstOrNull { policy.actionFor(it.signal) == IntegrityAction.Block } ?: break
-            show(blocked, blocking = true)
-            findings = integrity.findings()
-        }
-        findings
-            .filter { policy.actionFor(it.signal) == IntegrityAction.Warn && warned.add(it.signal) }
-            .forEach { show(it, blocking = false) }
+        val findings = integrity.findings()
+        val signals = findings.mapTo(mutableSetOf()) { it.signal }
+        (signals - present).forEach(::report)
+        present = signals
+        // In the enum's order, so the sheet doesn't change its subject between two checks.
+        blocked.value = findings.filter { policy.actionFor(it.signal) == IntegrityAction.Block }.minByOrNull { it.signal }
     }
 
-    /** The signal only: which apps the user has is nobody's business. */
-    private fun report(finding: IntegrityFinding) {
-        if (!reported.add(finding.signal)) return
-        val signal = finding.signal.name.lowercase()
-        analytics.logEvent(EVENT, mapOf("signal" to signal))
-        crashReporter.log("Integrity: $signal")
+    /** Each time a signal appears. The signal only: which apps the user has is nobody's business. */
+    private fun report(signal: IntegritySignal) {
+        if (policy.actionFor(signal) == IntegrityAction.Ignore) return
+        val name = signal.name.lowercase()
+        analytics.logEvent(EVENT, mapOf("signal" to name))
+        crashReporter.log("Integrity: $name")
     }
 
-    private suspend fun show(finding: IntegrityFinding, blocking: Boolean) {
-        val result = sheets.show(finding.toSheetMessage(blocking))
-        val fix = finding.signal.fixedIn
-        if (result == SheetResult.Primary && fix != null) externalActions.openSystemSettings(fix)
-    }
-
-    private companion object {
-        const val EVENT = "integrity_signal"
+    internal companion object {
+        /** Also catches what changes while the app stays visible: in split screen, or from the quick settings. */
+        val INTERVAL: Duration = 5.seconds
+        private const val EVENT = "integrity_signal"
     }
 }

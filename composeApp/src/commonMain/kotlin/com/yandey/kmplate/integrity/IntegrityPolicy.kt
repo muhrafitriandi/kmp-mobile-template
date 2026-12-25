@@ -11,10 +11,10 @@ enum class IntegrityAction {
     /** Counted in analytics; the user sees nothing. */
     Report,
 
-    /** Counted, and the user is told once per app start. They can go on. */
-    Warn,
-
-    /** Counted, and the app can't be used until the signal is gone. Shut out only what you are sure about: every check can be wrong (ADR 0031). */
+    /**
+     * Counted, and the app can't be used until the signal is gone ([IntegritySheet]). There is no action between this and
+     * [Report]: a warning with a way around it protects nobody. Every check can be wrong, so a false one shuts out a user (ADR 0031).
+     */
     Block,
 }
 
@@ -32,9 +32,9 @@ internal class IntegrityPolicyImpl : IntegrityPolicy {
         IntegritySignal.REPACKAGED,
         IntegritySignal.HARMFUL_APP,
         IntegritySignal.SCREEN_CONTROL_APP,
-        -> IntegrityAction.Warn
+        -> IntegrityAction.Block
 
-        // Only possible with developer options on, which already warns.
+        // Only possible with developer options on, which already blocks.
         IntegritySignal.USB_DEBUGGING,
         IntegritySignal.DEBUGGER,
         IntegritySignal.EMULATOR,

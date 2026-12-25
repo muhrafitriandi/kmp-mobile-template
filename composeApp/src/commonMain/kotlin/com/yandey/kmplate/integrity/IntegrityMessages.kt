@@ -2,8 +2,6 @@ package com.yandey.kmplate.integrity
 
 import com.yandey.kmplate.composeapp.generated.resources.Res
 import com.yandey.kmplate.composeapp.generated.resources.integrity_action_apps
-import com.yandey.kmplate.composeapp.generated.resources.integrity_action_check_again
-import com.yandey.kmplate.composeapp.generated.resources.integrity_action_continue
 import com.yandey.kmplate.composeapp.generated.resources.integrity_action_developer_settings
 import com.yandey.kmplate.composeapp.generated.resources.integrity_app_text
 import com.yandey.kmplate.composeapp.generated.resources.integrity_app_title
@@ -15,12 +13,7 @@ import com.yandey.kmplate.composeapp.generated.resources.integrity_developer_tex
 import com.yandey.kmplate.composeapp.generated.resources.integrity_developer_title
 import com.yandey.kmplate.composeapp.generated.resources.integrity_device_text
 import com.yandey.kmplate.composeapp.generated.resources.integrity_device_title
-import com.yandey.kmplate.core.designsystem.component.ButtonStyle
 import com.yandey.kmplate.core.platform.SystemSettingsPage
-import com.yandey.kmplate.core.presentation.sheet.SheetButton
-import com.yandey.kmplate.core.presentation.sheet.SheetIcon
-import com.yandey.kmplate.core.presentation.sheet.SheetImage
-import com.yandey.kmplate.core.presentation.sheet.SheetMessage
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.security.integrity.IntegrityFinding
 import com.yandey.kmplate.core.security.integrity.IntegritySignal
@@ -41,25 +34,14 @@ internal val IntegritySignal.fixedIn: SystemSettingsPage?
         -> null
     }
 
-/** The sheet for this finding: the way to fix it first, if there is one. A [blocking] one has no way around it. */
-internal fun IntegrityFinding.toSheetMessage(blocking: Boolean): SheetMessage {
-    val fix = when (signal.fixedIn) {
-        SystemSettingsPage.DeveloperOptions -> SheetButton(UiText.Resource(Res.string.integrity_action_developer_settings))
-        SystemSettingsPage.InstalledApps -> SheetButton(UiText.Resource(Res.string.integrity_action_apps))
-        null -> null
-    }
-    val goOn = UiText.Resource(if (blocking) Res.string.integrity_action_check_again else Res.string.integrity_action_continue)
-    return SheetMessage(
-        title = title(),
-        description = description(),
-        image = SheetImage.Icon(SheetIcon.Warning),
-        primary = fix ?: SheetButton(goOn),
-        secondary = fix?.let { SheetButton(goOn, style = ButtonStyle.Text) },
-        dismissible = !blocking,
-    )
+/** The button that opens [fixedIn], or null when there is no such page. */
+internal fun IntegrityFinding.fixLabel(): UiText? = when (signal.fixedIn) {
+    SystemSettingsPage.DeveloperOptions -> UiText.Resource(Res.string.integrity_action_developer_settings)
+    SystemSettingsPage.InstalledApps -> UiText.Resource(Res.string.integrity_action_apps)
+    null -> null
 }
 
-private fun IntegrityFinding.title(): UiText = UiText.Resource(
+internal fun IntegrityFinding.title(): UiText = UiText.Resource(
     when (signal) {
         IntegritySignal.DEVELOPER_OPTIONS, IntegritySignal.USB_DEBUGGING -> Res.string.integrity_developer_title
         IntegritySignal.HARMFUL_APP -> Res.string.integrity_app_title
@@ -69,7 +51,7 @@ private fun IntegrityFinding.title(): UiText = UiText.Resource(
     },
 )
 
-private fun IntegrityFinding.description(): UiText = when (signal) {
+internal fun IntegrityFinding.description(): UiText = when (signal) {
     IntegritySignal.DEVELOPER_OPTIONS, IntegritySignal.USB_DEBUGGING -> UiText.Resource(Res.string.integrity_developer_text)
     IntegritySignal.HARMFUL_APP -> UiText.Resource(Res.string.integrity_app_text, details.joinToString())
     IntegritySignal.SCREEN_CONTROL_APP -> UiText.Resource(Res.string.integrity_control_text, details.joinToString())
