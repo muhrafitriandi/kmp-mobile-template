@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,10 +16,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.designsystem.component.EmptyState
-import com.yandey.kmplate.core.designsystem.component.FileAttachment
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.LoadingOverlay
 import com.yandey.kmplate.core.designsystem.component.PillButton
@@ -41,7 +37,6 @@ import com.yandey.kmplate.core.presentation.form.FormPasswordField
 import com.yandey.kmplate.core.presentation.form.FormState
 import com.yandey.kmplate.core.presentation.form.UnsavedChangesGuard
 import com.yandey.kmplate.core.presentation.form.rememberFormFocus
-import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
@@ -64,15 +59,10 @@ import com.yandey.kmplate.feature.registration.presentation.generated.resources.
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_created_title
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_pending_body
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_pending_title
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_add
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_change
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_rejected_body
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_rejected_title
 import com.yandey.kmplate.feature.registration.presentation.model.ProfileUiModel
 import org.jetbrains.compose.resources.stringResource
-
-private val PhotoSize = 56.dp
 
 @Composable
 internal fun CreateProfileScreen(
@@ -162,31 +152,6 @@ private fun ProfileForm(
             text = stringResource(Res.string.registration_create_submit),
             onClick = submit,
             enabled = form.canSubmit,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-/** The photo itself, and below it how far its upload is, with a way to repeat or remove it. */
-@Composable
-private fun ProfilePhoto(photo: PhotoUpload?, onEvent: (CreateProfileUiEvent) -> Unit) {
-    ListRow(
-        headline = stringResource(Res.string.registration_photo),
-        supportingText = stringResource(if (photo == null) Res.string.registration_photo_add else Res.string.registration_photo_change),
-        leadingContent = {
-            RemoteImage(photo?.file?.path, contentDescription = null, Modifier.size(PhotoSize), shape = CircleShape, fallback = AppIcons.Person)
-        },
-        onClick = { onEvent(CreateProfileUiEvent.PickPhoto) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    if (photo != null) {
-        FileAttachment(
-            fileName = photo.file.name,
-            sizeBytes = photo.file.sizeBytes,
-            state = photo.state,
-            progress = photo.progress,
-            onRemove = { onEvent(CreateProfileUiEvent.RemovePhoto) },
-            onRetry = { onEvent(CreateProfileUiEvent.RetryPhoto) },
             modifier = Modifier.fillMaxWidth(),
         )
     }
