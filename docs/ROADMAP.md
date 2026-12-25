@@ -2003,8 +2003,8 @@ Owner steps:
 | 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
 | 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out-) | 54 | ✅ |
 | 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
-| 9 | 57 | [Memory leaks](#phase-57-memory-leaks) | 56 | ⏳ |
-| 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings) | 57 | ⏳ |
+| 9 | 57 | [Memory leaks](#phase-57-memory-leaks-) | 56 | ✅ |
+| 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings-) | 57 | ✅ |
 
 ## Phase 54: CI that fails only for real reasons
 
@@ -2065,25 +2065,57 @@ Owner steps:
 - [ ] Add `DEV_`, `QA_` and `PROD_CORE_WEBVIEW_ALLOWED_SITES_STRING` to your own `env.properties` (host names, or `none`), and to the repository's Variables when CI should use real sites
 - [ ] Delete the Phase 56 branches once merged (`KMP-5601-core-webview`, `KMP-5602-web-bridge`, and this close-out)
 
-## Phase 57: Memory leaks
+## Phase 57: Memory leaks ✅
 
 Goal: a leak is found by a check, not by a user.
 
-- [ ] KMP-5701: LeakCanary in debug builds, with an ADR
-- [ ] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
-- [ ] KMP-57xx: close-out
+- [x] KMP-5701: LeakCanary in debug builds, with an ADR
+- [x] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
+- [x] KMP-57xx: close-out
 
 **Verify:** a leak added on purpose makes the check fail.
 
-## Phase 58: The UI with users' real settings
+Result (2026-12-25):
+- **`LeakWatch`** (`core:common`, ADR 0036): `MviViewModel` and the web view say when their life is over, so a feature needs no code for it. Debug builds pass that to LeakCanary, which shows what holds the object. Release builds contain no LeakCanary.
+- **`LeakUiTest`** opens and leaves every screen of the app and requires that each ViewModel can be collected, on Android and iOS. It runs with the other UI tests: nightly, and on a pull request only with a device label. Konsist fails when a route is missing from it, and the generators add a new one.
+- **Verified:** `ReleaseWatcherTest` leaks a ViewModel on purpose and the check names it, on the JVM and the iOS simulator. `LeakUiTest` found no leak in the app's screens, on an emulator and the iOS simulator (5 s there). The full local check passed for each ticket, and the scaffold check on CI.
+- **Known limits:** a screen without a `MviViewModel` isn't watched, and neither is an object nobody announces.
+- **CI (last run of each PR):**
+  - #268 (cdbc13b): CI 51734605020, Scaffold 51734605040.
+  - #269 (917a29c): CI 51734609053, Scaffold 51734609019, Android device 51734609045, iOS 51734608984.
+
+Owner steps:
+- [ ] Run a debug build on a phone and leave a few screens: the "Leaks" app stays empty
+- [ ] Delete the Phase 57 branches once merged (`KMP-5701-leak-watch`, `KMP-5702-leak-tests`, and this close-out)
+
+## Phase 58: The UI with users' real settings ✅
 
 Goal: every screen works with large text, the dark theme, right-to-left and a narrow window.
 
-- [ ] KMP-5801: checks that run each screen and component in those settings, and fixes for what they find
-- [ ] KMP-5802: the generators write the same checks for a new screen
-- [ ] KMP-58xx: close-out
+- [x] KMP-5801: checks that run each screen and component in those settings, and fixes for what they find
+- [x] KMP-5802: the generators write the same checks for a new screen
+- [x] KMP-58xx: close-out
 
 **Verify:** a control that is cut off or can't be reached on purpose makes the check fail.
+
+Result (2026-12-25):
+- **The check:** `checkInEveryUserSetting` (`core:testing`) draws a screen's or a component's previews with text at twice its size, in the dark theme, right to left and in a 320 dp wide window. It fails with every control that is cut off, whose label is cut off, or that can't be reached by scrolling. On Android the platform's accessibility checks run too, so the dark theme's contrast is checked.
+- **What it found, and what changed:**
+  - `CalendarStrip`: in a 320 dp window the last day got no width and couldn't be tapped. The strip now scrolls and starts at the selected day.
+  - `TabBar`: labels ended in "…". Tabs scroll when their labels don't fit.
+  - `PillButton`, `BoxButton`: a label was held to one line. It wraps to a second one and the button grows.
+  - `CouponTicket`: "Copy" was cut off with large text. The stub grows with the text size.
+  - `EmptyState`: the second action moves below the first when there is no room.
+- **New screens:** the generators write the same check, and Konsist (`ScreenStateTest`) fails when a preview isn't in one.
+- **Verified:** `UserSettingsCheckUiTest` cuts off a button, a label and a button nobody can reach on purpose, and the check names each. Every design system component, shared piece and feature screen passes on an emulator and the iOS simulator. The full local check passed for each ticket, and the scaffold check on KMP-5802.
+- **Known limits:** the check looks at controls, not at plain text, and only at states that have a preview. A single word wider than its button breaks in the middle.
+- **CI (last run of each PR):**
+  - #270 (37fefb9): CI 51738828595 (second attempt: Maven Central refused a download), Scaffold 51738828571, Android device 51738828572, iOS 51738828788.
+  - #271 (e1fba66): CI 51739246980 (second attempt, same reason), Scaffold 51739246813.
+
+Owner steps:
+- [ ] Set the largest text size on a phone and open each screen once
+- [ ] Delete the Phase 58 branches once merged (`KMP-5801-user-settings`, `KMP-5802-generated-settings-checks`, and this close-out)
 
 ---
 
