@@ -36,15 +36,24 @@ class ActivityLeakIntegrationTest {
     @Test
     fun anActivityThatWasReplaced_isReleased() {
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            scenario.showApp()
             repeat(TURNS) {
-                scenario.onActivity { activity -> activity.setContent { EveryScreenApp(onNavigator = {}) } }
-                scenario.moveToState(Lifecycle.State.RESUMED)
                 scenario.onActivity(LeakWatch::expectReleased)
                 scenario.recreate()
+                scenario.showApp()
             }
             val isReleased = runBlocking { withTimeoutOrNull(LIMIT) { while (watcher.stillHeld().isNotEmpty()) delay(POLL) } != null }
             if (!isReleased) fail("A replaced activity is still held:\n${whatHoldsActivities()}")
         }
+    }
+
+    /**
+     * What `MainActivity` does in `onCreate`. The last activity needs it too: Android hands the window's root view on to the
+     * new activity, and that view refers to the old one until the new one sets its content.
+     */
+    private fun ActivityScenario<ComponentActivity>.showApp() {
+        onActivity { activity -> activity.setContent { EveryScreenApp(onNavigator = {}) } }
+        moveToState(Lifecycle.State.RESUMED)
     }
 
     private companion object {
