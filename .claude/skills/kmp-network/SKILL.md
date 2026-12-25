@@ -218,6 +218,20 @@ fun authHttpClient(engine: HttpClientEngine, config: NetworkConfig, headerProvid
 - **[Project]** The remote data source that needs it asks for `auth: AuthHttpClient` and calls `auth.client`.
 - **[Project]** Pinning applies to the base URL host only, so a pinned second host needs its own engine. Never build absolute URLs by string concatenation in a data source.
 
+### Sending a file
+
+**[Project]** `fileBody` ([ADR 0038](../../../docs/adr/0038-files.md)) turns a request into a form with one file, read from the disk while it is sent. The remote data source passes the progress on, and the repository method stays a `suspend` function that returns a `Result`:
+
+```kotlin
+// Illustrative, not in this project
+suspend fun sendPhoto(photo: LocalFile, onProgress: (Float) -> Unit): EmptyResult<DataError.Remote> =
+    safeApiCall { client.post(ProfileResource.Photo()) { fileBody(photo, name = "photo", onProgress = onProgress) } }
+```
+
+- **[Project]** Cancel an upload by cancelling its coroutine. Check the size before sending (`PickedFiles.keep`); the server's own limit arrives as `PAYLOAD_TOO_LARGE`.
+- **[Project]** An upload is never retried on its own. Give the request a key when the server must not save it twice (ADR 0027).
+- **[Project]** At the log levels `BODY` and `ALL` an upload isn't logged at all: Ktor would copy the whole file into memory first.
+
 ### Images and other public files
 
 **[Project]** `MediaHttpClient` ([ADR 0037](../../../docs/adr/0037-images.md)) is the client for files on hosts that aren't the backend. It shares the engine, timeouts, retries and log with the API's client, follows redirects, and sends no token and none of the app's headers. `AppImages` (`:composeApp`) gives it to Coil. Never load a stranger's URL with the API's `HttpClient`: that host would get the user's token.

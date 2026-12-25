@@ -20,6 +20,7 @@ import io.ktor.client.request.accept
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -90,6 +91,9 @@ internal fun HttpClientConfig<*>.installLogging(logger: Logger, logLevel: LogLev
         override fun log(message: String) = networkLogger.d { message }
     }
     level = logLevel
+    // To log a body Ktor copies it into memory first, and sends it from a scope that a cancelled upload doesn't stop.
+    // Its type tells, not its class: reporting the progress wraps it.
+    filter { request -> !logLevel.body || (request.body as? OutgoingContent)?.contentType?.match(ContentType.MultiPart.Any) != true }
     sanitizeHeader { it == HttpHeaders.Authorization || it == HttpHeaderNames.CLIENT_ID }
 }
 
