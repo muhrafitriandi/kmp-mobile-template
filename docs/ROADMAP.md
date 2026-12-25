@@ -2181,7 +2181,7 @@ Goal: apps made from the template can take its later improvements, and a new eng
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure) | none | ✅ 2026-12-25 (owner steps open) |
+| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure-) | none | ✅ |
 | 10 | 61 | [Images done once](#phase-61-images-done-once) | 60 | 🔄 |
 | 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | ⬜ |
 | 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
