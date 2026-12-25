@@ -49,5 +49,9 @@ class CoreNetworkModule {
 
     /** For images and other public files, on the same engine (ADR 0037). */
     @Single
-    fun mediaHttpClient(engine: HttpClientEngine, config: NetworkConfig, logger: Logger): MediaHttpClient = createMediaHttpClient(engine, config, logger)
+    fun mediaHttpClient(
+        engine: HttpClientEngine,
+        config: NetworkConfig,
+        logger: Logger,
+    ): MediaHttpClient = createMediaHttpClient(engine, config, logger)
 }

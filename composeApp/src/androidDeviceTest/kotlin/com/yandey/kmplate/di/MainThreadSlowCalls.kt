@@ -11,12 +11,15 @@ import java.util.concurrent.Executor
 internal class MainThreadSlowCalls {
     private val violations = CopyOnWriteArrayList<Violation>()
 
-    /** One line per access made by the app's code: what it was, and the calls that led to it. */
+    /** One line per place in the app's code that waited: for what, and the calls that led to it. */
     val found: List<String>
-        get() = violations.mapNotNull { violation ->
-            val callers = violation.stackTrace.filter { APP_PACKAGE in it.className && it.fileName != null }
+        get() = violations.filterNot { it.asksForADirectory() }.mapNotNull { violation ->
+            val callers = violation.stackTrace.filter { APP_PACKAGE in it.className && it.lineNumber > 0 }
             if (callers.isEmpty()) null else "${violation.javaClass.simpleName}: ${callers.joinToString(" < ") { "${it.fileName}:${it.lineNumber}" }}"
-        }
+        }.distinct()
+
+    /** Android itself checks, once, that `filesDir` or `cacheDir` exists: no file is opened, and there is no other way to its path. */
+    private fun Throwable.asksForADirectory(): Boolean = stackTrace.any { it.className == "android.app.ContextImpl" && it.methodName in DIRECTORY_GETTERS }
 
     /** Before Android 9 `StrictMode` can't report to a listener, so [block] runs unchecked. */
     fun recordOnMainThread(block: () -> Unit) {
@@ -41,6 +44,7 @@ internal class MainThreadSlowCalls {
     }
 
     private companion object {
+        val DIRECTORY_GETTERS = setOf("getFilesDir", "getCacheDir")
         const val APP_PACKAGE = "com.yandey.kmplate"
     }
 }
