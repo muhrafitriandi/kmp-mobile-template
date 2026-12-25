@@ -31,3 +31,4 @@ Option 3, closed by default. Option 1 stays the way to open every other page.
 - Bad: the environment value is one more key to set. It is `none` on CI unless the repo sets it.
 - Bad: content a page embeds from another site (an iframe) is loaded; only the page itself is held to the list. Put only sites you control in it.
 - Bad: turning the device starts the page again, so a long web form can lose its text.
+- Bad: Compose's test scene on iOS can't hold a native view, so the composable `WebPage` is tested on Android only. On iOS the tests run on the web view and its delegate, without Compose around them.
