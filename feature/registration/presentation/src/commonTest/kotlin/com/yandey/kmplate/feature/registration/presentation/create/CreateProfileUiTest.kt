@@ -45,9 +45,9 @@ import com.yandey.kmplate.feature.registration.presentation.generated.resources.
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_username_taken
 import com.yandey.kmplate.feature.registration.testing.FakeProfileRepository
 import io.kotest.matchers.shouldBe
-import kotlin.test.Test
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
 
 /** The form with its real ViewModel, on a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
