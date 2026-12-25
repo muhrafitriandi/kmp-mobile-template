@@ -2003,7 +2003,7 @@ Owner steps:
 | 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
 | 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out-) | 54 | ✅ |
 | 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
-| 9 | 57 | [Memory leaks](#phase-57-memory-leaks) | 56 | ⏳ |
+| 9 | 57 | [Memory leaks](#phase-57-memory-leaks-) | 56 | ✅ |
 | 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings) | 57 | ⏳ |
 
 ## Phase 54: CI that fails only for real reasons
@@ -2065,15 +2065,28 @@ Owner steps:
 - [ ] Add `DEV_`, `QA_` and `PROD_CORE_WEBVIEW_ALLOWED_SITES_STRING` to your own `env.properties` (host names, or `none`), and to the repository's Variables when CI should use real sites
 - [ ] Delete the Phase 56 branches once merged (`KMP-5601-core-webview`, `KMP-5602-web-bridge`, and this close-out)
 
-## Phase 57: Memory leaks
+## Phase 57: Memory leaks ✅
 
 Goal: a leak is found by a check, not by a user.
 
-- [ ] KMP-5701: LeakCanary in debug builds, with an ADR
-- [ ] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
-- [ ] KMP-57xx: close-out
+- [x] KMP-5701: LeakCanary in debug builds, with an ADR
+- [x] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
+- [x] KMP-57xx: close-out
 
 **Verify:** a leak added on purpose makes the check fail.
+
+Result (2026-12-25):
+- **`LeakWatch`** (`core:common`, ADR 0036): `MviViewModel` and the web view say when their life is over, so a feature needs no code for it. Debug builds pass that to LeakCanary, which shows what holds the object. Release builds contain no LeakCanary.
+- **`LeakUiTest`** opens and leaves every screen of the app and requires that each ViewModel can be collected, on Android and iOS. It runs with the other UI tests: nightly, and on a pull request only with a device label. Konsist fails when a route is missing from it, and the generators add a new one.
+- **Verified:** `ReleaseWatcherTest` leaks a ViewModel on purpose and the check names it, on the JVM and the iOS simulator. `LeakUiTest` found no leak in the app's screens, on an emulator and the iOS simulator (5 s there). The full local check passed for each ticket, and the scaffold check on CI.
+- **Known limits:** a screen without a `MviViewModel` isn't watched, and neither is an object nobody announces.
+- **CI (last run of each PR):**
+  - #268 (cdbc13b): CI 51734605020, Scaffold 51734605040.
+  - #269 (917a29c): CI 51734609053, Scaffold 51734609019, Android device 51734609045, iOS 51734608984.
+
+Owner steps:
+- [ ] Run a debug build on a phone and leave a few screens: the "Leaks" app stays empty
+- [ ] Delete the Phase 57 branches once merged (`KMP-5701-leak-watch`, `KMP-5702-leak-tests`, and this close-out)
 
 ## Phase 58: The UI with users' real settings
 
