@@ -2183,8 +2183,8 @@ Goal: apps made from the template can take its later improvements, and a new eng
 | --- | --- | --- | --- | --- |
 | 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure-) | none | ✅ |
 | 10 | 61 | [Images done once](#phase-61-images-done-once-) | 60 | ✅ |
-| 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | 🔄 |
-| 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
+| 10 | 62 | [Sending files](#phase-62-sending-files-) | 61 | ✅ |
+| 10 | 63 | [App language](#phase-63-app-language) | none | 🔄 |
 
 ## Phase 60: Speed you can measure ✅
 
@@ -2236,16 +2236,32 @@ Owner steps:
 - [ ] Run `bash scripts/benchmark.sh scroll` on a phone with `main` before and after the merge
 - [ ] Delete the Phase 61 branches once merged (`KMP-6101-image-setup`, `KMP-6102-remote-image`, and this close-out)
 
-## Phase 62: Sending files
+## Phase 62: Sending files ✅
 
 Goal: a feature lets the user pick a file and sends it, with progress and typed errors.
 
-- [ ] KMP-6201: pick a photo or a file on both platforms, with no permission
-- [ ] KMP-6202: upload with progress, cancel and typed errors, without the whole file in memory
-- [ ] KMP-6203: a profile photo in the `registration` sample
-- [ ] KMP-62xx: close-out
+- [x] KMP-6201: pick a photo or a file on both platforms, with no permission
+- [x] KMP-6202: upload with progress, cancel and typed errors, without the whole file in memory
+- [x] KMP-6203: a profile photo in the `registration` sample
+- [x] KMP-62xx: close-out
 
 **Verify:** tests for a large file, a cancelled upload and a lost connection.
+
+Result (2026-12-25):
+- **Picking (KMP-6201, ADR 0038):** `rememberFilePicker` opens the system's own picker, so the app asks for no permission. `PickedFiles.keep` copies the choice into the cache in small pieces, refuses a file over the limit, and deletes copies after a day.
+- **Sending (KMP-6202):** `fileBody` sends the file from the disk with progress; cancelling the coroutine stops it. A connection that breaks off on Android is `NO_INTERNET` now, not an unknown error. An upload is never written to the log.
+- **The sample (KMP-6203):** the registration form picks, shows, sends, repeats and removes a profile photo. It has no server, so `PhotoServiceLocalDataSource` stands in for one.
+- **Verified:** `FileBodyTest` sends through the app's real client: a 50 MB file of which only what was sent is read, a cancelled upload and a lost connection. `PickedCopiesTest`, `PickedFilesTest` (emulator) and `PickedFilesSimulatorTest` (iOS) cover the copies. The full local check passed for each ticket, and the scaffold check on KMP-6203.
+- **Not tested:** the system's pickers themselves, which need a person, and an upload to a real server.
+- **CI (last run of each PR):**
+  - #291 (e4b905f): CI 51825524564, Scaffold 51825524640, Android device 51825524644, iOS 51825524552.
+  - #292 (365bd29): CI 51825528309, Scaffold 51825528426, Android device 51825528327, iOS 51825528346.
+  - #293 (f063a58): CI 51825533959, Scaffold 51825534004, Android device 51825533924, iOS 51825533925.
+
+Owner steps:
+- [ ] Accept ADR 0038
+- [ ] In the registration form, pick a photo on an Android phone and an iPhone, then turn the network off during the upload and try again
+- [ ] Delete the Phase 62 branches once merged (`KMP-6201-pick-files`, `KMP-6202-upload`, `KMP-6203-profile-photo`, and this close-out)
 
 ## Phase 63: App language
 
