@@ -46,6 +46,14 @@ class PlacementTest {
             .assertFalse { file -> file.imports.any { it.name.startsWith("coil3.") } }
     }
 
+    @Test
+    fun aMapper_neverWritesInTheUsersLanguage() {
+        // Its text stays in the ViewModel when the user changes the app's language; the composable writes it (ADR 0039).
+        AppSources.production
+            .filter { "/mapper/" in it.repoPath }
+            .assertFalse { file -> file.imports.any { it.name.endsWith(".LocaleFormat") || it.name.endsWith(".MoneyFormat") } }
+    }
+
     private companion object {
         val IMAGE_OWNERS = listOf("/composeApp/", "/core/presentation/")
         const val CORE_WEBVIEW = "/core/webview/"

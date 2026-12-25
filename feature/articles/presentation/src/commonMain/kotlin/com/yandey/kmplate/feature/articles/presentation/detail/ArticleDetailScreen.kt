@@ -20,7 +20,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
@@ -35,6 +34,7 @@ import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.state.contentOrNull
@@ -49,6 +49,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.list.SampleArticles
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 private const val IMAGE_ASPECT_RATIO = 16f / 9f
@@ -148,7 +149,7 @@ private val PlaceholderArticle = ArticleUiModel(
     summary = "A summary of two or three lines, about as long as the ones the server sends for most of its articles today.",
     imageUrl = null,
     siteName = "SpaceNews",
-    publishedLabel = "3 Dec 2026",
+    publishedOn = LocalDate(2026, 12, 3),
     url = "",
 )
 

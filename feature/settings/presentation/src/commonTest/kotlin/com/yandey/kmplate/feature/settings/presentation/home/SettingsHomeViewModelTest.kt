@@ -3,8 +3,12 @@ package com.yandey.kmplate.feature.settings.presentation.home
 import app.cash.turbine.test
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.platform.ExternalActionError
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
@@ -13,10 +17,15 @@ import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language_unavailable
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -24,14 +33,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsHomeViewModelTest {
     private val repository = FakeSettingsRepository(AppSettings(themePreference = ThemePreference.LIGHT))
     private val messages = UserMessageController()
+    private val externalActions = FakeExternalActions()
 
     private fun viewModel() = SettingsHomeViewModel(
         observeSettings = ObserveAppSettingsUseCase(repository),
@@ -39,6 +46,7 @@ class SettingsHomeViewModelTest {
         setDynamicColor = SetDynamicColorUseCase(repository),
         appInfo = AppInfo(version = "2.0.1", environment = "qa"),
         messages = messages,
+        externalActions = externalActions,
     )
 
     @Test
@@ -46,9 +54,29 @@ class SettingsHomeViewModelTest {
         viewModel().state.value shouldBe SettingsHomeUiState(
             themePreference = ThemePreference.LIGHT,
             dynamicColor = true,
+            canChangeLanguage = true,
             appVersion = "2.0.1",
             environment = "qa",
         )
+    }
+
+    @Test
+    fun theLanguage_isChangedOnTheSystemsPage() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.onEvent(SettingsHomeUiEvent.ChangeLanguage)
+        externalActions.calls shouldBe listOf("openLanguageSettings")
+
+        externalActions.nextResult = Result.Failure(ExternalActionError.NoHandler)
+        vm.onEvent(SettingsHomeUiEvent.ChangeLanguage)
+        messages.current.first() shouldBe UserMessage(UiText.Resource(Res.string.settings_language_unavailable))
+    }
+
+    @Test
+    fun withoutASystemPage_theLanguageIsNotOffered() = runViewModelTest {
+        externalActions.hasLanguageSettings = false
+
+        viewModel().state.value.canChangeLanguage shouldBe false
     }
 
     @Test

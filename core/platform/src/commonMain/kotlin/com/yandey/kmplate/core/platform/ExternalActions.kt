@@ -21,6 +21,12 @@ interface ExternalActions {
     /** Opens this app's page in the system settings: permissions, notifications, background refresh. */
     fun openAppSettings(): EmptyResult<ExternalActionError>
 
+    /** Whether the system has a page for this app's language ([openLanguageSettings]): always on iOS, from Android 13. Before, the app follows the phone. */
+    val hasLanguageSettings: Boolean
+
+    /** Opens the system's page where the user picks this app's language, apart from the phone's (ADR 0039). On iOS it is the app's page. */
+    fun openLanguageSettings(): EmptyResult<ExternalActionError>
+
     /** Opens [page] of the system settings. iOS lets no app do that: always [ExternalActionError.NoHandler] there. */
     fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError>
 }

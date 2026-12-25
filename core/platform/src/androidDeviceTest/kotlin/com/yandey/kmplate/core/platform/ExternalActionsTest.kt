@@ -4,6 +4,7 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.core.common.result.Result
@@ -69,6 +70,17 @@ class ExternalActionsTest {
         val settings = ExternalIntents.appSettings(context.packageName)
         settings.action shouldBe Settings.ACTION_APPLICATION_DETAILS_SETTINGS
         settings.data shouldBe Uri.fromParts("package", context.packageName, null)
+    }
+
+    @Test
+    fun openLanguageSettings_startsThisAppsLanguagePage_whereAndroidHasOne() {
+        val monitor = monitor(Settings.ACTION_APP_LOCALE_SETTINGS, "package")
+
+        val opened = actions.openLanguageSettings()
+
+        actions.hasLanguageSettings shouldBe (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+        opened shouldBe if (actions.hasLanguageSettings) Result.Success(Unit) else Result.Failure(ExternalActionError.NoHandler)
+        monitor.hits shouldBe if (actions.hasLanguageSettings) 1 else 0
     }
 
     @Test

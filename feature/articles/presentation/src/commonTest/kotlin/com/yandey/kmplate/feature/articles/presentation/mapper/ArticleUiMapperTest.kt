@@ -2,27 +2,23 @@ package com.yandey.kmplate.feature.articles.presentation.mapper
 
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.shouldBe
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class ArticleUiMapperTest {
     private val lateEveningUtc = Instant.parse("2026-12-03T23:30:00Z")
 
     @Test
     fun thePublishDate_isTheReadersCalendarDay() {
-        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.UTC, "en-US").publishedLabel shouldBe "Dec 3, 2026"
-        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.of("Asia/Jakarta"), "en-US").publishedLabel shouldBe "Dec 4, 2026"
+        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.UTC).publishedOn shouldBe LocalDate(2026, 12, 3)
+        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.of("Asia/Jakarta")).publishedOn shouldBe LocalDate(2026, 12, 4)
     }
 
     @Test
-    fun thePublishDate_isWrittenInTheReadersLanguage() {
-        anArticle(publishedAt = lateEveningUtc).toUiModel(TimeZone.UTC, "id-ID").publishedLabel shouldBe "3 Des 2026"
-    }
-
-    @Test
-    fun anUnknownPublishDate_hasNoLabel() {
-        anArticle(publishedAt = null).toUiModel(TimeZone.UTC, "en-US").publishedLabel shouldBe null
+    fun anUnknownPublishDate_staysUnknown() {
+        anArticle(publishedAt = null).toUiModel(TimeZone.UTC).publishedOn shouldBe null
     }
 
     @Test
