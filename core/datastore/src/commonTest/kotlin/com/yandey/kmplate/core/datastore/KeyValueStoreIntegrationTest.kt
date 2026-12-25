@@ -38,8 +38,12 @@ class KeyValueStoreIntegrationTest {
 
     private val cipher = FakeDataCipher()
 
-    private fun TestScope.factory(scope: CoroutineScope = backgroundScope) =
-        DataStoreKeyValueStoreFactory(AppDirectories(files = directory.toString(), cache = directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(scope), cipher)
+    private fun TestScope.factory(scope: CoroutineScope = backgroundScope) = DataStoreKeyValueStoreFactory(
+        AppDirectories(files = directory.toString(), cache = directory.toString()),
+        TestAppDispatchers(StandardTestDispatcher(testScheduler)),
+        ApplicationScope(scope),
+        cipher,
+    )
 
     @Test
     fun anUpdate_isObserved_andWrittenToTheNamedFileInTheAppDirectory() = runTest {

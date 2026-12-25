@@ -16,6 +16,7 @@ import coil3.request.SuccessResult
 import com.yandey.kmplate.core.network.createMediaHttpClient
 import com.yandey.kmplate.core.testing.network.testNetworkConfig
 import com.yandey.kmplate.core.testing.storage.testAppDirectories
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.MockEngine
@@ -37,6 +38,7 @@ class AppImagesUiTest {
 
     @Test
     fun anImage_isDownloadedOnce_andThenComesFromTheDisk_alsoInTheNextProcess() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val server = MockEngine { respond(Png) }
         val context = platformContext()
 
@@ -51,6 +53,7 @@ class AppImagesUiTest {
 
     @Test
     fun aMissingImage_isAnError_andIsNotKept() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         val server = MockEngine { respondError(HttpStatusCode.NotFound) }
         val context = platformContext()
         val loader = loader(server, context)
