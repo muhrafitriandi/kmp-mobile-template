@@ -41,6 +41,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0035](0035-core-webview.md) | `core:webview`: web pages that stay on allowed sites | Proposed |
 | [0036](0036-memory-leaks.md) | Finding memory leaks | Proposed |
 | [0037](0037-images.md) | One setup for every image | Proposed |
+| [0038](0038-files.md) | Picking and sending files | Proposed |
 
 ## Writing an ADR
 

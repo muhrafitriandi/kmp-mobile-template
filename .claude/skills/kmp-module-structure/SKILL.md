@@ -50,13 +50,13 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
 :core:security                 SecureStore (Keychain / Keystore), data encryption, device integrity
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's logging implementation, Analytics (no vendor SDKs yet), the one AppInfo binding
-:core:platform                 hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open app settings, open a system settings page)
+:core:platform                 hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open app settings, open a system settings page); picking files (ADR 0038): rememberFilePicker, PickedFiles
 :core:webview                  web pages inside the app (ADR 0035): WebPage, WebSites (the environment's allowed sites), WebAddress, WebBridge (typed messages with the page); the platforms' web views stay inside it
 :core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
 :core:designsystem             AppTheme (ThemeMode, dynamic color), tokens, components from the spec in docs/design-system (incl. LoadingOverlay), AppIcons, MoneyFormat, DeviceConfiguration and the adaptive layouts (layout/, not in the spec; compose-adaptive-layouts)
-:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, FakeBackgroundScheduler, FakeExternalActions, presentation test harnesses, the fake feature for the shell's navigation tests (test source sets only)
+:core:testing                  TestAppDispatchers, TestClock, TestServer + testHttpClient (MockEngine), in-memory and file Room builders, FakeBackgroundScheduler, FakeExternalActions, FakePickedFiles, presentation test harnesses, the fake feature for the shell's navigation tests (test source sets only)
 
 :feature:<name>:domain         models, repository interfaces, use cases, <Name>Error (pure Kotlin)
 :feature:<name>:data           repository implementations, remote/local data sources, DTOs, mappers
@@ -92,7 +92,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:security` | `kmp.library` + `koin` + `environment` + `android.device.test` |
 | `core:observability` | `kmp.library` + `koin` + `environment` |
 | `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
-| `core:platform` | `kmp.library` + `koin` + `android.device.test` (the intent contract) |
+| `core:platform` | `cmp.library` (the file picker is a composable) + `koin` + `android.device.test` (the intent contract) |
 | `core:webview` | `cmp.library` + `serialization` + `koin` + `environment` (the allowed sites) + `compose.ui.test` (a real WebView) |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
