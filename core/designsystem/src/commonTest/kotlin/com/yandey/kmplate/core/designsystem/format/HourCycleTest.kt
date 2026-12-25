@@ -28,4 +28,20 @@ class HourCycleTest {
         "HH 'h' mm".withHourCycle(HourCycle.H12) shouldBe "h 'h' mm a"
         "h 'a' mm a".withHourCycle(HourCycle.H24) shouldBe "HH 'a' mm"
     }
+
+    @Test
+    fun longDayPeriods_becomeAmPm() {
+        // java.time before Android 14 has no letter `B`; ICU uses it for "下午" in zh-TW.
+        "Bh:mm".withHourCycle(HourCycle.H12) shouldBe "ah:mm"
+        "h:mm B".withHourCycle(HourCycle.H24) shouldBe "HH:mm"
+    }
+
+    @Test
+    fun withoutItsDayPeriod_aTimeStaysApartFromTheDate() {
+        // Found by LocaleFormatPropertyTest: zh-TW showed "1900/12/2800:00".
+        "y/M/d ah:mm".withHourCycle(HourCycle.H24) shouldBe "y/M/d HH:mm"
+        "d MMM y, h:mm a".withHourCycle(HourCycle.H24) shouldBe "d MMM y, HH:mm"
+        "h:mm a, d/M/y".withHourCycle(HourCycle.H24) shouldBe "HH:mm, d/M/y"
+        "h:mm a d/M/y".withHourCycle(HourCycle.H24) shouldBe "HH:mm d/M/y"
+    }
 }

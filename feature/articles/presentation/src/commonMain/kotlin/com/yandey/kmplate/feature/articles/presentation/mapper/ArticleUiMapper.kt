@@ -17,6 +17,6 @@ internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefaul
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = publishedAt?.let { LocaleFormat.mediumDate(it.toLocalDateTime(timeZone).date, localeTag) },
+    publishedLabel = publishedAt?.let { LocaleFormat.date(it.toLocalDateTime(timeZone).date, localeTag = localeTag) },
     url = url,
 )

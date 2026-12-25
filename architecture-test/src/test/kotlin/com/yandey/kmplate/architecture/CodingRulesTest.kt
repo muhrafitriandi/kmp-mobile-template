@@ -144,9 +144,7 @@ class CodingRulesTest {
 
         /**
          * `?: ""` / `?: emptyList()` in a mapper: that fallback belongs in the DTO default (kmp-data-layer, Network models).
-         * A fallback after parsing (`parseOrNull(…) ?: 0`) is the mapper's job and stays allowed.
          */
-
         val MAPPER_FALLBACK = Regex("""\?:\s*(""|empty(List|Map|Set)\(\))""")
 
         /**
