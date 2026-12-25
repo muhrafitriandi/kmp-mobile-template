@@ -20,16 +20,16 @@ import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import io.kotest.matchers.shouldBe
-import kotlin.random.Random
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.Path
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 
 /**
  * The repository on the real store and a real file, built the way Koin builds it (device and simulator only:
