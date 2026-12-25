@@ -29,6 +29,7 @@ import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
+import com.yandey.kmplate.core.platform.file.PickedFiles
 import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -143,6 +144,7 @@ abstract class KoinGraphContractTest {
         koin.get<ProfileRepository>() // sample:registration
         koin.get<PublisherRepository>() // sample:publishers
         koin.get<BundledPages>()
+        koin.get<PickedFiles>()
     }
 
     // sample:start settings registration
