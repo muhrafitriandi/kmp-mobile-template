@@ -1,17 +1,22 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
@@ -92,5 +97,20 @@ class NavigationUiTest {
         onNodeWithText("Explore").performClick()
 
         selected shouldBe 2
+    }
+
+    @Test
+    fun tabBar_whoseLabelsDontFit_scrollsToTheSelectedTab() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                val tabs = listOf("Recommended", "Neighborhoods", "Transportation", "Accommodation").map { TabItem(it) }
+                TabBar(tabs, selectedIndex = 3, onTabSelected = {}, Modifier.requiredWidth(320.dp))
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("Accommodation").assertIsDisplayed()
+        onNodeWithText("Recommended").assertIsNotDisplayed().performScrollTo().assertIsDisplayed()
     }
 }
