@@ -178,6 +178,7 @@ graph TD
     feature_settings_domain --> core_common
     feature_settings_presentation --> core_designsystem
     feature_settings_presentation --> core_navigation
+    feature_settings_presentation --> core_platform
     feature_settings_presentation --> core_presentation
     feature_settings_presentation --> feature_settings_domain
     feature_settings_testing --> feature_settings_domain
