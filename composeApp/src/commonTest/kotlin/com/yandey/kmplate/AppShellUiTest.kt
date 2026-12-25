@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
@@ -150,17 +152,33 @@ class AppShellUiTest {
     }
 
     @Test
-    fun developerOptions_openASheetByThemselves_andTheAppGoesOnAfterIt() = runComposeUiTest {
+    fun aRiskyDevice_getsASheetThatNothingCloses_untilTheRiskIsGone() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        loadKoinModules(module { single<DeviceIntegrity> { FakeDeviceIntegrity(listOf(IntegrityFinding(IntegritySignal.DEVELOPER_OPTIONS))) } })
+        val device = FakeDeviceIntegrity(listOf(IntegrityFinding(IntegritySignal.DEVELOPER_OPTIONS)))
+        loadKoinModules(module { single<DeviceIntegrity> { device } })
         setShellContent { FakeApp() }
 
-        waitUntil { onAllNodesWithText("Developer options are on").fetchSemanticsNodes().isNotEmpty() }
+        fun isBlocked() = onAllNodesWithText("Developer options are on").fetchSemanticsNodes().isNotEmpty()
+        waitUntil { isBlocked() }
         waitForIdle()
-        onNodeWithText("Continue anyway").performClick()
 
-        waitUntil { onAllNodesWithText("Developer options are on").fetchSemanticsNodes().isEmpty() }
-        onNodeWithText("Fake home").assertIsDisplayed()
+        // Its buttons, a swipe down, and another sheet that asks for attention.
+        onNodeWithText("Open developer options").performClick()
+        onNodeWithText("Check again").performClick()
+        onNodeWithText("Developer options are on").performTouchInput { swipeDown(endY = bottom + SWIPE) }
+        KoinPlatform.getKoin().get<SheetController>().post(SheetMessage(UiText.Dynamic("Rate the app"), SheetButton(UiText.Dynamic("Rate"))))
+        waitForIdle()
+        onNodeWithText("Developer options are on").assertIsDisplayed()
+        onNodeWithText("Rate the app").assertDoesNotExist()
+
+        device.findings = emptyList()
+        onNodeWithText("Check again").performClick()
+        waitUntil { !isBlocked() }
+        waitUntil { onAllNodesWithText("Rate the app").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private companion object {
+        const val SWIPE = 1000f
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -67,7 +68,8 @@ fun BottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded),
+        // The one place every way of closing asks, also one a later Material version adds.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded, confirmValueChange = { dismissible || it != SheetValue.Hidden }),
         sheetGesturesEnabled = dismissible,
         shape = shape ?: androidx.compose.material3.BottomSheetDefaults.ExpandedShape,
         containerColor = colors.containerColor.takeOrElse { androidx.compose.material3.BottomSheetDefaults.ContainerColor },

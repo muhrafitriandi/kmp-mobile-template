@@ -10,17 +10,17 @@ What the template does for each group of the OWASP Mobile Application Security V
 | **Network** | HTTPS only on both platforms (`TransportSecurityTest`), system certificates only in release builds, optional certificate pinning | Turn pinning on for a backend you control, with a backup pin and a plan for the next certificate |
 | **Platform** | `SensitiveRoute` refuses screenshots and hides the app switcher preview. Other apps' windows are hidden (Android 12 and later). Deep links and URLs go through allowlists. A web page inside the app stays on the environment's allowed sites, without scripts unless asked for ([ADR 0035](adr/0035-core-webview.md)). One exported activity | Mark every screen with a password, card or balance as `SensitiveRoute`. Treat a deep link's arguments as input from a stranger |
 | **Code** | Renovate, renamed classes on Android (`check<Variant>ReadableClasses`) and a stripped binary on iOS, unexpected failures reach the crash reporter | A minimum version the server can enforce |
-| **Resilience** | Developer options, debugger, root or jailbreak, hooking tools, a changed copy, harmful apps, apps that can tap for the user (auto clickers, remote control): counted, and a sheet for the user ([ADR 0031](adr/0031-device-and-app-integrity.md)) | Set `<ENV>_CORE_SECURITY_SIGNING_CERT_STRING`. Decide which signals should block in `IntegrityPolicyImpl`. Attestation with a server ([ADR 0032](adr/0032-no-server-attestation.md)) |
+| **Resilience** | Developer options, debugger, root or jailbreak, hooking tools, a changed copy, harmful apps, apps that can tap for the user (auto clickers, remote control): counted, and the app stays closed behind a sheet until they are gone ([ADR 0031](adr/0031-device-and-app-integrity.md)) | Set `<ENV>_CORE_SECURITY_SIGNING_CERT_STRING`. Check in `IntegrityPolicyImpl` that each signal that blocks should. Attestation with a server ([ADR 0032](adr/0032-no-server-attestation.md)) |
 | **Privacy** | No analytics or advertising SDK, no unneeded permission, reports without personal data | The privacy policy, consent, the store's data safety form, and the iOS privacy manifest for each SDK you add |
 
 ## Changing what happens on a risky device
 
-`IntegrityPolicyImpl` in `:composeApp` maps each signal to an action. To shut out rooted devices, move one line:
+`IntegrityPolicyImpl` in `:composeApp` maps each signal to an action. `Block` closes the app off behind a sheet with no way around it, until a check finds nothing. To let users with developer options in and only count them, move one line:
 
 ```kotlin
-IntegritySignal.ROOTED -> IntegrityAction.Block
+IntegritySignal.DEVELOPER_OPTIONS -> IntegrityAction.Report
 ```
 
-- The checks are off in `dev` (`DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=false`). To see the sheet on your phone, set it to `true` in `env.properties`, turn on developer options and start the app. An auto clicker from the Play Store opens one too, on Android 12 and later.
+- The checks are off in `dev` (`DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN=false`). To see the sheet on your phone, set it to `true` in `env.properties`, turn on developer options and start the app. An environment with the checks on can't be run from Android Studio: installing from a computer needs developer options. An auto clicker from the Play Store opens one too, on Android 12 and later.
 - `SIGNING_CERT` is the SHA-256 of the certificate users get the app with. With Play App Signing it is in the Play Console under App integrity, **not** your upload key's.
 - iOS can't tell that Developer Mode is on, and no check inside the app stops a skilled attacker.

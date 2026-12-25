@@ -523,7 +523,7 @@ if (result == SheetResult.Primary) sendEffect(OpenStore)
 - `show` suspends until `Primary`, `Secondary` or `Dismissed`; `post` returns at once. Every button closes the sheet.
 - `dismissible = false` leaves the buttons as the only way out. Only for something the app can't go on without.
 - `SheetImage` is an app icon by meaning (`SheetIcon`), a resource, or a URL with a fallback icon.
-- A sheet about the device (developer options, a harmful app) is the shell's: `IntegrityGate` opens it on its own after the splash and on each return to the app. What each signal does is one line in `IntegrityPolicyImpl` ([ADR 0031](../../../docs/adr/0031-device-and-app-integrity.md)); no screen checks the device itself.
+- A sheet about the device (developer options, a harmful app) is the shell's: `IntegrityGate` checks while the app is visible, and `IntegritySheet` closes the app off until the check finds nothing. It isn't a `SheetMessage`, and nothing dismisses it. What each signal does is one line in `IntegrityPolicyImpl` ([ADR 0031](../../../docs/adr/0031-device-and-app-integrity.md)); no screen checks the device itself.
 - A sheet with its own content (a filter form, a list of options) belongs to one screen: the Screen draws `MessageSheet(content = { … })` or `BottomSheet` from its state.
 
 ---
