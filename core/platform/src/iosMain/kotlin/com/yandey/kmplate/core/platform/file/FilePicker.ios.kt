@@ -80,11 +80,12 @@ private class DocumentDelegate(private val onPicked: (PickedFile) -> Unit) :
 /** The path of this file in a temporary folder of its own, with its name; null when it can't be moved. */
 @OptIn(ExperimentalForeignApi::class)
 private fun NSURL.moveToTemporary(): String? {
+    val from = path ?: return null
     val folder = NSTemporaryDirectory() + NSUUID().UUIDString
-    val target = "$folder/${lastPathComponent ?: return null}"
+    val target = "$folder/${from.substringAfterLast('/')}"
     val files = NSFileManager.defaultManager
     files.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
-    return target.takeIf { files.moveItemAtPath(path ?: return null, toPath = target, error = null) }
+    return target.takeIf { files.moveItemAtPath(from, toPath = target, error = null) }
 }
 
 /** `image` with a star stands for every image; a type iOS doesn't know lets the user pick any file. */
