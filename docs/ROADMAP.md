@@ -2002,7 +2002,7 @@ Owner steps:
 | --- | --- | --- | --- | --- |
 | 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
 | 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out-) | 54 | ✅ |
-| 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app) | 55 | ⏳ |
+| 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
 | 9 | 57 | [Memory leaks](#phase-57-memory-leaks) | 56 | ⏳ |
 | 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings) | 57 | ⏳ |
 
@@ -2042,15 +2042,28 @@ Result (2026-12-25):
 Owner steps:
 - [ ] Delete the Phase 55 branches once merged (`KMP-5501-date-display`, `KMP-5502-date-reading`, `KMP-5503-validation-messages`, and this close-out)
 
-## Phase 56: Web pages in the app
+## Phase 56: Web pages in the app ✅
 
 Goal: a feature shows a web page and talks to it through typed messages, and never sees the platform's web view.
 
-- [ ] KMP-5601: `core:webview` with an ADR: allowed sites from configuration; JavaScript and file access off unless asked for
-- [ ] KMP-5602: the bridge: `@Serializable` sealed messages in both directions, only from allowed sites
-- [ ] KMP-56xx: close-out
+- [x] KMP-5601: `core:webview` with an ADR: allowed sites from configuration; JavaScript off unless asked for, file access always off
+- [x] KMP-5602: the bridge: `@Serializable` sealed messages in both directions, only from allowed sites
+- [x] KMP-56xx: close-out
 
 **Verify:** a page outside the allowed sites doesn't load and can't send a message; both platforms.
+
+Result (2026-12-25):
+- **`core:webview`** (ADR 0035): `WebPage` shows only a `WebAddress`, which `WebSites` makes for the sites the environment allows. Scripts are off unless the page asks for them. Files on the device can't be read at all, which is stricter than planned: no page of a website needs them.
+- **The bridge:** `WebBridge` carries `@Serializable` sealed messages in both directions, only for the page itself on an allowed site. An embedded page can't send. Android uses `androidx.webkit` (new library, inside this module only).
+- **Verified on both platforms, on a real web view:** a page outside the allowed sites, reached by an address or a redirect, doesn't load, and can't send a message. Also checked: a form that posts elsewhere isn't sent (Android). The full local check passed for each ticket, and the scaffold check on CI.
+- **Known limits:** Compose's test scene on iOS can't hold a native view, so the composable is tested on Android only; the iOS tests run on the web view and its delegate. Content that an allowed page embeds from another site is loaded. Turning the device starts the page again.
+- **CI (last run of each PR):**
+  - #266 (065dde6): CI 51731834918, Scaffold 51731834876, Android device 51731834856, iOS 51731834863 (second attempt: the simulator died before a test ran).
+  - #267 (525c0ef): CI 51731837187, Scaffold 51731837193, Android device 51731837198 (second attempt: GitHub stopped the machine). iOS 51731837408 has one shard that never got a Mac; #269 contains the same code and ran both.
+
+Owner steps:
+- [ ] Add `DEV_`, `QA_` and `PROD_CORE_WEBVIEW_ALLOWED_SITES_STRING` to your own `env.properties` (host names, or `none`), and to the repository's Variables when CI should use real sites
+- [ ] Delete the Phase 56 branches once merged (`KMP-5601-core-webview`, `KMP-5602-web-bridge`, and this close-out)
 
 ## Phase 57: Memory leaks
 
