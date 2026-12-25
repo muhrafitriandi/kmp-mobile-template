@@ -36,8 +36,6 @@ env:
   DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'false' }}
   DEV_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.DEV_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
   DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
-  JAVA_DISTRIBUTION: zulu
-  JAVA_VERSION: "21"
   IS_DRY_RUN: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -50,14 +48,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: true
+      - uses: ./.github/actions/setup-gradle
       - uses: actions/cache@v6
         with:
           path: ~/.konan

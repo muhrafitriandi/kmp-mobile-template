@@ -1,0 +1,55 @@
+# Java and Gradle for every job that builds: one place for the JDK, the dependency cache and the download retries (KMP-5401).
+# Check out the repository first: this action is read from it.
+name: Set up Gradle
+description: The JDK, Gradle, the Gradle user home cache and patient downloads.
+
+inputs:
+  save-cache:
+    description: >-
+      Save the Gradle user home on main. Only for the job that resolves the most on its operating system: the first job
+      to finish saves the entry for all of them, and what it didn't need is missing for everyone.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # The daemon JVM Gradle asks for (gradle/gradle-daemon-jvm.properties), so it isn't downloaded again.
+    - uses: actions/setup-java@v6
+      with:
+        distribution: zulu
+        java-version: "21"
+    # Not setup-gradle's own cache: its key is a hash of the Gradle files with no fallback, so a PR that changes any build
+    # file started empty, downloaded everything and was refused by Maven Central (HTTP 429). With restore-keys such a PR
+    # starts from main's last entry and downloads only what it adds. PRs only read, so they can't push main's entry out.
+    - if: inputs.save-cache == 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', 'gradle/*.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
+    - if: inputs.save-cache != 'true' || github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', 'gradle/*.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
+    # By default Gradle asks three times within 3 s and then fails the build; a rate limit takes longer to pass. Seven
+    # times, waiting 1, 2, 4 … 32 s in between: about a minute. Both properties are Gradle internals: check them on an upgrade.
+    - name: Patient downloads
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle
+        {
+          echo "systemProp.org.gradle.internal.repository.max.tentatives=7"
+          echo "systemProp.org.gradle.internal.repository.initial.backoff=1000"
+        } >> ~/.gradle/gradle.properties
+    # Still used for the wrapper check and the build summary. cache-provider basic: MIT; the default since v6, 'enhanced',
+    # is a proprietary library under Gradle's terms of use, free for private repositories only during a preview.
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-provider: basic
+        cache-disabled: true
