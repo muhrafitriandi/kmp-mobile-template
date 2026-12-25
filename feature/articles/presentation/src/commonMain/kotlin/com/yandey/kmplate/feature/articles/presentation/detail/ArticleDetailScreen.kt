@@ -20,7 +20,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
@@ -35,6 +34,7 @@ import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.state.contentOrNull
