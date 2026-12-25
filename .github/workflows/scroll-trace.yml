@@ -18,7 +18,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,7 +28,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: ./gradlew :composeApp:assembleAndroidDeviceTest
+      - run: ./gradlew :androidApp:assembleDevBenchmarkRelease :baselineprofile:assembleBenchmarkRelease
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -37,4 +37,4 @@ jobs:
           profile: pixel_7_pro
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash trace/test.sh
+          script: bash trace/bench.sh
