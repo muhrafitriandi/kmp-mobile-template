@@ -27,7 +27,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppPreviewWrapper
 private val FallbackIconSize = 24.dp
 
 /**
- * A picture from a URL, and the only way a feature shows one (ADR 0037). The space it takes in [modifier] is a plain
+ * A picture from a URL, or from the path of a `LocalFile`, and the only way a feature shows one (ADR 0037). The space it takes in [modifier] is a plain
  * surface while the picture loads, and shows [fallback] when there is none ([url] is null or blank) or it can't be
  * loaded. A failed picture is tried again the next time it comes onto the screen.
  *

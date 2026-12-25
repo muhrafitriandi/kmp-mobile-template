@@ -245,7 +245,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 ### Web pages in the app
 
-**[Project]** The user picks a file with the system's own picker, never with a storage permission ([ADR 0038](../../../docs/adr/0038-files.md)). The Entry holds `val picker = rememberFilePicker { viewModel.onEvent(PhotoPicked(it)) }` and opens it from an effect (`picker.pick(PickableFiles.Photo)`). The ViewModel calls `PickedFiles.keep(picked, maxSizeBytes)`, which copies the file into the app and gives a `LocalFile` or a `PickedFileError`; tests use `FakePickedFiles`. Pass the `LocalFile` on, never the `PickedFile`: its address stops working.
+**[Project]** The user picks a file with the system's own picker, never with a storage permission ([ADR 0038](../../../docs/adr/0038-files.md)). The Entry holds `val picker = rememberFilePicker { viewModel.onEvent(PhotoPicked(it)) }` and opens it from an effect (`picker.pick(PickableFiles.Photo)`). The ViewModel calls `PickedFiles.keep(picked, maxSizeBytes)`, which copies the file into the app and gives a `LocalFile` or a `PickedFileError`; tests use `FakePickedFiles`. Pass the `LocalFile` on, never the `PickedFile`: its address stops working. `RemoteImage` shows it by its `path`. Live: the photo in the registration sample (`CreateProfileViewModel`), which is sent as soon as it is picked and saved with the profile.
 
 **[Project]** A page inside the app is a `WebPage` from `core:webview` ([ADR 0035](../../../docs/adr/0035-core-webview.md)); any other page opens in the browser through `ExternalActions`. No feature uses a platform's web view (Konsist: `PlacementTest`). Live, to copy from: `feature/webpages` (`SiteEntry` a website, `FeedbackEntry` a page that talks to the app).
 
