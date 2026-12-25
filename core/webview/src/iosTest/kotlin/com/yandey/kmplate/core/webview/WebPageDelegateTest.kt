@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.webview
 
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import platform.Foundation.NSDate
 import platform.Foundation.NSError
@@ -55,7 +56,55 @@ class WebPageDelegateTest {
         NSError(NSURLErrorDomain, NSURLErrorTimedOut, null).isOurOwnRefusal() shouldBe false
     }
 
-    private fun load(html: String, at: String = PAGE) = createWebView(javaScript = false).apply {
+    @Test
+    fun aMessage_goesBothWays() {
+        val received = mutableListOf<FromTestPage>()
+        val bridge = testBridge { received += it }
+        bridge.send(ToTestPage.ShowName("Ada \"</script>\""))
+
+        load(
+            """<script>
+                appBridge.onmessage = (event) => appBridge.postMessage(JSON.stringify({ type: "paid", orderId: JSON.parse(event.data).name }));
+                appBridge.postMessage(JSON.stringify({ type: "ready" }));
+            </script>""",
+            bridge = bridge,
+        )
+
+        waitFor { received.size == 2 }
+        received shouldBe listOf(FromTestPage.Ready, FromTestPage.Paid("Ada \"</script>\""))
+    }
+
+    @Test
+    fun aPageOfAnotherSite_andEmbeddedContent_cantSendAMessage() {
+        val received = mutableListOf<FromTestPage>()
+        // The handler itself, as a page would find it that goes around `appBridge`.
+        val send = """window.webkit.messageHandlers.appBridge.postMessage(JSON.stringify({ type: "ready" }));"""
+
+        load("""<iframe srcdoc='<script>$send</script>'></iframe>""", bridge = testBridge { received += it })
+        waitFor { state.status == WebPageStatus.LOADED }
+        runLoop(seconds = 1.0)
+        received.shouldBeEmpty()
+
+        // The page is allowed, but the bridge is for another site.
+        state.retry()
+        load("<script>$send</script>", bridge = testBridge { received += it }, bridgeSites = WebSites.parse("other.example.com"))
+        waitFor { state.status == WebPageStatus.LOADED }
+        runLoop(seconds = 1.0)
+        received.shouldBeEmpty()
+    }
+
+    @Test
+    fun aReply_isOnlyEverText() {
+        replyScript("""{"name":"\"}); alert(1); ({"}""") shouldBe """window.appBridge.onmessage?.({ data: "{\"name\":\"\\\"}); alert(1); ({\"}" });"""
+    }
+
+    private fun load(
+        html: String,
+        at: String = PAGE,
+        bridge: WebBridge<*, *>? = null,
+        bridgeSites: WebSites = WebSites.parse("help.example.com"),
+    ) = createWebView(javaScript = bridge != null).apply {
+        bridge?.let { connect(it, bridgeSites) }
         navigationDelegate = delegate
         loadHTMLString(html, baseURL = NSURL(string = at))
     }

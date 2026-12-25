@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.convention.cmp.library)
+    alias(libs.plugins.convention.serialization)
     alias(libs.plugins.convention.koin)
     alias(libs.plugins.convention.environment)
     alias(libs.plugins.convention.compose.ui.test)
@@ -13,6 +14,10 @@ kotlin {
             implementation(libs.bundles.compose.ui)
             // Back goes to the page before, in common code.
             implementation(libs.jetbrains.navigationevent.compose)
+        }
+        androidMain.dependencies {
+            // addWebMessageListener: messages only from the allowed sites. The platform's own interface answers to any page.
+            implementation(libs.androidx.webkit)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

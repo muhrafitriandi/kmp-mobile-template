@@ -16,24 +16,30 @@ import androidx.compose.ui.viewinterop.AndroidView
 internal actual fun PlatformWebView(
     address: WebAddress,
     javaScript: Boolean,
+    bridge: WebBridge<*, *>?,
     state: WebPageState,
     modifier: Modifier,
 ) {
-    // None while Android updates it, or on a device without it: creating a WebView would crash.
-    if (WebView.getCurrentWebViewPackage() == null) {
+    // None while Android updates it, or on a device without it: creating a WebView would crash. Or one too old for a bridge.
+    if (WebView.getCurrentWebViewPackage() == null || (bridge != null && !canConnect())) {
         LaunchedEffect(state) { state.onFailed() }
         return
     }
     AndroidView(
         factory = { context ->
             createWebView(context, javaScript).apply {
-                webViewClient = WebPageClient(address.sites, state)
-                state.goBack = ::goBack
+                webViewClient = WebPageClient(address.sites, state, onNewPage = { bridge?.disconnect() })
+                state.goBack = {
+                    bridge?.disconnect()
+                    goBack()
+                }
+                bridge?.let { connect(it, address.sites) }
                 loadUrl(address.url)
             }
         },
         modifier = modifier,
         onRelease = {
+            bridge?.disconnect()
             it.stopLoading()
             it.destroy()
         },

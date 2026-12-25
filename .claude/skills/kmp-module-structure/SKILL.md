@@ -51,7 +51,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:security                 SecureStore (Keychain / Keystore), data encryption, device integrity
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's logging implementation, Analytics (no vendor SDKs yet), the one AppInfo binding
 :core:platform                 hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open app settings, open a system settings page)
-:core:webview                  web pages inside the app (ADR 0035): WebPage, WebSites (the environment's allowed sites), WebAddress; the platforms' web views stay inside it
+:core:webview                  web pages inside the app (ADR 0035): WebPage, WebSites (the environment's allowed sites), WebAddress, WebBridge (typed messages with the page); the platforms' web views stay inside it
 :core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
 :core:presentation             MviViewModel, ObserveEffects, UiText, FormSchema/FormState, DataError.toMessage() and the shared error_* strings
@@ -93,7 +93,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:observability` | `kmp.library` + `koin` + `environment` |
 | `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
 | `core:platform` | `kmp.library` + `koin` + `android.device.test` (the intent contract) |
-| `core:webview` | `cmp.library` + `koin` + `environment` (the allowed sites) + `compose.ui.test` (a real WebView) |
+| `core:webview` | `cmp.library` + `serialization` + `koin` + `environment` (the allowed sites) + `compose.ui.test` (a real WebView) |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
 | `core:designsystem` | `cmp.library` + `compose.ui.test` + `spec.parity` |

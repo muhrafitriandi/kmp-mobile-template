@@ -23,7 +23,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
  * @param failed Drawn instead of the page when it can't be loaded; its parameter tries again.
  * @param onExternalLink A tapped link that leaves the allowed sites. Send it to the ViewModel, which can hand it to the browser
  *   with `ExternalActions`; without this it does nothing.
- * @param javaScript Whether the page's scripts run. Off unless the page needs them.
+ * @param bridge Typed messages to and from the page, from [rememberWebBridge].
+ * @param javaScript Whether the page's scripts run. Off unless the page needs them; a [bridge] does.
  */
 @Composable
 fun WebPage(
@@ -32,11 +33,13 @@ fun WebPage(
     failed: @Composable (retry: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     onExternalLink: (String) -> Unit = {},
-    javaScript: Boolean = false,
+    bridge: WebBridge<*, *>? = null,
+    javaScript: Boolean = bridge != null,
 ) {
+    require(javaScript || bridge == null) { "A bridge talks to the page's scripts: leave javaScript on." }
     val externalLink by rememberUpdatedState(onExternalLink)
     Box(modifier) {
-        key(address, javaScript) {
+        key(address, javaScript, bridge) {
             val state = remember { WebPageState(onExternalLink = { externalLink(it) }) }
             if (state.status == WebPageStatus.FAILED) {
                 failed(state::retry)
@@ -46,7 +49,7 @@ fun WebPage(
                     isBackEnabled = state.canGoBack,
                     onBackCompleted = { state.goBack() },
                 )
-                PlatformWebView(address, javaScript, state, Modifier.fillMaxSize())
+                PlatformWebView(address, javaScript, bridge, state, Modifier.fillMaxSize())
                 if (state.status == WebPageStatus.LOADING) loading()
             }
         }
@@ -90,6 +93,7 @@ internal class WebPageState(val onExternalLink: (String) -> Unit) {
 internal expect fun PlatformWebView(
     address: WebAddress,
     javaScript: Boolean,
+    bridge: WebBridge<*, *>?,
     state: WebPageState,
     modifier: Modifier,
 )

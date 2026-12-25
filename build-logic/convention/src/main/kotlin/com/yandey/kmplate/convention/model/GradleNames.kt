@@ -225,6 +225,7 @@ object CoverageConfig {
         "com.yandey.kmplate.core.webview.PlatformWebView_androidKt*",
         "com.yandey.kmplate.core.webview.WebPageClient*",
         "com.yandey.kmplate.core.webview.WebPageKt*",
+        "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
     )
 
     /**
