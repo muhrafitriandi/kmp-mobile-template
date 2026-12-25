@@ -87,11 +87,8 @@ internal class CreateProfileViewModel(
 
     private fun onPhotoEvent(event: CreateProfileUiEvent.Photo) = when (event) {
         CreateProfileUiEvent.PickPhoto -> sendEffect(CreateProfileUiEffect.OpenPhotoPicker)
-
         is CreateProfileUiEvent.PhotoPicked -> keepPhoto(event.picked)
-
         CreateProfileUiEvent.RetryPhoto -> state.value.photo?.let { upload(it.file) } ?: Unit
-
         CreateProfileUiEvent.RemovePhoto -> removePhoto()
     }
 
