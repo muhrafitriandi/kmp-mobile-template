@@ -3,10 +3,12 @@ package com.yandey.kmplate.di
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.testEnvironment
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldStartWith
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.core.context.GlobalContext
 import org.koin.dsl.KoinAppDeclaration
+import java.io.File
 import kotlin.test.Test
 
 /**
@@ -27,6 +29,15 @@ class KoinGraphTest : KoinGraphContractTest() {
     @Test
     fun startingTheApp_neverWaitsForTheDiskOrTheNetwork_onTheMainThread() {
         slowCalls.found.shouldBeEmpty()
+    }
+
+    @Test
+    fun aDiskReadOnTheMainThread_wouldBeFound() {
+        val recorder = MainThreadSlowCalls()
+
+        recorder.recordOnMainThread { File("/proc/self/cmdline").readBytes() }
+
+        recorder.found.single() shouldStartWith "DiskReadViolation: KoinGraphTest.kt"
     }
 
     private companion object {
