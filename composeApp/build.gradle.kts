@@ -34,6 +34,7 @@ kotlin {
             implementation(projects.feature.publishers.presentation)
 
             implementation(projects.core.designsystem)
+            implementation(projects.core.webview)
             implementation(projects.core.platform)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)

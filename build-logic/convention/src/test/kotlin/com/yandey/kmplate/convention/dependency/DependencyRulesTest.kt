@@ -162,4 +162,12 @@ class DependencyRulesTest {
         assertAllowed(":core:platform", ":core:common")
         assertForbidden(":core:platform", ":core:network")
     }
+
+    @Test
+    fun `core webview is a presentation capability`() {
+        assertAllowed(":feature:auth:presentation", ":core:webview")
+        assertForbidden(":feature:auth:data", ":core:webview")
+        assertAllowed(":core:webview", ":core:common")
+        assertForbidden(":core:webview", ":core:network")
+    }
 }

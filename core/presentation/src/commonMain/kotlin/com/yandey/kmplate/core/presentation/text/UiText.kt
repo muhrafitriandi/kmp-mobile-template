@@ -2,6 +2,9 @@ package com.yandey.kmplate.core.presentation.text
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import com.yandey.kmplate.core.designsystem.format.LocaleFormat
+import com.yandey.kmplate.core.designsystem.format.currentLocaleTag
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
@@ -13,7 +16,8 @@ import org.jetbrains.compose.resources.stringResource
 @Immutable
 sealed interface UiText {
     /**
-     * A string resource with its format arguments (`%1$s`, `%2$d`), in order.
+     * A string resource with its format arguments (`%1$s`, `%2$d`), in order. A `LocalDate` and a [LocalizedNumber] are written
+     * in the user's locale when the text is shown; any other argument as it is.
      *
      * @property res The string resource.
      * @property args Its format arguments, in order.
@@ -49,17 +53,34 @@ sealed interface UiText {
     data class Dynamic(val value: String) : UiText
 }
 
+/**
+ * A number that a [UiText] writes with the locale's grouping and decimals ("1,500.5"). A plain `Int` argument stays as it is, which
+ * suits a year or an id.
+ *
+ * @property value The number.
+ */
+data class LocalizedNumber(val value: Number)
+
 /** Resolves the text in the current language. Recomposes when the language changes. */
 @Composable
 fun UiText.asString(): String = when (this) {
-    is UiText.Resource -> stringResource(res, *args.toTypedArray())
-    is UiText.Plural -> pluralStringResource(res, quantity, *args.toTypedArray())
+    is UiText.Resource -> stringResource(res, *args.localized())
+    is UiText.Plural -> pluralStringResource(res, quantity, *args.localized())
     is UiText.Dynamic -> value
 }
 
 /** For use outside composition, e.g. right before `showSnackbar`. */
 suspend fun UiText.asStringAsync(): String = when (this) {
-    is UiText.Resource -> getString(res, *args.toTypedArray())
-    is UiText.Plural -> getPluralString(res, quantity, *args.toTypedArray())
+    is UiText.Resource -> getString(res, *args.localized())
+    is UiText.Plural -> getPluralString(res, quantity, *args.localized())
     is UiText.Dynamic -> value
 }
+
+/** The arguments as the string shows them. */
+internal fun List<Any>.localized(localeTag: String = currentLocaleTag()): Array<Any> = map { argument ->
+    when (argument) {
+        is LocalDate -> LocaleFormat.date(argument, localeTag = localeTag)
+        is LocalizedNumber -> LocaleFormat.number(argument.value, localeTag)
+        else -> argument
+    }
+}.toTypedArray()

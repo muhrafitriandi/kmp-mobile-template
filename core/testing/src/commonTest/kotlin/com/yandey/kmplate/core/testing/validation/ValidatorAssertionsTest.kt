@@ -43,8 +43,7 @@ class ValidatorAssertionsTest {
         Rules.int().shouldRejectAll(AdversarialInputs.numbersThatOverflowOrLookLikeNumbers)
         Rules.date().assertInvalid(AdversarialInputs.IMPOSSIBLE_LEAP_DAY) shouldBe ValidationError.NotADate
         Rules.date().assertValid(AdversarialInputs.REAL_LEAP_DAY) shouldBe AdversarialInputs.leapDays[1]
-        // The emoji count as one character each only when a grapheme is one code point.
-        Rules.length(max = 1).assertValid(AdversarialInputs.emoji.first()) shouldBe "😀"
+        Rules.length(max = 1).shouldAccept(*AdversarialInputs.emoji.map { it to it }.toTypedArray())
         Rules.required().shouldAccept(*AdversarialInputs.rightToLeft.map { it to it }.toTypedArray())
         shouldThrow<AssertionError> { Rules.required().shouldRejectAll(listOf("a")) }
     }

@@ -107,7 +107,7 @@ private fun SampleContent() = Column {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun LoadingOverlayBlockingPreview() {
+internal fun LoadingOverlayBlockingPreview() {
     Box {
         SampleContent()
         LoadingOverlay(message = "Saving trip…")
@@ -117,7 +117,7 @@ private fun LoadingOverlayBlockingPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun LoadingOverlayInlinePreview() {
+internal fun LoadingOverlayInlinePreview() {
     Box {
         SampleContent()
         LoadingOverlay(mode = LoadingMode.Inline)

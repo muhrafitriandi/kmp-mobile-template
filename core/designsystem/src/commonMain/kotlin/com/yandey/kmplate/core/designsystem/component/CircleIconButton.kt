@@ -63,7 +63,7 @@ object CircleIconButtonDefaults {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CircleIconButtonStylesPreview() {
+internal fun CircleIconButtonStylesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         IconButtonStyle.entries.forEach { CircleIconButton(icon = AppIcons.Favorite, contentDescription = it.name, onClick = {}, style = it) }
     }
@@ -72,7 +72,7 @@ private fun CircleIconButtonStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CircleIconButtonTogglePreview() {
+internal fun CircleIconButtonTogglePreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         CircleIconButton(icon = AppIcons.FavoriteFilled, contentDescription = "Checked", onClick = {}, style = IconButtonStyle.Filled, checked = true)
         CircleIconButton(icon = AppIcons.Favorite, contentDescription = "Unchecked", onClick = {}, style = IconButtonStyle.Filled, checked = false)

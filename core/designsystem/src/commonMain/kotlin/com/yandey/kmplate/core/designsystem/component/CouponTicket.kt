@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -121,6 +122,7 @@ private val DashLength = 6.dp
 private val DashGap = 4.dp
 private val DotGap = 6.dp
 private val StubIconSize = 28.dp
+private const val MAX_STUB_WIDTH_SCALE = 1.5f
 private const val DOT_LENGTH = 0.1f
 private const val PERFORATION_ALPHA = 0.45f
 private const val SECONDARY_TEXT_ALPHA = 0.85f
@@ -150,7 +152,9 @@ fun CouponTicket(
     val tones = tone.colors(MaterialTheme.colorScheme, AppTheme.extendedColors)
     val content = colors.contentColor.takeOrElse { tones.onContainer }
     val horizontal = layout == TicketLayout.Horizontal
-    val stubSize = if (horizontal) HorizontalStubWidth else VerticalStubHeight
+    // The stub grows with the user's text size, so that the code and "Copy" still fit; beside the body only as far as it leaves room.
+    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val stubSize = if (horizontal) HorizontalStubWidth * textScale.coerceAtMost(MAX_STUB_WIDTH_SCALE) else VerticalStubHeight * textScale
     val ticket = TicketShape(shape ?: ShapeTokens.Large, notchRadius.takeOrElse { DefaultNotchRadius }, stubSize, horizontal)
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         Column(bodyModifier.background(colors.containerColor.takeOrElse { tones.container }).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
@@ -225,7 +229,7 @@ private fun Modifier.perforation(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CouponTicketTonesPreview() {
+internal fun CouponTicketTonesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         listOf(StatusTone.Brand, StatusTone.Success, StatusTone.Warning).forEach { tone ->
             CouponTicket(title = "Early bird", discount = "20% off", code = "TRIP20", expiry = "Ends 30 June", tone = tone)
@@ -236,7 +240,7 @@ private fun CouponTicketTonesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CouponTicketLayoutsPreview() {
+internal fun CouponTicketLayoutsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         CouponTicket(title = "Free shipping", discount = "Rp 0 delivery", perforation = Perforation.Dotted)
         CouponTicket(title = "Weekend pass", discount = "\$15 off", code = "WKND15", layout = TicketLayout.Vertical, showCopyAction = false, perforation = Perforation.None)

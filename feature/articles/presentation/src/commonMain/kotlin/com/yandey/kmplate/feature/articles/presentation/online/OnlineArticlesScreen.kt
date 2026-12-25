@@ -45,20 +45,20 @@ internal fun OnlineArticlesScreen(state: OnlineArticlesUiState, onEvent: (Online
 @PreviewLightDark
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun OnlineArticlesContentPreview() {
+internal fun OnlineArticlesContentPreview() {
     OnlineArticlesScreen(OnlineArticlesUiState(PagingState(LoadState.Content(SampleArticles), isLoadingMore = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun OnlineArticlesLoadingPreview() {
+internal fun OnlineArticlesLoadingPreview() {
     OnlineArticlesScreen(OnlineArticlesUiState(PagingState(isRefreshing = true)), onEvent = {})
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun OnlineArticlesOfflinePreview() {
+internal fun OnlineArticlesOfflinePreview() {
     OnlineArticlesScreen(OnlineArticlesUiState(PagingState(LoadState.Error(UiText.Dynamic("No internet connection")))), onEvent = {})
 }

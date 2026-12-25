@@ -73,7 +73,7 @@ object PillButtonDefaults {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PillButtonStylesPreview() {
+internal fun PillButtonStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ButtonStyle.entries.forEach { PillButton(text = it.name, onClick = {}, style = it, leadingIcon = AppIcons.Add) }
     }
@@ -82,7 +82,7 @@ private fun PillButtonStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PillButtonSizesPreview() {
+internal fun PillButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ComponentSize.entries.forEach { PillButton(text = it.name, onClick = {}, size = it) }
     }
@@ -91,7 +91,7 @@ private fun PillButtonSizesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun PillButtonTogglePreview() {
+internal fun PillButtonTogglePreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PillButton(text = "Checked", onClick = {}, checked = true)
         PillButton(text = "Unchecked", onClick = {}, checked = false)

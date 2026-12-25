@@ -150,7 +150,7 @@ fun StatusTag(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatusTagTonesPreview() {
+internal fun StatusTagTonesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TagStyle.entries.forEach { style ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -163,7 +163,7 @@ private fun StatusTagTonesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun StatusTagLeadingAndSizesPreview() {
+internal fun StatusTagLeadingAndSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TagSize.entries.forEach { size ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

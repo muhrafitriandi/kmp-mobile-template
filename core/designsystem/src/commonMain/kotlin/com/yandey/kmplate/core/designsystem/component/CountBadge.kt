@@ -69,7 +69,7 @@ fun CountBadge(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CountBadgeStatesPreview() {
+internal fun CountBadgeStatesPreview() {
     Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         listOf(null, 3, 42, 1200).forEach { count ->
             BadgedBox(badge = { CountBadge(count = count) }) { Icon(AppIcons.Notifications, contentDescription = null) }

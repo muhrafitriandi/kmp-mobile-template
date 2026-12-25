@@ -484,7 +484,7 @@ How this project writes them (every preview in `core:designsystem` and the featu
   | A screen's other states (loading, empty, error) | `@Preview` |
 
   Light/dark and font scale on every variant would mean hundreds of renders for little extra information.
-- **[Project] Names:** `private fun <Component><State>Preview()`, with a block body.
+- **[Project] Names:** `internal fun <Component><State>Preview()`, with a block body.
 - **[Project] Sample data:** realistic, short literals. Previews are the one place where hardcoded text is fine (they aren't shipped UI). Padding around the sample uses `Spacing` tokens.
 - **[KMP]** Previews live in `commonMain`, next to the component, with `androidx.compose.ui.tooling.preview.Preview` (`ui-tooling-preview` from `cmp.library`; Android Studio renders them through the Android target, iOS ships nothing extra). The common annotation has `name`, `group`, `widthDp`, `heightDp`, `locale`, `fontScale`, `showBackground`, `backgroundColor`, `showSystemUi`, `uiMode`, `device`, `apiLevel` and `wallpaper`; prefer the ones that mean the same on both platforms (`widthDp`, `heightDp`, `fontScale`, `locale`) and drive the theme through `AppTheme`.
 
@@ -494,7 +494,7 @@ How this project writes them (every preview in `core:designsystem` and the featu
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardStylesPreview() {
+internal fun ContentCardStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CardStyle.entries.forEach { ContentCard(style = it, title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
     }
@@ -503,7 +503,7 @@ private fun ContentCardStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ContentCardDisabledPreview() {
+internal fun ContentCardDisabledPreview() {
     ContentCard(modifier = Modifier.padding(Spacing.L), title = "Sold out", body = "Next date opens in May.", onClick = {}, enabled = false)
 }
 ```
@@ -513,7 +513,7 @@ private fun ContentCardDisabledPreview() {
 @Preview(name = "Long title")
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun NoteItemLongTitlePreview() {
+internal fun NoteItemLongTitlePreview() {
     NoteItem(title = "Quarterly planning sync with the whole product and design org", formattedDate = "Mar 15, 2026", onNoteClick = {}, onDeleteClick = {})
 }
 
@@ -614,7 +614,7 @@ Row {
 | Its file | `component/<Name>.kt` | `component/BoxButton.kt` |
 | Its colors / defaults | `<Name>Colors`, `<Name>Defaults.colors()` | `ContentCardColors`, `ContentCardDefaults.colors()` |
 | Style / size enums | `<Thing>Style`, shared `ComponentSize`, `StatusTone` | `CardStyle`, `IconButtonStyle` |
-| Previews | `private fun <Component><State>Preview()` | `ContentCardDisabledPreview` |
+| Previews | `internal fun <Component><State>Preview()` | `ContentCardDisabledPreview` |
 | Icons | `ic_<name>.xml` → `AppIcons.<Name>` | `ic_visibility_off.xml` → `AppIcons.VisibilityOff` |
 | Strings | see [String Resources](#string-resources) | `articles_list_empty_title`, `cd_loading` |
 | Callbacks | `on<What happened>` | `onNoteClick`, `onQueryChange`, `onVisibilityChange` |

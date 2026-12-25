@@ -198,7 +198,7 @@ private fun BoxScope.Ribbon(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CornerBadgeStylesPreview() {
+internal fun CornerBadgeStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CornerBadgeStyle.entries.forEach { style ->
             CornerBadge(text = "-20%", style = style) { ContentCard(title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
@@ -209,7 +209,7 @@ private fun CornerBadgeStylesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CornerBadgeCornersPreview() {
+internal fun CornerBadgeCornersPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Corner.entries.forEach { corner ->
             CornerBadge(text = "NEW", corner = corner, style = CornerBadgeStyle.Ribbon, elevation = 4.dp) {

@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -25,10 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import com.yandey.kmplate.core.designsystem.theme.Spacing
+
+private const val MAX_LABEL_LINES = 2
 
 /**
  * PillButton and BoxButton: one M3 Expressive Button (or ToggleButton when [checked] is set) whose colors, elevation
@@ -67,9 +72,9 @@ internal fun TextButtonCore(
     val styleElevation = elevation.takeOrElse { if (style == ButtonStyle.Elevated) ElevatedStyleElevation else 0.dp }
     val buttonElevation = ButtonDefaults.buttonElevation(styleElevation, styleElevation, styleElevation, styleElevation, 0.dp)
     val resolvedBorder = border ?: scheme.styleBorder(style == ButtonStyle.Outlined, enabled)
-    val padding = contentPadding ?: PaddingValues(horizontal = tokens.padding)
+    val padding = contentPadding ?: PaddingValues(horizontal = tokens.padding, vertical = Spacing.Xs)
     val sizedModifier = modifier.heightIn(min = tokens.height).widthIn(min = ButtonMinWidth)
-    val content: @Composable () -> Unit = {
+    val content: @Composable RowScope.() -> Unit = {
         ButtonContent(
             text,
             leadingIcon,
@@ -117,7 +122,7 @@ internal fun TextButtonCore(
 }
 
 @Composable
-private fun ButtonContent(
+private fun RowScope.ButtonContent(
     text: String,
     leadingIcon: Painter?,
     trailingIcon: Painter?,
@@ -129,7 +134,8 @@ private fun ButtonContent(
         Icon(painter = leadingIcon, contentDescription = null, modifier = Modifier.size(iconSize))
         Spacer(Modifier.width(iconSpacing))
     }
-    Text(text = text, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // A long label or a large text wraps, and the button grows. weight keeps the trailing icon visible beside it.
+    Text(text = text, style = textStyle, textAlign = TextAlign.Center, maxLines = MAX_LABEL_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     if (trailingIcon != null) {
         Spacer(Modifier.width(iconSpacing))
         Icon(painter = trailingIcon, contentDescription = null, modifier = Modifier.size(iconSize))

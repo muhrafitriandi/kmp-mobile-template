@@ -130,7 +130,7 @@ private val SampleItems
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BottomNavBarLabelsPreview() {
+internal fun BottomNavBarLabelsPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         NavLabelVisibility.entries.forEach { BottomNavBar(items = SampleItems, selectedIndex = 0, onItemSelected = {}, labels = it) }
     }
@@ -139,6 +139,6 @@ private fun BottomNavBarLabelsPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BottomNavBarThreeItemsPreview() {
+internal fun BottomNavBarThreeItemsPreview() {
     BottomNavBar(items = SampleItems.take(3), selectedIndex = 2, onItemSelected = {})
 }

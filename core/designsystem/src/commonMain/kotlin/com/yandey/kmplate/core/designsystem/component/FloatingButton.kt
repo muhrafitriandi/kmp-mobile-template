@@ -127,7 +127,7 @@ object FloatingButtonDefaults {
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FloatingButtonSizesPreview() {
+internal fun FloatingButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FloatingButtonSize.entries.forEach { FloatingButton(icon = AppIcons.Add, contentDescription = it.name, onClick = {}, size = it) }
     }
@@ -136,7 +136,7 @@ private fun FloatingButtonSizesPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FloatingButtonColorsPreview() {
+internal fun FloatingButtonColorsPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FloatingButtonColor.entries.forEach { FloatingButton(icon = AppIcons.Edit, contentDescription = it.name, onClick = {}, color = it) }
     }
@@ -145,7 +145,7 @@ private fun FloatingButtonColorsPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun FloatingButtonExtendedPreview() {
+internal fun FloatingButtonExtendedPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FloatingButton(icon = AppIcons.Edit, contentDescription = "Compose", onClick = {}, text = "Compose")
         FloatingButton(icon = AppIcons.Edit, contentDescription = "Compose", onClick = {}, text = "Compose", expanded = false)

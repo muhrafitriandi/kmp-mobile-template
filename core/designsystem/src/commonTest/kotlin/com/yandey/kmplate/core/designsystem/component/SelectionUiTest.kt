@@ -1,21 +1,27 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
@@ -111,6 +117,20 @@ class SelectionUiTest {
         onNodeWithText("20").performClick()
 
         picked shouldBe LocalDate(2026, 6, 20)
+    }
+
+    @Test
+    fun calendarStrip_inANarrowWindow_startsAtTheSelectedDay_andScrollsToTheOthers() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent {
+            AppTheme(dynamicColor = false) {
+                CalendarStrip(selectedDate = LocalDate(2026, 6, 21), onDateSelected = {}, Modifier.requiredWidth(288.dp), showWeekdayLabels = false)
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("21").assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+        onNodeWithText("15").performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(48.dp)
     }
 
     @Test

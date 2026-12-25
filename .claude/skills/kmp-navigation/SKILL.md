@@ -338,7 +338,7 @@ Older KMP guides use **Navigation 2**: `NavController`, `NavHost`, `NavGraphBuil
 
 - [ ] **Generated:** `new-feature.sh` writes a feature's route group, its serializer and test lines, its entries and the `App()` line; `new-screen.sh <feature> <screen>` adds a route, its entry and the screen. By hand, the steps below.
 - [ ] Add the route to its feature's sealed group in `core:navigation/route/` (`data object` without arguments, `data class` with IDs/primitives only).
-- [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `RouteSerializersTest`. With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
+- [ ] A **new feature** group also gets one `subclassesOfSealed<…>()` line in `RouteSerializers.kt` and its routes in `appRoutes` (`core:testing`), which `RouteSerializersTest` and the tests of every screen go through (Konsist: `ModuleBoundariesTest`; the generators add them). With the routes in the test, a missing serializer line fails the round trip instead of losing the back stack on restoration.
 - [ ] Add an `entry<…> { … }` in the feature's `<feature>Entries`. A new feature also gets one `<feature>Entries(navigator = it)` line in `App()`; otherwise every `goTo` to it is refused and logged as "No entry for …".
 - [ ] The `Entry` creates the ViewModel with `koinViewModel` (with `parametersOf(route.…)` for arguments) and maps effects to `Navigator` calls in `ObserveEffects`.
 - [ ] Non-root screens have a visible back button that ends in `navigator.goBack()`.

@@ -31,7 +31,7 @@ for (const file of reports(".")) {
   // Host runs put the text in message="…"; device runs (AGP) leave it out and write the stack trace as the body.
   for (const match of xml.matchAll(/<testcase name="([^"]*)" classname="([^"]*)"[^>]*>\s*<(failure|error)(?: message="([^"]*)")?[^>]*>([^<]*)/g)) {
     const text = match[4] ?? match[5];
-    failures.push({ test: `${match[2]}.${match[1]}`, message: decode(text).trim().split("\n").slice(0, 15).join("\n") });
+    failures.push({ test: `${match[2]}.${match[1]}`, message: decode(text).trim().split("\n").slice(0, 40).join("\n") });
   }
 }
 
