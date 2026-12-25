@@ -21,6 +21,7 @@
     <string name="articles_list_form_sample">Contoh validasi formulir</string>
     <string name="articles_list_background_tasks">Contoh tugas latar belakang</string>
     <string name="articles_list_publishers">Contoh daftar tanpa paging</string>
+    <string name="articles_list_web_pages">Contoh halaman web</string>
     <string name="articles_list_more">Opsi lainnya</string>
     <string name="articles_search_placeholder">Cari artikel</string>
     <string name="articles_search_empty_title">Tidak ada artikel yang cocok</string>

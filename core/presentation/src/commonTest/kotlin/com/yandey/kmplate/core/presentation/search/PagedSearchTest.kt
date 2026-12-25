@@ -17,6 +17,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Virtual time: the debounce, the cancellation and which result lands are asserted exactly, with no real waiting. */
 class PagedSearchTest {
@@ -31,13 +34,14 @@ class PagedSearchTest {
     // How many new results were published at the top since the search began: they push the others to later offsets.
     private var published = 0
 
-    private fun TestScope.search() = PagedSearch<Int, String, DataError>(
+    private fun TestScope.search(debounce: Duration = SEARCH_DEBOUNCE) = PagedSearch<Int, String, DataError>(
         scope = backgroundScope,
         firstKey = 0,
         state = { state.value },
         update = { change -> state.update(change) },
         itemKey = { it },
         toMessage = { offline },
+        debounce = debounce,
     ) { query, offset ->
         requests += query to offset
         slow[query]?.await()
@@ -78,6 +82,30 @@ class PagedSearchTest {
         state.value.results shouldBe LoadState.Content(listOf("mars 0", "mars 1"))
         state.value.isSearching shouldBe false
         state.value.endReached shouldBe false
+    }
+
+    @Test
+    fun typingAtTheSpeedOfAPhone_asksOnce() = runTest {
+        val search = search()
+        "qwerty".indices.forEach { end ->
+            search.onQueryChange("qwerty".take(end + 1))
+            advanceTimeBy(SLOWEST_USUAL_LETTER)
+        }
+
+        settle()
+        requests shouldContainExactly listOf("qwerty" to 0)
+    }
+
+    @Test
+    fun aSearch_canSetItsOwnPause() = runTest {
+        val search = search(debounce = 2.seconds)
+        search.onQueryChange("mars")
+
+        advanceTimeBy(2.seconds)
+        requests.shouldBeEmpty()
+        runCurrent()
+
+        requests shouldContainExactly listOf("mars" to 0)
     }
 
     @Test
@@ -246,5 +274,9 @@ class PagedSearchTest {
         settle()
 
         state.value.results shouldBe LoadState.Content(listOf("mars 0", "mars 1"))
+    }
+
+    private companion object {
+        val SLOWEST_USUAL_LETTER = 400.milliseconds
     }
 }

@@ -32,6 +32,7 @@ kotlin {
             implementation(projects.feature.publishers.domain)
             implementation(projects.feature.publishers.data)
             implementation(projects.feature.publishers.presentation)
+            implementation(projects.feature.webpages.presentation)
 
             implementation(projects.core.designsystem)
             implementation(projects.core.webview)
@@ -53,6 +54,8 @@ kotlin {
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.koin.android)
+            // Names what holds a leaked activity, when the leak test fails (ADR 0036).
+            implementation(libs.leakcanary.shark.android)
         }
     }
 }

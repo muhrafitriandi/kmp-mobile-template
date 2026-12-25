@@ -42,6 +42,14 @@ class LocaleFormatTest {
     }
 
     @Test
+    fun theDateOfAnInstant_isTheDayInTheReadersZone() {
+        val lateEvening = Instant.parse("2026-12-03T18:30:00Z")
+
+        LocaleFormat.date(lateEvening, timeZone = TimeZone.UTC, localeTag = "en-US") shouldBe "Dec 3, 2026"
+        LocaleFormat.date(lateEvening, DateDisplay.Pattern("dd/MM/yyyy"), TimeZone.of("Asia/Jakarta"), "en-US") shouldBe "04/12/2026"
+    }
+
+    @Test
     fun dateTime_isInTheZone_soTheDayCanDiffer() {
         val lateEvening = Instant.parse("2026-12-03T18:30:00Z")
         val pattern = DateDisplay.Pattern("yyyy-MM-dd HH:mm")

@@ -277,7 +277,7 @@ internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefaul
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedLabel = publishedAt?.let { LocaleFormat.date(it.toLocalDateTime(timeZone).date, localeTag = localeTag) },
+    publishedLabel = publishedAt?.let { LocaleFormat.date(it, timeZone = timeZone, localeTag = localeTag) },
     url = url,
 )
 
@@ -298,7 +298,7 @@ internal fun CommentsError.toMessage(): UiText = when (this) {
 - `publishedLabel` is already formatted in the reader's language ("Dec 3, 2026", "3 Des 2026"). `ArticlesError.Data` delegates to the shared `DataError` mapping in `core:presentation`.
 
 - **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are formatted for display in `mapper/`, never inside composables.
-- **[KMP]** Convert time with kotlinx-datetime (`toLocalDateTime(timeZone)`), but write user-visible dates and decimals with `LocaleFormat` (`core:designsystem`, `format/`): `date(date, display)` and `decimal(value, fractionDigits)` call the platform formatter (java.time / java.text, Foundation), because kotlinx-datetime has no localized month names and `"$a.$b"` hardcodes the separator. Money stays with `MoneyFormat`. Take the `TimeZone` and the locale tag as parameters with the device's as default, so a test can pin them.
+- **[KMP]** Write user-visible dates and decimals with `LocaleFormat` (`core:designsystem`, `format/`): `date(date, display)` (a `LocalDate`, or an `Instant` in a `timeZone`) and `decimal(value, fractionDigits)` call the platform formatter (java.time / java.text, Foundation), because kotlinx-datetime has no localized month names and `"$a.$b"` hardcodes the separator. Money stays with `MoneyFormat`. Take the `TimeZone` and the locale tag as parameters with the device's as default, so a test can pin them.
 - **[Project] Pick a date's format from `DateDisplay`** (ADR 0034), first that fits: a `Style` (`SHORT`, `MEDIUM` by default, `LONG`, `FULL`), a `Skeleton("yMMM")` (the parts; the locale picks their order), a `Pattern("dd MMM yyyy")` (exactly this order in every language, only for a prescribed format). An app's own formats are constants in one object. `YYYY` and other letters the platforms read differently are refused.
 - **[Project] Only a `Style`, a `Pattern` and a decimal are formatted in the mapper.** Skeletons, `LocaleFormat.relative` ("yesterday"; null past its limit, then show the date) and `LocaleFormat.range` use Android's ICU, which the JVM of a mapper's tests doesn't have, so the UI model carries the `LocalDate` or `Instant` and the composable formats it.
 - **[Project] Times of day are formatted where they are drawn too.** The user's 12- or 24-hour choice is a device setting that Android only gives through a `Context`, so the UI model carries the `LocalTime` (already in the device's time zone) and the composable writes `LocaleFormat.time(time, deviceHourCycle())` or `dateTime(instant, deviceHourCycle())` (live: `BackgroundTasksHomeScreen`, `TaskEventUiModel.time`). Never build `HH:mm` by hand. A UI test reads `deviceHourCycle()` inside `setContent` and builds the expected text with the same call, so it passes under either setting.
@@ -476,7 +476,7 @@ private val articleSearch = PagedSearch<Int, ArticleUiModel, ArticlesError>(
 ) { query, offset -> searchArticles(query, offset).map { page -> page.mapItems { it.toUiModel() } } }
 ```
 
-- **Events:** `SearchChanged(query)` → `onQueryChange`; the results' load-more and its footer retry → `loadMore()`; the error screen's retry → `retry()`. The field shows `search.query` at once; the search starts `SEARCH_DEBOUNCE` after the last keystroke.
+- **Events:** `SearchChanged(query)` → `onQueryChange`; the results' load-more and its footer retry → `loadMore()`; the error screen's retry → `retry()`. The field shows `search.query` at once; the search starts `SEARCH_DEBOUNCE` (500 ms) after the last keystroke, or after the `debounce` this search passes. Slower typing still sends a request per letter, and the next letter cancels it: Chucker shows `IOException: Canceled`. That is the cancellation at work, not an error, and it reaches neither the state nor the crash reporter.
 - **What the helper guarantees:** a new query cancels the search or page load still running for the old one, so only the latest query's results land; the old results stay shown until then (`isSearching` is set); a blank query asks nothing and clears them; spaces around the same words are the same search; a result that comes back on a later page (offset paging, when something new was published meanwhile) is listed once, by `itemKey`.
 - **Results:** `results` is a `LoadState` (ADR 0011): `Loading` until the first page of a query with nothing shown, then content, empty or an error. A failure is the error screen, not a message, because the results shown belong to another query.
 - **Screen:** `SearchField(trailing = SearchTrailing.Clear)` above the content; while `search.isActive` the results (a `StatefulContent` with the list's own skeleton and a `PagedLazyColumn`) replace the usual content, with an indeterminate `ProgressBar` over shown results while `isSearching`.

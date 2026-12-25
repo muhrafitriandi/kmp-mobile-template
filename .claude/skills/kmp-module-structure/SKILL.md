@@ -169,7 +169,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | Navigation contracts and mechanics | `core:navigation` | the other UI cores, features |
 | Test helpers (fakes of core types, dispatchers, clock, MockEngine, Room builders, ViewModel and form harnesses) | `core:testing` (test source sets only) | features |
 | Anything one feature needs | that feature's modules, `internal` by default | other features |
-| Sample features (`articles`, `registration`, `settings`, `backgroundtasks`, `publishers`) | `feature:<sample>`, under the same rules as any feature; their lines in shared files carry `// sample:` markers | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
+| Sample features (`articles`, `registration`, `settings`, `backgroundtasks`, `publishers`, `webpages`) | `feature:<sample>`, under the same rules as any feature; their lines in shared files carry `// sample:` markers | other features, except through `core:navigation` routes. No `core` module or app-shell code may need them |
 
 Placement rules:
 - **Promote on the second use.** Code moves to `core` only when a second feature needs it, or when every app is certain to need it (forms, paging, screen states).

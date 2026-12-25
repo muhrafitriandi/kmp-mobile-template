@@ -30,7 +30,7 @@ internal actual fun PlatformWebView(
                 navigationDelegate = delegate
                 state.goBack = { goBack() }
                 bridge?.let { connect(it, address.sites) }
-                NSURL.URLWithString(address.url)?.let { loadRequest(NSURLRequest(uRL = it)) } ?: state.onFailed()
+                NSURL.URLWithString(address.url)?.let { load(it, address.html) } ?: state.onFailed()
             }
         },
         modifier = modifier,
@@ -43,6 +43,11 @@ internal actual fun PlatformWebView(
             LeakWatch.expectReleased(it)
         },
     )
+}
+
+/** The page at [url], or [html] as if it came from there. */
+private fun WKWebView.load(url: NSURL, html: String?) {
+    if (html == null) loadRequest(NSURLRequest(uRL = url)) else loadHTMLString(html, baseURL = url)
 }
 
 /** WKWebView reads no app files unless asked with `loadFileURL`, which nothing here calls. */

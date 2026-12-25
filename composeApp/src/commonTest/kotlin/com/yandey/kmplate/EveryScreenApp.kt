@@ -12,10 +12,12 @@ import com.yandey.kmplate.core.testing.database.inMemoryDatabaseBuilder
 import com.yandey.kmplate.core.testing.navigation.FakeRoute
 import com.yandey.kmplate.core.testing.navigation.fakeEntries
 import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
+import com.yandey.kmplate.core.webview.BundledPages
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -37,6 +39,8 @@ internal fun offlineDataModule(): Module = module {
     single<HttpClientEngine> { MockEngine { respondError(HttpStatusCode.NotFound) } }
     single<ConnectivityObserver> { Online }
     single<BackgroundScheduler> { FakeBackgroundScheduler() }
+    // Never arrives, so no web view is drawn: Compose's test scene on iOS can't hold one (ADR 0035).
+    single<BundledPages> { BundledPages { awaitCancellation() } }
 }
 
 private object Online : ConnectivityObserver {

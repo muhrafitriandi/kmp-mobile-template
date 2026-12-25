@@ -43,6 +43,7 @@ import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgr
 import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
+import com.yandey.kmplate.feature.webpages.presentation.navigation.webpagesEntries
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.integrity.IntegritySheet
 import com.yandey.kmplate.privacy.ProtectScreen
@@ -78,6 +79,7 @@ internal val appEntries: EntryProviderScope<NavRoute>.(Navigator) -> Unit = {
     registrationEntries(navigator = it) // sample:registration
     backgroundTasksEntries(navigator = it) // sample:backgroundtasks
     publishersEntries(navigator = it) // sample:publishers
+    webpagesEntries(navigator = it) // sample:webpages
     // shell:articles shellEntries()
 }
 
