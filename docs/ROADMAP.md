@@ -2001,10 +2001,10 @@ Owner steps:
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
-| 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out) | 54 | ⏳ |
-| 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app) | 55 | ⏳ |
-| 9 | 57 | [Memory leaks](#phase-57-memory-leaks) | 56 | ⏳ |
-| 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings) | 57 | ⏳ |
+| 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out-) | 54 | ✅ |
+| 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
+| 9 | 57 | [Memory leaks](#phase-57-memory-leaks-) | 56 | ✅ |
+| 9 | 58 | [The UI with users' real settings](#phase-58-the-ui-with-users-real-settings-) | 57 | ✅ |
 
 ## Phase 54: CI that fails only for real reasons
 
@@ -2017,46 +2017,105 @@ Goal: a red build means that the change is wrong.
 
 **Verify:** a pull request that changes a build file restores a cache; the iOS tests pass on `main` with the first UI test well under its limit.
 
-## Phase 55: Dates in and out
+## Phase 55: Dates in and out ✅
 
 Goal: an app shows a date in any form and reads it from any backend format, with no date code in the features.
 
-- [ ] KMP-5501: showing dates: a style, a skeleton (the default) or an exact pattern, as types and not strings; date and time, relative and range; the app's own formats as named constants
-- [ ] KMP-5502: reading dates: several input formats tried in order, a typed error instead of a silent 1970, a serializer for DTO fields
-- [ ] KMP-5503: dates in validation messages in the user's locale, and `Rules.length` counts what users see as one character
-- [ ] KMP-55xx: close-out
+- [x] KMP-5501: showing dates: a style (the default), a skeleton or an exact pattern, as types and not strings; date and time, relative and range; the app's own formats as named constants
+- [x] KMP-5502: reading dates: several input formats tried in order, a typed error instead of a silent 1970, a serializer for DTO fields
+- [x] KMP-5503: dates in validation messages in the user's locale, and `Rules.length` counts what users see as one character
+- [x] KMP-55xx: close-out
 
 **Verify:** tests in 20 locales on both platforms; the design system spec and the code match.
 
-## Phase 56: Web pages in the app
+Result (2026-12-25):
+- **Showing dates:** `LocaleFormat` takes a `DateDisplay`: a style, a skeleton or an exact pattern, for dates, date and time, relative times and ranges. The medium style became the default, not the skeleton as planned: a mapper's test on the JVM can't format a skeleton (ADR 0034).
+- **Reading dates:** a `DateInput` tries a backend's formats in order. A text that fits none is a typed error, never 1970, and DTO fields have a serializer for it.
+- **Validation:** limits in messages are written in the user's locale, and `Rules.length` counts what users see as one character.
+- **Verified:** the property and contract tests cover 20 locales, and passed on an emulator and the iOS simulator. The spec and the code match (`DesignSystemSpecParityTest`). The full local check and the scaffold check passed for each ticket.
+- **Known limits:** the two platforms can differ in small words and spaces, because each has its own locale data. No calendar other than the Gregorian.
+- **CI (last run of each PR):**
+  - #263 (3df61c7): CI 51712972627, Scaffold 51712972661, Android device 51712972649. iOS 51712972647 has one shard that never got a Mac; #265 contains the same code and ran both.
+  - #264 (7940d74): CI 51721385813, Scaffold 51721385806, Android device 51721386410.
+  - #265 (a1c7484): CI 51721391626, Scaffold 51721391599, Android device 51721391611, iOS 51721391594.
+
+Owner steps:
+- [ ] Delete the Phase 55 branches once merged (`KMP-5501-date-display`, `KMP-5502-date-reading`, `KMP-5503-validation-messages`, and this close-out)
+
+## Phase 56: Web pages in the app ✅
 
 Goal: a feature shows a web page and talks to it through typed messages, and never sees the platform's web view.
 
-- [ ] KMP-5601: `core:webview` with an ADR: allowed sites from configuration; JavaScript and file access off unless asked for
-- [ ] KMP-5602: the bridge: `@Serializable` sealed messages in both directions, only from allowed sites
-- [ ] KMP-56xx: close-out
+- [x] KMP-5601: `core:webview` with an ADR: allowed sites from configuration; JavaScript off unless asked for, file access always off
+- [x] KMP-5602: the bridge: `@Serializable` sealed messages in both directions, only from allowed sites
+- [x] KMP-56xx: close-out
 
 **Verify:** a page outside the allowed sites doesn't load and can't send a message; both platforms.
 
-## Phase 57: Memory leaks
+Result (2026-12-25):
+- **`core:webview`** (ADR 0035): `WebPage` shows only a `WebAddress`, which `WebSites` makes for the sites the environment allows. Scripts are off unless the page asks for them. Files on the device can't be read at all, which is stricter than planned: no page of a website needs them.
+- **The bridge:** `WebBridge` carries `@Serializable` sealed messages in both directions, only for the page itself on an allowed site. An embedded page can't send. Android uses `androidx.webkit` (new library, inside this module only).
+- **Verified on both platforms, on a real web view:** a page outside the allowed sites, reached by an address or a redirect, doesn't load, and can't send a message. Also checked: a form that posts elsewhere isn't sent (Android). The full local check passed for each ticket, and the scaffold check on CI.
+- **Known limits:** Compose's test scene on iOS can't hold a native view, so the composable is tested on Android only; the iOS tests run on the web view and its delegate. Content that an allowed page embeds from another site is loaded. Turning the device starts the page again.
+- **CI (last run of each PR):**
+  - #266 (065dde6): CI 51731834918, Scaffold 51731834876, Android device 51731834856, iOS 51731834863 (second attempt: the simulator died before a test ran).
+  - #267 (525c0ef): CI 51731837187, Scaffold 51731837193, Android device 51731837198 (second attempt: GitHub stopped the machine). iOS 51731837408 has one shard that never got a Mac; #269 contains the same code and ran both.
+
+Owner steps:
+- [ ] Add `DEV_`, `QA_` and `PROD_CORE_WEBVIEW_ALLOWED_SITES_STRING` to your own `env.properties` (host names, or `none`), and to the repository's Variables when CI should use real sites
+- [ ] Delete the Phase 56 branches once merged (`KMP-5601-core-webview`, `KMP-5602-web-bridge`, and this close-out)
+
+## Phase 57: Memory leaks ✅
 
 Goal: a leak is found by a check, not by a user.
 
-- [ ] KMP-5701: LeakCanary in debug builds, with an ADR
-- [ ] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
-- [ ] KMP-57xx: close-out
+- [x] KMP-5701: LeakCanary in debug builds, with an ADR
+- [x] KMP-5702: leak checks in the nightly device tests, so pull requests don't get slower; tests on iOS that screens and ViewModels are released
+- [x] KMP-57xx: close-out
 
 **Verify:** a leak added on purpose makes the check fail.
 
-## Phase 58: The UI with users' real settings
+Result (2026-12-25):
+- **`LeakWatch`** (`core:common`, ADR 0036): `MviViewModel` and the web view say when their life is over, so a feature needs no code for it. Debug builds pass that to LeakCanary, which shows what holds the object. Release builds contain no LeakCanary.
+- **`LeakUiTest`** opens and leaves every screen of the app and requires that each ViewModel can be collected, on Android and iOS. It runs with the other UI tests: nightly, and on a pull request only with a device label. Konsist fails when a route is missing from it, and the generators add a new one.
+- **Verified:** `ReleaseWatcherTest` leaks a ViewModel on purpose and the check names it, on the JVM and the iOS simulator. `LeakUiTest` found no leak in the app's screens, on an emulator and the iOS simulator (5 s there). The full local check passed for each ticket, and the scaffold check on CI.
+- **Known limits:** a screen without a `MviViewModel` isn't watched, and neither is an object nobody announces.
+- **CI (last run of each PR):**
+  - #268 (cdbc13b): CI 51734605020, Scaffold 51734605040.
+  - #269 (917a29c): CI 51734609053, Scaffold 51734609019, Android device 51734609045, iOS 51734608984.
+
+Owner steps:
+- [ ] Run a debug build on a phone and leave a few screens: the "Leaks" app stays empty
+- [ ] Delete the Phase 57 branches once merged (`KMP-5701-leak-watch`, `KMP-5702-leak-tests`, and this close-out)
+
+## Phase 58: The UI with users' real settings ✅
 
 Goal: every screen works with large text, the dark theme, right-to-left and a narrow window.
 
-- [ ] KMP-5801: checks that run each screen and component in those settings, and fixes for what they find
-- [ ] KMP-5802: the generators write the same checks for a new screen
-- [ ] KMP-58xx: close-out
+- [x] KMP-5801: checks that run each screen and component in those settings, and fixes for what they find
+- [x] KMP-5802: the generators write the same checks for a new screen
+- [x] KMP-58xx: close-out
 
 **Verify:** a control that is cut off or can't be reached on purpose makes the check fail.
+
+Result (2026-12-25):
+- **The check:** `checkInEveryUserSetting` (`core:testing`) draws a screen's or a component's previews with text at twice its size, in the dark theme, right to left and in a 320 dp wide window. It fails with every control that is cut off, whose label is cut off, or that can't be reached by scrolling. On Android the platform's accessibility checks run too, so the dark theme's contrast is checked.
+- **What it found, and what changed:**
+  - `CalendarStrip`: in a 320 dp window the last day got no width and couldn't be tapped. The strip now scrolls and starts at the selected day.
+  - `TabBar`: labels ended in "…". Tabs scroll when their labels don't fit.
+  - `PillButton`, `BoxButton`: a label was held to one line. It wraps to a second one and the button grows.
+  - `CouponTicket`: "Copy" was cut off with large text. The stub grows with the text size.
+  - `EmptyState`: the second action moves below the first when there is no room.
+- **New screens:** the generators write the same check, and Konsist (`ScreenStateTest`) fails when a preview isn't in one.
+- **Verified:** `UserSettingsCheckUiTest` cuts off a button, a label and a button nobody can reach on purpose, and the check names each. Every design system component, shared piece and feature screen passes on an emulator and the iOS simulator. The full local check passed for each ticket, and the scaffold check on KMP-5802.
+- **Known limits:** the check looks at controls, not at plain text, and only at states that have a preview. A single word wider than its button breaks in the middle.
+- **CI (last run of each PR):**
+  - #270 (37fefb9): CI 51738828595 (second attempt: Maven Central refused a download), Scaffold 51738828571, Android device 51738828572, iOS 51738828788.
+  - #271 (e1fba66): CI 51739246980 (second attempt, same reason), Scaffold 51739246813.
+
+Owner steps:
+- [ ] Set the largest text size on a phone and open each screen once
+- [ ] Delete the Phase 58 branches once merged (`KMP-5801-user-settings`, `KMP-5802-generated-settings-checks`, and this close-out)
 
 ---
 
