@@ -81,6 +81,7 @@ graph TD
     feature_settings_domain[":feature:settings:domain"]
     feature_settings_presentation[":feature:settings:presentation"]
     feature_settings_testing[":feature:settings:testing"]
+    feature_webpages_presentation[":feature:webpages:presentation"]
     androidApp --> baselineprofile
     androidApp --> composeApp
     composeApp --> core_background
@@ -110,6 +111,7 @@ graph TD
     composeApp --> feature_settings_data
     composeApp --> feature_settings_domain
     composeApp --> feature_settings_presentation
+    composeApp --> feature_webpages_presentation
     core_background --> core_common
     core_background --> core_datastore
     core_background --> core_observability
@@ -178,6 +180,11 @@ graph TD
     feature_settings_presentation --> core_presentation
     feature_settings_presentation --> feature_settings_domain
     feature_settings_testing --> feature_settings_domain
+    feature_webpages_presentation --> core_designsystem
+    feature_webpages_presentation --> core_navigation
+    feature_webpages_presentation --> core_platform
+    feature_webpages_presentation --> core_presentation
+    feature_webpages_presentation --> core_webview
 ```
 <!-- module-graph:end -->
 

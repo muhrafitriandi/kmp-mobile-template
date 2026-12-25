@@ -2,7 +2,10 @@ package com.yandey.kmplate.core.common.date
 
 import com.yandey.kmplate.core.common.result.Error
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.common.result.map
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /** Why a date couldn't be read. */
@@ -15,13 +18,14 @@ enum class DateParseError : Error {
 }
 
 /**
- * Reads the dates of one backend: [formats] in order, and the first that fits wins. Declare one per backend and share it:
+ * Reads the dates of one backend: [formats] in order, and the first that fits wins. One per backend, shared by its DTOs: the
+ * app's own is `ApiDates` in `core:network`. A second one names its formats, and the zone of dates without an offset:
  *
  * ```
- * val ApiDates = DateInput(DateInputFormat.Iso, DateInputFormat.Pattern("dd/MM/yyyy HH:mm"), zone = TimeZone.of("Asia/Jakarta"))
+ * val PartnerDates = DateInput(DateInputFormat.Iso, DateInputFormat.Pattern("dd/MM/yyyy HH:mm"), zone = TimeZone.of("Asia/Jakarta"))
  * ```
  *
- * A date that can't be read is a [DateParseError], never 1970 or today. DTO fields: `DateSerializer` in `core:network`.
+ * A date that can't be read is a [DateParseError], never 1970 or today. DTO fields: `ApiDateSerializer` and `ApiDaySerializer`.
  */
 class DateInput(
     private vararg val formats: DateInputFormat,
@@ -42,4 +46,10 @@ class DateInput(
         val instant = formats.firstNotNullOfOrNull { it.read(trimmed, zone) }
         return if (instant == null) Result.Failure(DateParseError.UNREADABLE) else Result.Success(instant)
     }
+
+    /**
+     * The calendar day [text] names, for what has no time of day (a due date, a birthday): the same day for every reader. Of a text
+     * with a time, it is the day in the input's zone.
+     */
+    fun parseDay(text: String?): Result<LocalDate, DateParseError> = parse(text).map { it.toLocalDateTime(zone).date }
 }
