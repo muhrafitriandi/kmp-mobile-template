@@ -35,6 +35,7 @@ import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.security.integrity.IntegrityConfig
+import com.yandey.kmplate.core.webview.BundledPages
 import com.yandey.kmplate.core.webview.WebSites
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
 import com.yandey.kmplate.feature.publishers.domain.repository.PublisherRepository
@@ -139,6 +140,7 @@ abstract class KoinGraphContractTest {
         koin.get<SettingsRepository>() // sample:settings
         koin.get<ProfileRepository>() // sample:registration
         koin.get<PublisherRepository>() // sample:publishers
+        koin.get<BundledPages>()
     }
 
     // sample:start settings registration

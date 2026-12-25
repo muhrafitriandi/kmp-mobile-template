@@ -20,6 +20,7 @@
     <string name="articles_list_form_sample">Form validation sample</string>
     <string name="articles_list_background_tasks">Background tasks sample</string>
     <string name="articles_list_publishers">List without paging sample</string>
+    <string name="articles_list_web_pages">Web pages sample</string>
     <string name="articles_list_more">More options</string>
     <string name="articles_search_placeholder">Search articles</string>
     <string name="articles_search_empty_title">No matching articles</string>

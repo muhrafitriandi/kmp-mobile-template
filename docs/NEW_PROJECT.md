@@ -35,18 +35,19 @@ On a Mac, open `iosApp/iosApp.xcodeproj` and run the `Acme Shop Dev` scheme.
 
 ## 3. Replace the reference features
 
-The template ships five reference features. `articles` is the start route; the others are reached from its overflow menu:
+The template ships six reference features. `articles` is the start route; the others are reached from its overflow menu:
 
 - **`articles`**: offline-first network + Room, paging, detail, deep links.
 - **`settings`**: a typed DataStore store that feeds `AppTheme`, plus the app version and environment.
 - **`registration`**: the form validation sample (ADR 0012): domain rules checked again by the use case, a `FormSchema` with an async username check, submit with focus, and a confirmation. It stores the profile in DataStore and has no backend.
 - **`backgroundtasks`**: background work through `core:background` (one-time, unique, network, retry, failure, cancel, periodic, and a timer that saves each second it counts), each with a timeline in Room of what happened after a tap. `articles` also declares a real periodic refresh.
 - **`publishers`**: an offline-first list without paging (`OfflineFirstItem` with the whole list as one item): the shape for categories, countries and other lists the server sends in one response.
+- **`webpages`**: web pages inside the app through `core:webview`: a website of the allowed sites (add `kotlinlang.org` to `DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING` to see it), and a page that ships with the app and exchanges typed messages with it. Only a `presentation` module, because it has no data of its own.
 
 Keep them while they help as examples, or remove them in one step. `scripts/rename-template.sh` asks; later, run it yourself on a clean tree:
 
 ```bash
-bash scripts/remove-samples.sh                   # all five
+bash scripts/remove-samples.sh                   # all six
 bash scripts/remove-samples.sh --keep-settings   # keep settings (the theme switch, app version and environment)
 ./gradlew ktlintFormat generateModuleGraph check
 ```
@@ -57,7 +58,7 @@ It removes the samples' modules, routes, entries, Room tables and schemas, strin
 - `AppDatabase` is at `version = 1` with one `PlaceholderEntity`, because Room needs a table. Replace it with your first feature's entities and keep version 1 until the app ships. Room exports the new v1 schema on the next build.
 - Without `settings`, nothing binds an `AppearanceSource`, so the app follows the system theme.
 - `core:platform` stays (`ExternalActions`, with no caller left).
-- `core:webview` stays, with no caller. Name your sites in `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`, or leave `none`.
+- `core:webview` stays, with no caller left. Name your sites in `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`, or leave `none`.
 - `core:background` stays, with no task declared: `BackgroundWork.start()` then schedules nothing. See [Background work on iOS](#background-work-on-ios) for the `Info.plist` keys.
 - The shell's own tests keep running on a fake feature in `core:testing` (`AppShellUiTest`, `NavigationHostUiTest`, `ProcessDeathUiTest`).
 - Still yours to change: the API base URLs in `env.properties` and the repo Variables (they point at the Spaceflight News API), and mentions of the samples in docs. The script prints the `git grep` that finds them; skill excerpts that quote a removed sample are skipped by `check-skills`.
