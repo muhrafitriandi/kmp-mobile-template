@@ -36,7 +36,11 @@ class PickedCopiesTest {
     @AfterTest
     fun tearDown() = deleteAll(cache)
 
-    private suspend fun add(source: RawSource, name: String = "ada.jpg", maxSizeBytes: Long = MB) = copies.add(source, name, "image/jpeg", maxSizeBytes)
+    private suspend fun add(
+        source: RawSource,
+        name: String = "ada.jpg",
+        maxSizeBytes: Long = MB,
+    ) = copies.add(source, name, "image/jpeg", maxSizeBytes)
 
     private fun leftBehind() = Path(cache, "picked").let { if (SystemFileSystem.exists(it)) SystemFileSystem.list(it).toList() else emptyList() }
 

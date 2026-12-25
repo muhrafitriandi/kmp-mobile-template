@@ -21,8 +21,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
-import com.yandey.kmplate.core.designsystem.theme.AppPreviewWrapper
 
 private val FallbackIconSize = 24.dp
 
