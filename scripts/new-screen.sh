@@ -82,6 +82,7 @@ insert_before_closing_brace "$route_file" <<EOF
     @Serializable
     data object ${Screen} : ${Name}Route
 EOF
+add_app_route "$Name" "$Screen"
 add_import "$entries" "$screen.${prefix}Entry"
 insert_after_last "$entries" "    entry<" "    entry<${Name}Route.${Screen}> { ${prefix}Entry(navigator) }"
 perl -ni -e 'print unless /^\@Suppress\("UnusedParameter"\) \/\/ the first screen does not navigate yet/' "$entries"

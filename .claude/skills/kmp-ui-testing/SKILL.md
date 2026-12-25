@@ -448,6 +448,13 @@ fun app_loadsFromTheNetwork_andOpensTheArticle() = runComposeUiTest {
 
 ---
 
+## Leaks
+
+**[Project]** `LeakUiTest` (`:composeApp`) opens and leaves every route in `appRoutes` (`core:testing`) on the real graph and requires that each screen's ViewModel can be collected, on Android and iOS ([ADR 0036](../../../docs/adr/0036-memory-leaks.md)). A new screen needs nothing: the generators add its route, and Konsist (`ModuleBoundariesTest`) fails when a route is missing.
+
+- When it names a ViewModel, open and leave that screen in a debug build: LeakCanary shows the chain of references that holds it. Usually a singleton kept a callback (`viewModel::onEvent`) or a job runs in the app's scope.
+- Another object that ends its own life (a player, a map) calls `LeakWatch.expectReleased(it)` where it is thrown away, and both the test and LeakCanary watch it.
+
 ## Robot pattern (E2E only)
 
 When an E2E flow has 3+ test cases, or when multiple tests share the same multi-step setup/assertions, use the Robot pattern to encapsulate UI interactions. Don't reach for it on a single-screen test: the boilerplate isn't worth it there.

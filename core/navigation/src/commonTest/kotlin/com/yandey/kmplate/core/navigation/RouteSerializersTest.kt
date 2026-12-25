@@ -1,9 +1,5 @@
 package com.yandey.kmplate.core.navigation
-import com.yandey.kmplate.core.navigation.route.ArticlesRoute
-import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
-import com.yandey.kmplate.core.navigation.route.PublishersRoute
-import com.yandey.kmplate.core.navigation.route.RegistrationRoute
-import com.yandey.kmplate.core.navigation.route.SettingsRoute
+import com.yandey.kmplate.core.testing.navigation.appRoutes
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.PolymorphicSerializer
@@ -19,19 +15,7 @@ class RouteSerializersTest {
 
     @Test
     fun everyRouteOfAFeatureGroup_survivesARoundTrip() {
-        // Add each new route group here when it is added to routeSerializersModule.
-        val routes: List<NavRoute> = listOf(
-            PublishersRoute.Home, // sample:publishers
-            BackgroundTasksRoute.Home, // sample:backgroundtasks
-            SettingsRoute.Home, // sample:settings
-            ArticlesRoute.List, // sample:articles
-            ArticlesRoute.OnlineList, // sample:articles
-            ArticlesRoute.Detail(articleId = 41_033), // sample:articles
-            RegistrationRoute.CreateProfile, // sample:registration
-            // shell:articles ShellRoute.Home,
-        )
-
-        routes.forEach { route -> json.decodeFromString(routeSerializer, json.encodeToString(routeSerializer, route)) shouldBe route }
+        appRoutes.forEach { route -> json.decodeFromString(routeSerializer, json.encodeToString(routeSerializer, route)) shouldBe route }
     }
 
     @Test
