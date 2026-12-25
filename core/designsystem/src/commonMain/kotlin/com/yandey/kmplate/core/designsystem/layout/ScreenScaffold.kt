@@ -20,10 +20,10 @@ import androidx.compose.ui.Modifier
  * Every screen's frame, so the system bars look the same everywhere. [topBar] (a `TopBar`, which pads itself below the
  * status bar) sits on top; the content starts below it, clear of the sides' cutouts, and shrinks above the keyboard.
  *
- * The bottom edge is the content's: it reaches the bottom of the screen, behind the transparent navigation bar
- * (Android) and the home indicator (iPhone). [content] gets that area as `contentPadding`: a list or a scrolling column
- * puts it inside its scroll (`LazyColumn(contentPadding = …)`, `Modifier.verticalScroll(…).padding(contentPadding)`),
- * so it scrolls behind the bar and its last item still ends above it. Content that doesn't scroll pads by it.
+ * At the bottom each platform keeps its own look. On Android the content ends above the navigation bar, which shows the
+ * theme's background. On iPhone it reaches the bottom of the screen, behind the home indicator. [content] gets the area it has to
+ * keep clear as `contentPadding`: a list or a scrolling column puts it inside its scroll (`LazyColumn(contentPadding = …)`,
+ * `Modifier.verticalScroll(…).padding(contentPadding)`), so its last item still ends above it. Content that doesn't scroll pads by it.
  * [floatingButton] (a `FloatingButton`) floats at the bottom end, above the navigation bar, home indicator and keyboard.
  */
 @Composable
@@ -46,9 +46,10 @@ fun ScreenScaffold(
                 .padding(topBarPadding)
                 .consumeWindowInsets(topBarPadding)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(solidNavigationBar)
                 .imePadding(),
         ) {
-            // What the keyboard (consumed above) doesn't already cover: the navigation bar or home indicator, or nothing.
+            // What the keyboard (consumed above) doesn't already cover: the home indicator, or nothing.
             content(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues())
         }
     }

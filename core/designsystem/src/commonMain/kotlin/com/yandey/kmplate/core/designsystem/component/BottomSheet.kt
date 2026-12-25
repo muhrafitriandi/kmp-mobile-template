@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
+import com.yandey.kmplate.core.designsystem.layout.SheetColoredNavigationBar
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -76,8 +77,10 @@ fun BottomSheet(
         scrimColor = scrimColor.takeOrElse { scheme.scrim }.copy(alpha = scrimOpacity.coerceIn(0f, 1f)),
         dragHandle = if (showDragHandle && dismissible) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible, shouldDismissOnClickOutside = dismissible),
-        content = content,
-    )
+    ) {
+        SheetColoredNavigationBar()
+        content()
+    }
 }
 
 @PreviewLightDark
