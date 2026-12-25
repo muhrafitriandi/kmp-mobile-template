@@ -13,7 +13,7 @@ kotlin {
             api(libs.compose.components.resources)
             // StatefulContent and PagedLazyColumn draw only design-system components (ADR 0011); Appearance names its ThemeMode.
             api(projects.core.designsystem)
-            // SheetHost shows a picture from a URL.
+            // RemoteImage and SheetHost show pictures from a URL (ADR 0037).
             implementation(libs.coil.compose)
             // UnsavedChangesGuard catches system back and the iOS swipe in common code.
             implementation(libs.jetbrains.navigationevent.compose)
