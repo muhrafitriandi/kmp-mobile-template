@@ -40,6 +40,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_publishers
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_web_pages
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_empty_title
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_error_body
@@ -76,6 +77,7 @@ private val ArticleListMenuItem.label: StringResource
         ArticleListMenuItem.FORM -> Res.string.articles_list_form_sample
         ArticleListMenuItem.BACKGROUND_TASKS -> Res.string.articles_list_background_tasks
         ArticleListMenuItem.PUBLISHERS -> Res.string.articles_list_publishers
+        ArticleListMenuItem.WEB_PAGES -> Res.string.articles_list_web_pages
     }
 
 private val ArticleListMenuItem.icon: Painter
@@ -85,6 +87,7 @@ private val ArticleListMenuItem.icon: Painter
         ArticleListMenuItem.FORM -> AppIcons.Edit
         ArticleListMenuItem.BACKGROUND_TASKS -> AppIcons.Schedule
         ArticleListMenuItem.PUBLISHERS -> AppIcons.Group
+        ArticleListMenuItem.WEB_PAGES -> AppIcons.Link
     }
 
 @Composable

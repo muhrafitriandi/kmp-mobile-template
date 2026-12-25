@@ -29,7 +29,7 @@ internal actual fun PlatformWebView(
     AndroidView(
         factory = { context ->
             createWebView(context, javaScript).apply {
-                webViewClient = WebPageClient(address.sites, state, onNewPage = { bridge?.disconnect() })
+                webViewClient = WebPageClient(address.sites, state, address.html, onNewPage = { bridge?.disconnect() })
                 state.goBack = {
                     bridge?.disconnect()
                     goBack()

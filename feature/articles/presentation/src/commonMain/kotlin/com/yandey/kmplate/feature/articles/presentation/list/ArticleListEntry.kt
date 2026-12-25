@@ -11,6 +11,7 @@ import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
 import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
+import com.yandey.kmplate.core.navigation.route.WebpagesRoute
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -45,4 +46,5 @@ private fun ArticleListMenuItem.route(): NavRoute = when (this) {
     ArticleListMenuItem.FORM -> RegistrationRoute.CreateProfile
     ArticleListMenuItem.BACKGROUND_TASKS -> BackgroundTasksRoute.Home
     ArticleListMenuItem.PUBLISHERS -> PublishersRoute.Home
+    ArticleListMenuItem.WEB_PAGES -> WebpagesRoute.Home
 }

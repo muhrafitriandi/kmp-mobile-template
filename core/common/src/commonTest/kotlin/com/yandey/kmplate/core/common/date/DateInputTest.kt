@@ -5,6 +5,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.MonthNames
@@ -25,6 +26,19 @@ class DateInputTest {
         dates.parse("2026-12-03T17:15:00") shouldBe Result.Success(moment)
         dates.parse("2026-12-03T17:15") shouldBe Result.Success(moment)
         dates.parse("2026-12-03") shouldBe Result.Success(Instant.parse("2026-12-02T17:00:00Z"))
+    }
+
+    @Test
+    fun aDay_isTheSameDay_whateverTheInputsZone() {
+        listOf("Pacific/Kiritimati", "UTC", "Asia/Jakarta", "Pacific/Pago_Pago", "America/Sao_Paulo").forEach { zone ->
+            withClue(zone) { DateInput(DateInputFormat.Iso, zone = TimeZone.of(zone)).parseDay("2027-01-25") shouldBe Result.Success(LocalDate(2027, 1, 25)) }
+        }
+    }
+
+    @Test
+    fun theDayOfAMoment_isInTheInputsZone() {
+        DateInput(DateInputFormat.Iso, zone = jakarta).parseDay("2026-12-03T17:30:00Z") shouldBe Result.Success(LocalDate(2026, 12, 4))
+        DateInput(DateInputFormat.Iso).parseDay("soon") shouldBe Result.Failure(DateParseError.UNREADABLE)
     }
 
     @Test
