@@ -16,3 +16,7 @@ internal actual fun platformDecimal(
     maximumFractionDigits = fractionDigits
     roundingMode = RoundingMode.HALF_UP
 }.format(value)
+
+internal actual fun platformNumber(value: Number, localeTag: String): String = NumberFormat.getNumberInstance(Locale.forLanguageTag(localeTag)).apply {
+    maximumFractionDigits = MAX_FRACTION_DIGITS
+}.format(value)

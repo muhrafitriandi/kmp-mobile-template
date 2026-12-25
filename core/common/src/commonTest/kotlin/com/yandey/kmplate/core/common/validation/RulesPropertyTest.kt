@@ -71,7 +71,7 @@ class RulesPropertyTest {
 
     @Test
     fun theLength_countsWhatTheUserSees_oneEmojiIsOne_surroundingSpacesAreNone() = runTest {
-        val letters = Arb.list(Arb.element("a", "é", "中", "ß", "😀", "𝄞", "🇮"), 0..20)
+        val letters = Arb.list(Arb.element("a", "é", "中", "ß", "😀", "𝄞", "🇮🇩", "👨\u200D👩\u200D👧", "e\u0301", "한"), 0..20)
         checkAll(letters, spaces, Arb.int(0..20), Arb.int(0..20)) { typed, padding, a, b ->
             val (min, max) = minOf(a, b) to maxOf(a, b)
             val input = "$padding${typed.joinToString("")}$padding"

@@ -22,6 +22,7 @@ import com.yandey.kmplate.core.presentation.generated.resources.common_validatio
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_too_small
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_too_young
 import com.yandey.kmplate.core.presentation.generated.resources.common_validation_unavailable
+import com.yandey.kmplate.core.presentation.text.LocalizedNumber
 import com.yandey.kmplate.core.presentation.text.UiText
 import org.jetbrains.compose.resources.StringResource
 
@@ -53,23 +54,15 @@ private fun ValidationError.plainMessage(): StringResource? = when (this) {
     -> null
 }
 
-/** The errors that carry a limit, passed as an argument (a plural for counts). */
+/** The errors that carry a limit, passed as an argument (a plural for counts) that is written in the user's locale. */
 private fun ValidationError.limitMessage(): UiText = when (this) {
-    is ValidationError.TooShort -> UiText.Plural(Res.plurals.common_validation_too_short, min, min)
-
-    is ValidationError.TooLong -> UiText.Plural(Res.plurals.common_validation_too_long, max, max)
-
-    is ValidationError.TooSmall -> UiText.Resource(Res.string.common_validation_too_small, min.asLimit())
-
-    is ValidationError.TooLarge -> UiText.Resource(Res.string.common_validation_too_large, max.asLimit())
-
-    // shortcut: ISO dates in the text; format them with LocaleFormat once a form shows a date limit to users.
-    is ValidationError.NotBefore -> UiText.Resource(Res.string.common_validation_not_before, date.toString())
-
-    is ValidationError.NotAfter -> UiText.Resource(Res.string.common_validation_not_after, date.toString())
-
+    is ValidationError.TooShort -> UiText.Plural(Res.plurals.common_validation_too_short, min, LocalizedNumber(min))
+    is ValidationError.TooLong -> UiText.Plural(Res.plurals.common_validation_too_long, max, LocalizedNumber(max))
+    is ValidationError.TooSmall -> UiText.Resource(Res.string.common_validation_too_small, LocalizedNumber(min))
+    is ValidationError.TooLarge -> UiText.Resource(Res.string.common_validation_too_large, LocalizedNumber(max))
+    is ValidationError.NotBefore -> UiText.Resource(Res.string.common_validation_not_before, date)
+    is ValidationError.NotAfter -> UiText.Resource(Res.string.common_validation_not_after, date)
     is ValidationError.TooYoung -> UiText.Plural(Res.plurals.common_validation_too_young, minYears, minYears)
-
     else -> UiText.Resource(Res.string.common_validation_invalid) // unreachable: plainMessage covers every other case
 }
 
@@ -82,12 +75,3 @@ internal fun Error.defaultMessage(resolve: (Error) -> UiText): UiText = when (th
     is AllFailed<*> -> errors.firstOrNull()?.let(resolve) ?: UiText.Resource(Res.string.common_validation_invalid)
     else -> UiText.Resource(Res.string.common_validation_invalid)
 }
-
-/** `18`, not `18.0`: a whole-number limit reads as one. shortcut: no locale grouping or decimal separator yet. */
-private fun Number.asLimit(): String = when {
-    this is Double && this % 1.0 == 0.0 && this in LONG_RANGE -> toLong().toString()
-    this is Float && this % 1f == 0f -> toLong().toString()
-    else -> toString()
-}
-
-private val LONG_RANGE = Long.MIN_VALUE.toDouble()..Long.MAX_VALUE.toDouble()

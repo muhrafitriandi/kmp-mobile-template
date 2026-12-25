@@ -27,4 +27,15 @@ internal actual fun platformDecimal(
     return checkNotNull(formatter.stringFromNumber(NSNumber(double = value))) { "Could not format $value" }
 }
 
+internal actual fun platformNumber(value: Number, localeTag: String): String {
+    val formatter = NSNumberFormatter().apply {
+        numberStyle = NSNumberFormatterDecimalStyle
+        locale = nsLocale(localeTag)
+        maximumFractionDigits = MAX_FRACTION_DIGITS.toULong()
+    }
+    // A whole number as such: a Double can't hold every Long.
+    val number = if (value is Double) NSNumber(double = value) else NSNumber(longLong = value.toLong())
+    return checkNotNull(formatter.stringFromNumber(number)) { "Could not format $value" }
+}
+
 internal fun nsLocale(localeTag: String) = NSLocale(localeIdentifier = localeTag.replace('-', '_'))

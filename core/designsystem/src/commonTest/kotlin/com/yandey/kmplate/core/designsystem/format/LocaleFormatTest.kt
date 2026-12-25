@@ -116,4 +116,21 @@ class LocaleFormatTest {
 
     // CLDR puts a narrow no-break space before AM/PM on both platforms; compare the words, not the space.
     private fun String.spaced() = replace('\u202F', ' ').replace('\u00A0', ' ')
+
+    @Test
+    fun number_isGrouped_withTheDecimalsItHas() {
+        LocaleFormat.number(1_500_000, "en-US") shouldBe "1,500,000"
+        LocaleFormat.number(1_500_000, "id-ID") shouldBe "1.500.000"
+        LocaleFormat.number(18.0, "en-US") shouldBe "18"
+        LocaleFormat.number(0.5, "id-ID") shouldBe "0,5"
+        LocaleFormat.number(0.1f, "en-US") shouldBe "0.1"
+        LocaleFormat.number(-7, "en-US") shouldBe "-7"
+        LocaleFormat.number(Long.MAX_VALUE, "en-US") shouldBe "9,223,372,036,854,775,807"
+    }
+
+    @Test
+    fun number_tooLongToRead_staysShort() {
+        (LocaleFormat.number(Double.MAX_VALUE, "en-US").length < 30) shouldBe true
+        (LocaleFormat.number(Float.MAX_VALUE, "en-US").length < 30) shouldBe true
+    }
 }
