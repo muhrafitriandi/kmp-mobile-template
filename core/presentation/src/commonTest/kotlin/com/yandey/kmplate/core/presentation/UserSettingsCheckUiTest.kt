@@ -1,7 +1,9 @@
 package com.yandey.kmplate.core.presentation
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -47,6 +49,19 @@ class UserSettingsCheckUiTest {
                         repeat(60) { Text("Line") }
                         Action(Modifier.fillMaxWidth())
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aButtonInARowThatScrolls_belowTheScreenOfAPageThatScrolls_isReached() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("row in a page") {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    repeat(60) { Text("Line") }
+                    Row(Modifier.horizontalScroll(rememberScrollState())) { repeat(8) { Action(Modifier.width(120.dp)) } }
                 }
             }
         }

@@ -28,12 +28,16 @@ internal fun ComposeUiTest.controlProblems(): List<String> {
 
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.problemOf(id: Int): String? {
-    val nodes = onAllNodes(SemanticsMatcher("id $id") { it.id == id }, useUnmergedTree = true)
-    val scrolls = nodes.firstOrNull()?.ancestors()?.any { SemanticsActions.ScrollBy in it.config } ?: return null
-    if (scrolls) nodes.onFirst().performScrollTo()
+    val nodes = nodesWithId(id)
+    val scrollers = nodes.firstOrNull()?.ancestors()?.filter { SemanticsActions.ScrollBy in it.config }?.map { it.id }?.toList() ?: return null
+    // performScrollTo only moves the closest scroller, so a row of tabs is then brought into view in the page around it.
+    (listOf(id) + scrollers).dropLast(1).forEach { nodesWithId(it).onFirst().performScrollTo() }
     // A list may drop an item while it scrolls to another one.
-    return nodes.firstOrNull()?.problem(scrolls)
+    return nodes.firstOrNull()?.problem(scrolls = scrollers.isNotEmpty())
 }
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.nodesWithId(id: Int) = onAllNodes(SemanticsMatcher("id $id") { it.id == id }, useUnmergedTree = true)
 
 private fun SemanticsNodeInteractionCollection.firstOrNull(): SemanticsNode? = fetchSemanticsNodes(atLeastOneRootRequired = false).firstOrNull()
 
