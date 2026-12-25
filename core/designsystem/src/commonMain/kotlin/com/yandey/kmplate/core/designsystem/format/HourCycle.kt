@@ -14,14 +14,15 @@ expect fun deviceHourCycle(): HourCycle
 
 /**
  * Changes a localized time pattern to [hourCycle]: the hour letters become `HH` or `h`, and the day period (`a`) is
- * dropped for 24 hours or added for 12 when the locale's pattern has none. Text in quotes is left as it is.
+ * dropped for 24 hours or added for 12 when the locale's pattern has none. The day periods `b` and `B` ("in the
+ * afternoon") become `a`: java.time before Android 14 refuses them. Text in quotes is left as it is.
  */
 internal fun String.withHourCycle(hourCycle: HourCycle): String {
     val runs = patternRuns()
+    val dayPeriod = runs.firstOrNull { it.isDayPeriod }
     val result = StringBuilder()
-    runs.forEach { result.appendRun(it, hourCycle) }
-    val hasDayPeriod = runs.any { !it.quoted && it.letter in DAY_PERIOD_LETTERS }
-    if (hourCycle == HourCycle.H12 && !hasDayPeriod) result.append(" a")
+    runs.filter { !it.isDayPeriod || it === dayPeriod }.forEach { result.appendRun(it, hourCycle) }
+    if (hourCycle == HourCycle.H12 && dayPeriod == null) result.append(" a")
     return result.toString().trim()
 }
 
@@ -31,13 +32,14 @@ private class PatternRun(
     val quoted: Boolean,
 ) {
     val letter: Char get() = text.first()
+    val isDayPeriod: Boolean get() = !quoted && letter in DAY_PERIOD_LETTERS
 }
 
 private fun StringBuilder.appendRun(run: PatternRun, hourCycle: HourCycle) {
     when {
         run.quoted -> append(run.text)
         run.letter in HOUR_LETTERS -> append(if (hourCycle == HourCycle.H24) "HH" else "h")
-        run.letter in DAY_PERIOD_LETTERS && hourCycle == HourCycle.H24 -> trimEndWhitespace()
+        run.isDayPeriod -> if (hourCycle == HourCycle.H24) trimEndWhitespace() else append('a')
         else -> append(run.text)
     }
 }

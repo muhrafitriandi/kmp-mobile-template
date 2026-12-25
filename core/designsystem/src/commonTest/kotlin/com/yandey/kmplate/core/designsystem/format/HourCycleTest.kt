@@ -28,4 +28,11 @@ class HourCycleTest {
         "HH 'h' mm".withHourCycle(HourCycle.H12) shouldBe "h 'h' mm a"
         "h 'a' mm a".withHourCycle(HourCycle.H24) shouldBe "HH 'a' mm"
     }
+
+    @Test
+    fun longDayPeriods_becomeAmPm() {
+        // java.time before Android 14 has no letter `B`; ICU uses it for "下午" in zh-TW.
+        "Bh:mm".withHourCycle(HourCycle.H12) shouldBe "ah:mm"
+        "h:mm B".withHourCycle(HourCycle.H24) shouldBe "HH:mm"
+    }
 }
