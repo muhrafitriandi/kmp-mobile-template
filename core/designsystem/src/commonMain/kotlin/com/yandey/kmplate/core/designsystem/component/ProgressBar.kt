@@ -95,7 +95,7 @@ fun ProgressBar(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ProgressBarStatesPreview() {
+internal fun ProgressBarStatesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         ProgressBar(Modifier.fillMaxWidth(), progress = 0f)
         ProgressBar(Modifier.fillMaxWidth(), progress = 0.6f)

@@ -19,6 +19,7 @@ import platform.darwin.NSObject
 internal class WebPageDelegate(
     private val sites: WebSites,
     private val state: WebPageState,
+    private val onNewPage: () -> Unit = {},
 ) : NSObject(),
     WKNavigationDelegateProtocol {
     /** Every navigation comes through here, before anything is sent: the first page, links, redirects, forms and scripts. */
@@ -52,6 +53,9 @@ internal class WebPageDelegate(
         if (failed) state.onFailed()
         decisionHandler(if (failed) WKNavigationResponsePolicy.WKNavigationResponsePolicyCancel else WKNavigationResponsePolicy.WKNavigationResponsePolicyAllow)
     }
+
+    @ObjCSignatureOverride
+    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) = onNewPage()
 
     @ObjCSignatureOverride
     override fun webView(webView: WKWebView, didFinishNavigation: WKNavigation?) {

@@ -92,7 +92,7 @@ fun ConfirmDialog(
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ConfirmDialogPreview() {
+internal fun ConfirmDialogPreview() {
     ConfirmDialog(
         title = "Discard draft?",
         text = "Your changes to this trip will be lost.",
@@ -106,7 +106,7 @@ private fun ConfirmDialogPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ConfirmDialogDestructivePreview() {
+internal fun ConfirmDialogDestructivePreview() {
     ConfirmDialog(
         icon = AppIcons.Delete,
         title = "Delete account?",
@@ -122,6 +122,6 @@ private fun ConfirmDialogDestructivePreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ConfirmDialogSingleActionPreview() {
+internal fun ConfirmDialogSingleActionPreview() {
     ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {})
 }

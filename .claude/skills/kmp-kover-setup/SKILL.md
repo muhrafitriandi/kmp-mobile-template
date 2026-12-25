@@ -116,6 +116,7 @@ val DEVICE_ONLY_CLASSES = listOf(
     "<base package>.core.webview.PlatformWebView_androidKt*",
     "<base package>.core.webview.WebPageClient*",
     "<base package>.core.webview.WebPageKt*",
+    "<base package>.core.webview.WebBridgeConnection_androidKt*",
 )
 ```
 

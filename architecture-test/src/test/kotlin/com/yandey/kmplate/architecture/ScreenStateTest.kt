@@ -4,6 +4,7 @@ import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.verify.assertFalse
 import com.yandey.kmplate.architecture.AppSources.code
 import com.yandey.kmplate.architecture.AppSources.repoPath
+import io.kotest.matchers.collections.shouldBeEmpty
 import kotlin.test.Test
 
 /**
@@ -18,6 +19,17 @@ class ScreenStateTest {
     @Test
     fun screens_neverOwnASnackbarHost_messagesGoToTheUserMessageController() {
         featureScreens.assertFalse { file -> SNACKBAR_HOST.any { it in file.code() } }
+    }
+
+    @Test
+    fun everyPreview_isCheckedWithTheUsersSettings() {
+        // Large text, the dark theme, right to left, a narrow window (kmp-ui-testing, "Users' settings").
+        val checked = AppSources.all.filter { it.name.endsWith(UI_TEST) }.joinToString("\n") { it.code() }
+        AppSources.production
+            .filter { file -> PREVIEW_MODULES.any { file.repoPath.startsWith(it) } }
+            .flatMap { file -> PREVIEW.findAll(file.code()).map { it.groupValues[1] } }
+            .filterNot { "{ $it() }" in checked }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -77,6 +89,9 @@ class ScreenStateTest {
         /** `post(UserMessage(<one argument>))`: one level of nested calls inside, no second argument. */
         val WRAPPED_TEXT = Regex("""\.post\(\s*UserMessage\(([^(),]|\([^()]*\))*\)\s*\)""")
         const val FEATURES = "/feature/"
+        const val UI_TEST = "UiTest"
+        val PREVIEW_MODULES = listOf("/core/", FEATURES)
+        val PREVIEW = Regex("""@PreviewWrapper\(AppPreviewWrapper::class\)\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:\w+ )?fun (\w+)\(""")
         const val PRESENTATION = "/presentation/"
         const val LAUNCH_IN = ".launchIn(viewModelScope)"
         val SNACKBAR_HOST = listOf("SnackbarHostState", "SnackbarHost(")

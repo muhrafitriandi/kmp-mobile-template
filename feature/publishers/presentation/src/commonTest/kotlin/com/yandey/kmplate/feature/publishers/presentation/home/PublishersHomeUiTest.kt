@@ -8,6 +8,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.text.UiText
+import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.publishers.presentation.generated.resources.publishers_home_empty_title
@@ -19,6 +20,15 @@ import kotlin.test.Test
 /** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class PublishersHomeUiTest {
+    @Test
+    fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        checkInEveryUserSetting {
+            sample("Content") { PublishersHomeContentPreview() }
+            sample("Empty") { PublishersHomeEmptyPreview() }
+        }
+    }
+
     @Test
     fun theRows_areListed() = runComposeUiTest {
         enablePlatformAccessibilityChecks()

@@ -220,7 +220,7 @@ private val previewFlakyTimeline = listOf(
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BackgroundTasksHomeContentPreview() {
+internal fun BackgroundTasksHomeContentPreview() {
     BackgroundTasksHomeScreen(
         BackgroundTasksHomeUiState(
             statuses = DemoTask.entries.associateWith { DemoTaskStatus.Idle } + (DemoTask.Flaky to DemoTaskStatus.Pending) +
@@ -235,6 +235,6 @@ private fun BackgroundTasksHomeContentPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun BackgroundTasksHomeNeverRunPreview() {
+internal fun BackgroundTasksHomeNeverRunPreview() {
     BackgroundTasksHomeScreen(BackgroundTasksHomeUiState(), onEvent = {})
 }

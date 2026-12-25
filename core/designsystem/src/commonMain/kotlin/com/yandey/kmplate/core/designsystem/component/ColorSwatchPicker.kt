@@ -113,7 +113,7 @@ private val RingInset = 4.dp
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun ColorSwatchPickerStatesPreview() {
+internal fun ColorSwatchPickerStatesPreview() {
     val scheme = MaterialTheme.colorScheme
     val palette = listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.error, AppTheme.extendedColors.success, AppTheme.extendedColors.warning)
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {

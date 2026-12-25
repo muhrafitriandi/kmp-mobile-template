@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
+import com.yandey.kmplate.core.common.memory.LeakWatch
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import platform.CoreGraphics.CGRectZero
@@ -17,16 +18,18 @@ import platform.WebKit.WKWebViewConfiguration
 internal actual fun PlatformWebView(
     address: WebAddress,
     javaScript: Boolean,
+    bridge: WebBridge<*, *>?,
     state: WebPageState,
     modifier: Modifier,
 ) {
     // WKWebView holds its delegate weakly: this keeps it alive.
-    val delegate = remember(address, state) { WebPageDelegate(address.sites, state) }
+    val delegate = remember(address, state) { WebPageDelegate(address.sites, state, onNewPage = { bridge?.disconnect() }) }
     UIKitView(
         factory = {
             createWebView(javaScript).apply {
                 navigationDelegate = delegate
                 state.goBack = { goBack() }
+                bridge?.let { connect(it, address.sites) }
                 NSURL.URLWithString(address.url)?.let { loadRequest(NSURLRequest(uRL = it)) } ?: state.onFailed()
             }
         },
@@ -34,6 +37,10 @@ internal actual fun PlatformWebView(
         onRelease = {
             it.stopLoading()
             it.navigationDelegate = null
+            bridge?.disconnect()
+            // The web view's settings hold the handler, and so the bridge, until told otherwise.
+            it.configuration.userContentController.removeScriptMessageHandlerForName(BRIDGE_NAME)
+            LeakWatch.expectReleased(it)
         },
     )
 }

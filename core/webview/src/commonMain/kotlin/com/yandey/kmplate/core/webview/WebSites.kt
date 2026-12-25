@@ -31,6 +31,9 @@ class WebSites internal constructor(private val hosts: Set<String>) {
         return host in hosts || hosts.any { it.startsWith(ANY_BELOW) && host.endsWith(it.removePrefix("*")) }
     }
 
+    /** Where messages may come from, as the web view's rules write it: each entry of the list with `https` in front. */
+    internal val origins: Set<String> get() = hosts.mapTo(mutableSetOf()) { "https://$it" }
+
     /** Creates the list. */
     companion object {
         /**

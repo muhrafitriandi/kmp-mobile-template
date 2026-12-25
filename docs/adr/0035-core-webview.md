@@ -24,11 +24,15 @@ Option 3, closed by default. Option 1 stays the way to open every other page.
 4. **Scripts are off** unless the page asks for them with `javaScript = true`. **Files on the device are never readable**: there is no parameter for it, because no page of a website needs it.
 5. **Features never see the platform's web view** (Konsist, `PlacementTest`). The module depends only on `core:common`; the loading and error views are slots, so they come from the design system.
 
+6. **A page and the app talk in typed messages** (`WebBridge<FromPage, ToPage>`, KMP-5602): `@Serializable` sealed types, sent as JSON text over the same `window.appBridge` on both platforms. Android uses `WebViewCompat.addWebMessageListener` from `androidx.webkit` (**new library**, Android only, inside this module): the platform's own `addJavascriptInterface` answers to every page and every iframe. iOS uses `WKScriptMessageHandler` and checks the frame's site itself. Only the page itself on an allowed site is heard. The page speaks first; what the app sends before that waits. A message the app can't read is dropped and reported without its text. A WebView without message listeners (older than 2021) shows the failure view instead of a page that can't talk.
+
 ## Consequences
 
 - Good: a help page is one composable and one environment value.
+- Good: a message is a Kotlin type with its fields checked, and the same script works on both platforms.
 - Good: a new way to leave the page has one place to be stopped.
 - Bad: the environment value is one more key to set. It is `none` on CI unless the repo sets it.
+- Bad: a page that opens the next one by sending a form (POST) isn't noticed by Android's bridge: a message sent before the new page has spoken is lost.
 - Bad: content a page embeds from another site (an iframe) is loaded; only the page itself is held to the list. Put only sites you control in it.
 - Bad: turning the device starts the page again, so a long web form can lose its text.
 - Bad: Compose's test scene on iOS can't hold a native view, so the composable `WebPage` is tested on Android only. On iOS the tests run on the web view and its delegate, without Compose around them.

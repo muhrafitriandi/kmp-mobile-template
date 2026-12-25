@@ -15,14 +15,18 @@ import java.net.HttpURLConnection.HTTP_FORBIDDEN
 internal open class WebPageClient(
     private val sites: WebSites,
     private val state: WebPageState,
+    private val onNewPage: () -> Unit = {},
 ) : WebViewClient() {
     /** Links, redirects and scripts. Not the first page, and not a form that posts: those reach [shouldInterceptRequest]. */
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url.toString()
         val decision = sites.decide(url, mainFrame = request.isForMainFrame, tapped = request.hasGesture() && !request.isRedirect)
         when (decision) {
-            NavigationDecision.LOAD -> Unit
+            // Not in onPageStarted: the new page's first message can be here before that.
+            NavigationDecision.LOAD -> if (request.isForMainFrame) onNewPage()
+
             NavigationDecision.OPEN_OUTSIDE -> state.onExternalLink(url)
+
             NavigationDecision.REFUSE -> if (request.isForMainFrame) state.onRefused()
         }
         return decision != NavigationDecision.LOAD

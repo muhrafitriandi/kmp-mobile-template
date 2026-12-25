@@ -70,7 +70,7 @@ Generate the modules first: `scripts/new-feature.sh <name> [--with-form] [--with
    - [ ] `background/` (only for background, deferred or periodic work): `<Name>Tasks.kt` + one handler per task (`kmp-background-work`).
 5. **Navigation** (`core/navigation`), following `kmp-navigation`
    - [ ] `route/<Name>Route.kt` (generated with `Home`): every route of the feature, IDs and primitives only.
-   - [ ] Each route you add goes into `RouteSerializersTest` (the generator registered the group in `RouteSerializers.kt` and added `Home`).
+   - [ ] Each route you add goes into `appRoutes` in `core:testing`, so the tests of every screen open it (the generator registered the group in `RouteSerializers.kt` and added `Home`).
 6. **Presentation** (`feature/<name>/presentation`), following `kmp-presentation-mvi`
    - [ ] Per screen: `<Screen>Contract.kt`, `<Screen>ViewModel.kt`, `<Screen>Entry.kt`, `<Screen>Screen.kt`.
    - [ ] `model/` UI models and `mapper/` (`toUiModel()`, `toMessage(): UiText`, field `toUiText()`).
@@ -183,6 +183,7 @@ Only these are allowed in new code. Anything else needs an ADR (`docs/adr/`) and
 | DI | Koin 4.2 + Koin Compiler Plugin (annotations) |
 | Networking | Ktor Client (Android: OkHttp engine, iOS: Darwin engine), ContentNegotiation + JSON, Auth bearer + `refreshTokens`, `HttpTimeout`, `HttpRequestRetry`, Logging → Kermit, own `CommonHeaders` plugin, own `BaseResponse` envelope, own `ConnectivityObserver` |
 | Persistence | Room 3 + bundled SQLite driver (auto-migrations + migration tests), typed DataStore (`datastore-core-okio` + kotlinx.serialization JSON), local-first repositories |
+| Web pages in the app | own `core:webview` ([ADR 0035](../../../docs/adr/0035-core-webview.md)) over `WebView` and `WKWebView`; `androidx.webkit` in its `androidMain` only, for the page's messages |
 | Background work | own `BackgroundScheduler` in `core:background` ([ADR 0017](../../../docs/adr/0017-background-work.md)): AndroidX WorkManager in its `androidMain` only (`work-testing` in its device tests), `BGTaskScheduler` (`platform.BackgroundTasks`) in its `iosMain` |
 | Security | own `SecureStore` (Keychain / Android Keystore), own `DataCipher` over `cryptography-kotlin` for files and columns with personal data (inside `core:security` only, [ADR 0030](../../../docs/adr/0030-encrypted-storage.md)), optional certificate pinning through the Ktor engines (OkHttp `CertificatePinner`, Darwin `CertificatePinner`) |
 | Observability | Kermit; own `CrashReporter` and `Analytics` interfaces with logging-only implementations (vendors via a later ADR) |

@@ -241,14 +241,14 @@ private fun previewForm(vararg fields: Pair<RegistrationField, FieldState>) = Fo
 @PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CreateProfileEmptyPreview() {
+internal fun CreateProfileEmptyPreview() {
     CreateProfileScreen(CreateProfileUiState(form = previewForm()), onEvent = {}, focus = rememberFormFocus())
 }
 
 @PreviewLightDark
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CreateProfileErrorsPreview() {
+internal fun CreateProfileErrorsPreview() {
     val form = previewForm(
         RegistrationField.USERNAME to FieldState(text = "astronaut", async = AsyncCheck.Checking),
         RegistrationField.EMAIL to FieldState(text = "ada@", error = UiText.Dynamic("Enter a valid email address"), showError = true),
@@ -260,7 +260,7 @@ private fun CreateProfileErrorsPreview() {
 @PreviewLightDark
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CreateProfileSavedPreview() {
+internal fun CreateProfileSavedPreview() {
     val saved = ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Sent)
     CreateProfileScreen(CreateProfileUiState(form = previewForm(), savedProfile = saved), onEvent = {}, focus = rememberFormFocus())
 }
@@ -268,7 +268,7 @@ private fun CreateProfileSavedPreview() {
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
-private fun CreateProfileSavedOfflinePreview() {
+internal fun CreateProfileSavedOfflinePreview() {
     val saved = ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Pending)
     CreateProfileScreen(CreateProfileUiState(form = previewForm(), savedProfile = saved), onEvent = {}, focus = rememberFormFocus())
 }
