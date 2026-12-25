@@ -473,7 +473,7 @@ fun app_loadsFromTheNetwork_andOpensTheArticle() = runComposeUiTest {
 **[Project]** `LeakUiTest` (`:composeApp`) opens and leaves every route in `appRoutes` (`core:testing`) on the real graph and requires that each screen's ViewModel can be collected, on Android and iOS ([ADR 0036](../../../docs/adr/0036-memory-leaks.md)). A new screen needs nothing: the generators add its route, and Konsist (`ModuleBoundariesTest`) fails when a route is missing.
 
 - When it names a ViewModel, open and leave that screen in a debug build: LeakCanary shows the chain of references that holds it. Usually a singleton kept a callback (`viewModel::onEvent`) or a job runs in the app's scope.
-- Neither the test nor LeakCanary repairs anything: end the hold where it starts, for example drop the callback when the view goes (live: `WebPageState.onFailed`). `ActivityLeakIntegrationTest` does the same check for the activity itself, replaced as when the device is turned.
+- Neither the test nor LeakCanary repairs anything: end the hold where it starts, for example drop the callback when the view goes (live: `WebPageState.onFailed`). `ActivityLeakIntegrationTest` does the same check for the activity itself, replaced as when the device is turned; its failure prints the chain of references itself (`whatHoldsActivities`).
 - Another object that ends its own life (a player, a map) calls `LeakWatch.expectReleased(it)` where it is thrown away, and both the test and LeakCanary watch it.
 
 ## Robot pattern (E2E only)

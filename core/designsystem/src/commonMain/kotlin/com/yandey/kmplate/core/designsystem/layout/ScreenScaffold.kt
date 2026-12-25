@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -33,6 +35,8 @@ fun ScreenScaffold(
     floatingButton: @Composable () -> Unit = {},
     content: @Composable (contentPadding: PaddingValues) -> Unit,
 ) {
+    // The content ends above these, so they are not part of what it has to keep clear itself.
+    val endsAbove = solidNavigationBar.union(WindowInsets.ime)
     // No content insets from Scaffold: the top bar pads itself, and the rest is handled once, here.
     Scaffold(
         modifier = modifier,
@@ -46,11 +50,10 @@ fun ScreenScaffold(
                 .padding(topBarPadding)
                 .consumeWindowInsets(topBarPadding)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .windowInsetsPadding(solidNavigationBar)
-                .imePadding(),
+                .windowInsetsPadding(endsAbove),
         ) {
-            // What the keyboard (consumed above) doesn't already cover: the home indicator, or nothing.
-            content(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues())
+            // What is left: the home indicator, or nothing. `asPaddingValues` knows nothing of the padding above, hence `exclude`.
+            content(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).exclude(endsAbove).asPaddingValues())
         }
     }
 }
