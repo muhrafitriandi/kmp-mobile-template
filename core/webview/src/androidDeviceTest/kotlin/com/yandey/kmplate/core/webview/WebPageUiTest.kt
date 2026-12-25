@@ -14,7 +14,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import kotlin.test.Test
 
-/** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
+/** Android only: Compose's test scene on iOS can't hold a native view (ADR 0035). `WebPageDelegateTest` covers iOS. */
 @OptIn(ExperimentalTestApi::class)
 class WebPageUiTest {
     @Test
