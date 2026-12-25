@@ -2010,6 +2010,7 @@ Owner steps:
 
 Goal: a red build means that the change is wrong.
 
+- [ ] KMP-5404: the iOS simulator dies before the first test (twice on 2026-12-25), and the run only says "device is not booted". A run whose simulator died now says so, with macOS's crash reports and the simulator service's log; the fix follows the cause, with no retries (ADR 0008)
 - [ ] KMP-5401: Maven Central refuses downloads (HTTP 429). A pull request that changes a build file still starts from `main`'s cache, one job per operating system saves it, and Gradle waits about a minute for a refusal to pass
 - [ ] KMP-5402: the first UI test on the iOS simulator stalls for one to three minutes. Find the cause; the fix follows it, with no retries (ADR 0008)
 - [ ] KMP-54xx: close-out
