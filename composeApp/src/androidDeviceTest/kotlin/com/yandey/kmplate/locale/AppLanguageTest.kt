@@ -37,7 +37,7 @@ class AppLanguageTest {
     )
 
     @Test
-    fun textsDatesAndTheLanguageSentToTheServer_changeTogether() = runBlocking {
+    fun textsDatesAndTheLanguageSentToTheServer_changeTogether() = runBlocking<Unit> {
         languages.applicationLocales = LocaleList.forLanguageTags("id-ID")
         eventually(10.seconds) { shown() shouldBe listOf("Opsi developer aktif", "3 Des 2026", "id-ID") }
 

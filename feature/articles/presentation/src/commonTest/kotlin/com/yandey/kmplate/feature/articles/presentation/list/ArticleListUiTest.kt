@@ -70,7 +70,7 @@ class ArticleListUiTest {
             }
         }
 
-        onAllNodesWithText("NASA · 3 Dec 2026", useUnmergedTree = true).assertCountEquals(2)
+        onAllNodesWithText("NASA · ${LocaleFormat.date(LocalDate(2026, 12, 3))}", useUnmergedTree = true).assertCountEquals(2)
         onNodeWithText("Article 2").performClick()
 
         events.last() shouldBe ArticleListUiEvent.ArticleClicked(2)
