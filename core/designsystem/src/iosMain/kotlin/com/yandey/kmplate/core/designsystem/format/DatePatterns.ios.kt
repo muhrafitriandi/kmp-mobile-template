@@ -54,13 +54,13 @@ internal actual fun formatPattern(
     calendar = utcGregorian()
     timeZone = utcTimeZone()
     dateFormat = pattern
-}.stringFromDate(dateTime.toUtcNSDate())
+}.stringFromDate(dateTime.toUtcDate())
 
 internal actual fun relativeText(time: RelativeTime, localeTag: String): String = NSRelativeDateTimeFormatter().apply {
     locale = nsLocale(localeTag)
     calendar = utcGregorian()
     // Named is "now" and "yesterday". Numeric for the rest, as on Android: German would name the day before yesterday too.
-    val named = time.unit == RelativeTime.Unit.NOW || time.unit == RelativeTime.Unit.DAYS && time.amount.absoluteValue == 1
+    val named = time.unit == RelativeTime.Unit.NOW || (time.unit == RelativeTime.Unit.DAYS && time.amount.absoluteValue == 1)
     dateTimeStyle = if (named) NSRelativeDateTimeFormatterStyleNamed else NSRelativeDateTimeFormatterStyleNumeric
 }.localizedStringFromDateComponents(
     NSDateComponents().apply {
@@ -84,10 +84,10 @@ internal actual fun rangeText(
     calendar = utcGregorian()
     timeZone = utcTimeZone()
     dateTemplate = fields
-}.stringFromDate(start.atTime(0, 0).toUtcNSDate(), toDate = end.atTime(0, 0).toUtcNSDate())
+}.stringFromDate(start.atTime(0, 0).toUtcDate(), toDate = end.atTime(0, 0).toUtcDate())
 
 // A wall-clock date and time, not an instant: built and written in UTC, so no zone shifts the day or the hour.
-private fun LocalDateTime.toUtcNSDate(): NSDate {
+private fun LocalDateTime.toUtcDate(): NSDate {
     val components = NSDateComponents()
     components.year = year.toLong()
     components.month = month.number.toLong()

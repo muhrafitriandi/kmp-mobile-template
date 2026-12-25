@@ -21,7 +21,19 @@ internal fun String.withHourCycle(hourCycle: HourCycle): String {
     val runs = patternRuns()
     val dayPeriod = runs.firstOrNull { it.isDayPeriod }
     val result = StringBuilder()
-    runs.filter { !it.isDayPeriod || it === dayPeriod }.forEach { result.appendRun(it, hourCycle) }
+    runs.forEachIndexed { index, run ->
+        when {
+            !run.isDayPeriod -> result.append(run.withHourCycle(hourCycle))
+
+            run !== dayPeriod -> Unit
+
+            // The first one only; a pattern with two would show the period twice.
+            hourCycle == HourCycle.H12 -> result.append('a')
+
+            // The space before it goes too, unless it separates the date from the hour: "y/M/d ah:mm".
+            runs.getOrNull(index + 1)?.isHour != true -> result.trimEndWhitespace()
+        }
+    }
     if (hourCycle == HourCycle.H12 && dayPeriod == null) result.append(" a")
     return result.toString().trim()
 }
@@ -32,16 +44,14 @@ private class PatternRun(
     val quoted: Boolean,
 ) {
     val letter: Char get() = text.first()
+    val isHour: Boolean get() = !quoted && letter in HOUR_LETTERS
     val isDayPeriod: Boolean get() = !quoted && letter in DAY_PERIOD_LETTERS
 }
 
-private fun StringBuilder.appendRun(run: PatternRun, hourCycle: HourCycle) {
-    when {
-        run.quoted -> append(run.text)
-        run.letter in HOUR_LETTERS -> append(if (hourCycle == HourCycle.H24) "HH" else "h")
-        run.isDayPeriod -> if (hourCycle == HourCycle.H24) trimEndWhitespace() else append('a')
-        else -> append(run.text)
-    }
+private fun PatternRun.withHourCycle(hourCycle: HourCycle): String = when {
+    !isHour -> text
+    hourCycle == HourCycle.H24 -> "HH"
+    else -> "h"
 }
 
 private fun String.patternRuns(): List<PatternRun> {
