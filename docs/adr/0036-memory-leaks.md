@@ -22,6 +22,10 @@ Option 3.
 2. **Debug builds send it to LeakCanary** (new library, `:androidApp` `src/debug` only, a row in [ADR 0006](0006-android-only-libraries.md)), which shows what holds the object. Release builds connect nothing and contain no LeakCanary class.
 3. **Tests hold weak references** (`ReleaseWatcher` in `core:testing`): they open and leave every screen of the app, then require that each ViewModel can be collected, on Android and iOS. They run with the other UI tests: nightly, and on a pull request only with the `android-device` or `ios` label.
 
+4. **The activity and web views have a test of their own** (KMP-5905, Android): the app's activity is replaced twice, and a web page fails twice, with the same check at the end.
+
+Nothing here repairs a leak: LeakCanary and the tests name it, and a person ends the hold. The first one found was a web view kept by the "back" callback of its page's state while the failure was shown; the state now drops the callback when the page fails.
+
 A screen is watched through its ViewModel: what a screen hands out (`viewModel::onEvent`, an effect collector) holds it.
 
 ## Consequences

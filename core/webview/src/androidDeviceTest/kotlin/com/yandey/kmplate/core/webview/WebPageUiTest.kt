@@ -11,12 +11,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.testing.memory.ReleaseWatcher
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /** Android only: Compose's test scene on iOS can't hold a native view (ADR 0035). `WebPageDelegateTest` covers iOS. */
 @OptIn(ExperimentalTestApi::class)
 class WebPageUiTest {
+    private val watcher = ReleaseWatcher()
+
+    @AfterTest
+    fun tearDown() = watcher.close()
+
     @Test
     fun aPageThatCantBeReached_showsTheFailure_andTryingAgainLoadsItOnceMore() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
@@ -44,6 +51,9 @@ class WebPageUiTest {
         onNodeWithText("Try again").performClick()
         waitUntil(timeoutMillis = TIMEOUT_MILLIS) { retries == 1 && onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Try again").assertIsDisplayed()
+
+        // Both web views are gone although the failure, and so the page's state, is still shown.
+        waitUntil(timeoutMillis = TIMEOUT_MILLIS) { watcher.announced.size == 2 && watcher.stillHeld().isEmpty() }
     }
 
     private companion object {

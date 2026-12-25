@@ -21,6 +21,18 @@ class WebPageStateTest {
         state.status shouldBe WebPageStatus.LOADED
     }
 
+    /** The failure replaces the web view on the screen, and the state lives on: what it still holds is a leak (ADR 0036). */
+    @Test
+    fun aFailedPage_letsGoOfItsWebView() {
+        var webViewUsed = false
+        state.goBack = { webViewUsed = true }
+
+        state.onFailed()
+        state.goBack()
+
+        webViewUsed shouldBe false
+    }
+
     @Test
     fun aRefusedNavigation_failsOnlyAPageThatNeverShowed() {
         state.onRefused()

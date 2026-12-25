@@ -64,7 +64,7 @@ internal class WebPageState(val onExternalLink: (String) -> Unit) {
         private set
     var canGoBack by mutableStateOf(false)
 
-    /** Set by the platform's web view. */
+    /** Set by the platform's web view, which it holds: gone as soon as that view is ([onFailed]), or the state would keep it. */
     var goBack: () -> Unit = {}
 
     fun onLoaded() {
@@ -75,6 +75,7 @@ internal class WebPageState(val onExternalLink: (String) -> Unit) {
     fun onFailed() {
         status = WebPageStatus.FAILED
         canGoBack = false
+        goBack = {}
     }
 
     /** A page that was already shown stays; one that only led away from the allowed sites has nothing to show. */
