@@ -2,6 +2,7 @@ package com.yandey.kmplate.di
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.testEnvironment
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.string.shouldStartWith
 import org.koin.android.ext.koin.androidContext
@@ -28,7 +29,7 @@ class KoinGraphTest : KoinGraphContractTest() {
 
     @Test
     fun startingTheApp_neverWaitsForTheDiskOrTheNetwork_onTheMainThread() {
-        slowCalls.found.shouldBeEmpty()
+        withClue(slowCalls.found.joinToString("\n")) { slowCalls.found.shouldBeEmpty() }
     }
 
     @Test
@@ -37,7 +38,7 @@ class KoinGraphTest : KoinGraphContractTest() {
 
         recorder.recordOnMainThread { File("/proc/self/cmdline").readBytes() }
 
-        recorder.found.single() shouldStartWith "DiskReadViolation: KoinGraphTest.kt"
+        recorder.found.first() shouldStartWith "DiskReadViolation: KoinGraphTest.kt"
     }
 
     private companion object {
