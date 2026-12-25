@@ -169,6 +169,7 @@ graph TD
     feature_registration_domain --> core_common
     feature_registration_presentation --> core_designsystem
     feature_registration_presentation --> core_navigation
+    feature_registration_presentation --> core_platform
     feature_registration_presentation --> core_presentation
     feature_registration_presentation --> feature_registration_domain
     feature_registration_testing --> feature_registration_domain
