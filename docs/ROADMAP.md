@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is in progress: [its plan and status table](#cycle-10-phases-6063-speed-images-files-language).
 
 ---
 
@@ -2167,6 +2167,64 @@ Goal: apps made from the template can take its later improvements, and a new eng
 - [x] CI leftover: check whether two unnamed `@Single PeriodicTask` bindings can replace each other in Koin; add a test, and fix it if it's real (KMP-4102: it was real, two `PeriodicTask` functions are one key and only one task ran. Each task is now its own class, Konsist forbids a list member as a binding function, and `KoinGraphContractTest` names both declared tasks on the device and the simulator)
 
 **Verify:** a renamed copy from the previous tag takes the newest template release by following `UPGRADING.md` and passes `check`. Each handbook recipe is followed once in CI or by hand, with the result recorded.
+
+## Cycle 10 (Phases 60–63): speed, images, files, language
+
+**Approved by the owner on 2026-12-25**, while Phase 54 still waits for an iOS run on `main`. The phases run in order, one at a time.
+
+**Order and why.**
+- **60 first:** its scrolling benchmark shows whether the images of 61 make lists slower.
+- **61 before 62:** the profile photo of 62 is shown with the shared image component.
+- **63 last:** it depends on none of the others.
+
+**Rules for every ticket:** as in Cycles 5–9 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure) | none | 🔄 |
+| 10 | 61 | [Images done once](#phase-61-images-done-once) | 60 | ⬜ |
+| 10 | 62 | [Sending files](#phase-62-sending-files) | 61 | ⬜ |
+| 10 | 63 | [App language](#phase-63-app-language) | none | ⬜ |
+
+## Phase 60: Speed you can measure
+
+Goal: "it feels slow" becomes a number, and start-up does no slow work on the main thread.
+
+- [ ] KMP-6001: a scrolling benchmark on a release build, run on a connected phone with one command; not on CI
+- [ ] KMP-6002: the encryption and settings-file setup leaves the main thread at start-up
+- [ ] KMP-60xx: close-out
+
+**Verify:** both benchmarks give numbers before and after; a test fails when that setup is back on the main thread.
+
+## Phase 61: Images done once
+
+Goal: every image in the app loads by the app's own rules, and a feature writes no code for loading or failure.
+
+- [ ] KMP-6101: one image setup with an ADR: the app's network rules, memory and disk limits
+- [ ] KMP-6102: one shared image component with a loading and a failure look, and a Konsist rule that features use it
+- [ ] KMP-61xx: close-out
+
+**Verify:** tests for a slow, a missing and a failed image; the scrolling benchmark doesn't get worse.
+
+## Phase 62: Sending files
+
+Goal: a feature lets the user pick a file and sends it, with progress and typed errors.
+
+- [ ] KMP-6201: pick a photo or a file on both platforms, with no permission
+- [ ] KMP-6202: upload with progress, cancel and typed errors, without the whole file in memory
+- [ ] KMP-6203: a profile photo in the `registration` sample
+- [ ] KMP-62xx: close-out
+
+**Verify:** tests for a large file, a cancelled upload and a lost connection.
+
+## Phase 63: App language
+
+Goal: the user picks the app's language apart from the phone's (the open decision of Phase 19).
+
+- [ ] KMP-6301: the app's language through each system's own setting, with a link from the settings screen
+- [ ] KMP-63xx: close-out
+
+**Verify:** texts, dates and the language sent to the server change together.
 
 ---
 
