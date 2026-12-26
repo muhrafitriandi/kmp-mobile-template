@@ -16,14 +16,12 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -116,10 +114,13 @@ fun TabBar(
             val selected = index == selectedIndex
             val onClick = { onTabSelected(index) }
             val iconContent: (@Composable () -> Unit)? = icon?.let { { Icon(it, contentDescription = null) } }
-            if (iconContent != null && !primary) {
-                LeadingIconTab(selected, onClick, label, iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
-            } else {
-                Tab(selected, onClick, text = label, icon = iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
+            // Other colors, as in another theme starts the tab again: M3 would fade its colors after the rest of the screen (KMP-6302).
+            key(selectedContent, unselectedContent) {
+                if (iconContent != null && !primary) {
+                    LeadingIconTab(selected, onClick, label, iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
+                } else {
+                    Tab(selected, onClick, text = label, icon = iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
+                }
             }
         }
     }
@@ -143,15 +144,9 @@ private fun widestTab(
     labelStyle: TextStyle,
     iconBesideLabel: Boolean,
 ): Dp {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    return remember(tabs, labelStyle, iconBesideLabel, measurer, density) {
-        val widest = tabs.maxOfOrNull { tab ->
-            val label = with(density) { measurer.measure(tab.label, labelStyle, maxLines = 1).size.width.toDp() }
-            if (iconBesideLabel && tab.icon != null) label + IconBesideLabelWidth else label
-        }
-        (widest ?: 0.dp) + TabPadding * 2
-    }
+    val widths = textWidths(tabs.map { it.label }, labelStyle)
+    val widest = tabs.zip(widths).maxOfOrNull { (tab, width) -> if (iconBesideLabel && tab.icon != null) width + IconBesideLabelWidth else width }
+    return (widest ?: 0.dp) + TabPadding * 2
 }
 
 /** The padding M3's Tab puts on both sides of its label. */

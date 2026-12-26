@@ -11,6 +11,7 @@ import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
+import com.yandey.kmplate.feature.registration.data.local.PhotoServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileFiles
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileStore
@@ -47,7 +48,7 @@ class ProfileRepositoryIntegrationTest {
         ProfileRepositoryImpl(
             ProfileStore(
                 DataStoreKeyValueStoreFactory(
-                    AppDirectories(directory.toString()),
+                    AppDirectories(files = directory.toString(), cache = directory.toString()),
                     TestAppDispatchers(StandardTestDispatcher(testScheduler)),
                     ApplicationScope(backgroundScope),
                     FakeDataCipher(),
@@ -55,6 +56,7 @@ class ProfileRepositoryIntegrationTest {
             ),
             taken,
             ProfileServiceLocalDataSource(taken, AlwaysOnline),
+            PhotoServiceLocalDataSource(AlwaysOnline),
             FakePendingWriteStore(),
             FakeBackgroundScheduler(),
         )

@@ -141,6 +141,36 @@ class GetArticlesUseCase(private val repository: ArticleRepository) {
 
 ---
 
+## Language-specific logic
+
+**[Project]** Logic that differs between Indonesian and English injects `CurrentLanguage` (`core:common/locale`, [ADR 0039](../../../docs/adr/0039-app-language.md)), in any layer. `language: StateFlow<AppLanguage>` is what the app shows now, also while it follows the phone.
+
+```kotlin
+// Illustrative.
+// domain: one decision, made when the use case runs
+@Factory
+class GetInvoiceNoteUseCase(private val current: CurrentLanguage) {
+    operator fun invoke(): InvoiceNote = when (current.language.value) {
+        AppLanguage.INDONESIAN -> InvoiceNote.WITH_TAX_NUMBER
+        AppLanguage.ENGLISH -> InvoiceNote.PLAIN
+    }
+}
+
+// data: the server's text again whenever the language changes
+override fun observeTerms(): Flow<Terms> = current.language.flatMapLatest { language -> dao.observeTerms(language.code) }.map { it.toDomain() }
+
+// presentation: a part of the state that follows the language
+collectIntoState(current.language) { copy(showsTaxNumber = it == AppLanguage.INDONESIAN) }
+```
+
+- **[Project]** Use an exhaustive `when` without `else`: a new language then stops the build at every place that has to decide.
+- **[Project]** Never for a text, a date or a number. Those are `stringResource`, `LocaleFormat` and `MoneyFormat`, and the server gets `Accept-Language` by itself.
+- **[Project]** Text from the server that is stored on the device keeps its language. Store the language's `code` with it, or load it again when `language` changes.
+- **[Project]** Features never read the platform's locale (`Locale.current`, `java.util.Locale`): Konsist `PlacementTest` fails. Only the screen that lets the user choose injects `LanguageSetting` (`core:platform`).
+- Tests pass `FakeCurrentLanguage(AppLanguage.INDONESIAN)` (`core:testing`) and set its `language` to change it.
+
+---
+
 ## Errors across layers
 
 ```text
@@ -177,6 +207,7 @@ exception ──safeApiCall / safeDbCall (data source)──▶ DataError ──
 | Turning HTTP 401 into `DataError.Network.UNAUTHORIZED` | data (`safeApiCall` in the remote data source) |
 | Turning backend code `SUBSCRIPTION_REQUIRED` into `CommentsError.SubscriptionRequired` (illustrative) | data (repository) |
 | Turning `UNAUTHORIZED` into "Please sign in again" | presentation (`toMessage()`) |
+| A rule that differs per language | the layer that owns the rule, through `CurrentLanguage` ([Language-specific logic](#language-specific-logic)) |
 | Choosing which screen to open next | presentation (UiEffect → Navigator) |
 
 ---

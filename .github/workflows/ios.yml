@@ -3,12 +3,20 @@
 # owner decision). Nightly and manual runs test every module; a PR tests only the modules its change can break
 # (scripts/affected-modules.sh, kmp-build-logic "Affected modules") and always builds the app in Xcode. A cheap Linux job
 # picks the modules; a heavy selection is split across two macOS runners (scripts/ios-shards.mjs, KMP-3303). In the template repository a nightly job also scaffolds a new project and tests it (scripts/ci-scaffold.sh).
+# Jobs that get no Mac from GitHub are started again by ios-without-a-mac.yml (ADR 0041).
 name: iOS
 
 on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Only for ios-without-a-mac.yml: the PR merge commit to test again. Empty: test every module of the branch"
+        default: ""
+      shards:
+        description: "Only for ios-without-a-mac.yml: the shards to test, such as 1,2"
+        default: ""
   pull_request:
     types: [opened, synchronize, reopened, labeled]
 
@@ -47,6 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.commit }}
           # On a PR: its merge commit and the first parent (the base branch), to find the changed files.
           fetch-depth: 2
       - uses: ./.github/actions/setup-gradle
@@ -55,15 +64,23 @@ jobs:
       - name: Select and split the modules to test
         id: shards
         shell: bash
+        env:
+          RETRY_COMMIT: ${{ inputs.commit }}
+          SHARDS: ${{ inputs.shards }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then base=HEAD^1; else base=$(git hash-object -t tree /dev/null); fi
-          matrix=$(scripts/affected-modules.sh iosSimulatorArm64Test "$base" | node scripts/ios-shards.mjs)
+          # GitHub shows a retry's result on the branch's newest commit. When that isn't the one to test, nothing runs.
+          if [ -n "$RETRY_COMMIT" ] && [ "$(git rev-parse HEAD^2)" != "$GITHUB_SHA" ]; then echo "The branch has a newer commit."; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ -n "$RETRY_COMMIT" ]; then base=HEAD^1; else base=$(git hash-object -t tree /dev/null); fi
+          matrix=$(scripts/affected-modules.sh iosSimulatorArm64Test "$base" | node scripts/ios-shards.mjs "$SHARDS")
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          # Read by scripts/ios-without-a-mac.mjs, so that a retry tests the same commit.
+          echo "::notice title=Tested commit::$(git rev-parse HEAD)"
 
   ios:
     name: ios (${{ matrix.shard }})
     needs: select
+    if: needs.select.outputs.matrix
     runs-on: macos-15
     timeout-minutes: 90
     strategy:
@@ -74,6 +91,8 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - uses: ./.github/actions/setup-gradle
         with:
           save-cache: "true"
@@ -148,7 +167,7 @@ jobs:
   # Xcode build. Nightly and by hand only: it costs a second macOS run.
   scaffolded-ios-app:
     name: scaffolded ios app
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && !inputs.commit
     runs-on: macos-15
     timeout-minutes: 90
     # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.

@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.background
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.yandey.kmplate.core.common.report.CrashReporter
+import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import com.yandey.kmplate.core.testing.time.TestClock
 import kotlinx.coroutines.awaitCancellation
@@ -50,5 +51,8 @@ fun <P : Any> handler(
     }
 }
 
-fun testRunner(handlers: List<BackgroundTaskHandler<*>> = testHandlers(), crashReporter: CrashReporter = FakeCrashReporter()): TaskRunner =
-    createTaskRunner(handlers, Logger(StaticConfig()), crashReporter, TestClock())
+fun testRunner(
+    handlers: List<BackgroundTaskHandler<*>> = testHandlers(),
+    crashReporter: CrashReporter = FakeCrashReporter(),
+    preloads: List<Preload> = emptyList(),
+): TaskRunner = createTaskRunner(handlers, Logger(StaticConfig()), crashReporter, TestClock(), preloads)

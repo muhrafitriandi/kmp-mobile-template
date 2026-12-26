@@ -129,7 +129,7 @@ fun SearchField(
                     .then(if (frame.border != null) Modifier.border(frame.border, frame.shape) else Modifier)
                     .padding(horizontal = Spacing.L),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.L),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 if (leadingIcon != null) Icon(leadingIcon, contentDescription = null, tint = frame.muted)
                 Box(Modifier.weight(1f)) {

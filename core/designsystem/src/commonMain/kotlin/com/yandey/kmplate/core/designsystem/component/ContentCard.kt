@@ -82,9 +82,9 @@ fun ContentCard(
     val content: @Composable ColumnScope.() -> Unit = {
         media?.invoke()
         Column(Modifier.padding(contentPadding ?: CardContentPadding), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-            body?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            actions?.let { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) { it() } }
+            title?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
+            body?.let { Text(it, color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified, style = MaterialTheme.typography.bodyMedium) }
+            actions?.let { Row(Modifier.fillMaxWidth().padding(top = Spacing.Xs), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) { it() } }
         }
     }
     val cardShape = shape ?: CardDefaults.shape
@@ -129,7 +129,7 @@ private fun Dp.cardElevation(default: @Composable () -> CardElevation): CardElev
     if (isSpecified) CardDefaults.cardElevation(this, this, this, this, this, this) else default()
 
 @Composable
-private fun SampleMedia() = Surface(Modifier.fillMaxWidth().height(MediaHeight), color = MaterialTheme.colorScheme.tertiaryContainer) {}
+internal fun SampleMedia() = Surface(Modifier.fillMaxWidth().height(MediaHeight), color = MaterialTheme.colorScheme.tertiaryContainer) {}
 
 @PreviewLightDark
 @PreviewFontScale

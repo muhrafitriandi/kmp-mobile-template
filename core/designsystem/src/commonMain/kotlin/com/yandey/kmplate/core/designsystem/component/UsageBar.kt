@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -72,6 +73,9 @@ private val DefaultThickness = 12.dp
 private val DefaultGap = 2.dp
 private val DefaultShape = RoundedCornerShape(6.dp)
 private val LegendDotSize = 8.dp
+private val BarSpacing = 10.dp
+private val LegendSpacing = 6.dp
+private val LegendItemSpacing = 14.dp
 
 /**
  * How a total splits into parts, like storage, a budget or a data plan: [segments] side by side on a track, what's
@@ -91,7 +95,7 @@ fun UsageBar(
 ) {
     val fractions = segmentFractions(segments)
     val description = segments.zip(fractions).joinToString { (segment, fraction) -> "${segment.label} ${percentLabel(fraction)}" }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BarSpacing)) {
         totalLabel?.let { Text(it, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
         val bar: @Composable (Modifier) -> Unit = { barModifier ->
             Row(
@@ -108,15 +112,20 @@ fun UsageBar(
                 if (rest > 0f) Spacer(Modifier.weight(rest))
             }
         }
+        // The bar already speaks for every part, so the legend is hidden from screen readers.
         when (legend) {
-            LegendPosition.Inline -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            LegendPosition.Inline -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 bar(Modifier.weight(1f))
-                Legend(segments, fractions, showPercent, Modifier.weight(1f))
+                Column(Modifier.atMostHalf().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(LegendSpacing)) { LegendItems(segments, fractions, showPercent) }
             }
 
             LegendPosition.Below -> {
                 bar(Modifier.fillMaxWidth())
-                Legend(segments, fractions, showPercent)
+                FlowRow(
+                    Modifier.clearAndSetSemantics {},
+                    horizontalArrangement = Arrangement.spacedBy(LegendItemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(LegendSpacing),
+                ) { LegendItems(segments, fractions, showPercent) }
             }
 
             LegendPosition.None -> bar(Modifier.fillMaxWidth())
@@ -124,27 +133,23 @@ fun UsageBar(
     }
 }
 
-/** The bar already speaks for every part, so the legend is hidden from screen readers. */
+/** Leaves the bar beside a legend with long labels at least half of the width. */
+private fun Modifier.atMostHalf(): Modifier = layout { measurable, constraints ->
+    val legend = measurable.measure(if (constraints.hasBoundedWidth) constraints.copy(maxWidth = constraints.maxWidth / 2) else constraints)
+    layout(legend.width, legend.height) { legend.placeRelative(0, 0) }
+}
+
 @Composable
-private fun Legend(
+private fun LegendItems(
     segments: List<UsageSegment>,
     fractions: List<Float>,
     showPercent: Boolean,
-    modifier: Modifier = Modifier,
 ) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    FlowRow(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-        segments.zip(fractions).forEach { (segment, fraction) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-                Box(Modifier.size(LegendDotSize).background(segment.color, CircleShape))
-                Text(
-                    buildAnnotatedString {
-                        append(segment.label)
-                        if (showPercent) withStyle(SpanStyle(color = muted)) { append(" " + percentLabel(fraction)) }
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
+    segments.zip(fractions).forEach { (segment, fraction) ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LegendSpacing)) {
+            Box(Modifier.size(LegendDotSize).background(segment.color, CircleShape))
+            Text(segment.label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium)
+            if (showPercent) Text(percentLabel(fraction), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
