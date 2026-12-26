@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
@@ -14,7 +15,7 @@ import kotlin.test.Test
 class PlatformNetworkErrorTest {
     @Test
     fun connectionFailures_meanNoInternet() {
-        listOf(UnknownHostException(), UnresolvedAddressException(), ConnectException(), NoRouteToHostException()).forEach {
+        listOf(UnknownHostException(), UnresolvedAddressException(), ConnectException(), NoRouteToHostException(), SocketException("Broken pipe")).forEach {
             withClue("$it") { it.platformNetworkError() shouldBe DataError.Network.NO_INTERNET }
         }
     }

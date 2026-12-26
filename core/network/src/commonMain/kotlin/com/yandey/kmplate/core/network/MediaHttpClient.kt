@@ -14,15 +14,27 @@ class MediaHttpClient(
     val client: HttpClient,
 )
 
-/** The API client's engine, timeouts, retries and log, and nothing that says who asks. The log never holds a file's bytes. */
+/**
+ * The API client's engine and log, and nothing that says who asks. The log never holds a file's bytes. It gives up on a
+ * silent host sooner than the API's client: one that doesn't answer holds up the other pictures from there, and the user
+ * can do without a picture.
+ */
 fun createMediaHttpClient(
     engine: HttpClientEngine,
     config: NetworkConfig,
     logger: Logger,
 ): MediaHttpClient = MediaHttpClient(
     HttpClient(engine) {
-        installTimeouts()
-        installRetry()
+        installTimeouts(MediaClientDefaults.CONNECT_TIMEOUT_MS, MediaClientDefaults.SOCKET_TIMEOUT_MS)
+        installRetry(MediaClientDefaults.MAX_RETRIES)
         installLogging(logger, if (config.logLevel == LogLevel.NONE) LogLevel.NONE else LogLevel.INFO)
     },
 )
+
+internal object MediaClientDefaults {
+    const val CONNECT_TIMEOUT_MS = 10_000L
+
+    /** Between two pieces of a file, so a large one on a slow connection still arrives. */
+    const val SOCKET_TIMEOUT_MS = 10_000L
+    const val MAX_RETRIES = 1
+}

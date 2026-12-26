@@ -20,6 +20,7 @@ import io.ktor.client.request.accept
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -65,19 +66,20 @@ internal val NetworkJson = Json {
     coerceInputValues = true
 }
 
-/** The same limits for every client of the app. */
-internal fun HttpClientConfig<*>.installTimeouts() = install(HttpTimeout) {
-    connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
-    socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
-    requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
-}
+/** The API's limits by default. One request as a whole has the same limit in every client. */
+internal fun HttpClientConfig<*>.installTimeouts(connectMillis: Long = HttpClientDefaults.CONNECT_TIMEOUT_MS, socketMillis: Long = HttpClientDefaults.SOCKET_TIMEOUT_MS) =
+    install(HttpTimeout) {
+        connectTimeoutMillis = connectMillis
+        socketTimeoutMillis = socketMillis
+        requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
+    }
 
 /** Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH. */
-internal fun HttpClientConfig<*>.installRetry() = install(HttpRequestRetry) {
-    retryIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, response ->
+internal fun HttpClientConfig<*>.installRetry(maxRetries: Int = HttpClientDefaults.MAX_RETRIES) = install(HttpRequestRetry) {
+    retryIf(maxRetries) { request, response ->
         request.method in HttpClientDefaults.IDEMPOTENT_METHODS && response.status.value >= HttpClientDefaults.FIRST_SERVER_ERROR
     }
-    retryOnExceptionIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, cause ->
+    retryOnExceptionIf(maxRetries) { request, cause ->
         request.method in HttpClientDefaults.IDEMPOTENT_METHODS && cause !is CancellationException
     }
     exponentialDelay(maxDelayMs = HttpClientDefaults.MAX_RETRY_DELAY_MS)
@@ -90,6 +92,9 @@ internal fun HttpClientConfig<*>.installLogging(logger: Logger, logLevel: LogLev
         override fun log(message: String) = networkLogger.d { message }
     }
     level = logLevel
+    // To log a body Ktor copies it into memory first, and sends it from a scope that a cancelled upload doesn't stop.
+    // Its type tells, not its class: reporting the progress wraps it.
+    filter { request -> !logLevel.body || (request.body as? OutgoingContent)?.contentType?.match(ContentType.MultiPart.Any) != true }
     sanitizeHeader { it == HttpHeaders.Authorization || it == HttpHeaderNames.CLIENT_ID }
 }
 

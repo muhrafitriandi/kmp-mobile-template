@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
@@ -18,6 +20,7 @@ import com.yandey.kmplate.core.designsystem.component.shimmer
 import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.image.PreloadImages
 import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.paging.PagedLazyColumn
 import com.yandey.kmplate.core.presentation.text.UiText
@@ -25,6 +28,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,6 +45,8 @@ internal fun ArticleList(
     onLoadMore: () -> Unit,
     onArticleClick: (Long) -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    PreloadImages(listState, articles, DpSize(ThumbnailSize, ThumbnailSize)) { it.imageUrl }
     PagedLazyColumn(
         items = articles,
         key = { it.id },
@@ -48,6 +54,7 @@ internal fun ArticleList(
         endReached = endReached,
         onLoadMore = onLoadMore,
         loadMoreError = loadMoreError,
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         endOfList = {
@@ -100,4 +107,4 @@ private fun ArticleRow(
 private const val SKELETON_ROWS = 8
 
 // The skeleton's sample article: a typical title (two lines on a phone), drawn as shimmer lines, never shown or read.
-private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", "3 Dec 2026", "")
+private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", LocalDate(2026, 12, 3), "")
