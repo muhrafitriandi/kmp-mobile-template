@@ -16,9 +16,6 @@
 		<string>en</string>
 		<string>id</string>
 	</array>
-	<!-- Offer the app's language in Settings also to a user whose phone has only one language (ADR 0039). -->
-	<key>UIPrefersShowingLanguageSettings</key>
-	<true/>
 	<!-- Background work (ADR 0017): two fixed windows; the app keeps its own queue (core:background, BackgroundWindows). -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>

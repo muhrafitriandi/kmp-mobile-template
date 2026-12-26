@@ -5,7 +5,6 @@ import com.yandey.kmplate.core.background.BackgroundTaskHandler
 import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.background.createTaskRunner
 import com.yandey.kmplate.core.common.report.CrashReporter
-import com.yandey.kmplate.core.common.startup.Preload
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Factory
@@ -27,6 +26,5 @@ class CoreBackgroundModule {
         logger: Logger,
         crashReporter: CrashReporter,
         clock: Clock,
-        preloads: List<Preload>,
-    ): TaskRunner = createTaskRunner(handlers, logger, crashReporter, clock, preloads)
+    ): TaskRunner = createTaskRunner(handlers, logger, crashReporter, clock)
 }

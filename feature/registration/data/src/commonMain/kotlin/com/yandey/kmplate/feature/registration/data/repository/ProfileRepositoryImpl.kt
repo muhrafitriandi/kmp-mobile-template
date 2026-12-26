@@ -5,7 +5,6 @@ import com.yandey.kmplate.core.background.ExistingTaskPolicy
 import com.yandey.kmplate.core.background.NoPayload
 import com.yandey.kmplate.core.background.OneTimeTask
 import com.yandey.kmplate.core.background.TaskConstraints
-import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.flatMap
@@ -17,7 +16,6 @@ import com.yandey.kmplate.core.common.sync.Outbox
 import com.yandey.kmplate.core.common.sync.PendingWriteStore
 import com.yandey.kmplate.core.common.sync.newRequestKey
 import com.yandey.kmplate.feature.registration.data.background.RegistrationTasks
-import com.yandey.kmplate.feature.registration.data.local.PhotoServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileStore
 import com.yandey.kmplate.feature.registration.data.local.TakenUsernamesLocalDataSource
@@ -49,7 +47,6 @@ internal class ProfileRepositoryImpl(
     private val store: ProfileStore,
     private val takenUsernames: TakenUsernamesLocalDataSource,
     private val service: ProfileServiceLocalDataSource,
-    private val photos: PhotoServiceLocalDataSource,
     pendingWrites: PendingWriteStore,
     private val scheduler: BackgroundScheduler,
 ) : ProfileRepository {
@@ -59,8 +56,6 @@ internal class ProfileRepositoryImpl(
 
     override suspend fun isUsernameAvailable(username: String): Result<Boolean, DataError> =
         takenUsernames.isTaken(username).map { taken -> !taken && store.current().profile?.username != username }
-
-    override suspend fun sendPhoto(photo: LocalFile, onProgress: (Float) -> Unit): Result<String, DataError> = photos.send(photo, onProgress)
 
     override suspend fun save(profile: Profile): Result<Profile, RegistrationError> {
         val requestKey = newRequestKey()

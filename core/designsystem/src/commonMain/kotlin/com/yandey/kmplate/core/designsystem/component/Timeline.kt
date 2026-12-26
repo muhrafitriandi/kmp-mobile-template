@@ -123,7 +123,6 @@ fun Timeline(
     val completed = colors.completedColor.takeOrElse { scheme.primary }
     val upcoming = colors.upcomingColor.takeOrElse { scheme.outlineVariant }
     val currentColor = colors.currentColor.takeOrElse { scheme.tertiary }
-    val timeWidth = maxOf(TimeColumnWidth, textWidths(events.map { it.time.orEmpty() }, MaterialTheme.typography.labelMedium).max())
     Column(modifier) {
         events.forEachIndexed { index, event ->
             val state = stepState(index, current)
@@ -134,7 +133,7 @@ fun Timeline(
             }
             val stateText = state.label()
             Row(Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                if (timePosition == TimePosition.Start) EventTime(event.time, Modifier.width(timeWidth))
+                if (timePosition == TimePosition.Start) EventTime(event.time, Modifier.width(TimeColumnWidth))
                 Column(Modifier.fillMaxHeight().width(size + CurrentHaloWidth * 2), horizontalAlignment = Alignment.CenterHorizontally) {
                     EventMarker(index, event, state, marker, size, color)
                     if (index < events.lastIndex) {
@@ -185,7 +184,7 @@ private fun EventMarker(
                     Icon(it, contentDescription = null, modifier = Modifier.size(size * GLYPH_FRACTION), tint = onMarker)
                 }
 
-                TimelineMarker.Number -> MarkText("${index + 1}", size * NUMBER_FRACTION, color = onMarker, fontWeight = FontWeight.SemiBold)
+                TimelineMarker.Number -> Text("${index + 1}", color = onMarker, fontSize = (size * NUMBER_FRACTION).fixedSp(), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -218,8 +217,8 @@ private val SampleEvents
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun TimelineMarkersPreview() {
-    Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-        TimelineMarker.entries.forEach { Timeline(events = SampleEvents, currentIndex = 2, marker = it, showDescriptions = false) }
+    Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        TimelineMarker.entries.forEach { Timeline(events = SampleEvents, currentIndex = 2, modifier = Modifier.weight(1f), marker = it, showDescriptions = false) }
     }
 }
 

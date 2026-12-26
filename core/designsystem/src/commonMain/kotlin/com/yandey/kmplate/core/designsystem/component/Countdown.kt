@@ -127,8 +127,7 @@ private const val RING_START = -90f
 
 /**
  * Time left until something: a sale ends, a booking expires, a match starts. Stateless: the caller ticks [remaining]
- * (e.g. once a second). Below [urgentBelow] it turns to the urgent color. Large text is drawn as large as one line allows.
- * Screen readers hear the whole time at once.
+ * (e.g. once a second). Below [urgentBelow] it turns to the urgent color. Screen readers hear the whole time at once.
  */
 @Composable
 fun Countdown(
@@ -155,7 +154,7 @@ fun Countdown(
         CountdownSeparator.None -> null
     }
     val description = parts.zip(labels).joinToString(" ") { (part, label) -> "${part.second} $label" }
-    Row(modifier.clearAndSetSemantics { contentDescription = description }.shrinkToFit(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Row(modifier.clearAndSetSemantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         parts.forEachIndexed { index, (unit, value) ->
             if (index > 0 && separatorText != null) Text(separatorText, color = accent, style = digits)
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {

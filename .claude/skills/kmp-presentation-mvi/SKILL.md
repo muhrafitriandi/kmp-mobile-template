@@ -254,7 +254,7 @@ internal fun ArticleListLoadingPreview() {
 
 ```kotlin
 // feature/articles — model/ArticleUiModel.kt (live code)
-/** An article as the screens show it. [publishedOn] is the reader's calendar day, null when it isn't known. */
+/** An article as the screens show it: everything already formatted. [publishedLabel] is null when the date isn't known. */
 @Immutable
 internal data class ArticleUiModel(
     val id: Long,
@@ -262,19 +262,22 @@ internal data class ArticleUiModel(
     val summary: String,
     val imageUrl: String?,
     val siteName: String,
-    val publishedOn: LocalDate?,
+    val publishedLabel: String?,
     val url: String,
 )
 
 // mapper/ArticleUiMapper.kt (live code)
-/** The publish date is the day in [timeZone] (the device's by default), so "today" matches the reader's calendar. */
-internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault()) = ArticleUiModel(
+/**
+ * The publish date in [timeZone] (the device's by default), so "today" matches the reader's calendar,
+ * written in [localeTag]'s medium date style ("Dec 3, 2026", "3 Des 2026").
+ */
+internal fun Article.toUiModel(timeZone: TimeZone = TimeZone.currentSystemDefault(), localeTag: String = currentLocaleTag()) = ArticleUiModel(
     id = id,
     title = title,
     summary = summary,
     imageUrl = imageUrl,
     siteName = siteName,
-    publishedOn = publishedAt?.toLocalDateTime(timeZone)?.date,
+    publishedLabel = publishedAt?.let { LocaleFormat.date(it, timeZone = timeZone, localeTag = localeTag) },
     url = url,
 )
 
@@ -292,14 +295,14 @@ internal fun CommentsError.toMessage(): UiText = when (this) {
 }
 ```
 
-- `publishedOn` is the day in the reader's time zone; `sourceAndDate()` writes it in the reader's language ("Dec 3, 2026", "3 Des 2026"). `ArticlesError.Data` delegates to the shared `DataError` mapping in `core:presentation`.
+- `publishedLabel` is already formatted in the reader's language ("Dec 3, 2026", "3 Des 2026"). `ArticlesError.Data` delegates to the shared `DataError` mapping in `core:presentation`.
 
-- **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are prepared for display in `mapper/`, never inside composables; only what depends on the user's language is written where it is drawn (next points).
-- **[KMP]** Write user-visible dates and decimals with `LocaleFormat` (`core:designsystem`, `format/`): `date(date, display)` (a `LocalDate`, or an `Instant` in a `timeZone`) and `decimal(value, fractionDigits)` call the platform formatter (java.time / java.text, Foundation), because kotlinx-datetime has no localized month names and `"$a.$b"` hardcodes the separator. Money stays with `MoneyFormat`. A mapper takes the `TimeZone` as a parameter with the device's as default, so a test can pin it.
+- **[Project]** UI models are named `<Model>UiModel`, live in `model/`, are `@Immutable` (stable for Compose, **kmp-compose-architecture**), and are formatted for display in `mapper/`, never inside composables.
+- **[KMP]** Write user-visible dates and decimals with `LocaleFormat` (`core:designsystem`, `format/`): `date(date, display)` (a `LocalDate`, or an `Instant` in a `timeZone`) and `decimal(value, fractionDigits)` call the platform formatter (java.time / java.text, Foundation), because kotlinx-datetime has no localized month names and `"$a.$b"` hardcodes the separator. Money stays with `MoneyFormat`. Take the `TimeZone` and the locale tag as parameters with the device's as default, so a test can pin them.
 - **[Project] Pick a date's format from `DateDisplay`** (ADR 0034), first that fits: a `Style` (`SHORT`, `MEDIUM` by default, `LONG`, `FULL`), a `Skeleton("yMMM")` (the parts; the locale picks their order), a `Pattern("dd MMM yyyy")` (exactly this order in every language, only for a prescribed format). An app's own formats are constants in one object. `YYYY` and other letters the platforms read differently are refused.
-- **[Project] Dates and numbers are written where they are drawn, never in a mapper** ([ADR 0039](../../../docs/adr/0039-app-language.md)): a ViewModel lives on when the user changes the app's language, and its text would stay in the old one. The UI model carries the `LocalDate`, `Instant` or number, and the composable calls `LocaleFormat`, or passes it to a `UiText` argument. `PlacementTest` checks it. Skeletons, `LocaleFormat.relative` (null past its limit, then show the date) and `LocaleFormat.range` also need Android's ICU, which JVM tests don't have.
+- **[Project] Only a `Style`, a `Pattern` and a decimal are formatted in the mapper.** Skeletons, `LocaleFormat.relative` ("yesterday"; null past its limit, then show the date) and `LocaleFormat.range` use Android's ICU, which the JVM of a mapper's tests doesn't have, so the UI model carries the `LocalDate` or `Instant` and the composable formats it.
 - **[Project] Times of day are formatted where they are drawn too.** The user's 12- or 24-hour choice is a device setting that Android only gives through a `Context`, so the UI model carries the `LocalTime` (already in the device's time zone) and the composable writes `LocaleFormat.time(time, deviceHourCycle())` or `dateTime(instant, deviceHourCycle())` (live: `BackgroundTasksHomeScreen`, `TaskEventUiModel.time`). Never build `HH:mm` by hand. A UI test reads `deviceHourCycle()` inside `setContent` and builds the expected text with the same call, so it passes under either setting.
-- User-visible text always comes from `Res.string.*` (Compose resources). Dynamic values (names, a server's text) are plain `String` fields in the UI model.
+- User-visible text always comes from `Res.string.*` (Compose resources). Dynamic values (names, amounts, formatted dates) are plain `String` fields in the UI model.
 - Full-screen error (`LoadState.Error`) when nothing is cached. A user message when cached content is already visible.
 - **[Project]** `DataError.toMessage()` (`core:presentation/error/DataErrorMapper.kt`, live) maps every technical error to a shared `error_*` string. It never shows a backend message (`DataError.Api.message`) by default: only a feature mapper may opt in, with `UiText.Dynamic`, when the API promises text written for users (`kmp-error-handling`).
 

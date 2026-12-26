@@ -28,7 +28,7 @@ class CreateProfileUseCase(private val repository: ProfileRepository) {
             validated(ProfileInput.EMAIL, RegistrationRules.email, profile.email).flatMap { email ->
                 validated(ProfileInput.AGE, RegistrationRules.age, profile.age).flatMap { age ->
                     validated(ProfileInput.PASSWORD, RegistrationRules.password, profile.password).flatMap { validCountry(profile.country) }.map { country ->
-                        Profile(username, email, age, ProfileStatus.Pending, country, profile.photoId)
+                        Profile(username, email, age, ProfileStatus.Pending, country)
                     }
                 }
             }

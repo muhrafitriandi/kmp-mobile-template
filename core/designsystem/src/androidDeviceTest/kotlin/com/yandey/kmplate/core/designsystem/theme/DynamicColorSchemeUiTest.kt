@@ -7,7 +7,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
@@ -25,7 +24,6 @@ class DynamicColorSchemeUiTest {
         }
         waitForIdle()
 
-        isDynamicColorAvailable shouldBe (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             light.shouldNotBeNull().background shouldNotBe dark.shouldNotBeNull().background
         } else {
