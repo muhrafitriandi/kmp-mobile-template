@@ -6,7 +6,8 @@
 // shard 1, with no tasks when nothing is selected: it runs the Xcode build.
 // Weights are rough link-and-run costs measured on CI (docs/BUILD_TIMES.md): the app links everything, a presentation
 // module or the design system runs Compose UI tests, any other module runs plain tests.
-// Usage: scripts/affected-modules.sh iosSimulatorArm64Test <base> | node scripts/ios-shards.mjs
+// A list of shard numbers keeps only those: a retry of the ones that got no Mac (ADR 0041).
+// Usage: scripts/affected-modules.sh iosSimulatorArm64Test <base> | node scripts/ios-shards.mjs [<shard>,<shard>]
 import { readFileSync } from 'node:fs';
 
 const TASK = 'iosSimulatorArm64Test';
@@ -35,5 +36,7 @@ export function shards(modules) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  console.log(JSON.stringify(shards(readFileSync(0, 'utf8').split('\n'))));
+  const only = (process.argv[2] ?? '').split(',').filter(Boolean).map(Number);
+  const { include } = shards(readFileSync(0, 'utf8').split('\n'));
+  console.log(JSON.stringify({ include: include.filter(({ shard }) => only.length === 0 || only.includes(shard)) }));
 }
