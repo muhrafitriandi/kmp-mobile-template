@@ -6,8 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -32,10 +35,10 @@ import coil3.annotation.DelicateCoilApi
 import coil3.decode.DataSource
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
+import com.yandey.kmplate.core.designsystem.component.ShimmerEffect
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.floats.shouldBeLessThan
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
@@ -47,6 +50,19 @@ private const val MOON = "https://images.example.com/moon.png"
 private const val MARS = "https://images.example.com/mars.png"
 private const val DESCRIPTION = "A planet"
 private const val TAG = "image"
+
+/** One color that doesn't move: a UI test stops an animation without an end, so the real highlight would never show. */
+private object StillShimmer : ShimmerEffect {
+    val color = Color.Yellow
+    override val cycleMillis = 0
+
+    override fun brush(
+        progress: Float,
+        size: Size,
+        base: Color,
+        highlight: Color,
+    ): Brush = SolidColor(color)
+}
 
 /** What each state draws, with a stand-in for the network that answers when the test says so. Device and simulator only. */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
@@ -73,7 +89,7 @@ class RemoteImageUiTest {
         show()
         // The same color everywhere: no icon and no highlight that would flash before every picture.
         mainClock.advanceTimeBy(100)
-        colors().size shouldBe 1
+        colors().single() shouldNotBe StillShimmer.color
 
         downloads.getValue(MOON).complete(Color.Red)
 
@@ -85,9 +101,8 @@ class RemoteImageUiTest {
         enablePlatformAccessibilityChecks()
         show()
 
-        // Half of the sweep: the highlight is in the middle.
-        mainClock.advanceTimeBy(900)
-        colors().size shouldBeGreaterThan 1
+        mainClock.advanceTimeBy(300)
+        colors() shouldBe setOf(StillShimmer.color)
 
         downloads.getValue(MOON).complete(Color.Red)
         waitUntil { colors() == setOf(Color.Red) }
@@ -201,7 +216,7 @@ class RemoteImageUiTest {
     private fun ComposeUiTest.show() {
         SingletonImageLoader.setUnsafe { context -> loader(context) }
         setContent {
-            AppTheme(dynamicColor = false) {
+            AppTheme(dynamicColor = false, shimmerEffect = StillShimmer) {
                 fallbackColor = MaterialTheme.colorScheme.onSurfaceVariant
                 if (onScreen) RemoteImage(url, DESCRIPTION, Modifier.testTag(TAG).size(size), fallback = ColorPainter(Color.Green))
             }
