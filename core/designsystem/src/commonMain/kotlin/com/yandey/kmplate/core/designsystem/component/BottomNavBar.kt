@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -16,10 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -93,33 +96,44 @@ fun BottomNavBar(
         unselectedIconColor = colors.unselectedContentColor,
         unselectedTextColor = colors.unselectedContentColor,
     )
-    NavigationBar(modifier = modifier, containerColor = colors.containerColor.takeOrElse { scheme.surfaceContainer }) {
-        items.forEachIndexed { index, item ->
-            val selected = index == selectedIndex
-            // Other colors, as in another theme starts the item again: M3 would fade its colors after the rest of the screen (KMP-6302).
-            key(itemColors) {
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onItemSelected(index) },
-                    icon = {
-                        val painter = if (selected) item.selectedIcon ?: item.icon else item.icon
-                        // Without a visible label the icon carries the name.
-                        val description = if (labels == NavLabelVisibility.Never) item.label else null
-                        val badgeCount = item.badgeCount
-                        if (badgeCount == null) {
-                            Icon(painter, contentDescription = description)
-                        } else {
-                            BadgedBox(badge = { CountBadge(count = badgeCount.takeIf { it > 0 }) }) { Icon(painter, contentDescription = description) }
-                        }
-                    },
-                    label = if (labels == NavLabelVisibility.Never) null else ({ Text(item.label) }),
-                    alwaysShowLabel = labels == NavLabelVisibility.Always,
-                    colors = itemColors,
-                )
+    BoxWithConstraints(modifier, propagateMinConstraints = true) {
+        val room = (maxWidth - ItemSpacing * (items.size - 1)) / items.size.coerceAtLeast(1) - LabelMargin
+        LimitedTextSize(textSizeThatFits(items.map { it.label }, MaterialTheme.typography.labelMedium) { widths -> widths.all { it <= room } }) {
+            NavigationBar(containerColor = colors.containerColor.takeOrElse { scheme.surfaceContainer }) {
+                items.forEachIndexed { index, item ->
+                    val selected = index == selectedIndex
+                    // Other colors, as in another theme starts the item again: M3 would fade its colors after the rest of the screen (KMP-6302).
+                    key(itemColors) {
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onItemSelected(index) },
+                            icon = {
+                                val painter = if (selected) item.selectedIcon ?: item.icon else item.icon
+                                // Without a visible label the icon carries the name.
+                                val description = if (labels == NavLabelVisibility.Never) item.label else null
+                                val badgeCount = item.badgeCount
+                                if (badgeCount == null) {
+                                    Icon(painter, contentDescription = description)
+                                } else {
+                                    BadgedBox(badge = { CountBadge(count = badgeCount.takeIf { it > 0 }) }) { Icon(painter, contentDescription = description) }
+                                }
+                            },
+                            label = if (labels == NavLabelVisibility.Never) null else ({ Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }),
+                            alwaysShowLabel = labels == NavLabelVisibility.Always,
+                            colors = itemColors,
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+/** The space M3's NavigationBar leaves between two items. */
+private val ItemSpacing = 8.dp
+
+/** The least space between two labels, on top of [ItemSpacing]. */
+private val LabelMargin = 8.dp
 
 private val SampleItems
     @Composable get() = listOf(

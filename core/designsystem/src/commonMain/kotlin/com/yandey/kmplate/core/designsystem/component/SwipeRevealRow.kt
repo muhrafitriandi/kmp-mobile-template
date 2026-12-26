@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -186,6 +187,7 @@ private fun SwipeRevealLayout(
     content: @Composable () -> Unit,
 ) {
     val full = rowWidth() > 0f && abs(offset()) >= rowWidth() * threshold
+    val labelSize = textSizeThatFits(actions.map { it.label }, MaterialTheme.typography.labelMedium) { widths -> widths.all { it <= actionWidth - Spacing.S * 2 } }
     Box(modifier) {
         if (offset() != 0f) {
             // Hidden from screen readers: the row's custom actions below are the accessible way in.
@@ -196,7 +198,7 @@ private fun SwipeRevealLayout(
                 val shown = if (full) actions.take(1) else actions
                 (if (side == SwipeSide.End) shown else shown.reversed()).forEach { action ->
                     val index = actions.indexOf(action)
-                    ActionButton(action, if (full) Modifier.weight(1f) else Modifier.width(actionWidth)) { onActionClick(index) }
+                    ActionButton(action, labelSize, if (full) Modifier.weight(1f) else Modifier.width(actionWidth)) { onActionClick(index) }
                 }
             }
         }
@@ -220,6 +222,7 @@ private fun SwipeRevealLayout(
 @Composable
 private fun ActionButton(
     action: SwipeAction,
+    labelSize: Float,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -230,7 +233,9 @@ private fun ActionButton(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(action.icon, contentDescription = null, tint = content)
-        Text(action.label, color = content, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        LimitedTextSize(labelSize) {
+            Text(action.label, color = content, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

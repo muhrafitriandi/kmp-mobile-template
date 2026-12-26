@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -118,6 +118,7 @@ private val DefaultMarkerSize = 28.dp
 private val DefaultConnectorThickness = 2.dp
 private val DotMinSize = 8.dp
 private val VerticalConnectorLength = 24.dp
+private val MinConnectorLength = 16.dp
 private const val DOT_FRACTION = 0.4f
 private const val GLYPH_FRACTION = 0.6f
 private const val NUMBER_FRACTION = 0.45f
@@ -168,18 +169,12 @@ fun StepIndicator(
         inactive = colors.inactiveColor.takeOrElse { scheme.outlineVariant },
     )
     if (orientation == Orientation.Horizontal) {
-        Row(modifier.fillMaxWidth()) {
-            steps.forEachIndexed { index, step ->
-                val state = stepState(index, current)
-                val stateText = state.label()
-                Column(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    StepMarker(index, step, state, look)
-                    if (showLabels) StepLabel(step.label, state, Modifier.padding(top = Spacing.S))
-                }
-                if (index < steps.lastIndex) {
-                    val inset = (look.marker - look.line) / 2
-                    Box(Modifier.weight(1f).padding(top = inset, start = Spacing.Xs, end = Spacing.Xs).height(look.line).background(look.connector(index, current)))
-                }
+        val labels = if (showLabels) steps.map { it.label } else emptyList()
+        BoxWithConstraints(modifier) {
+            // The labels share one line: as large as the user wants and all of them fit.
+            val room = maxWidth - MinConnectorLength * steps.lastIndex
+            LimitedTextSize(textSizeThatFits(labels, MaterialTheme.typography.labelLarge) { widths -> widths.fold(0.dp, Dp::plus) <= room }) {
+                HorizontalSteps(steps, current, showLabels, look)
             }
         }
     } else {
@@ -194,6 +189,29 @@ fun StepIndicator(
                     }
                     if (showLabels) StepLabel(step.label, state)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HorizontalSteps(
+    steps: List<StepItem>,
+    current: Int,
+    showLabels: Boolean,
+    look: StepLook,
+) {
+    Row(Modifier.fillMaxWidth()) {
+        steps.forEachIndexed { index, step ->
+            val state = stepState(index, current)
+            val stateText = state.label()
+            Column(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalAlignment = Alignment.CenterHorizontally) {
+                StepMarker(index, step, state, look)
+                if (showLabels) StepLabel(step.label, state, Modifier.padding(top = Spacing.S))
+            }
+            if (index < steps.lastIndex) {
+                val inset = (look.marker - look.line) / 2
+                Box(Modifier.weight(1f).padding(top = inset, start = Spacing.Xs, end = Spacing.Xs).height(look.line).background(look.connector(index, current)))
             }
         }
     }
@@ -216,7 +234,7 @@ private fun StepMarker(
             dotOnly -> Unit
             state == StepState.Done -> Icon(AppIcons.Check, contentDescription = null, modifier = Modifier.size(glyph), tint = scheme.onPrimary)
             look.style == StepIndicatorStyle.Icons && step.icon != null -> Icon(step.icon, contentDescription = null, modifier = Modifier.size(glyph), tint = onMarker)
-            else -> Text("${index + 1}", color = onMarker, fontSize = (look.marker * NUMBER_FRACTION).fixedSp(), fontWeight = FontWeight.Medium)
+            else -> MarkText("${index + 1}", look.marker * NUMBER_FRACTION, color = onMarker)
         }
     }
 }

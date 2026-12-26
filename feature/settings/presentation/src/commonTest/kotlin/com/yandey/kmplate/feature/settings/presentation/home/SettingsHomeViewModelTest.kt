@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
 import com.yandey.kmplate.core.platform.ExternalActionError
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -54,6 +55,7 @@ class SettingsHomeViewModelTest {
         viewModel().state.value shouldBe SettingsHomeUiState(
             themePreference = ThemePreference.LIGHT,
             dynamicColor = true,
+            canUseDynamicColor = isDynamicColorAvailable,
             canChangeLanguage = true,
             appVersion = "2.0.1",
             environment = "qa",
