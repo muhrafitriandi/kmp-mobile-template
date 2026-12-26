@@ -1,34 +1,223 @@
-# Temporary (KMP-6306): a stand-in for the iOS workflow, on Linux.
+# iOS gate on macOS: the Kotlin/Native simulator tests and the Xcode build of the `KMPlate Dev` scheme.
+# macOS runners cost about 10x Linux minutes, so it runs nightly, by hand, and on PRs labelled `ios` (Phase 13 proposal,
+# owner decision). Nightly and manual runs test every module; a PR tests only the modules its change can break
+# (scripts/affected-modules.sh, kmp-build-logic "Affected modules") and always builds the app in Xcode. A cheap Linux job
+# picks the modules; a heavy selection is split across two macOS runners (scripts/ios-shards.mjs, KMP-3303). In the template repository a nightly job also scaffolds a new project and tests it (scripts/ci-scaffold.sh).
+# Jobs that get no Mac from GitHub are started again by ios-without-a-mac.yml (ADR 0041).
 name: iOS
+
 on:
-  push:
-    branches: [KMP-6306-probe]
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
       commit:
+        description: "Only for ios-without-a-mac.yml: the PR merge commit to test again. Empty: test every module of the branch"
         default: ""
       shards:
+        description: "Only for ios-without-a-mac.yml: the shards to test, such as 1,2"
         default: ""
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+env:
+  # Same keys as ci.yml: the dev build needs every DEV_ key.
+  DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
+  DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
+  DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.DEV_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
+  # Certificate pins: "none" (pinning off) unless the repo sets the variable (kmp-network, "Certificate pinning").
+  DEV_CORE_NETWORK_CERT_PINS_STRING: ${{ vars.DEV_CORE_NETWORK_CERT_PINS_STRING || secrets.DEV_CORE_NETWORK_CERT_PINS_STRING || 'none' }}
+  DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN: ${{ vars.DEV_CORE_SECURITY_INTEGRITY_CHECKS_BOOLEAN || 'false' }}
+  DEV_CORE_SECURITY_SIGNING_CERT_STRING: ${{ vars.DEV_CORE_SECURITY_SIGNING_CERT_STRING || 'none' }}
+  DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING: ${{ vars.DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING || 'none' }}
+  DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
+
 jobs:
+  # Picks the modules to test on Linux, so the macOS runners only build and test.
   select:
     name: select ios tests
+    # PRs only with the `ios` label; a label event for another label doesn't start a run.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'ios') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ios'))
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
+    concurrency:
+      group: ios-select-${{ github.ref }}
+      cancel-in-progress: true
     outputs:
-      shards: ${{ steps.s.outputs.shards }}
+      matrix: ${{ steps.shards.outputs.matrix }}
     steps:
-      - id: s
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          # On a PR: its merge commit and the first parent (the base branch), to find the changed files.
+          fetch-depth: 2
+      - uses: ./.github/actions/setup-gradle
+      # A PR tests the modules its change can break (none for docs only); nightly and manual runs test every module (the
+      # empty tree as the base: every file changed).
+      - name: Select and split the modules to test
+        id: shards
+        shell: bash
         env:
-          SHARDS: ${{ inputs.shards || '1,2' }}
-          COMMIT: ${{ inputs.commit || github.sha }}
+          RETRY_COMMIT: ${{ inputs.commit }}
+          SHARDS: ${{ inputs.shards }}
         run: |
-          echo "shards=[$SHARDS]" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Tested commit::$COMMIT"
+          # GitHub shows a retry's result on the branch's newest commit. When that isn't the one to test, nothing runs.
+          if [ -n "$RETRY_COMMIT" ] && [ "$(git rev-parse HEAD^2)" != "$GITHUB_SHA" ]; then echo "The branch has a newer commit."; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ -n "$RETRY_COMMIT" ]; then base=HEAD^1; else base=$(git hash-object -t tree /dev/null); fi
+          matrix=$(scripts/affected-modules.sh iosSimulatorArm64Test "$base" | node scripts/ios-shards.mjs "$SHARDS")
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          # Read by scripts/ios-without-a-mac.mjs, so that a retry tests the same commit.
+          echo "::notice title=Tested commit::$(git rev-parse HEAD)"
+
   ios:
     name: ios (${{ matrix.shard }})
     needs: select
-    runs-on: ubuntu-latest
+    if: needs.select.outputs.matrix
+    runs-on: macos-15
+    timeout-minutes: 90
     strategy:
-      matrix:
-        shard: ${{ fromJSON(needs.select.outputs.shards) }}
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    concurrency:
+      group: ios-${{ github.ref }}-${{ matrix.shard }}
+      cancel-in-progress: true
     steps:
-      - run: echo ok
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: ./.github/actions/setup-gradle
+        with:
+          save-cache: "true"
+      # Kotlin/Native toolchain and its dependencies (~1 GB): downloaded once per Kotlin version, not per run.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+      # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
+      - name: Download Gradle
+        run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
+      # A booted simulator, not a standalone one: only a booted one has a Keychain (core:security tests).
+      # Only chosen here: scripts/ios-simulator-tests.sh boots it, after the build, so the two don't compete (KMP-5402).
+      - name: Choose an iPhone simulator
+        if: matrix.tasks != ''
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      - name: iOS simulator tests
+        if: matrix.tasks != ''
+        shell: bash
+        env:
+          TASKS: ${{ matrix.tasks }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 # one word per task
+          scripts/ios-simulator-tests.sh "$SIMULATOR_UDID" $TASKS 2>&1 | tee gradle.log
+      # When each test class ran and the slowest tests, in the log and the job summary: a test that timed out reads as slow
+      # or as stuck from it, without the report artifact.
+      - name: Test timings
+        if: always() && matrix.tasks != ''
+        run: node scripts/test-timings.mjs
+      # A UI test that stalls leaves nothing in the Gradle log. The machine's load, swap and busiest processes during the
+      # tests show an overloaded runner (KMP-5402). The simulator's own errors and faults are in the artifact.
+      - name: Machine state and simulator log
+        if: failure() && matrix.tasks != ''
+        shell: bash
+        run: |
+          mkdir -p build/reports
+          echo "::group::Machine state during the tests"
+          cat build/reports/machine-state.log || true
+          echo "::endgroup::"
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 40m --style compact \
+            --predicate 'messageType == error OR messageType == fault' > build/reports/simulator.log 2>&1 || true
+      # Once per run, on the first shard.
+      - name: Xcode build (KMPlate Dev)
+        if: matrix.shard == 1
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme "KMPlate Dev" \
+            -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
+      - if: failure()
+        run: |
+          msg=$( (grep -A12 "What went wrong" gradle.log 2>/dev/null; grep -E "error:" xcodebuild.log 2>/dev/null) | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          if [ -n "$msg" ]; then echo "::error title=iOS failure::$msg"; fi
+          node scripts/test-failures.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-reports-${{ matrix.shard }}
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7
+
+  # template-only (rename-template.sh removes this job: a renamed app has no template to scaffold)
+  # The template's promise: a new project still builds. scripts/ci-scaffold.sh renames the template, removes the samples and
+  # generates a feature with a form, a screen, a core module and a second database; then the generated modules' simulator
+  # tests (their UI tests run nowhere else, and core:database runs the DAO and migration tests of both databases) and the
+  # Xcode build. Nightly and by hand only: it costs a second macOS run.
+  scaffolded-ios-app:
+    name: scaffolded ios app
+    if: github.event_name != 'pull_request' && !inputs.commit
+    runs-on: macos-15
+    timeout-minutes: 90
+    # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
+    concurrency:
+      group: ios-scaffolded-app-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-gradle
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+      # The Gradle download from services.gradle.org breaks off now and then on macOS runners ("Broken pipe"): retry it.
+      - name: Download Gradle
+        run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 15; done; exit 1
+      - name: Rename, remove the samples, generate
+        run: scripts/ci-scaffold.sh
+      # Only chosen here: scripts/ios-simulator-tests.sh boots it, after the build, so the two don't compete (KMP-5402).
+      - name: Choose an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      # The generated modules and the app shell on the simulator: the generated UI tests, the shell's E2E tests, and the
+      # tables and migrations of both databases.
+      - name: iOS simulator tests (generated code)
+        shell: bash
+        run: |
+          set -o pipefail
+          scripts/ios-simulator-tests.sh "$SIMULATOR_UDID" :feature:orders:domain:iosSimulatorArm64Test \
+            :feature:orders:data:iosSimulatorArm64Test :feature:orders:presentation:iosSimulatorArm64Test \
+            :core:database:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test 2>&1 | tee gradle.log
+      - name: Xcode build (Acme Shop Dev)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme "Acme Shop Dev" \
+            -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
+      - if: failure()
+        run: |
+          msg=$( (grep -A12 "What went wrong" gradle.log 2>/dev/null; grep -E "error:" xcodebuild.log 2>/dev/null) | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          if [ -n "$msg" ]; then echo "::error title=iOS failure::$msg"; fi
+          node scripts/test-failures.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scaffolded-ios-reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7
+  # /template-only

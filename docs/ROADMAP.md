@@ -2273,6 +2273,7 @@ Goal: the user picks the app's language apart from the phone's (the open decisio
 - [x] KMP-6303: with large text, no component breaks a word in two or cuts text off (found by the owner in `BottomNavBar` on 2026-12-26); `checkInEveryUserSetting` finds such texts. The components were then compared one by one with the published design system and follow its alignment and spacing
 - [x] KMP-6304: the settings screen offers wallpaper colors only where the phone has them: Android 12 and later (found by the owner on 2026-12-26)
 - [ ] KMP-6305: a PR stays green when GitHub has no Mac for its iOS checks (ADR 0041, asked for by the owner on 2026-12-26). Tick it once a PR without a Mac turned green: the workflow only runs from `main`
+- [ ] KMP-6306: the iOS jobs that got no Mac start again by themselves every 3 hours, for labelled PRs and the nightly run on `main` (ADR 0041, asked for by the owner on 2026-12-26). Tick it once a retry ran on a Mac
 
 **Verify:** texts, dates and the language sent to the server change together.
 
