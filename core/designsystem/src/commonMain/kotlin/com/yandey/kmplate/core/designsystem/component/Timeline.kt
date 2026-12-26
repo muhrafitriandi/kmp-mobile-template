@@ -5,10 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,14 +23,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
@@ -92,6 +102,7 @@ object TimelineDefaults {
 private val DefaultMarkerSize = 24.dp
 private val TimeColumnWidth = 56.dp
 private val ConnectorWidth = 2.dp
+private val MinConnectorLength = 20.dp
 private val DashLength = 6.dp
 private val DashGap = 4.dp
 private val CurrentHaloWidth = 4.dp
@@ -126,8 +137,8 @@ fun Timeline(
     val completed = colors.completedColor.takeOrElse { scheme.primary }
     val upcoming = colors.upcomingColor.takeOrElse { scheme.outlineVariant }
     val currentColor = colors.currentColor.takeOrElse { scheme.tertiary }
-    val timeWidth = maxOf(TimeColumnWidth, textWidths(events.map { it.time.orEmpty() }, MaterialTheme.typography.labelMedium).max())
-    Column(modifier) {
+    val timeWidth = if (timePosition == TimePosition.Start) maxOf(TimeColumnWidth, textWidths(events.map { it.time.orEmpty() }, MaterialTheme.typography.labelMedium).max()) else null
+    val rows = @Composable {
         events.forEachIndexed { index, event ->
             val state = stepState(index, current)
             val color = when (state) {
@@ -135,38 +146,99 @@ fun Timeline(
                 StepState.Current -> currentColor
                 StepState.Upcoming -> upcoming
             }
-            val stateText = state.label()
-            val titleStyle = if (state == StepState.Current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
-            val markerRow = firstLineRowHeight(marker.circle(size) + CurrentHaloWidth * 2, titleStyle)
-            Row(Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                if (timePosition == TimePosition.Start) EventTime(event.time, Modifier.width(timeWidth).firstLineIn(markerRow, MaterialTheme.typography.labelMedium))
-                Column(Modifier.fillMaxHeight().width(size + CurrentHaloWidth * 2), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.height(markerRow), contentAlignment = Alignment.Center) { EventMarker(index, event, state, marker, size, color) }
-                    if (index < events.lastIndex) {
-                        Connector(if (state == StepState.Done) completed else upcoming, connector == ConnectorStyle.Dashed, Modifier.weight(1f).padding(vertical = Spacing.Xs))
-                    }
-                }
-                Column(Modifier.weight(1f).firstLineIn(markerRow, titleStyle).padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
-                    Text(
-                        event.title,
-                        color = if (state == StepState.Upcoming) scheme.onSurfaceVariant else scheme.onSurface,
-                        style = titleStyle,
-                    )
-                    if (timePosition == TimePosition.Below) EventTime(event.time)
-                    if (showDescriptions) {
-                        event.description?.takeIf {
-                            it.isNotEmpty()
-                        }?.let { Text(it, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
-                    }
-                }
+            EventRow(event, state, marker, timeWidth, showDescriptions) {
+                Box(Modifier.width(size + CurrentHaloWidth * 2), contentAlignment = Alignment.Center) { EventMarker(index, event, state, marker, size, color) }
             }
+        }
+    }
+    val connectors = @Composable {
+        repeat(events.lastIndex) { Connector(if (it < current) completed else upcoming, connector == ConnectorStyle.Dashed) }
+    }
+    val markerRadius = marker.circle(size) / 2 + CurrentHaloWidth
+    Layout(contents = listOf(rows, connectors), modifier = modifier, measurePolicy = remember(markerRadius) { MarkerToMarker(markerRadius + Spacing.Xs) })
+}
+
+/** The middle of an event's marker, for the lines between the markers. */
+private val MarkerCenterX = VerticalAlignmentLine(::minOf)
+private val MarkerCenterY = HorizontalAlignmentLine(::minOf)
+
+/** The height in an event's text that its marker is beside. */
+private val BesideMarker = HorizontalAlignmentLine(::minOf)
+
+/**
+ * The rows below each other, and between two markers a line that ends [gap] from the middle of both. Where a marker is in
+ * its row depends on its text, so the line can't be a part of one row.
+ */
+private class MarkerToMarker(private val gap: Dp) : MultiContentMeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
+        val (rowMeasurables, connectorMeasurables) = measurables
+        val rows = rowMeasurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
+        val centers = rows.map { it[MarkerCenterY] }
+        val lineX = rows.map { it[MarkerCenterX] }
+        val gapPx = gap.roundToPx()
+        val shortest = gapPx * 2 + MinConnectorLength.roundToPx()
+        val tops = rows.indices.drop(1).runningFold(0) { top, index -> top + maxOf(rows[index - 1].height, shortest + centers[index - 1] - centers[index]) }
+        val connectors = connectorMeasurables.mapIndexed { index, line ->
+            val length = tops[index + 1] + centers[index + 1] - tops[index] - centers[index] - gapPx * 2
+            line.measure(Constraints.fixed(ConnectorWidth.roundToPx(), length))
+        }
+        return layout(constraints.constrainWidth(rows.maxOf { it.width }), constraints.constrainHeight(tops.last() + rows.last().height)) {
+            rows.forEachIndexed { index, row -> row.place(0, tops[index]) }
+            connectors.forEachIndexed { index, line -> line.place(lineX[index] - line.width / 2, tops[index] + centers[index] + gapPx) }
+        }
+    }
+}
+
+private fun Modifier.markerCenter(): Modifier = layout { measurable, constraints ->
+    val marker = measurable.measure(constraints)
+    layout(marker.width, marker.height, mapOf(MarkerCenterX to marker.width / 2, MarkerCenterY to marker.height / 2)) { marker.place(0, 0) }
+}
+
+/** The marker goes beside the middle of the first line of a text in [firstLine], or else beside the middle of everything here. */
+private fun Modifier.besideMarker(firstLine: TextStyle? = null): Modifier = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val height = firstLine?.lineHeight?.takeIf { it.isSp }?.roundToPx() ?: text.height
+    layout(text.width, text.height, mapOf(BesideMarker to height / 2)) { text.place(0, 0) }
+}
+
+/**
+ * One event. A dot is beside the first line of the title. A marker with an icon or a number is as high as the title with the
+ * time below it, so it is beside the middle of both.
+ */
+@Composable
+private fun EventRow(
+    event: TimelineEvent,
+    state: StepState,
+    marker: TimelineMarker,
+    timeWidth: Dp?,
+    showDescription: Boolean,
+    eventMarker: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val stateText = state.label()
+    val titleStyle = if (state == StepState.Current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+    val firstLine = Modifier.takeIf { marker == TimelineMarker.Dot }
+    Row(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        timeWidth?.let { EventTime(event.time.orEmpty(), Modifier.width(it).alignBy(BesideMarker).besideMarker(MaterialTheme.typography.labelMedium)) }
+        Box(Modifier.alignBy(MarkerCenterY).markerCenter()) { eventMarker() }
+        Column(Modifier.weight(1f).alignBy(BesideMarker).padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+            Column(if (firstLine == null) Modifier.besideMarker() else Modifier, verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                Text(
+                    event.title,
+                    modifier = firstLine?.besideMarker(titleStyle) ?: Modifier,
+                    color = if (state == StepState.Upcoming) scheme.onSurfaceVariant else scheme.onSurface,
+                    style = titleStyle,
+                )
+                if (timeWidth == null) event.time?.let { EventTime(it) }
+            }
+            event.description?.takeIf { showDescription && it.isNotEmpty() }?.let { Text(it, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
 
 @Composable
-private fun EventTime(time: String?, modifier: Modifier = Modifier) {
-    Text(time.orEmpty(), modifier = modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+private fun EventTime(time: String, modifier: Modifier = Modifier) {
+    Text(time, modifier = modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable
@@ -198,12 +270,8 @@ private fun EventMarker(
 }
 
 @Composable
-private fun Connector(
-    color: Color,
-    dashed: Boolean,
-    modifier: Modifier,
-) {
-    Canvas(modifier.width(ConnectorWidth)) {
+private fun Connector(color: Color, dashed: Boolean) {
+    Canvas(Modifier) {
         val x = size.width / 2
         val dash = if (dashed) PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())) else null
         drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = size.width, pathEffect = dash)

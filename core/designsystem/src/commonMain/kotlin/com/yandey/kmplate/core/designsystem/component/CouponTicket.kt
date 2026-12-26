@@ -198,9 +198,10 @@ private val StubTop = HorizontalAlignmentLine(::minOf)
 /** The outline of a ticket, with its notches where the layout put the stub. */
 private fun Modifier.clipToTicket(base: Shape, notchRadius: Dp): Modifier = layout { measurable, constraints ->
     val ticket = measurable.measure(constraints)
+    // Read here, not while placing: that places the body and the stub first, and they would stay where they were.
+    val horizontal = ticket[StubStart] != AlignmentLine.Unspecified
+    val stubSize = if (horizontal) ticket.width - ticket[StubStart] else ticket.height - ticket[StubTop]
     layout(ticket.width, ticket.height) {
-        val horizontal = ticket[StubStart] != AlignmentLine.Unspecified
-        val stubSize = if (horizontal) ticket.width - ticket[StubStart] else ticket.height - ticket[StubTop]
         ticket.placeWithLayer(0, 0) {
             shape = TicketShape(base, notchRadius, stubSize.toDp(), horizontal)
             clip = true

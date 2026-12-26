@@ -36,7 +36,9 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlin.math.abs
 import kotlin.test.Test
 
 /** Making room for large text must not take anything else away (KMP-6303). */
@@ -97,32 +99,26 @@ class LargeTextUiTest {
         }
     }
 
+    /** The marker was beside the title alone, so the time below it made the text hang under a large marker. */
     @Test
-    fun couponDiag() = runComposeUiTest {
+    fun timeline_keepsAMarkerBesideTheMiddleOfTheTitleAndTime() = runComposeUiTest {
         var textSize by mutableStateOf(1f)
-        var width by mutableStateOf(328.dp)
-        val out = StringBuilder()
         setContent {
-            WithTextSize(textSize) { CouponTicket(title = "Early bird", discount = "20% off", modifier = Modifier.width(width), code = "TRIP20", expiry = "Ends 30 June") }
-        }
-        fun note(what: String) {
-            out.append("DIAG $what:")
-            listOf("Early bird", "20% off", "TRIP20", "Copy").forEach {
-                val b = onNodeWithText(it).getUnclippedBoundsInRoot()
-                out.append(" $it[${b.left} ${b.top} ${b.right} ${b.bottom}]")
+            WithTextSize(textSize) {
+                Timeline(events = listOf(TimelineEvent("Order placed", "09:12"), TimelineEvent("Packed", "11:40")), currentIndex = 1, marker = TimelineMarker.Number)
             }
-            out.append(" || ")
         }
-        note("start")
-        listOf(1.5f, 2f).forEach { textSize = it; waitForIdle(); note("text $it") }
-        listOf(280, 240, 220, 200, 180, 160).forEach { width = it.dp; waitForIdle(); note("width $it") }
-        width = 200.dp
-        waitForIdle()
-        note("back 200")
-        waitForIdle()
-        mainClock.advanceTimeBy(1000)
-        note("200 later")
-        error(out.toString())
+        fun bounds(text: String) = onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        TextSizes.forEach { size ->
+            textSize = size
+            waitForIdle()
+            listOf(Triple("1", "Order placed", "09:12"), Triple("2", "Packed", "11:40")).forEach { (number, title, time) ->
+                val marker = (bounds(number).top + bounds(number).bottom) / 2
+                val text = (bounds(title).top + bounds(time).bottom) / 2
+                withClue("text size $size: the middle of marker $number and of its text") { abs((marker - text).value) shouldBeLessThan 1.5f }
+            }
+        }
     }
 
     /** The stub went below the body from 150% on, also where there was plenty of room beside it. */
