@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.presentation.form.FormFieldsCheckingPreview
 import com.yandey.kmplate.core.presentation.form.FormFieldsErrorPreview
 import com.yandey.kmplate.core.presentation.form.FormFieldsUnavailablePreview
 import com.yandey.kmplate.core.presentation.form.FormFieldsValidPreview
+import com.yandey.kmplate.core.presentation.image.RemoteImageMissingPreview
 import com.yandey.kmplate.core.presentation.paging.PagedLazyColumnEndPreview
 import com.yandey.kmplate.core.presentation.paging.PagedLazyColumnErrorPreview
 import com.yandey.kmplate.core.presentation.paging.PagedLazyColumnLoadingMorePreview
@@ -28,6 +29,7 @@ class UserSettingsUiTest {
             sample("Form fields checking") { FormFieldsCheckingPreview() }
             sample("Form fields unavailable") { FormFieldsUnavailablePreview() }
             sample("Form fields valid") { FormFieldsValidPreview() }
+            sample("Remote image missing") { RemoteImageMissingPreview() }
             sample("Paged lazy column loading more") { PagedLazyColumnLoadingMorePreview() }
             sample("Paged lazy column error") { PagedLazyColumnErrorPreview() }
             sample("Paged lazy column end") { PagedLazyColumnEndPreview() }

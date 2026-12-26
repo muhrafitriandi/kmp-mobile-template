@@ -17,6 +17,7 @@ kotlin {
             implementation(projects.core.presentation)
             implementation(projects.core.database)
             implementation(projects.core.datastore)
+            implementation(projects.core.platform)
             implementation(projects.feature.articles.domain)
             implementation(projects.feature.articles.data)
             implementation(projects.feature.articles.presentation)
@@ -36,7 +37,6 @@ kotlin {
 
             implementation(projects.core.designsystem)
             implementation(projects.core.webview)
-            implementation(projects.core.platform)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)

@@ -70,12 +70,12 @@ fun SectionHeader(
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
         Row(
-            Modifier.heightIn(min = SectionHeaderMinHeight).padding(contentPadding ?: SectionHeaderPadding).padding(vertical = Spacing.Xs),
+            Modifier.heightIn(min = SectionHeaderMinHeight).padding(contentPadding ?: SectionHeaderPadding).padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             leadingIcon?.let { Icon(it, contentDescription = null, tint = scheme.onSurfaceVariant) }
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Column(Modifier.weight(1f).padding(vertical = Spacing.Xs).semantics(mergeDescendants = true) { heading() }) {
                 overline?.let { Text(it, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
                 Text(title, color = colors.titleColor.takeOrElse { scheme.onSurface }, style = textStyle ?: MaterialTheme.typography.titleMedium)
             }

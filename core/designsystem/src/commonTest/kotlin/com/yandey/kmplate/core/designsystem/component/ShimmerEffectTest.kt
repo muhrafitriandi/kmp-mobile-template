@@ -1,13 +1,19 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradient
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** What each preset draws, and how long its cycle runs: the shared animation starts only for an effect that moves. */
 class ShimmerEffectTest {
@@ -64,5 +70,16 @@ class ShimmerEffectTest {
     private companion object {
         val BASE = Color.Gray
         val HIGHLIGHT = Color.White
+    }
+
+    @Test
+    fun aShimmerThatStartsLater_movesWithTheEarlierOne() {
+        fun progress(startedAt: Duration, now: Duration) =
+            TargetBasedAnimation(shimmerCycle(1_400, startedAt), Float.VectorConverter, 0f, 1f).getValueFromNanos((now - startedAt).inWholeNanoseconds)
+
+        listOf(5_100, 5_900, 6_500).forEach { now ->
+            progress(startedAt = 5.seconds, now.milliseconds) shouldBe (progress(startedAt = 0.seconds, now.milliseconds) plusOrMinus 0.001f)
+        }
+        progress(startedAt = 700.milliseconds, now = 700.milliseconds) shouldBe 0.5f
     }
 }

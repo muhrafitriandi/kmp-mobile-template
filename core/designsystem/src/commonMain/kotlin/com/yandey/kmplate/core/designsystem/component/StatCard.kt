@@ -3,18 +3,23 @@ package com.yandey.kmplate.core.designsystem.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -79,7 +84,10 @@ private val TenthsNumber = MoneyConfig.of(Currency.USD, fractionDigits = 1)
 private const val TENTHS = 10
 private const val DELTA_LIMIT = 1e9f
 private const val SPARKLINE_FILL_ALPHA = 0.18f
-private val SparklineHeight = 32.dp
+private val SparklineHeight = 36.dp
+private val SparklineWidth = 110.dp
+private val TrendChipHeight = 24.dp
+private val TrendIconSize = 16.dp
 private val SparklineStroke = 2.dp
 private val LabelIconSize = 20.dp
 
@@ -151,13 +159,17 @@ fun StatCard(
             }
             Text(
                 formatStatValue(value, format, currency),
+                modifier = Modifier.shrinkToFit(),
                 color = colors.valueColor.takeOrElse { scheme.onSurface },
                 style = (valueStyle ?: MaterialTheme.typography.headlineMedium).copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 TrendChip(formatDelta(deltaPercent), positiveIsGood)
                 if (showSparkline && sparkline.size > 1) {
-                    Sparkline(sparkline, colors.sparklineColor.takeOrElse { scheme.primary }, Modifier.weight(1f).height(SparklineHeight))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.BottomEnd) {
+                        Sparkline(sparkline, colors.sparklineColor.takeOrElse { scheme.primary }, Modifier.widthIn(max = SparklineWidth).fillMaxWidth().height(SparklineHeight))
+                    }
                 }
             }
         }
@@ -185,20 +197,27 @@ fun StatCard(
 private fun TrendChip(delta: String, positiveIsGood: Boolean) {
     val up = delta.startsWith("+")
     val down = delta.startsWith("-")
-    StatusTag(
-        text = delta,
-        tone = when {
-            !up && !down -> StatusTone.Neutral
-            up == positiveIsGood -> StatusTone.Success
-            else -> StatusTone.Error
-        },
-        leading = TagLeading.Icon,
-        icon = when {
-            up -> AppIcons.TrendingUp
-            down -> AppIcons.TrendingDown
-            else -> AppIcons.TrendingFlat
-        },
-    )
+    val tone = when {
+        !up && !down -> StatusTone.Neutral
+        up == positiveIsGood -> StatusTone.Success
+        else -> StatusTone.Error
+    }
+    val colors = TagStyle.Tonal.colors(tone, MaterialTheme.colorScheme, AppTheme.extendedColors)
+    Surface(shape = ShapeTokens.Medium, color = colors.container, contentColor = colors.content) {
+        Row(
+            Modifier.heightIn(min = TrendChipHeight).padding(horizontal = Spacing.S),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TagSpacing),
+        ) {
+            val icon = when {
+                up -> AppIcons.TrendingUp
+                down -> AppIcons.TrendingDown
+                else -> AppIcons.TrendingFlat
+            }
+            Icon(icon, contentDescription = null, modifier = Modifier.size(TrendIconSize))
+            Text(delta, style = MaterialTheme.typography.labelMedium)
+        }
+    }
 }
 
 /** Decorative: the value and the delta already say what the trend means. */

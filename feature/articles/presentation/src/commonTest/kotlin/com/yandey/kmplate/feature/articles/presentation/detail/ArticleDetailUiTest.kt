@@ -18,13 +18,14 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_share
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 
 /** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class ArticleDetailUiTest {
-    private val article = ArticleUiModel(7, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/7")
+    private val article = ArticleUiModel(7, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", LocalDate(2026, 12, 3), "https://example.com/7")
 
     @Test
     fun everyState_worksWithTheUsersSettings() = runComposeUiTest {

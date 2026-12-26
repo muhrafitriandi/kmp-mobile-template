@@ -3,8 +3,12 @@ package com.yandey.kmplate
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.security.DataCipher
 import com.yandey.kmplate.core.platform.ExternalActions
+import com.yandey.kmplate.core.platform.file.PickedFiles
+import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.testing.platform.FakeExternalActions
+import com.yandey.kmplate.core.testing.platform.FakeLanguageSetting
+import com.yandey.kmplate.core.testing.platform.FakePickedFiles
 import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.core.testing.storage.testAppDirectories
 import com.yandey.kmplate.di.startKoinGraph
@@ -28,6 +32,10 @@ private val deviceBoundaryModule = module {
     single { AppInfo(version = "1.0.0", environment = "test") }
     // The Android implementation starts activities from the Context; a test must not leave the app anyway.
     single<ExternalActions> { FakeExternalActions() }
+    // The Android implementation asks the Context for the language.
+    single<LanguageSetting> { FakeLanguageSetting() }
+    // The Android implementation reads what was picked through the Context.
+    single<PickedFiles> { FakePickedFiles() }
     // The Android checks ask the Context. Nothing is found unless a test says so.
     single<DeviceIntegrity> { FakeDeviceIntegrity() }
     // The Android directory comes from the Context: the app's stores run on real files in a fresh temporary one instead.

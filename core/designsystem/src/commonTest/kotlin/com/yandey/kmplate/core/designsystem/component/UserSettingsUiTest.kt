@@ -28,6 +28,7 @@ class UserSettingsUiTest {
             sample("Box button toggle") { BoxButtonTogglePreview() }
             sample("Calendar strip states") { CalendarStripStatesPreview() }
             sample("Chat bubble group") { ChatBubbleGroupPreview() }
+            sample("Chat bubble replies") { ChatBubbleRepliesPreview() }
             sample("Chat bubble statuses") { ChatBubbleStatusesPreview() }
             sample("Chip states") { ChipStatesPreview() }
             sample("Circle icon button styles") { CircleIconButtonStylesPreview() }
@@ -87,6 +88,7 @@ class UserSettingsUiTest {
             sample("Pill button sizes") { PillButtonSizesPreview() }
             sample("Pill button toggle") { PillButtonTogglePreview() }
             sample("Popup menu states") { PopupMenuStatesPreview() }
+            sample("Popup menu text only") { PopupMenuTextOnlyPreview() }
             sample("Progress bar states") { ProgressBarStatesPreview() }
             sample("Progress ring states") { ProgressRingStatesPreview() }
             sample("Pull to refresh refreshing") { PullToRefreshRefreshingPreview() }
