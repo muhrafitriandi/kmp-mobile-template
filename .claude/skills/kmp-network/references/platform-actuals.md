@@ -7,7 +7,7 @@ Detail for **kmp-network** [Platform actuals](../SKILL.md#platform-actuals). The
 ```kotlin
 // core/network — androidMain, PlatformNetworkError.android.kt (live code)
 internal actual fun Exception.platformNetworkError(): DataError.Network = when (this) {
-    is UnknownHostException, is UnresolvedAddressException, is ConnectException, is NoRouteToHostException -> DataError.Network.NO_INTERNET
+    is UnknownHostException, is UnresolvedAddressException, is SocketException -> DataError.Network.NO_INTERNET
     is SocketTimeoutException -> DataError.Network.REQUEST_TIMEOUT
     else -> DataError.Network.UNKNOWN
 }

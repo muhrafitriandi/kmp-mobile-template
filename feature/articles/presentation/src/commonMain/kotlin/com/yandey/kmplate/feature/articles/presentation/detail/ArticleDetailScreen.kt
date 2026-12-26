@@ -1,6 +1,5 @@
 package com.yandey.kmplate.feature.articles.presentation.detail
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,8 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,7 +20,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.BoxButton
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
@@ -38,6 +34,7 @@ import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.state.LoadState
 import com.yandey.kmplate.core.presentation.state.StatefulContent
 import com.yandey.kmplate.core.presentation.state.contentOrNull
@@ -52,6 +49,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.list.SampleArticles
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 private const val IMAGE_ASPECT_RATIO = 16f / 9f
@@ -115,12 +113,11 @@ private fun ArticleContent(
     Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (article.imageUrl != null || shimmer != null) {
             // Decorative: the title below says what the article is.
-            AsyncImage(
-                model = article.imageUrl,
+            RemoteImage(
+                url = article.imageUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO).clip(ShapeTokens.Large).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .shimmer(shimmer, ShapeTokens.Large),
+                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO).shimmer(shimmer, ShapeTokens.Large),
+                shape = ShapeTokens.Large,
             )
         }
         Text(
@@ -152,7 +149,7 @@ private val PlaceholderArticle = ArticleUiModel(
     summary = "A summary of two or three lines, about as long as the ones the server sends for most of its articles today.",
     imageUrl = null,
     siteName = "SpaceNews",
-    publishedLabel = "3 Dec 2026",
+    publishedOn = LocalDate(2026, 12, 3),
     url = "",
 )
 

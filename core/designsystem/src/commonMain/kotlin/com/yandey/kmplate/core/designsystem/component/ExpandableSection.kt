@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,7 +118,9 @@ fun ExpandableSection(
         Column {
             ExpandableHeader(title, subtitle, leadingIcon, expanded, onExpandedChange, chevronPosition, colors.headerColor, titleStyle, PaddingValues(start = start, end = end))
             AnimatedVisibility(expanded) {
-                Box(Modifier.fillMaxWidth().padding(start = start, end = end, bottom = padding.calculateBottomPadding())) { content?.invoke() }
+                Box(Modifier.fillMaxWidth().padding(start = start, end = end, bottom = padding.calculateBottomPadding())) {
+                    CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant, LocalTextStyle provides MaterialTheme.typography.bodyMedium) { content?.invoke() }
+                }
             }
             if (showDivider) Separator()
         }
@@ -147,7 +152,7 @@ private fun ExpandableHeader(
             .padding(horizontalPadding)
             .padding(vertical = Spacing.M),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.L),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         if (chevronPosition == ChevronPosition.Start) chevron()
         leadingIcon?.let { Icon(it, contentDescription = null, tint = scheme.onSurfaceVariant) }

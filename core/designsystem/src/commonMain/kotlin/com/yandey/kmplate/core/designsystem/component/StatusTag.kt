@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -103,6 +106,7 @@ internal fun TagStyle.colors(
 
 private val TagShape = RoundedCornerShape(6.dp)
 private val TagDotSize = 6.dp
+internal val TagSpacing = 6.dp
 
 /**
  * A small read-only label for a state: Paid, Pending, Failed, Beta. [tone] carries the meaning, [style] the emphasis.
@@ -132,16 +136,16 @@ fun StatusTag(
         border = border ?: if (style == TagStyle.Outlined) BorderStroke(DefaultBorderWidth, resolved.border) else null,
     ) {
         Row(
-            Modifier.height(tokens.height).padding(horizontal = tokens.padding),
+            Modifier.heightIn(min = tokens.height).padding(horizontal = tokens.padding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            horizontalArrangement = Arrangement.spacedBy(TagSpacing),
         ) {
             when (leading) {
                 TagLeading.Dot -> Box(Modifier.size(TagDotSize).background(resolved.accent, CircleShape))
                 TagLeading.Icon -> Icon(icon ?: tone.icon, contentDescription = null, modifier = Modifier.size(tokens.iconSize), tint = resolved.accent)
                 TagLeading.None -> Unit
             }
-            Text(text, style = textStyle ?: tokens.textStyle(MaterialTheme.typography), maxLines = 1)
+            Text(text, style = textStyle ?: tokens.textStyle(MaterialTheme.typography), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -153,7 +157,7 @@ fun StatusTag(
 internal fun StatusTagTonesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TagStyle.entries.forEach { style ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 StatusTone.entries.forEach { tone -> StatusTag(text = tone.name, tone = tone, style = style) }
             }
         }
@@ -166,7 +170,7 @@ internal fun StatusTagTonesPreview() {
 internal fun StatusTagLeadingAndSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TagSize.entries.forEach { size ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 StatusTag(text = "Paid", tone = StatusTone.Success, size = size, leading = TagLeading.Dot)
                 StatusTag(text = "Failed", tone = StatusTone.Error, size = size, leading = TagLeading.Icon)
                 StatusTag(text = "Sale", tone = StatusTone.Brand, size = size, leading = TagLeading.Icon, icon = AppIcons.LocalOffer)

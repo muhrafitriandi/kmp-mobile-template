@@ -106,8 +106,11 @@ object CoreModules {
     val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION, BACKGROUND, PLATFORM)
 
     /**
-     * The one core module that uses two others (ADR 0021): `core:observability` for the runner's log tag and crash
+     * The core module that uses two others (ADR 0021): `core:observability` for the runner's log tag and crash
      * reports, `core:datastore` for the iOS task queue.
      */
     val FOR_BACKGROUND = setOf(COMMON, OBSERVABILITY, DATASTORE)
+
+    /** `core:datastore` keeps the user's language where the system doesn't, before Android 13 (ADR 0040). */
+    val FOR_PLATFORM = setOf(COMMON, DATASTORE)
 }

@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -19,9 +20,14 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.heading
@@ -101,12 +107,27 @@ fun TopBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val scrolledContainer = colors.scrolledContainerColor.takeOrElse { scheme.surfaceContainer }
+    val container = colors.containerColor.takeOrElse { scheme.surface }
+    val singleLine = type == TopBarType.Small || type == TopBarType.CenterAligned
+    // M3 fades the container of a one-line bar to any new color, so another theme would reach the bar after the rest of the
+    // screen (KMP-6302). Such a bar draws its own container instead, and fades between the two colors only when scrolling.
+    val barModifier = if (singleLine) {
+        val scrolledFraction by animateFloatAsState(if (scrolled || scrollBehavior.isOverContent()) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
+        modifier.drawBehind { drawRect(lerp(container, scrolledContainer, scrolledFraction)) }
+    } else {
+        modifier
+    }
     val barColors = TopAppBarDefaults.topAppBarColors(
-        containerColor = if (scrolled) scrolledContainer else colors.containerColor.takeOrElse { scheme.surface },
-        scrolledContainerColor = scrolledContainer,
+        containerColor = if (singleLine) {
+            Color.Transparent
+        } else if (scrolled) {
+            scrolledContainer
+        } else {
+            container
+        },
+        scrolledContainerColor = if (singleLine) Color.Transparent else scrolledContainer,
         titleContentColor = colors.titleColor.takeOrElse { scheme.onSurface },
     )
-    val singleLine = type == TopBarType.Small || type == TopBarType.CenterAligned
     val titleContent: @Composable () -> Unit = {
         // A heading, so screen readers can jump to the screen's title.
         Text(
@@ -119,8 +140,18 @@ fun TopBar(
     }
     val subtitleContent: (@Composable () -> Unit)? = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
     val navigationContent: @Composable () -> Unit = { navigationIcon?.let { NavigationIcon(it, onNavigationClick, navigationContentDescription) } }
-    M3TopAppBar(type, modifier, titleContent, subtitleContent, navigationContent, actions, barColors, scrollBehavior)
+    M3TopAppBar(type, barModifier, titleContent, subtitleContent, navigationContent, actions, barColors, scrollBehavior)
 }
+
+/** Whether content has scrolled under the bar, with the threshold M3 uses. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TopAppBarScrollBehavior?.isOverContent(): Boolean {
+    val over by remember(this) { derivedStateOf { this != null && state.overlappedFraction > OVER_CONTENT_FRACTION } }
+    return over
+}
+
+private const val OVER_CONTENT_FRACTION = 0.01f
 
 @Composable
 private fun NavigationIcon(

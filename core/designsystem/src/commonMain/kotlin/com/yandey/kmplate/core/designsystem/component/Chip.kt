@@ -103,6 +103,7 @@ fun Chip(
             )?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(ChipIconSize)) } },
         shape = shape ?: ShapeTokens.Small,
         container = colors.containerColor.takeOrElse { if (elevated) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent },
+        labelColor = colors.labelColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
         elevation = if (elevated) ElevatedStyleElevation else 0.dp,
         // Selected and elevated chips have no outline (spec); otherwise 1 dp outlineVariant unless overridden.
         border = if (isSelected || elevated) null else border ?: defaultChipBorder(enabled),
@@ -116,6 +117,7 @@ private class ChipParts(
     val leading: (@Composable () -> Unit)?,
     val shape: Shape,
     val container: Color,
+    val labelColor: Color,
     val elevation: Dp,
     val border: BorderStroke?,
 )
@@ -144,7 +146,7 @@ private fun M3Chip(
         enabled = enabled,
         leadingIcon = parts.leading,
         shape = parts.shape,
-        colors = AssistChipDefaults.assistChipColors(containerColor = parts.container, labelColor = colors.labelColor),
+        colors = AssistChipDefaults.assistChipColors(containerColor = parts.container, labelColor = parts.labelColor),
         elevation = AssistChipDefaults.assistChipElevation(elevation = parts.elevation),
         border = parts.border,
     )
@@ -157,7 +159,7 @@ private fun M3Chip(
         enabled = enabled,
         leadingIcon = parts.leading,
         shape = parts.shape,
-        colors = FilterChipDefaults.filterChipColors(containerColor = parts.container, labelColor = colors.labelColor, selectedContainerColor = colors.selectedContainerColor),
+        colors = FilterChipDefaults.filterChipColors(containerColor = parts.container, labelColor = parts.labelColor, selectedContainerColor = colors.selectedContainerColor),
         elevation = FilterChipDefaults.filterChipElevation(elevation = parts.elevation),
         border = parts.border,
     )
@@ -171,7 +173,12 @@ private fun M3Chip(
         leadingIcon = parts.leading,
         trailingIcon = if (removable) ({ Icon(AppIcons.Close, contentDescription = stringResource(Res.string.cd_remove), modifier = Modifier.size(ChipIconSize)) }) else null,
         shape = parts.shape,
-        colors = InputChipDefaults.inputChipColors(containerColor = parts.container, labelColor = colors.labelColor, selectedContainerColor = colors.selectedContainerColor),
+        colors = InputChipDefaults.inputChipColors(
+            containerColor = parts.container,
+            labelColor = parts.labelColor,
+            leadingIconColor = MaterialTheme.colorScheme.primary,
+            selectedContainerColor = colors.selectedContainerColor,
+        ),
         elevation = InputChipDefaults.inputChipElevation(elevation = parts.elevation),
         border = parts.border,
     )
@@ -183,7 +190,7 @@ private fun M3Chip(
         enabled = enabled,
         icon = parts.leading,
         shape = parts.shape,
-        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = parts.container, labelColor = colors.labelColor),
+        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = parts.container, labelColor = parts.labelColor),
         elevation = SuggestionChipDefaults.suggestionChipElevation(elevation = parts.elevation),
         border = parts.border,
     )
