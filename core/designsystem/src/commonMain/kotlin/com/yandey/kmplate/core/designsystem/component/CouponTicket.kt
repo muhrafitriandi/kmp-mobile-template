@@ -2,16 +2,10 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -33,15 +26,25 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.takeOrElse
@@ -151,21 +154,16 @@ fun CouponTicket(
 ) {
     val tones = tone.colors(MaterialTheme.colorScheme, AppTheme.extendedColors)
     val content = colors.contentColor.takeOrElse { tones.onContainer }
-    val horizontal = layout == TicketLayout.Horizontal
-    // The stub grows with the user's text size, so that the code and "Copy" still fit; beside the body only as far as it leaves room.
-    val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val stubSize = if (horizontal) HorizontalStubWidth * textScale.coerceAtMost(MAX_STUB_WIDTH_SCALE) else VerticalStubHeight * textScale
-    val ticket = TicketShape(shape ?: ShapeTokens.Large, notchRadius.takeOrElse { DefaultNotchRadius }, stubSize, horizontal)
-    val body: @Composable (Modifier) -> Unit = { bodyModifier ->
-        Column(bodyModifier.background(colors.containerColor.takeOrElse { tones.container }).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+    val body = @Composable {
+        Column(Modifier.background(colors.containerColor.takeOrElse { tones.container }).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
             Text(title, color = content.copy(alpha = SECONDARY_TEXT_ALPHA), style = MaterialTheme.typography.labelMedium)
             Text(discount, color = content, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             expiry?.let { Text(it, color = content.copy(alpha = SECONDARY_TEXT_ALPHA), style = MaterialTheme.typography.bodySmall) }
         }
     }
-    val stub: @Composable (Modifier) -> Unit = { stubModifier ->
+    val stub = @Composable {
         Column(
-            stubModifier.background(colors.stubColor.takeOrElse { tones.color }).perforation(perforation, content, horizontal).padding(Spacing.S),
+            Modifier.background(colors.stubColor.takeOrElse { tones.color }).padding(Spacing.S),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -186,38 +184,107 @@ fun CouponTicket(
             }
         }
     }
-    Box(modifier.clip(ticket)) {
-        if (horizontal) {
-            Row(Modifier.height(IntrinsicSize.Min)) {
-                body(Modifier.weight(1f).fillMaxHeight())
-                stub(Modifier.width(stubSize).fillMaxHeight())
-            }
-        } else {
-            Column {
-                body(Modifier.fillMaxWidth())
-                stub(Modifier.fillMaxWidth().height(stubSize))
-            }
+    Layout(
+        contents = listOf(body, stub, { Spacer(Modifier.perforation(perforation, content)) }),
+        modifier = modifier.clipToTicket(shape ?: ShapeTokens.Large, notchRadius.takeOrElse { DefaultNotchRadius }),
+        measurePolicy = if (layout == TicketLayout.Horizontal) SideBySideIfItFits else Stacked,
+    )
+}
+
+/** Where the stub starts, for the notches: [StubStart] from the start edge when it is beside the body, [StubTop] from the top when it is below. */
+private val StubStart = VerticalAlignmentLine(::minOf)
+private val StubTop = HorizontalAlignmentLine(::minOf)
+
+/** The outline of a ticket, with its notches where the layout put the stub. */
+private fun Modifier.clipToTicket(base: Shape, notchRadius: Dp): Modifier = layout { measurable, constraints ->
+    val ticket = measurable.measure(constraints)
+    layout(ticket.width, ticket.height) {
+        val horizontal = ticket[StubStart] != AlignmentLine.Unspecified
+        val stubSize = if (horizontal) ticket.width - ticket[StubStart] else ticket.height - ticket[StubTop]
+        ticket.placeWithLayer(0, 0) {
+            shape = TicketShape(base, notchRadius, stubSize.toDp(), horizontal)
+            clip = true
         }
     }
 }
 
-/** The line along the stub's edge that meets the body: its start edge (Horizontal) or top edge (Vertical). */
-private fun Modifier.perforation(
-    style: Perforation,
-    content: Color,
-    horizontal: Boolean,
-): Modifier = if (style == Perforation.None) {
+/** The stub below the body, as high as its content needs. */
+private val Stacked = MultiContentMeasurePolicy { measurables, constraints ->
+    val (body, stub, line) = measurables.map { it.single() }
+    stacked(body, stub, line, constraints)
+}
+
+/**
+ * The stub beside the body. It grows with the user's text size, as far as the body has room to spare. When even the longest
+ * word of the body doesn't fit beside it, with a long code or large text on a narrow screen, the stub goes below the body.
+ */
+private val SideBySideIfItFits = MultiContentMeasurePolicy { measurables, constraints ->
+    val (body, stub, line) = measurables.map { it.single() }
+    val needed = stub.maxIntrinsicWidth(Constraints.Infinity)
+    val usual = maxOf(needed, HorizontalStubWidth.roundToPx())
+    val largest = maxOf(needed, (HorizontalStubWidth * fontScale.coerceIn(1f, MAX_STUB_WIDTH_SCALE)).roundToPx())
+    val bodyWidth = body.maxIntrinsicWidth(Constraints.Infinity)
+    val total = if (constraints.hasBoundedWidth) constraints.maxWidth else bodyWidth + largest
+    val room = total - body.minIntrinsicWidth(Constraints.Infinity)
+    if (needed > room) {
+        stacked(body, stub, line, constraints)
+    } else {
+        val stubWidth = (total - bodyWidth).coerceIn(usual, largest).coerceAtMost(room)
+        sideBySide(body, stub, line, constraints, total, stubWidth)
+    }
+}
+
+private fun MeasureScope.sideBySide(
+    body: Measurable,
+    stub: Measurable,
+    line: Measurable,
+    constraints: Constraints,
+    width: Int,
+    stubWidth: Int,
+): MeasureResult {
+    val start = width - stubWidth
+    val height = constraints.constrainHeight(maxOf(body.minIntrinsicHeight(start), stub.minIntrinsicHeight(stubWidth)))
+    val placedBody = body.measure(Constraints.fixed(start, height))
+    val placedStub = stub.measure(Constraints.fixed(stubWidth, height))
+    val placedLine = line.measure(Constraints.fixed(PerforationWidth.roundToPx(), height))
+    return layout(width, height, mapOf(StubStart to start)) {
+        placedBody.placeRelative(0, 0)
+        placedStub.placeRelative(start, 0)
+        placedLine.placeRelative(start, 0)
+    }
+}
+
+private fun MeasureScope.stacked(
+    body: Measurable,
+    stub: Measurable,
+    line: Measurable,
+    constraints: Constraints,
+): MeasureResult {
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(body.maxIntrinsicWidth(Constraints.Infinity), stub.maxIntrinsicWidth(Constraints.Infinity))
+    val placedBody = body.measure(Constraints(minWidth = width, maxWidth = width))
+    val stubHeight = maxOf(VerticalStubHeight.roundToPx(), stub.minIntrinsicHeight(width))
+    val placedStub = stub.measure(Constraints.fixed(width, stubHeight))
+    val placedLine = line.measure(Constraints.fixed(width, PerforationWidth.roundToPx()))
+    val top = placedBody.height
+    return layout(width, constraints.constrainHeight(top + stubHeight), mapOf(StubTop to top)) {
+        placedBody.placeRelative(0, 0)
+        placedStub.placeRelative(0, top)
+        placedLine.placeRelative(0, top)
+    }
+}
+
+/** The line between the body and the stub, along the longer side of its own space. */
+private fun Modifier.perforation(style: Perforation, color: Color): Modifier = if (style == Perforation.None) {
     this
 } else {
     drawBehind {
-        val width = PerforationWidth.toPx()
+        val width = size.minDimension
         val pattern = if (style == Perforation.Dashed) floatArrayOf(DashLength.toPx(), DashGap.toPx()) else floatArrayOf(DOT_LENGTH, DotGap.toPx())
-        val x = if (layoutDirection == LayoutDirection.Ltr) width / 2 else size.width - width / 2
-        val (start, end) = if (horizontal) Offset(x, 0f) to Offset(x, size.height) else Offset(0f, width / 2) to Offset(size.width, width / 2)
+        val upright = size.height > size.width
         drawLine(
-            content.copy(alpha = PERFORATION_ALPHA),
-            start,
-            end,
+            color.copy(alpha = PERFORATION_ALPHA),
+            start = if (upright) Offset(width / 2, 0f) else Offset(0f, width / 2),
+            end = if (upright) Offset(width / 2, size.height) else Offset(size.width, width / 2),
             strokeWidth = width,
             cap = if (style == Perforation.Dotted) StrokeCap.Round else StrokeCap.Butt,
             pathEffect = PathEffect.dashPathEffect(pattern),

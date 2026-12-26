@@ -129,7 +129,7 @@ private fun Dp.cardElevation(default: @Composable () -> CardElevation): CardElev
     if (isSpecified) CardDefaults.cardElevation(this, this, this, this, this, this) else default()
 
 @Composable
-private fun SampleMedia() = Surface(Modifier.fillMaxWidth().height(MediaHeight), color = MaterialTheme.colorScheme.tertiaryContainer) {}
+internal fun SampleMedia() = Surface(Modifier.fillMaxWidth().height(MediaHeight), color = MaterialTheme.colorScheme.tertiaryContainer) {}
 
 @PreviewLightDark
 @PreviewFontScale

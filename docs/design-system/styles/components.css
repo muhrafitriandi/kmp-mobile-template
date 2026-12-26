@@ -236,6 +236,7 @@
 .ds-sheet-spinner { position: absolute; left: 16px; top: 0; bottom: 0; display: inline-flex; align-items: center; }
 .ds-overlay-content { width: 100%; align-self: start; }
 .ds-overlay-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; }
+.ds-overlay-message { padding: 8px 16px; border-radius: 16px; text-align: center; }
 
 /* Navigation. */
 .ds-top-bar { display: grid; align-content: start; width: 100%; box-sizing: border-box; padding: 0 4px; }
@@ -371,7 +372,7 @@
 .ds-tag-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .ds-banner { display: grid; gap: 4px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 16px; }
 .ds-banner-main { display: flex; align-items: flex-start; gap: 12px; }
-.ds-banner-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ds-banner-text { display: grid; gap: 2px; flex: 1; min-width: 0; padding-top: 2px; }
 
 /* Empty state, section header */
 .ds-empty { display: grid; justify-items: center; gap: 20px; max-width: 320px; text-align: center; }
@@ -504,7 +505,6 @@
 /* Countdown */
 .ds-countdown { display: flex; align-items: flex-start; gap: 6px; }
 .ds-count-unit { display: grid; justify-items: center; gap: 4px; }
-.ds-count-sep { padding-top: 6px; }
 
 /* File attachment */
 .ds-file { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 360px; box-sizing: border-box; padding: 12px; }

@@ -1,5 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
@@ -88,40 +90,48 @@ fun ConfirmDialog(
     )
 }
 
+/** A dialog has a window of its own and a preview only shows it on a screen, so this is an empty one. */
+@Composable
+private fun DialogScreen(dialog: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) { dialog() }
+
 @PreviewLightDark
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun ConfirmDialogPreview() {
-    ConfirmDialog(
-        title = "Discard draft?",
-        text = "Your changes to this trip will be lost.",
-        confirmText = "Discard",
-        dismissText = "Keep editing",
-        onConfirm = {},
-        onDismiss = {},
-    )
+    DialogScreen {
+        ConfirmDialog(
+            title = "Discard draft?",
+            text = "Your changes to this trip will be lost.",
+            confirmText = "Discard",
+            dismissText = "Keep editing",
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun ConfirmDialogDestructivePreview() {
-    ConfirmDialog(
-        icon = AppIcons.Delete,
-        title = "Delete account?",
-        text = "This removes your trips and payment methods for good.",
-        confirmText = "Delete",
-        dismissText = "Cancel",
-        destructive = true,
-        onConfirm = {},
-        onDismiss = {},
-    )
+    DialogScreen {
+        ConfirmDialog(
+            icon = AppIcons.Delete,
+            title = "Delete account?",
+            text = "This removes your trips and payment methods for good.",
+            confirmText = "Delete",
+            dismissText = "Cancel",
+            destructive = true,
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun ConfirmDialogSingleActionPreview() {
-    ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {})
+    DialogScreen { ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {}) }
 }

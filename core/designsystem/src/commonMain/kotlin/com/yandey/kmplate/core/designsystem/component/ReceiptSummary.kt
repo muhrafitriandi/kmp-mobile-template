@@ -1,30 +1,35 @@
 package com.yandey.kmplate.core.designsystem.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.common_receipt_discount
@@ -150,25 +155,43 @@ private fun ReceiptRow(
     verticalPadding: Dp,
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = verticalPadding), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-        Text(label, Modifier.weight(1f, fill = !leaderDots), color = color, style = style)
-        if (leaderDots) LeaderDots(color, Modifier.weight(1f).padding(bottom = Spacing.Xs))
+        var lastLine by remember { mutableStateOf<LastLine?>(null) }
+        Text(
+            label,
+            Modifier.weight(1f).drawBehind { if (leaderDots) lastLine?.let { leaderDots(color, it) } },
+            color = color,
+            style = style,
+            onTextLayout = { layout -> lastLine = layout.lastLine() },
+        )
         Text(amount, color = color, style = style.copy(fontFeatureSettings = "tnum"))
     }
 }
 
-@Composable
-private fun LeaderDots(color: Color, modifier: Modifier) {
-    Canvas(modifier.height(LeaderHeight)) {
-        val y = size.height / 2
-        drawLine(
-            color.copy(alpha = LEADER_ALPHA),
-            Offset(0f, y),
-            Offset(size.width, y),
-            strokeWidth = size.height,
-            cap = StrokeCap.Round,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(LEADER_DOT, LeaderGap.toPx())),
-        )
-    }
+/** Where the last line of a label is: its edges and its baseline, in pixels. */
+private data class LastLine(
+    val left: Float,
+    val right: Float,
+    val baseline: Float,
+)
+
+private fun TextLayoutResult.lastLine(): LastLine = (lineCount - 1).let { LastLine(getLineLeft(it), getLineRight(it), getLineBaseline(it)) }
+
+/** Dots from the end of the label to the amount, on the label's baseline. */
+private fun DrawScope.leaderDots(color: Color, label: LastLine) {
+    val gap = Spacing.Xs.toPx()
+    val ltr = layoutDirection == LayoutDirection.Ltr
+    val start = if (ltr) label.right + gap else label.left - gap
+    val end = if (ltr) size.width else 0f
+    if (if (ltr) start >= end else start <= end) return
+    val y = label.baseline - LeaderHeight.toPx() / 2
+    drawLine(
+        color.copy(alpha = LEADER_ALPHA),
+        Offset(start, y),
+        Offset(end, y),
+        strokeWidth = LeaderHeight.toPx(),
+        cap = StrokeCap.Round,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(LEADER_DOT, LeaderGap.toPx())),
+    )
 }
 
 private val SampleLines = listOf(

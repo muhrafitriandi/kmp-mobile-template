@@ -43,6 +43,8 @@ object CountBadgeDefaults {
 /** Counts above this show as "999+". */
 internal const val BADGE_MAX_COUNT = 999
 
+private const val MAX_BADGE_TEXT_SIZE = 1.3f
+
 /** What a badge shows for [count]: the number, or "999+" past [BADGE_MAX_COUNT]. Negative counts show 0. */
 internal fun badgeText(count: Int): String = if (count > BADGE_MAX_COUNT) "$BADGE_MAX_COUNT+" else count.coerceAtLeast(0).toString()
 
@@ -61,7 +63,8 @@ fun CountBadge(
         modifier = modifier,
         containerColor = colors.containerColor.takeOrElse { scheme.error },
         contentColor = colors.contentColor.takeOrElse { scheme.onError },
-        content = count?.let { { Text(badgeText(it)) } },
+        // It sits on an icon that doesn't grow, so it may only grow a little, or it covers the icon.
+        content = count?.let { { LimitedTextSize(MAX_BADGE_TEXT_SIZE) { Text(badgeText(it), maxLines = 1) } } },
     )
 }
 
@@ -70,7 +73,8 @@ fun CountBadge(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun CountBadgeStatesPreview() {
-    Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
+    // A long count is wider than its icon, so the icons are as far apart as in a bar.
+    Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl + Spacing.M)) {
         listOf(null, 3, 42, 1200).forEach { count ->
             BadgedBox(badge = { CountBadge(count = count) }) { Icon(AppIcons.Notifications, contentDescription = null) }
         }
