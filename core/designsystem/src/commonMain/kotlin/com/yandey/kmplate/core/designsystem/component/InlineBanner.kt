@@ -150,14 +150,14 @@ private fun RowScope.BannerText(
     messageStyle: TextStyle,
 ) {
     val titleStyle = MaterialTheme.typography.titleSmall
-    val firstLineStyle = if (title != null) titleStyle else messageStyle
-    val firstLine = firstLineRowHeight(if (icon != null) IconSize else 0.dp, firstLineStyle)
+    val textLine = lineHeight(if (title != null) titleStyle else messageStyle)
+    val firstLine = if (icon != null) maxOf(IconSize, textLine) else textLine
     icon?.let {
         Box(Modifier.height(firstLine), contentAlignment = Alignment.Center) {
             Icon(it, contentDescription = null, tint = iconColor, modifier = Modifier.size(IconSize))
         }
     }
-    Column(Modifier.weight(1f).padding(end = Spacing.S).firstLineIn(firstLine, firstLineStyle), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+    Column(Modifier.weight(1f).padding(end = Spacing.S).centerFirstLine(firstLine, textLine), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
         title?.let { Text(it, style = titleStyle) }
         Text(message, style = messageStyle)
     }

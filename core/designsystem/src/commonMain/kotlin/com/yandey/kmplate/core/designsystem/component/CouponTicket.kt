@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -26,15 +27,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
-import androidx.compose.ui.layout.VerticalAlignmentLine
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -184,92 +182,125 @@ fun CouponTicket(
             }
         }
     }
+    val clip = TicketClip(shape ?: ShapeTokens.Large, notchRadius.takeOrElse { DefaultNotchRadius })
     Layout(
         contents = listOf(body, stub, { Spacer(Modifier.perforation(perforation, content)) }),
-        modifier = modifier.clipToTicket(shape ?: ShapeTokens.Large, notchRadius.takeOrElse { DefaultNotchRadius }),
-        measurePolicy = if (layout == TicketLayout.Horizontal) SideBySideIfItFits else Stacked,
+        modifier = modifier,
+        measurePolicy = remember(layout, clip) { TicketMeasurePolicy(layout, clip) },
     )
 }
 
-/** Where the stub starts, for the notches: [StubStart] from the start edge when it is beside the body, [StubTop] from the top when it is below. */
-private val StubStart = VerticalAlignmentLine(::minOf)
-private val StubTop = HorizontalAlignmentLine(::minOf)
+/**
+ * [TicketLayout.Vertical] puts the stub below the body, as high as its content needs. [TicketLayout.Horizontal] puts it beside
+ * the body, where it grows with the user's text size as far as the body has room to spare. When even the longest word of the
+ * body doesn't fit beside it, with a long code or large text on a narrow screen, the stub goes below the body too.
+ */
+private class TicketMeasurePolicy(
+    private val ticketLayout: TicketLayout,
+    private val clip: TicketClip,
+) : MultiContentMeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
+        val (body, stub, line) = measurables.map { it.single() }
+        val needed = stub.maxIntrinsicWidth(Constraints.Infinity)
+        val usual = maxOf(needed, HorizontalStubWidth.roundToPx())
+        val largest = maxOf(needed, (HorizontalStubWidth * fontScale.coerceIn(1f, MAX_STUB_WIDTH_SCALE)).roundToPx())
+        val bodyWidth = body.maxIntrinsicWidth(Constraints.Infinity)
+        val beside = ticketLayout == TicketLayout.Horizontal
+        val total = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else if (beside) {
+            bodyWidth + largest
+        } else {
+            maxOf(bodyWidth, needed)
+        }
+        val room = total - body.minIntrinsicWidth(Constraints.Infinity)
+        return if (beside && needed <= room) {
+            sideBySide(body, stub, line, constraints, total, stubWidth = (total - bodyWidth).coerceIn(usual, largest).coerceAtMost(room))
+        } else {
+            stacked(body, stub, line, constraints, total)
+        }
+    }
 
-/** The outline of a ticket, with its notches where the layout put the stub. */
-private fun Modifier.clipToTicket(base: Shape, notchRadius: Dp): Modifier = layout { measurable, constraints ->
-    val ticket = measurable.measure(constraints)
-    layout(ticket.width, ticket.height) {
-        val horizontal = ticket[StubStart] != AlignmentLine.Unspecified
-        val stubSize = if (horizontal) ticket.width - ticket[StubStart] else ticket.height - ticket[StubTop]
-        ticket.placeWithLayer(0, 0) {
-            shape = TicketShape(base, notchRadius, stubSize.toDp(), horizontal)
+    private fun MeasureScope.sideBySide(
+        body: Measurable,
+        stub: Measurable,
+        line: Measurable,
+        constraints: Constraints,
+        width: Int,
+        stubWidth: Int,
+    ): MeasureResult {
+        val start = width - stubWidth
+        val height = constraints.constrainHeight(maxOf(body.minIntrinsicHeight(start), stub.minIntrinsicHeight(stubWidth)))
+        val placedBody = body.measure(Constraints.fixed(start, height))
+        val placedStub = stub.measure(Constraints.fixed(stubWidth, height))
+        val placedLine = line.measure(Constraints.fixed(PerforationWidth.roundToPx(), height))
+        return layout(width, height) {
+            val shape = clip.shape(stubWidth.toDp(), horizontal = true)
+            clipped(placedBody, 0, 0, shape, width, height)
+            clipped(placedStub, start, 0, shape, width, height)
+            clipped(placedLine, start, 0, shape, width, height)
+        }
+    }
+
+    private fun MeasureScope.stacked(
+        body: Measurable,
+        stub: Measurable,
+        line: Measurable,
+        constraints: Constraints,
+        width: Int,
+    ): MeasureResult {
+        val placedBody = body.measure(Constraints(minWidth = width, maxWidth = width))
+        val stubHeight = maxOf(VerticalStubHeight.roundToPx(), stub.minIntrinsicHeight(width))
+        val placedStub = stub.measure(Constraints.fixed(width, stubHeight))
+        val placedLine = line.measure(Constraints.fixed(width, PerforationWidth.roundToPx()))
+        val top = placedBody.height
+        val height = constraints.constrainHeight(top + stubHeight)
+        return layout(width, height) {
+            val shape = clip.shape(stubHeight.toDp(), horizontal = false)
+            clipped(placedBody, 0, 0, shape, width, height)
+            clipped(placedStub, 0, top, shape, width, height)
+            clipped(placedLine, 0, top, shape, width, height)
+        }
+    }
+
+    /** Places [part] [start] from the start edge, cut to what the ticket's [shape] leaves of it. */
+    private fun Placeable.PlacementScope.clipped(
+        part: Placeable,
+        start: Int,
+        top: Int,
+        shape: Shape,
+        width: Int,
+        height: Int,
+    ) {
+        part.placeRelativeWithLayer(start, top) {
+            this.shape = PartOfShape(shape, Size(width.toFloat(), height.toFloat()), Offset(start.toFloat(), top.toFloat()))
             clip = true
         }
     }
 }
 
-/** The stub below the body, as high as its content needs. */
-private val Stacked = MultiContentMeasurePolicy { measurables, constraints ->
-    val (body, stub, line) = measurables.map { it.single() }
-    stacked(body, stub, line, constraints)
+/** The outline of a ticket: [base] with two notches of [notchRadius] beside its stub. */
+private data class TicketClip(
+    private val base: Shape,
+    private val notchRadius: Dp,
+) {
+    fun shape(stubSize: Dp, horizontal: Boolean): Shape = TicketShape(base, notchRadius, stubSize, horizontal)
 }
 
-/**
- * The stub beside the body. It grows with the user's text size, as far as the body has room to spare. When even the longest
- * word of the body doesn't fit beside it, with a long code or large text on a narrow screen, the stub goes below the body.
- */
-private val SideBySideIfItFits = MultiContentMeasurePolicy { measurables, constraints ->
-    val (body, stub, line) = measurables.map { it.single() }
-    val needed = stub.maxIntrinsicWidth(Constraints.Infinity)
-    val usual = maxOf(needed, HorizontalStubWidth.roundToPx())
-    val largest = maxOf(needed, (HorizontalStubWidth * fontScale.coerceIn(1f, MAX_STUB_WIDTH_SCALE)).roundToPx())
-    val bodyWidth = body.maxIntrinsicWidth(Constraints.Infinity)
-    val total = if (constraints.hasBoundedWidth) constraints.maxWidth else bodyWidth + largest
-    val room = total - body.minIntrinsicWidth(Constraints.Infinity)
-    if (needed > room) {
-        stacked(body, stub, line, constraints)
-    } else {
-        val stubWidth = (total - bodyWidth).coerceIn(usual, largest).coerceAtMost(room)
-        sideBySide(body, stub, line, constraints, total, stubWidth)
-    }
-}
-
-private fun MeasureScope.sideBySide(
-    body: Measurable,
-    stub: Measurable,
-    line: Measurable,
-    constraints: Constraints,
-    width: Int,
-    stubWidth: Int,
-): MeasureResult {
-    val start = width - stubWidth
-    val height = constraints.constrainHeight(maxOf(body.minIntrinsicHeight(start), stub.minIntrinsicHeight(stubWidth)))
-    val placedBody = body.measure(Constraints.fixed(start, height))
-    val placedStub = stub.measure(Constraints.fixed(stubWidth, height))
-    val placedLine = line.measure(Constraints.fixed(PerforationWidth.roundToPx(), height))
-    return layout(width, height, mapOf(StubStart to start)) {
-        placedBody.placeRelative(0, 0)
-        placedStub.placeRelative(start, 0)
-        placedLine.placeRelative(start, 0)
-    }
-}
-
-private fun MeasureScope.stacked(
-    body: Measurable,
-    stub: Measurable,
-    line: Measurable,
-    constraints: Constraints,
-): MeasureResult {
-    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(body.maxIntrinsicWidth(Constraints.Infinity), stub.maxIntrinsicWidth(Constraints.Infinity))
-    val placedBody = body.measure(Constraints(minWidth = width, maxWidth = width))
-    val stubHeight = maxOf(VerticalStubHeight.roundToPx(), stub.minIntrinsicHeight(width))
-    val placedStub = stub.measure(Constraints.fixed(width, stubHeight))
-    val placedLine = line.measure(Constraints.fixed(width, PerforationWidth.roundToPx()))
-    val top = placedBody.height
-    return layout(width, constraints.constrainHeight(top + stubHeight), mapOf(StubTop to top)) {
-        placedBody.placeRelative(0, 0)
-        placedStub.placeRelative(0, top)
-        placedLine.placeRelative(0, top)
+/** What a [whole] shape of [wholeSize] leaves of a part of it at [position], counted from the start edge. */
+private data class PartOfShape(
+    private val whole: Shape,
+    private val wholeSize: Size,
+    private val position: Offset,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val left = if (layoutDirection == LayoutDirection.Ltr) position.x else wholeSize.width - position.x - size.width
+        val outline = Path().apply { addOutline(whole.createOutline(wholeSize, layoutDirection, density)) }
+        return Outline.Generic(outline.apply { translate(Offset(-left, -position.y)) })
     }
 }
 

@@ -594,6 +594,8 @@ Row {
 
   Decide by measuring, never by the text size: "above 130% the parts go below each other" also hits the wide screen where they fit beside each other. `CouponTicket` asks its body for its longest word (`minIntrinsicWidth`) and stacks only when that doesn't fit. A component looks the same as at normal size for as long as it can.
 
+  Pass sizes down, not alignment lines up: measure the text first (`lineHeight`, `textWidths`) or let one `Layout` own all the parts (`CouponTicket`). When a parent asks a child with content of its own for an alignment line, Compose draws that content right after a change of size but keeps reporting its old position, to TalkBack too. A layout of your own gets a `*UiTest` that changes the text size or the width and checks the positions (`LargeTextUiTest`), because previews never show a change.
+
   Making room for text never removes something else, such as the check of a selected segment, and never needs `BoxWithConstraints`: that crashes in a parent that asks for its content's size (`IntrinsicSize`). `LargeTextUiTest` covers both.
 - **[Compose]** A decorative image says why it has no description in a comment (`// Decorative: the title says what the article is.`), so a reviewer doesn't add one.
 - **[Compose]** A layer that only swallows touches or decorates (a scrim, a shimmer) clears its semantics so it isn't announced (live: `LoadingOverlay`).

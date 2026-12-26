@@ -36,7 +36,9 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlin.math.abs
 import kotlin.test.Test
 
 /** Making room for large text must not take anything else away (KMP-6303). */
@@ -93,6 +95,29 @@ class LargeTextUiTest {
             withClue("text size $size: the width of \"System\" and of its place") {
                 (layout.single().multiParagraph.maxIntrinsicWidth <= layout.single().size.width + 1) shouldBe
                     true
+            }
+        }
+    }
+
+    /** The marker was beside the title alone, so the time below it made the text hang under a large marker. */
+    @Test
+    fun timeline_keepsAMarkerBesideTheMiddleOfTheTitleAndTime() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var textSize by mutableStateOf(1f)
+        setContent {
+            WithTextSize(textSize) {
+                Timeline(events = listOf(TimelineEvent("Order placed", "09:12"), TimelineEvent("Packed", "11:40")), currentIndex = 1, marker = TimelineMarker.Number)
+            }
+        }
+        fun bounds(text: String) = onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        TextSizes.forEach { size ->
+            textSize = size
+            waitForIdle()
+            listOf(Triple("1", "Order placed", "09:12"), Triple("2", "Packed", "11:40")).forEach { (number, title, time) ->
+                val marker = (bounds(number).top + bounds(number).bottom) / 2
+                val text = (bounds(title).top + bounds(time).bottom) / 2
+                withClue("text size $size: the middle of marker $number and of its text") { abs((marker - text).value) shouldBeLessThan 1.5f }
             }
         }
     }
