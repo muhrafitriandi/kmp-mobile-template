@@ -13,7 +13,14 @@ import org.koin.core.annotation.Single
  * `SheetController` that `App` shows.
  */
 @Module
-@ComponentScan("com.yandey.kmplate.di", "com.yandey.kmplate.appearance", "com.yandey.kmplate.error", "com.yandey.kmplate.integrity", "com.yandey.kmplate.startup")
+@ComponentScan(
+    "com.yandey.kmplate.di",
+    "com.yandey.kmplate.appearance",
+    "com.yandey.kmplate.error",
+    "com.yandey.kmplate.image",
+    "com.yandey.kmplate.integrity",
+    "com.yandey.kmplate.startup",
+)
 @Configuration
 class AppModule {
     /** One queue for the whole app: a message outlives the screen that sent it. */

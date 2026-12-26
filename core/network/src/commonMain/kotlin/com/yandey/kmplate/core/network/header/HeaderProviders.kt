@@ -1,6 +1,6 @@
 package com.yandey.kmplate.core.network.header
 
-import com.yandey.kmplate.core.common.locale.AppLanguages
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.network.NetworkConfig
 import io.ktor.http.HttpHeaders
 import kotlinx.serialization.SerialName
@@ -34,11 +34,11 @@ data class DeviceInfo(
 
 /**
  * The language the UI shows, so server text matches the screens: the device's language when the app ships it,
- * otherwise the default (`AppLanguages.uiLocaleTag`). Read per request, so a language change applies at once.
+ * otherwise the default (`AppLanguage.uiLocaleTag`). Read per request, so a language change applies at once.
  */
 @Single
 class AcceptLanguageHeaderProvider : HeaderProvider {
-    override suspend fun provide(): Pair<String, String> = HttpHeaders.AcceptLanguage to AppLanguages.uiLocaleTag(currentLanguageTag())
+    override suspend fun provide(): Pair<String, String> = HttpHeaders.AcceptLanguage to AppLanguage.uiLocaleTag(currentLanguageTag())
 }
 
 /** Sends the client id from [NetworkConfig] as `X-Client-Id`. */

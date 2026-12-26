@@ -151,8 +151,10 @@ fun StatCard(
             }
             Text(
                 formatStatValue(value, format, currency),
+                modifier = Modifier.shrinkToFit(),
                 color = colors.valueColor.takeOrElse { scheme.onSurface },
                 style = (valueStyle ?: MaterialTheme.typography.headlineMedium).copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 TrendChip(formatDelta(deltaPercent), positiveIsGood)
