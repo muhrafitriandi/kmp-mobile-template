@@ -2270,6 +2270,7 @@ Goal: the user picks the app's language apart from the phone's (the open decisio
 - [x] KMP-6301: the app's language through each system's own setting, with a link from the settings screen
 - [x] KMP-63xx: close-out
 - [x] KMP-6302: a theme change shows everywhere in the same frame; with quick taps, the top bar and list rows stayed behind (found by the owner on 2026-12-26)
+- [x] KMP-6303: with large text, no component breaks a word in two or cuts text off (found by the owner in `BottomNavBar` on 2026-12-26); `checkInEveryUserSetting` finds such texts
 
 **Verify:** texts, dates and the language sent to the server change together.
 
