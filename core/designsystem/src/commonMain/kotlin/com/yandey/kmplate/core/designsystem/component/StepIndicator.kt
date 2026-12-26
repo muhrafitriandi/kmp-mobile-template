@@ -23,13 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
@@ -118,6 +121,7 @@ private val DefaultMarkerSize = 28.dp
 private val DefaultConnectorThickness = 2.dp
 private val DotMinSize = 8.dp
 private val VerticalConnectorLength = 24.dp
+private val MinConnectorLength = 24.dp
 private const val DOT_FRACTION = 0.4f
 private const val GLYPH_FRACTION = 0.6f
 private const val NUMBER_FRACTION = 0.45f
@@ -168,20 +172,7 @@ fun StepIndicator(
         inactive = colors.inactiveColor.takeOrElse { scheme.outlineVariant },
     )
     if (orientation == Orientation.Horizontal) {
-        Row(modifier.fillMaxWidth()) {
-            steps.forEachIndexed { index, step ->
-                val state = stepState(index, current)
-                val stateText = state.label()
-                Column(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    StepMarker(index, step, state, look)
-                    if (showLabels) StepLabel(step.label, state, Modifier.padding(top = Spacing.S))
-                }
-                if (index < steps.lastIndex) {
-                    val inset = (look.marker - look.line) / 2
-                    Box(Modifier.weight(1f).padding(top = inset, start = Spacing.Xs, end = Spacing.Xs).height(look.line).background(look.connector(index, current)))
-                }
-            }
-        }
+        HorizontalSteps(steps, current, showLabels, look, modifier)
     } else {
         Column(modifier) {
             steps.forEachIndexed { index, step ->
@@ -200,6 +191,62 @@ fun StepIndicator(
 }
 
 @Composable
+private fun HorizontalSteps(
+    steps: List<StepItem>,
+    current: Int,
+    showLabels: Boolean,
+    look: StepLook,
+    modifier: Modifier,
+) {
+    val content: @Composable () -> Unit = {
+        steps.forEachIndexed { index, step ->
+            val state = stepState(index, current)
+            val stateText = state.label()
+            Column(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalAlignment = Alignment.CenterHorizontally) {
+                StepMarker(index, step, state, look)
+                if (showLabels) StepLabel(step.label, state, Modifier.padding(top = Spacing.S).shrinkTogether(listOf(step.label), state.labelStyle()))
+            }
+        }
+    }
+    val connectors: @Composable () -> Unit = {
+        repeat(steps.lastIndex) { index ->
+            val inset = (look.marker - look.line) / 2
+            Box(Modifier.padding(top = inset, start = Spacing.Xs, end = Spacing.Xs).height(look.line).background(look.connector(index, current)))
+        }
+    }
+    Layout(listOf(content, connectors), modifier.fillMaxWidth(), HorizontalStepsLayout)
+}
+
+/** Steps with connectors between them that take the room left. Large labels share the line: each gives up the same part of its width. */
+private val HorizontalStepsLayout = MultiContentMeasurePolicy { (steps, connectors), constraints ->
+    val widths = steps.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+    val minConnector = MinConnectorLength.roundToPx()
+    val total = if (constraints.hasBoundedWidth) constraints.maxWidth else widths.sum() + minConnector * connectors.size
+    val part = ((total - minConnector * connectors.size) / widths.sum().toFloat()).coerceIn(0f, 1f)
+    val placedSteps = steps.mapIndexed { index, step -> step.measure(Constraints(maxWidth = (widths[index] * part).toInt())) }
+    val left = (total - placedSteps.sumOf { it.width }).coerceAtLeast(0)
+    // The pixels that don't divide evenly go to the first connectors, so the last step ends at the edge.
+    val placedConnectors = connectors.mapIndexed { index, connector ->
+        connector.measure(Constraints.fixedWidth(left / connectors.size + if (index < left % connectors.size) 1 else 0))
+    }
+    layout(total, placedSteps.maxOf { it.height }) {
+        var x = 0
+        placedSteps.forEachIndexed { index, step ->
+            step.placeRelative(x, 0)
+            x += step.width
+            placedConnectors.getOrNull(index)?.let {
+                it.placeRelative(x, 0)
+                x += it.width
+            }
+        }
+    }
+}
+
+/** The step in progress has the larger label. */
+@Composable
+private fun StepState.labelStyle(): TextStyle = if (this == StepState.Current) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
+
+@Composable
 private fun StepMarker(
     index: Int,
     step: StepItem,
@@ -216,7 +263,7 @@ private fun StepMarker(
             dotOnly -> Unit
             state == StepState.Done -> Icon(AppIcons.Check, contentDescription = null, modifier = Modifier.size(glyph), tint = scheme.onPrimary)
             look.style == StepIndicatorStyle.Icons && step.icon != null -> Icon(step.icon, contentDescription = null, modifier = Modifier.size(glyph), tint = onMarker)
-            else -> Text("${index + 1}", color = onMarker, fontSize = (look.marker * NUMBER_FRACTION).fixedSp(), fontWeight = FontWeight.Medium)
+            else -> MarkText("${index + 1}", look.marker * NUMBER_FRACTION, color = onMarker)
         }
     }
 }
@@ -227,12 +274,11 @@ private fun StepLabel(
     state: StepState,
     modifier: Modifier = Modifier,
 ) {
-    val current = state == StepState.Current
     Text(
         label,
         modifier = modifier,
-        color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        style = if (current) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
+        color = if (state == StepState.Current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = state.labelStyle(),
     )
 }
 

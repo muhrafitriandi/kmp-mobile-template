@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.background
 
+import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -10,10 +11,12 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 class TaskRunnerTest {
     private val crashReporter = FakeCrashReporter()
@@ -47,6 +50,20 @@ class TaskRunnerTest {
     @Test
     fun aRetryPastMaxAttempts_isAFailure_tooAfterAProcessDeathMiscount() = runTest {
         runner.run(retrying, attempt = 7).shouldBeInstanceOf<TaskOutcome.Failure>()
+    }
+
+    @Test
+    fun aTask_startsAfterThePreloads_soItRunsInTheUsersLanguage() = runTest {
+        var startedBefore = false
+        val language = Preload("language") {
+            delay(1.seconds)
+            startedBefore = calls.seen.isNotEmpty()
+        }
+
+        testRunner(testHandlers(calls), crashReporter, listOf(language)).run(succeeding) shouldBe TaskOutcome.Success
+
+        startedBefore shouldBe false
+        calls.seen shouldHaveSize 1
     }
 
     @Test
