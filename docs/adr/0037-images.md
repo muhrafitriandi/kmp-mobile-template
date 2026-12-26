@@ -21,7 +21,7 @@ Option 2.
 1. **`MediaHttpClient`** (`core:network`) is the client for public files on any host. It shares the engine (so pins and the debug inspector), the timeouts, the retries and the log with the API's client. It sends no token and none of the app's headers, follows redirects, and never logs a file's content. As a type of its own it can't be injected in place of the API's client by mistake.
 2. **`AppImages`** (`:composeApp`, the one module that sees both the network and the UI) builds the `ImageLoader`: a fifth of the app's memory, 100 MB on disk. `AppShell` gives it to Coil. Coil's own search for a network client is off, so a forgotten setup fails instead of loading by other rules.
 3. **`AppDirectories.cache`** is each platform's caches directory: never backed up, emptied by the system only when space runs out.
-4. **`RemoteImage`** (`core:presentation`) is the only way a feature shows a picture from a URL (KMP-6102).
+4. **`RemoteImage`** (`core:presentation`) is the only way a feature shows a picture from a URL (KMP-6102). It remembers which pictures failed for as long as the app runs, so a broken one keeps its fallback icon while it is tried again, in a list and on the next screen. The icon takes 40% of the picture's size.
 
 A file is kept until space is needed, whatever the server's cache headers say (Coil's default). A picture that changes needs a new URL. An answer that isn't a picture (404, 500) is never kept: Coil would, and a picture that was missing for a moment would stay missing.
 

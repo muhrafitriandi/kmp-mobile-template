@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.presentation.image
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,10 +15,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import coil3.ColorImage
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -29,9 +34,11 @@ import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
@@ -44,11 +51,19 @@ private const val TAG = "image"
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 class RemoteImageUiTest {
     /** Completed with a color, the picture arrives; with an exception, it fails. */
-    private val downloads = mapOf(MOON to CompletableDeferred<Color>(), MARS to CompletableDeferred<Color>())
+    private val downloads = mutableMapOf(MOON to CompletableDeferred<Color>(), MARS to CompletableDeferred<Color>())
     private var url by mutableStateOf<String?>(MOON)
+    private var onScreen by mutableStateOf(true)
+    private var size by mutableStateOf(DpSize(48.dp, 48.dp))
+
+    /** What the fallback is tinted with. */
+    private var fallbackColor = Color.Unspecified
 
     @AfterTest
-    fun tearDown() = SingletonImageLoader.reset()
+    fun tearDown() {
+        SingletonImageLoader.reset()
+        FailedImages.clear()
+    }
 
     @Test
     fun aSlowImage_showsAPlainSurface_untilItArrives() = runComposeUiTest {
@@ -98,10 +113,51 @@ class RemoteImageUiTest {
         waitUntil { center() == Color.Blue }
     }
 
+    /** A row that scrolls out of the list and back in. */
+    @Test
+    fun aFailedImage_keepsItsFallback_whenItComesBack_untilThePictureArrives() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        show()
+        downloads.getValue(MOON).completeExceptionally(IllegalStateException("offline"))
+        waitUntil { center() == fallbackColor }
+
+        onScreen = false
+        waitForIdle()
+        downloads[MOON] = CompletableDeferred()
+        onScreen = true
+        waitForIdle()
+
+        // The next try is still running.
+        center() shouldBe fallbackColor
+        onNodeWithContentDescription(DESCRIPTION).assertExists()
+
+        downloads.getValue(MOON).complete(Color.Red)
+        waitUntil { center() == Color.Red }
+        onNodeWithContentDescription(DESCRIPTION).assertExists()
+    }
+
+    @Test
+    fun theFallback_growsWithThePicture() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        url = null
+        show()
+
+        listOf(DpSize(24.dp, 24.dp), DpSize(56.dp, 56.dp), DpSize(320.dp, 180.dp)).forEach { picture ->
+            size = picture
+            waitForIdle()
+            val icon = onNodeWithContentDescription(DESCRIPTION).getUnclippedBoundsInRoot()
+            abs((icon.height - picture.height * FALLBACK_FRACTION).value) shouldBeLessThan 1f
+            abs((icon.width - picture.width * FALLBACK_FRACTION).value) shouldBeLessThan 1f
+        }
+    }
+
     private fun ComposeUiTest.show() {
         SingletonImageLoader.setUnsafe { context -> loader(context) }
         setContent {
-            AppTheme(dynamicColor = false) { RemoteImage(url, DESCRIPTION, Modifier.testTag(TAG).size(48.dp), fallback = ColorPainter(Color.Green)) }
+            AppTheme(dynamicColor = false) {
+                fallbackColor = MaterialTheme.colorScheme.onSurfaceVariant
+                if (onScreen) RemoteImage(url, DESCRIPTION, Modifier.testTag(TAG).size(size), fallback = ColorPainter(Color.Green))
+            }
         }
         waitForIdle()
     }
