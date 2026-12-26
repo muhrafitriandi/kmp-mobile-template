@@ -2000,7 +2000,7 @@ Owner steps:
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | 🔄 |
+| 9 | 54 | [CI that fails only for real reasons](#phase-54-ci-that-fails-only-for-real-reasons) | 53 | ✅ except KMP-5404 |
 | 9 | 55 | [Dates in and out](#phase-55-dates-in-and-out-) | 54 | ✅ |
 | 9 | 56 | [Web pages in the app](#phase-56-web-pages-in-the-app-) | 55 | ✅ |
 | 9 | 57 | [Memory leaks](#phase-57-memory-leaks-) | 56 | ✅ |
@@ -2012,12 +2012,22 @@ Owner steps:
 Goal: a red build means that the change is wrong.
 
 - [ ] KMP-5404: the iOS simulator dies before the first test (twice on 2026-12-25), and the run only says "device is not booted". A run whose simulator died now says so, with macOS's crash reports and the simulator service's log; the fix follows the cause, with no retries (ADR 0008)
-- [ ] KMP-5401: Maven Central refuses downloads (HTTP 429). A pull request that changes a build file still starts from `main`'s cache, one job per operating system saves it, and Gradle waits about a minute for a refusal to pass
-- [ ] KMP-5402: the first UI test on the iOS simulator stalls for one to three minutes. Find the cause; the fix follows it, with no retries (ADR 0008)
-- [ ] KMP-5403: on CI, libraries come from Google's mirror of Maven Central: the cache can't help with a library `main` doesn't have yet (added 2026-12-25, owner decision)
-- [ ] KMP-54xx: close-out
+- [x] KMP-5401: Maven Central refuses downloads (HTTP 429). A pull request that changes a build file still starts from `main`'s cache, one job per operating system saves it, and Gradle waits about a minute for a refusal to pass
+- [x] KMP-5402: the first UI test on the iOS simulator stalls for one to three minutes. Find the cause; the fix follows it, with no retries (ADR 0008)
+- [x] KMP-5403: on CI, libraries come from Google's mirror of Maven Central: the cache can't help with a library `main` doesn't have yet (added 2026-12-25, owner decision)
+- [x] KMP-54xx: close-out
 
 **Verify:** a pull request that changes a build file restores a cache; the iOS tests pass on `main` with the first UI test well under its limit.
+
+Result (2026-12-26):
+- **Refused downloads (KMP-5401, KMP-5403):** Maven Central refused downloads (HTTP 429) in runs 51734611711, 51738828595 and 51739246980. A pull request that changes a build file now starts from the cache of `main` (saved by CI 51707598535, restored in #270), and on CI libraries come from Google's mirror (first runs: CI 51741365637, Scaffold 51741365665).
+- **First UI test (KMP-5402):** the simulator fought the compiler for the machine, so the first UI test stalled, sometimes past its 60 s limit (runs 51657859533 and 51681494021). The tests now start after the build, once the machine is calm. In the nightly on `main` they started 159 s and 151 s after the simulator's boot, and the slowest UI test took 5.1 s.
+- **Verified:** the nightly iOS run on `main` passed, all four jobs: 51923062191. The three before it failed.
+- **Not met (KMP-5404, stays open):** nobody knows yet why the simulator died twice on 2026-12-25. It hasn't happened again in the 42 test jobs that got a Mac since. If it does, the run says so and shows macOS's crash reports; the fix follows from those.
+- **Not in our hands:** GitHub sometimes has no free Mac for 15 minutes and cancels the job ("not acquired by Runner"). That says nothing about the change; run the job again.
+
+Owner steps:
+- [ ] Delete the Phase 54 branches once merged (`KMP-5401-gradle-cache`, `KMP-5402-ios-first-ui-test`, `KMP-5403-maven-mirror`, `KMP-5404-simulator-crash-report`, and this close-out)
 
 ## Phase 55: Dates in and out ✅
 
