@@ -4,7 +4,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -29,7 +28,7 @@ internal val LocalShimmerEffect = staticCompositionLocalOf<ShimmerEffect> { Shim
  * The only place that picks a color scheme. Dynamic color (Android 12+) wins when enabled and available; otherwise the
  * scheme generated from the design system spec (seed #6750A4). Success/warning/info come from [AppTheme.extendedColors].
  * [shimmerEffect] is how every placeholder shimmers unless one says otherwise ([AppTheme.shimmerEffect]); pass
- * `ShimmerEffect.None` for reduced motion.
+ * `ShimmerEffect.None` for reduced motion. Another theme or color choice shows everywhere at once ([themeMotion]).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -47,7 +46,7 @@ fun AppTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = themeMotion(look = dark to dynamicColor),
             shapes = AppShapes,
             typography = AppTypography,
             content = content,
