@@ -67,8 +67,8 @@ private const val TEXT_SIZE_STEP = 0.1f
 
 /**
  * For each of [texts], labels in places of one width: with large text they are drawn smaller where the widest needs it, all by
- * the same amount, but not below their normal size, where they end in "…". [reserved] is the part of the place that isn't for
- * the label. Unlike `BoxWithConstraints`, this works in a parent that asks for the size of its content (`IntrinsicSize`).
+ * the same amount, but not below their normal size, where one that is too long ends in "…". [reserved] is the part of the place
+ * that large labels leave free. Unlike `BoxWithConstraints`, this works in a parent that asks for the size of its content (`IntrinsicSize`).
  */
 @Composable
 internal fun Modifier.shrinkTogether(
@@ -88,9 +88,10 @@ private fun Modifier.shrink(
     smallest: Float,
     reserved: Dp,
 ): Modifier = layout { measurable, constraints ->
-    val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - reserved.roundToPx()).coerceAtLeast(0) else Constraints.Infinity
-    val scale = (room / widest.toPx()).coerceIn(smallest.coerceAtMost(1f), 1f)
-    val content = measurable.measure(Constraints(maxWidth = if (constraints.hasBoundedWidth) (room / scale).roundToInt() else room))
+    val bounded = constraints.hasBoundedWidth
+    val scale = if (bounded) ((constraints.maxWidth - reserved.toPx()) / widest.toPx()).coerceIn(smallest.coerceAtMost(1f), 1f) else 1f
+    // The whole width, not only what isn't reserved: at its normal size a label may take what M3 gives it.
+    val content = measurable.measure(Constraints(maxWidth = if (bounded) (constraints.maxWidth / scale).roundToInt() else Constraints.Infinity))
     layoutScaled(content, scale, constraints)
 }
 

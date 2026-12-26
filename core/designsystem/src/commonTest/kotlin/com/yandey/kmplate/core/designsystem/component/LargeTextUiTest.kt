@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +71,27 @@ class LargeTextUiTest {
             width = 240.dp
             waitForIdle()
             withClue("in a narrow place, text size $size") { showsRed() shouldBe true }
+        }
+    }
+
+    /** The theme choice in the settings, on the narrowest phone: three words that need a little of the padding M3 leaves. */
+    @Test
+    fun segmentedControl_showsWholeWords_onANarrowPhone() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var textSize by mutableStateOf(1f)
+        setContent {
+            WithTextSize(textSize) { SegmentedControl(options = listOf("System", "Light", "Dark"), selected = setOf(0), onSelectionChange = {}, modifier = Modifier.width(288.dp)) }
+        }
+
+        TextSizes.forEach { size ->
+            textSize = size
+            waitForIdle()
+            val layout = mutableListOf<TextLayoutResult>()
+            onNodeWithText("System").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+            withClue("text size $size: the width of \"System\" and of its place") {
+                (layout.single().multiParagraph.maxIntrinsicWidth <= layout.single().size.width + 1) shouldBe
+                    true
+            }
         }
     }
 
