@@ -22,7 +22,7 @@ import org.koin.plugin.module.dsl.startKoin
  */
 fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
     val koin = startKoinGraph(environment, config)
-    koin.get<LanguageSetting>() // sets the user's language before a screen or a background task writes anything (ADR 0039)
+    koin.get<LanguageSetting>() // follows the app's activities from the first one on, and reads the user's language (ADR 0039)
     koin.get<LaunchGate>() // starts reading what the first frame needs, while the platform still opens its window (ADR 0023)
     koin.get<BackgroundWork>().start()
 }

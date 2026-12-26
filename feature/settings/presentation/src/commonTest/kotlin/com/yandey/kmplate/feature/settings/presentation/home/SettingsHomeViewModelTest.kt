@@ -2,6 +2,7 @@ package com.yandey.kmplate.feature.settings.presentation.home
 
 import app.cash.turbine.test
 import com.yandey.kmplate.core.common.app.AppInfo
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
 import com.yandey.kmplate.core.presentation.message.UserMessage
@@ -34,7 +35,7 @@ import kotlin.test.Test
 class SettingsHomeViewModelTest {
     private val repository = FakeSettingsRepository(AppSettings(themePreference = ThemePreference.LIGHT))
     private val messages = UserMessageController()
-    private val language = FakeLanguageSetting(selected = "id")
+    private val language = FakeLanguageSetting(selected = AppLanguage.INDONESIAN)
 
     private fun viewModel() = SettingsHomeViewModel(
         observeSettings = ObserveAppSettingsUseCase(repository),
@@ -42,7 +43,7 @@ class SettingsHomeViewModelTest {
         setDynamicColor = SetDynamicColorUseCase(repository),
         appInfo = AppInfo(version = "2.0.1", environment = "qa"),
         messages = messages,
-        language = language,
+        languageSetting = language,
     )
 
     @Test
@@ -51,7 +52,7 @@ class SettingsHomeViewModelTest {
             themePreference = ThemePreference.LIGHT,
             dynamicColor = true,
             canUseDynamicColor = isDynamicColorAvailable,
-            language = "id",
+            language = AppLanguage.INDONESIAN,
             appVersion = "2.0.1",
             environment = "qa",
         )
@@ -63,10 +64,10 @@ class SettingsHomeViewModelTest {
 
         vm.onEvent(SettingsHomeUiEvent.LanguageClicked)
         vm.state.value.languagesOpen shouldBe true
-        vm.onEvent(SettingsHomeUiEvent.LanguageSelected("en"))
+        vm.onEvent(SettingsHomeUiEvent.LanguageSelected(AppLanguage.ENGLISH))
 
-        language.selected.value shouldBe "en"
-        vm.state.value.language shouldBe "en"
+        language.selected.value shouldBe AppLanguage.ENGLISH
+        vm.state.value.language shouldBe AppLanguage.ENGLISH
         vm.state.value.languagesOpen shouldBe false
     }
 
@@ -88,16 +89,16 @@ class SettingsHomeViewModelTest {
         vm.onEvent(SettingsHomeUiEvent.LanguagesDismissed)
 
         vm.state.value.languagesOpen shouldBe false
-        language.selected.value shouldBe "id"
+        language.selected.value shouldBe AppLanguage.INDONESIAN
     }
 
     @Test
     fun aLanguagePickedOnTheSystemsPage_isShown() = runViewModelTest {
         val vm = viewModel()
 
-        language.selected.value = "en"
+        language.selected.value = AppLanguage.ENGLISH
 
-        vm.state.value.language shouldBe "en"
+        vm.state.value.language shouldBe AppLanguage.ENGLISH
     }
 
     @Test

@@ -13,11 +13,10 @@ import kotlin.test.Test
 class LocalizationTest {
     private val repoRoot = File("..").canonicalFile // the test runs in architecture-test/
 
-    /** `AppLanguages.supported` in core:common, read from its source: the one list of the app's languages. */
+    /** `AppLanguage` in core:common, read from its source: the one list of the app's languages. */
     private val appLanguages: List<String> by lazy {
         val source = File(repoRoot, APP_LANGUAGES_SOURCE).readText()
-        val list = checkNotNull(SUPPORTED_DECLARATION.find(source)) { "no `val supported = listOf(...)` in $APP_LANGUAGES_SOURCE" }
-        QUOTED.findAll(list.groupValues[1]).map { it.groupValues[1] }.toList()
+        LANGUAGE_ENTRY.findAll(source).map { it.groupValues[1] }.toList().also { check(it.isNotEmpty()) { "no language in $APP_LANGUAGES_SOURCE" } }
     }
 
     /** Every language but the default, which lives in `values/`. */
@@ -144,15 +143,16 @@ class LocalizationTest {
     }
 
     private companion object {
-        /** Add a language to `AppLanguages.supported`; this test then lists every file it needs and checks what Android and iOS offer. */
-        const val APP_LANGUAGES_SOURCE = "core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/locale/AppLanguages.kt"
+        /** Add a language to `AppLanguage`; this test then lists every file it needs and checks what Android and iOS offer. */
+        const val APP_LANGUAGES_SOURCE = "core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/locale/AppLanguage.kt"
         const val IOS_INFO_PLIST = "iosApp/iosApp/Info.plist"
         const val ANDROID_LOCALES = "androidApp/src/main/res/xml/locales_config.xml"
         const val ANDROID_MANIFEST = "androidApp/src/main/AndroidManifest.xml"
         val CONFIG_CHANGES = Regex("""android:configChanges="([^"]+)"""")
         val LOCALE_NAME = Regex("""<locale android:name="([^"]+)"""")
-        val SUPPORTED_DECLARATION = Regex("""val supported: List<String> = listOf\(([^)]*)\)""")
-        val QUOTED = Regex(""""([^"]+)"""")
+
+        /** `INDONESIAN("id", "Bahasa Indonesia"),` */
+        val LANGUAGE_ENTRY = Regex("""^ {4}[A-Z_]+\("([a-z]+)", "[^"]+"\),""", RegexOption.MULTILINE)
         val BUNDLE_LOCALIZATIONS = Regex("""<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>""", RegexOption.DOT_MATCHES_ALL)
         val PLIST_STRING = Regex("""<string>([^<]+)</string>""")
 

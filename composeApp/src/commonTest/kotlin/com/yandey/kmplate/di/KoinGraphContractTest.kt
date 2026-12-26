@@ -7,6 +7,7 @@ import com.yandey.kmplate.core.background.TaskRunner
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.locale.CurrentLanguage
 import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.security.DataCipher
 import com.yandey.kmplate.core.common.startup.Preload
@@ -120,6 +121,7 @@ abstract class KoinGraphContractTest {
         koin.get<PendingWriteDao>()
         koin.get<PendingWriteStore>()
         koin.get<LanguageSetting>()
+        koin.get<CurrentLanguage>().language.value shouldBe koin.get<LanguageSetting>().language.value
         koin.get<DeepLinkInbox>()
         koin.get<UserMessageController>()
         koin.get<SheetController>()

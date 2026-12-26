@@ -19,6 +19,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.App
 import com.yandey.kmplate.composeapp.generated.resources.Res
 import com.yandey.kmplate.composeapp.generated.resources.integrity_developer_title
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.network.header.AcceptLanguageHeaderProvider
 import com.yandey.kmplate.core.platform.language.LanguageSetting
@@ -65,7 +66,7 @@ class AppLanguageUiTest {
         onNodeWithText("Developer options are on").assertIsDisplayed()
         onNodeWithText("Taps: 0").performClick()
 
-        language.select("id")
+        language.select(AppLanguage.INDONESIAN)
 
         onNodeWithText("Opsi developer aktif").assertIsDisplayed()
         onNodeWithText("3 Des 2026").assertIsDisplayed()
@@ -79,10 +80,11 @@ class AppLanguageUiTest {
 
     @Test
     fun theLanguageSentToTheServer_changesToo_andTheChoiceIsKeptForTheNextStart() = runTest {
-        language.select("id")
+        language.select(AppLanguage.INDONESIAN)
 
         AcceptLanguageHeaderProvider().provide().second shouldBe "id"
-        languageSetting().selected.value shouldBe "id"
+        language.language.value shouldBe AppLanguage.INDONESIAN
+        languageSetting().selected.value shouldBe AppLanguage.INDONESIAN
     }
 
     // sample:start articles settings

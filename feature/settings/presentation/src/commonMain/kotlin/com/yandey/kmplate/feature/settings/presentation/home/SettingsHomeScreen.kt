@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import com.yandey.kmplate.core.common.locale.AppLanguages
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.designsystem.component.BottomSheet
 import com.yandey.kmplate.core.designsystem.component.LabeledRadioButton
 import com.yandey.kmplate.core.designsystem.component.LabeledSwitch
@@ -91,17 +91,17 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
     }
 }
 
-/** The phone's language, then every language the app ships: a new one shows up by itself (`AppLanguages`). */
+/** The phone's language, then every language the app ships: a new one shows up by itself (`AppLanguage`). */
 @Composable
-private fun Languages(selected: String?, onSelect: (String?) -> Unit) {
+private fun Languages(selected: AppLanguage?, onSelect: (AppLanguage?) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = Spacing.L, end = Spacing.L, bottom = Spacing.L)) {
         SectionHeader(title = stringResource(Res.string.settings_language))
-        (listOf(null) + AppLanguages.supported).forEach { code ->
+        (listOf(null) + AppLanguage.entries).forEach { language ->
             LabeledRadioButton(
-                label = languageName(code),
-                onClick = { onSelect(code) },
+                label = languageName(language),
+                onClick = { onSelect(language) },
                 modifier = Modifier.fillMaxWidth(),
-                selected = code == selected,
+                selected = language == selected,
             )
         }
     }
@@ -109,7 +109,7 @@ private fun Languages(selected: String?, onSelect: (String?) -> Unit) {
 
 /** A language in itself, so a user who can't read the current one finds their own. */
 @Composable
-private fun languageName(code: String?): String = AppLanguages.names[code] ?: stringResource(Res.string.settings_language_follow_phone)
+private fun languageName(language: AppLanguage?): String = language?.ownName ?: stringResource(Res.string.settings_language_follow_phone)
 
 private val ThemePreference.label: StringResource
     get() = when (this) {
@@ -128,7 +128,7 @@ internal fun SettingsHomeScreenPreview() {
         SettingsHomeUiState(
             themePreference = ThemePreference.DARK,
             canUseDynamicColor = true,
-            language = "id",
+            language = AppLanguage.INDONESIAN,
             appVersion = "1.4.0",
             environment = "qa",
         ),

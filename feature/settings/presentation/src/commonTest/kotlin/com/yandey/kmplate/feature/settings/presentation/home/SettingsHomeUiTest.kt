@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
@@ -62,7 +63,7 @@ class SettingsHomeUiTest {
     fun theLanguageRow_opensTheList_whichNamesEachLanguageInItself() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<SettingsHomeUiEvent>()
-        var state by mutableStateOf(SettingsHomeUiState(language = "id"))
+        var state by mutableStateOf(SettingsHomeUiState(language = AppLanguage.INDONESIAN))
         setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(state, onEvent = { events += it }) } }
 
         onNodeWithText("Bahasa Indonesia").performClick()
@@ -72,7 +73,7 @@ class SettingsHomeUiTest {
         onNode(hasText("English") and isSelectable()).assertIsNotSelected().performClick()
         onNode(hasText(getString(Res.string.settings_language_follow_phone)) and isSelectable()).performClick()
 
-        events shouldBe listOf(SettingsHomeUiEvent.LanguageClicked, SettingsHomeUiEvent.LanguageSelected("en"), SettingsHomeUiEvent.LanguageSelected(null))
+        events shouldBe listOf(SettingsHomeUiEvent.LanguageClicked, SettingsHomeUiEvent.LanguageSelected(AppLanguage.ENGLISH), SettingsHomeUiEvent.LanguageSelected(null))
     }
 
     @Test
