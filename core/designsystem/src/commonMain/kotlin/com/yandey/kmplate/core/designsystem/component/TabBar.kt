@@ -16,6 +16,7 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -116,10 +117,13 @@ fun TabBar(
             val selected = index == selectedIndex
             val onClick = { onTabSelected(index) }
             val iconContent: (@Composable () -> Unit)? = icon?.let { { Icon(it, contentDescription = null) } }
-            if (iconContent != null && !primary) {
-                LeadingIconTab(selected, onClick, label, iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
-            } else {
-                Tab(selected, onClick, text = label, icon = iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
+            // Other colors, as in another theme starts the tab again: M3 would fade its colors after the rest of the screen (KMP-6302).
+            key(selectedContent, unselectedContent) {
+                if (iconContent != null && !primary) {
+                    LeadingIconTab(selected, onClick, label, iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
+                } else {
+                    Tab(selected, onClick, text = label, icon = iconContent, selectedContentColor = selectedContent, unselectedContentColor = unselectedContent)
+                }
             }
         }
     }

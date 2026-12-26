@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.designsystem.theme
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.designsystem.component.BottomNavBar
 import com.yandey.kmplate.core.designsystem.component.InputField
+import com.yandey.kmplate.core.designsystem.component.InputFieldStyle
 import com.yandey.kmplate.core.designsystem.component.LabeledCheckbox
 import com.yandey.kmplate.core.designsystem.component.LabeledRadioButton
 import com.yandey.kmplate.core.designsystem.component.LabeledSwitch
@@ -34,17 +36,27 @@ import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
 /**
- * KMP-6302: with quick taps on the theme choice, the top bar and the list rows stayed behind the rest of the screen, a
- * dark bar over a light page. Every component must show the new theme within a few frames, however often it changes.
+ * KMP-6302: with quick taps on the theme choice, the top bar and the list rows showed the old theme while the rest of the
+ * screen showed the new one. The frame that draws the new theme must draw it everywhere.
  */
 @OptIn(ExperimentalTestApi::class)
 class ThemeSwitchUiTest {
     private var mode by mutableStateOf(ThemeMode.LIGHT)
 
     @Test
-    fun quickThemeChanges_changeEveryComponentAtOnce() = runComposeUiTest {
+    fun aThemeChange_showsInEveryComponent_inItsFirstFrame() = themeChangesWithin(frames = 1) { Components() }
+
+    /** The thin line under a filled field may be one frame behind: M3 draws it, and has no way to change it at once. */
+    @Test
+    fun aThemeChange_showsInAFilledField_withoutAFade() = themeChangesWithin(frames = 2) {
+        InputField(value = "Ada", onValueChange = {}, label = "Name")
+    }
+
+    private fun themeChangesWithin(frames: Int, content: @Composable () -> Unit) = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        setContent { AppTheme(themeMode = mode, dynamicColor = false) { Components() } }
+        setContent {
+            AppTheme(themeMode = mode, dynamicColor = false) { Surface(Modifier.testTag(SCREEN)) { Column { content() } } }
+        }
         val atRest = listOf(ThemeMode.LIGHT, ThemeMode.DARK).associateWith { theme ->
             mode = theme
             waitForIdle()
@@ -55,7 +67,7 @@ class ThemeSwitchUiTest {
         mainClock.autoAdvance = false
         repeat(QUICK_CHANGES) { change ->
             mode = if (mode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
-            repeat(FRAMES_TO_SWITCH) { mainClock.advanceTimeByFrame() }
+            repeat(frames) { mainClock.advanceTimeByFrame() }
 
             val shown = rows()
             val behind = atRest.getValue(mode).indices.filter { shown[it] != atRest.getValue(mode)[it] }
@@ -72,26 +84,21 @@ class ThemeSwitchUiTest {
     /** The components whose colors Material fades, and some it doesn't. */
     @Composable
     private fun Components() {
-        Surface(Modifier.testTag(SCREEN)) {
-            Column {
-                TopBar(title = "Settings")
-                ListRow(headline = "Language", supportingText = "English", onClick = {})
-                InputField(value = "Ada", onValueChange = {}, label = "Name")
-                LabeledCheckbox(label = "Remember me", onClick = {}, state = ToggleableState.On)
-                LabeledRadioButton(label = "Email", onClick = {}, selected = true)
-                LabeledSwitch(label = "Wallpaper colors", checked = true, onCheckedChange = {})
-                SegmentedControl(options = listOf("Light", "Dark"), selected = setOf(0), onSelectionChange = {})
-                TabBar(tabs = listOf(TabItem("News"), TabItem("Saved")), selectedIndex = 0, onTabSelected = {})
-                BottomNavBar(items = listOf(NavItem("Home", AppIcons.Search), NavItem("Saved", AppIcons.Bookmark)), selectedIndex = 0, onItemSelected = {})
-            }
-        }
+        TopBar(title = "Settings", navigationIcon = AppIcons.ArrowBack)
+        TopBar(title = "Scrolled", scrolled = true)
+        ListRow(headline = "Language", overline = "App", supportingText = "English", onClick = {}, leadingContent = { Icon(AppIcons.Search, contentDescription = null) })
+        ListRow(headline = "Unavailable", supportingText = "Disabled", onClick = {}, enabled = false)
+        InputField(value = "Ada", onValueChange = {}, label = "Name", style = InputFieldStyle.Outlined)
+        LabeledCheckbox(label = "Remember me", onClick = {}, state = ToggleableState.On)
+        LabeledRadioButton(label = "Email", onClick = {}, selected = true)
+        LabeledSwitch(label = "Wallpaper colors", checked = true, onCheckedChange = {})
+        SegmentedControl(options = listOf("Light", "Dark"), selected = setOf(0), onSelectionChange = {})
+        TabBar(tabs = listOf(TabItem("News"), TabItem("Saved")), selectedIndex = 0, onTabSelected = {})
+        BottomNavBar(items = listOf(NavItem("Home", AppIcons.Search), NavItem("Saved", AppIcons.Bookmark)), selectedIndex = 0, onItemSelected = {})
     }
 
     private companion object {
         const val SCREEN = "screen"
         const val QUICK_CHANGES = 6
-
-        /** One frame draws the new theme, the next one the changed colors, and one to spare: 48 ms, far less than Material's fade. */
-        const val FRAMES_TO_SWITCH = 3
     }
 }
