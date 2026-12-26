@@ -15,9 +15,8 @@ import kotlin.time.Instant
  * Foundation on iOS), because kotlinx-datetime has no localized month names. Every function takes a BCP 47
  * [localeTag] ("id-ID", "en-US") that defaults to the device's, so tests can pin one.
  *
- * A [date] in a [DateDisplay.Style] and a [decimal] are written in the mapper: a locale change shows up with the next
- * emission, not at once. Everything else is written where it is drawn: a time needs the user's clock ([deviceHourCycle]),
- * [relative] needs the current time, and a skeleton or a [range] needs Android's ICU, which JVM tests don't have.
+ * Call it where the text is drawn, or give the date to `UiText`, never in a mapper (ADR 0039): a ViewModel lives on when the
+ * user changes the app's language, and would keep the old text. A time also needs the user's clock ([deviceHourCycle]).
  */
 object LocaleFormat {
     /** [date] as [display] says; by default the locale's medium date: "Dec 3, 2026" in en-US, "3 Des 2026" in id-ID. */

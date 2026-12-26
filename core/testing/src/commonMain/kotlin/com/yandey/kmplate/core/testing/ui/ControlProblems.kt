@@ -61,12 +61,6 @@ private fun SemanticsNode.isLabelCutOff(): Boolean = config.getOrNull(SemanticsP
 private fun TextLayoutResult.isCutOff(): Boolean =
     didOverflowHeight || (0 until lineCount).any { isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + ROUNDING }
 
-private fun SemanticsNode.textLayout(): TextLayoutResult? {
-    val results = mutableListOf<TextLayoutResult>()
-    config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-    return results.firstOrNull()
-}
-
 private fun SemanticsNode.label(): String {
     val names = family().flatMap { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
