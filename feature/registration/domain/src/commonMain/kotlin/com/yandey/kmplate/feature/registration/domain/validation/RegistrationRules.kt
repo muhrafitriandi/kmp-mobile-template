@@ -26,6 +26,9 @@ object RegistrationRules {
     const val MAX_AGE = 120
     const val PASSWORD_MIN_LENGTH = 8
 
+    /** What the server takes; checked before anything is sent. */
+    const val PHOTO_MAX_MEGABYTES = 5
+
     /** Trimmed and lowercased first, so `" Astronaut"` and `"astronaut"` are the same username. */
     val username: Validator<String, String, Error> = Normalize.trim() then
         Normalize.lowercase() then

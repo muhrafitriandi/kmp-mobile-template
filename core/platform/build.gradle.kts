@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.convention.cmp.library)
+    alias(libs.plugins.convention.serialization)
     alias(libs.plugins.convention.koin)
     alias(libs.plugins.convention.android.device.test)
 }
@@ -13,6 +14,8 @@ kotlin {
             implementation(libs.kotlinx.io.core)
         }
         androidMain.dependencies {
+            // The chosen language before Android 13, which has no place for it (ADR 0040).
+            implementation(projects.core.datastore)
             // The system's file pickers, which return their result also after the app was ended (ADR 0038).
             implementation(libs.androidx.activity.compose)
         }

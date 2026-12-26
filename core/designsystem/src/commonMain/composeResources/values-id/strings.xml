@@ -15,6 +15,8 @@
     <string name="cd_loading">Memuat</string>
     <string name="cd_increase_by">Tambah %1$d</string>
     <string name="cd_decrease_by">Kurangi %1$d</string>
+    <string name="cd_previous_week">Minggu sebelumnya</string>
+    <string name="cd_next_week">Minggu berikutnya</string>
     <string name="cd_retry_upload">Coba unggah lagi</string>
     <string name="common_copy">Salin</string>
     <string name="common_expanded">Diperluas</string>

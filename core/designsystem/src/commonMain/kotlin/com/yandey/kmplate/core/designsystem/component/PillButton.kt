@@ -84,7 +84,7 @@ internal fun PillButtonStylesPreview() {
 @Composable
 internal fun PillButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ComponentSize.entries.forEach { PillButton(text = it.name, onClick = {}, size = it) }
+        ComponentSize.entries.forEach { PillButton(text = it.name.replace("Extra", "Extra "), onClick = {}, size = it) }
     }
 }
 

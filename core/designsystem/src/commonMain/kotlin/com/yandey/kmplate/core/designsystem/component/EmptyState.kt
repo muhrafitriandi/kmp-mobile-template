@@ -62,6 +62,7 @@ object EmptyStateDefaults {
 
 private val DefaultIllustrationSize = 96.dp
 private val CompactIllustrationMax = 64.dp
+private val IllustrationSpacing = 20.dp
 private const val ICON_FRACTION = 0.45f
 
 /**
@@ -103,12 +104,12 @@ fun EmptyState(
         }
     }
     if (compact) {
-        Row(modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
             illustration()
             Box(Modifier.weight(1f)) { text() }
         }
     } else {
-        Column(modifier.padding(Spacing.Xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        Column(modifier.padding(Spacing.Xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(IllustrationSpacing)) {
             illustration()
             text()
         }
