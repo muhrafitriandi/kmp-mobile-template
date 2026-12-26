@@ -3,6 +3,7 @@ package com.yandey.kmplate.feature.settings.presentation.home
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.onFailure
+import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
 import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -27,7 +28,12 @@ internal class SettingsHomeViewModel(
     private val messages: UserMessageController,
     private val externalActions: ExternalActions,
 ) : MviViewModel<SettingsHomeUiState, SettingsHomeUiEvent, SettingsHomeUiEffect>(
-    SettingsHomeUiState(canChangeLanguage = externalActions.hasLanguageSettings, appVersion = appInfo.version, environment = appInfo.environment),
+    SettingsHomeUiState(
+        canUseDynamicColor = isDynamicColorAvailable,
+        canChangeLanguage = externalActions.hasLanguageSettings,
+        appVersion = appInfo.version,
+        environment = appInfo.environment,
+    ),
 ) {
     init {
         collectIntoState(observeSettings()) { copy(themePreference = it.themePreference, dynamicColor = it.dynamicColor) }

@@ -5,7 +5,7 @@
     <string name="settings_theme_system">Sistem</string>
     <string name="settings_theme_light">Terang</string>
     <string name="settings_theme_dark">Gelap</string>
-    <string name="settings_dynamic_color">Warna wallpaper (Android 12+)</string>
+    <string name="settings_dynamic_color">Warna wallpaper</string>
     <string name="settings_language">Bahasa aplikasi</string>
     <!-- The language of this file, in itself: what the app is shown in. -->
     <string name="settings_language_name">Bahasa Indonesia</string>

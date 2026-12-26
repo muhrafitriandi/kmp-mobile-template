@@ -63,12 +63,14 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
                 onSelectionChange = { selection -> selection.firstOrNull()?.let { onEvent(SettingsHomeUiEvent.ThemeSelected(themes[it])) } },
                 modifier = Modifier.fillMaxWidth(),
             )
-            LabeledSwitch(
-                label = stringResource(Res.string.settings_dynamic_color),
-                checked = state.dynamicColor,
-                onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (state.canUseDynamicColor) {
+                LabeledSwitch(
+                    label = stringResource(Res.string.settings_dynamic_color),
+                    checked = state.dynamicColor,
+                    onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (state.canChangeLanguage) {
                 ListRow(
                     headline = stringResource(Res.string.settings_language),
@@ -97,7 +99,13 @@ private val ThemePreference.label: StringResource
 @Composable
 internal fun SettingsHomeScreenPreview() {
     SettingsHomeScreen(
-        SettingsHomeUiState(themePreference = ThemePreference.DARK, canChangeLanguage = true, appVersion = "1.4.0", environment = "qa"),
+        SettingsHomeUiState(
+            themePreference = ThemePreference.DARK,
+            canUseDynamicColor = true,
+            canChangeLanguage = true,
+            appVersion = "1.4.0",
+            environment = "qa",
+        ),
         onEvent = {},
     )
 }
