@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 // Text grows with the user's text size, up to 200%, and usually wraps. These are for the places where it can't: a word next
@@ -99,6 +100,18 @@ private fun Modifier.shrink(
 internal fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
     val content = measurable.measure(Constraints())
     val scale = if (constraints.hasBoundedWidth && content.width > constraints.maxWidth) constraints.maxWidth / content.width.toFloat() else 1f
+    layoutScaled(content, scale, constraints)
+}
+
+/**
+ * For a text that may wrap: its longest word stays in one piece. Where large text makes that word wider than the place, the
+ * whole text is drawn smaller, but not below its normal size.
+ */
+internal fun Modifier.keepWordsWhole(): Modifier = layout { measurable, constraints ->
+    val word = measurable.minIntrinsicWidth(Constraints.Infinity)
+    val fits = !constraints.hasBoundedWidth || word <= constraints.maxWidth
+    val scale = if (fits) 1f else (constraints.maxWidth / word.toFloat()).coerceAtLeast(1f / fontScale.coerceAtLeast(1f))
+    val content = measurable.measure(Constraints(maxWidth = if (constraints.hasBoundedWidth) ceil(constraints.maxWidth / scale).toInt() else Constraints.Infinity))
     layoutScaled(content, scale, constraints)
 }
 

@@ -73,7 +73,8 @@ fun CountBadge(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun CountBadgeStatesPreview() {
-    Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
+    // A long count is wider than its icon, so the icons are as far apart as in a bar.
+    Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl + Spacing.M)) {
         listOf(null, 3, 42, 1200).forEach { count ->
             BadgedBox(badge = { CountBadge(count = count) }) { Icon(AppIcons.Notifications, contentDescription = null) }
         }

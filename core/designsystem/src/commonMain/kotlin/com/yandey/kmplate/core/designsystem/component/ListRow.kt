@@ -43,7 +43,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 /**
  * Color overrides for [ListRow]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
  *
- * @property containerColor The container color.
+ * @property containerColor The container color. Without one the row is transparent, so it has the color of what it is on.
  * @property headlineColor The headline color.
  * @property supportingColor The supporting color.
  */
@@ -92,8 +92,10 @@ fun ListRow(
     contentPadding: PaddingValues? = null,
     shimmer: ShimmerState? = null,
 ) {
+    // Without a color of its own the row shows what it is on: a screen, a sheet or a card.
+    val container = colors.containerColor.takeOrElse { Color.Transparent }
     val itemColors = ListItemDefaults.colors(
-        containerColor = colors.containerColor,
+        containerColor = container,
         headlineColor = colors.headlineColor,
         supportingColor = colors.supportingColor,
     )
@@ -126,7 +128,7 @@ fun ListRow(
             ListItem(
                 headlineContent = headlineContent,
                 // The extra inset sits outside the ListItem, so it gets the row's container color too.
-                modifier = Modifier.background(colors.containerColor.takeOrElse { MaterialTheme.colorScheme.surface }).padding(extra),
+                modifier = Modifier.background(container).padding(extra),
                 overlineContent = overlineContent,
                 supportingContent = supportingContent,
                 leadingContent = leadingContent,
@@ -157,7 +159,7 @@ private fun ClickableListItem(
 ) {
     ListItem(
         onClick = onClick,
-        modifier = Modifier.background(if (enabled) colors.containerColor else colors.disabledContainerColor, ListItemDefaults.shapes().shape),
+        modifier = Modifier.background(colors.containerColor, ListItemDefaults.shapes().shape),
         enabled = enabled,
         leadingContent = leadingContent?.inColor(if (enabled) colors.leadingContentColor else colors.disabledLeadingContentColor),
         trailingContent = trailingContent?.inColor(if (enabled) colors.trailingContentColor else colors.disabledTrailingContentColor),

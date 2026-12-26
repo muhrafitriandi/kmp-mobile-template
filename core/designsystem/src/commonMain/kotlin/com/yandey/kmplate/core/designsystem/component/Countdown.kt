@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -121,6 +123,15 @@ private val CountdownUnit.label: StringResource
 
 private val BoxMinWidth = 56.dp
 private val RingSize = 60.dp
+
+/** The middle of a value, without the label below it: the separators line up with it. */
+private val ValueCenter = HorizontalAlignmentLine(::minOf)
+
+private fun Modifier.marksValueCenter() = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height, mapOf(ValueCenter to placeable.height / 2)) { placeable.place(0, 0) }
+}
+
 private val RingStroke = 4.dp
 private const val FULL_CIRCLE = 360f
 private const val RING_START = -90f
@@ -157,9 +168,11 @@ fun Countdown(
     val description = parts.zip(labels).joinToString(" ") { (part, label) -> "${part.second} $label" }
     Row(modifier.clearAndSetSemantics { contentDescription = description }.shrinkToFit(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         parts.forEachIndexed { index, (unit, value) ->
-            if (index > 0 && separatorText != null) Text(separatorText, color = accent, style = digits)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-                CountdownValue(value.toString().padStart(2, '0'), value.toFloat() / unit.ringMax, style, urgent, accent, colors.containerColor, digits)
+            if (index > 0 && separatorText != null) Text(separatorText, Modifier.alignBy(ValueCenter).marksValueCenter(), color = accent, style = digits)
+            Column(Modifier.alignBy(ValueCenter), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                Box(Modifier.marksValueCenter()) {
+                    CountdownValue(value.toString().padStart(2, '0'), value.toFloat() / unit.ringMax, style, urgent, accent, colors.containerColor, digits)
+                }
                 if (showLabels) Text(labels[index], color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
         }

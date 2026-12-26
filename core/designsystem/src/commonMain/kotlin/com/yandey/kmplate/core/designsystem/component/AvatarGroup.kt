@@ -131,6 +131,6 @@ internal fun AvatarGroupPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         AvatarGroup(avatars = SamplePeople.take(3))
         AvatarGroup(avatars = SamplePeople)
-        AvatarGroup(avatars = SamplePeople, maxVisible = 6, size = ComponentSize.Small, overlap = 12.dp)
+        AvatarGroup(avatars = SamplePeople, maxVisible = 6, size = ComponentSize.Small, overlap = 6.dp)
     }
 }

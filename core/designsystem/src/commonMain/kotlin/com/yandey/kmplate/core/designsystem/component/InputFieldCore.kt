@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.OutlinedTextField
@@ -95,7 +96,7 @@ internal fun InputFieldCore(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val resolvedTextStyle = textStyle ?: MaterialTheme.typography.bodyLarge
-    val placeholderSlot: (@Composable () -> Unit)? = placeholder?.let { { Text(it) } }
+    val placeholderSlot: (@Composable () -> Unit)? = placeholder?.let { { Placeholder(it, resolvedTextStyle) } }
     // The spec shows an info icon at the end of a field in error when it has no trailing icon of its own.
     val trailing = trailingIcon ?: if (isError) ({ Icon(AppIcons.Info, contentDescription = null) }) else null
     val fieldColors = style.fieldColors(colors)
@@ -154,6 +155,12 @@ internal fun InputFieldCore(
             )
         }
     }
+}
+
+/** Where the typed text will be, and in its direction: a phone number keeps "(000) 000-0000" in a right-to-left language. */
+@Composable
+private fun Placeholder(text: String, textStyle: TextStyle) {
+    Text(text, style = LocalTextStyle.current.copy(textAlign = textStyle.textAlign, textDirection = textStyle.textDirection))
 }
 
 /**

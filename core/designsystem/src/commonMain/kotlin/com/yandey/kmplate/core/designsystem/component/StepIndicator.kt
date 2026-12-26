@@ -18,12 +18,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -121,7 +125,7 @@ private val DefaultMarkerSize = 28.dp
 private val DefaultConnectorThickness = 2.dp
 private val DotMinSize = 8.dp
 private val VerticalConnectorLength = 24.dp
-private val MinConnectorLength = 24.dp
+private val MinStepGap = Spacing.L
 private const val DOT_FRACTION = 0.4f
 private const val GLYPH_FRACTION = 0.6f
 private const val NUMBER_FRACTION = 0.45f
@@ -134,6 +138,9 @@ private data class StepLook(
     val completed: Color,
     val inactive: Color,
 ) {
+    /** The diameter of the circle that is drawn: a dot is smaller than a marker with a number or an icon. */
+    val circle: Dp get() = if (style == StepIndicatorStyle.Dots) maxOf(DotMinSize, marker * DOT_FRACTION) else marker
+
     /** The line after step [index]: done up to the current step. */
     fun connector(index: Int, current: Int) = if (index < current) completed else inactive
 
@@ -179,11 +186,15 @@ fun StepIndicator(
                 val state = stepState(index, current)
                 val stateText = state.label()
                 Row(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    val style = state.labelStyle()
+                    val markerRow = if (showLabels) firstLineRowHeight(look.circle, style) else look.circle
                     Column(Modifier.width(look.marker), horizontalAlignment = Alignment.CenterHorizontally) {
-                        StepMarker(index, step, state, look)
-                        if (index < steps.lastIndex) Box(Modifier.width(look.line).height(VerticalConnectorLength).background(look.connector(index, current)))
+                        Box(Modifier.height(markerRow), contentAlignment = Alignment.Center) { StepMarker(index, step, state, look) }
+                        if (index < steps.lastIndex) {
+                            Box(Modifier.padding(vertical = Spacing.Xs).width(look.line).height(VerticalConnectorLength).background(look.connector(index, current)))
+                        }
                     }
-                    if (showLabels) StepLabel(step.label, state)
+                    if (showLabels) StepLabel(step.label, state, Modifier.firstLineIn(markerRow, style))
                 }
             }
         }
@@ -209,37 +220,51 @@ private fun HorizontalSteps(
         }
     }
     val connectors: @Composable () -> Unit = {
-        repeat(steps.lastIndex) { index ->
-            val inset = (look.marker - look.line) / 2
-            Box(Modifier.padding(top = inset, start = Spacing.Xs, end = Spacing.Xs).height(look.line).background(look.connector(index, current)))
-        }
+        repeat(steps.lastIndex) { index -> Box(Modifier.background(look.connector(index, current))) }
     }
-    Layout(listOf(content, connectors), modifier.fillMaxWidth(), HorizontalStepsLayout)
+    Layout(listOf(content, connectors), modifier.fillMaxWidth(), remember(look) { HorizontalStepsLayout(look) })
 }
 
-/** Steps with connectors between them that take the room left. Large labels share the line: each gives up the same part of its width. */
-private val HorizontalStepsLayout = MultiContentMeasurePolicy { (steps, connectors), constraints ->
-    val widths = steps.map { it.maxIntrinsicWidth(Constraints.Infinity) }
-    val minConnector = MinConnectorLength.roundToPx()
-    val total = if (constraints.hasBoundedWidth) constraints.maxWidth else widths.sum() + minConnector * connectors.size
-    val part = ((total - minConnector * connectors.size) / widths.sum().toFloat()).coerceIn(0f, 1f)
-    val placedSteps = steps.mapIndexed { index, step -> step.measure(Constraints(maxWidth = (widths[index] * part).toInt())) }
-    val left = (total - placedSteps.sumOf { it.width }).coerceAtLeast(0)
-    // The pixels that don't divide evenly go to the first connectors, so the last step ends at the edge.
-    val placedConnectors = connectors.mapIndexed { index, connector ->
-        connector.measure(Constraints.fixedWidth(left / connectors.size + if (index < left % connectors.size) 1 else 0))
-    }
-    layout(total, placedSteps.maxOf { it.height }) {
-        var x = 0
-        placedSteps.forEachIndexed { index, step ->
-            step.placeRelative(x, 0)
-            x += step.width
-            placedConnectors.getOrNull(index)?.let {
-                it.placeRelative(x, 0)
-                x += it.width
-            }
+/**
+ * Markers at even distances with a connector from each to the next, and the labels below. Large labels share the line: each
+ * gives up the same part of its width.
+ */
+private class HorizontalStepsLayout(private val look: StepLook) : MultiContentMeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
+        val (steps, connectors) = measurables
+        val widths = steps.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val gap = MinStepGap.roundToPx()
+        val total = if (constraints.hasBoundedWidth) constraints.maxWidth else widths.sum() + gap * connectors.size
+        val part = ((total - gap * connectors.size) / widths.sum().toFloat()).coerceIn(0f, 1f)
+        val placedSteps = steps.mapIndexed { index, step -> step.measure(Constraints(maxWidth = (widths[index] * part).toInt())) }
+        val centers = stepCenters(placedSteps.map { it.width }, total, gap)
+        val connectorStart = (look.circle / 2 + Spacing.Xs).roundToPx()
+        val placedConnectors = connectors.mapIndexed { index, connector ->
+            val length = centers[index + 1] - centers[index] - connectorStart * 2
+            connector.measure(Constraints.fixed(length.coerceAtLeast(0), look.line.roundToPx()))
+        }
+        return layout(total, placedSteps.maxOf { it.height }) {
+            placedSteps.forEachIndexed { index, step -> step.placeRelative(centers[index] - step.width / 2, 0) }
+            placedConnectors.forEachIndexed { index, line -> line.placeRelative(centers[index] + connectorStart, ((look.circle - look.line) / 2).roundToPx()) }
         }
     }
+}
+
+/**
+ * The center of each step on a line of [total] pixels, the first and last step at its ends: at even distances, or, when a long
+ * label would come closer than [gap] to the next one, with the same space between the labels.
+ */
+internal fun stepCenters(
+    widths: List<Int>,
+    total: Int,
+    gap: Int,
+): List<Int> {
+    val first = widths.first() / 2
+    val last = total - widths.last() + widths.last() / 2
+    val even = widths.indices.map { first + (last - first) * it / widths.lastIndex.coerceAtLeast(1) }
+    val fits = (1..widths.lastIndex).all { even[it] - even[it - 1] >= (widths[it - 1] + widths[it] + 1) / 2 + gap }
+    val free = (total - widths.sum()).coerceAtLeast(0)
+    return if (fits) even else widths.indices.map { widths.take(it).sum() + free * it / widths.lastIndex + widths[it] / 2 }
 }
 
 /** The step in progress has the larger label. */
@@ -258,7 +283,7 @@ private fun StepMarker(
     val filled = state != StepState.Upcoming
     val onMarker = if (filled) scheme.onPrimary else scheme.onSurfaceVariant
     val glyph = look.marker * GLYPH_FRACTION
-    StepCircle(if (dotOnly) maxOf(DotMinSize, look.marker * DOT_FRACTION) else look.marker, look.color(state), filled) {
+    StepCircle(look.circle, look.color(state), filled) {
         when {
             dotOnly -> Unit
             state == StepState.Done -> Icon(AppIcons.Check, contentDescription = null, modifier = Modifier.size(glyph), tint = scheme.onPrimary)

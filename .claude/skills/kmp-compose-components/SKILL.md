@@ -474,7 +474,7 @@ fun Modifier.shimmer(shimmer: ShimmerState?, shape: Shape = ShimmerDefaults.shap
 How this project writes them (every preview in `core:designsystem` and the features follows this; Konsist: `CodingRulesTest.previews_useAppPreviewWrapper_neverAnInlineTheme`):
 
 - **[Project] Grouping:** all values of **one** enum may share one preview, laid out with `entries.forEach` so variants compare side by side. Each other state (disabled, checked, long text, empty, a width or font scale) gets its own `@Preview` function. No `PreviewParameter`.
-- **[Project] Theme:** every preview carries `@PreviewWrapper(AppPreviewWrapper::class)` (`core:designsystem`, `preview/AppPreviewWrapper.kt`), which renders it in `AppTheme(dynamicColor = false)`: the spec's colors, not the wallpaper colors of the machine that renders it. Never write the theme call inline.
+- **[Project] Theme:** every preview carries `@PreviewWrapper(AppPreviewWrapper::class)` (`core:designsystem`, `preview/AppPreviewWrapper.kt`), which renders it in `AppTheme(dynamicColor = false)`: the spec's colors, not the wallpaper colors of the machine that renders it, on a `Surface`, so the text is readable in both themes. Never write the theme call inline.
 - **[Project] Which preview set goes where:**
 
   | Preview | Annotations |
@@ -485,6 +485,8 @@ How this project writes them (every preview in `core:designsystem` and the featu
   | A screen's other states (loading, empty, error) | `@Preview` |
 
   Light/dark and font scale on every variant would mean hundreds of renders for little extra information.
+- **[Project] A component with a window of its own** (dialog, sheet, menu) needs help to show up: Android Studio sizes a preview by the layout, where a window takes no space, and shows only the first frame, before an opening animation. `BottomSheet` and `PopupMenu` draw themselves in place when `LocalInspectionMode` is on, so everything built on them just works (`PreviewUiTest`). A dialog needs a screen around it: put it in a `Box(Modifier.fillMaxSize())` (`ConfirmDialog`). A preview that shows as an empty strip is a missing preview.
+- **[Project] Samples look like real use:** a `CornerBadge` on a picture, badges far enough apart, messages of one sender grouped. What overlaps in the preview is what someone copies.
 - **[Project] Names:** `internal fun <Component><State>Preview()`, with a block body.
 - **[Project] Sample data:** realistic, short literals. Previews are the one place where hardcoded text is fine (they aren't shipped UI). Padding around the sample uses `Spacing` tokens.
 - **[KMP]** Previews live in `commonMain`, next to the component, with `androidx.compose.ui.tooling.preview.Preview` (`ui-tooling-preview` from `cmp.library`; Android Studio renders them through the Android target, iOS ships nothing extra). The common annotation has `name`, `group`, `widthDp`, `heightDp`, `locale`, `fontScale`, `showBackground`, `backgroundColor`, `showSystemUi`, `uiMode`, `device`, `apiLevel` and `wallpaper`; prefer the ones that mean the same on both platforms (`widthDp`, `heightDp`, `fontScale`, `locale`) and drive the theme through `AppTheme`.
@@ -585,9 +587,12 @@ Row {
 - **[Project]** A word is never broken in two and never cut off, also at 200% text. Text wraps between words, so give it room first: let the row wrap or scroll, use `heightIn(min = …)`, or put parts below each other (live: `CouponTicket`). Where the room can't grow, `TextFit.kt` in `core:designsystem` has the tools, and a component uses one of them instead of its own `sp` calculation:
   - labels in places of one width that the parent decides (`SegmentedControl`, `BottomNavBar`): `Modifier.shrinkTogether(labels, style)`, the largest size at which all of them fit, the same for all;
   - labels in a place of a known size (`CalendarStrip`, `SwipeRevealRow`): `LimitedTextSize(textSizeThatFits(…))`;
+  - a label that may wrap (the buttons): `Modifier.keepWordsWhole()`, smaller only where its longest word doesn't fit;
   - something that stays in one piece (`Countdown`, the number of `StatCard`): `Modifier.shrinkToFit()`;
   - initials or a number in a circle (`Avatar`, `StepIndicator`): `MarkText`, which doesn't grow, like an icon;
   - a label on something that doesn't grow (`CountBadge`): `LimitedTextSize(max)`.
+
+  Decide by measuring, never by the text size: "above 130% the parts go below each other" also hits the wide screen where they fit beside each other. `CouponTicket` asks its body for its longest word (`minIntrinsicWidth`) and stacks only when that doesn't fit. A component looks the same as at normal size for as long as it can.
 
   Making room for text never removes something else, such as the check of a selected segment, and never needs `BoxWithConstraints`: that crashes in a parent that asks for its content's size (`IntrinsicSize`). `LargeTextUiTest` covers both.
 - **[Compose]** A decorative image says why it has no description in a comment (`// Decorative: the title says what the article is.`), so a reviewer doesn't add one.

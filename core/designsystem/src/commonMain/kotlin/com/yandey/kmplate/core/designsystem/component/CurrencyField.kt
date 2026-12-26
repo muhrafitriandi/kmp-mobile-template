@@ -133,7 +133,15 @@ fun CurrencyField(
     val problem = moneyProblem(config, amount, maxAmount)
     val baseStyle = textStyle ?: MaterialTheme.typography.bodyLarge
     val suffixSymbol = config.symbolPosition == SymbolPosition.Suffix
-    val symbol: (@Composable () -> Unit)? = if (config.symbol.isEmpty()) null else ({ MoneySymbol(config, baseStyle, colors.symbolColor) })
+    val symbol: (@Composable () -> Unit)? = if (config.symbol.isEmpty()) {
+        null
+    } else {
+        (
+            {
+                MoneySymbol(config, baseStyle, if (enabled) colors.symbolColor else MaterialTheme.colorScheme.disabledContent())
+            }
+            )
+    }
     InputFieldCore(
         value = fieldValue,
         onValueChange = { new ->
@@ -220,7 +228,7 @@ private fun CurrencyChip(
         enabled = enabled && onClick != null,
         shape = ShapeTokens.Small,
         color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.disabledContent(),
         modifier = Modifier.padding(end = Spacing.S).semantics { contentDescription = description },
     ) {
         Row(Modifier.padding(start = Spacing.S, end = Spacing.Xs, top = Spacing.Xs, bottom = Spacing.Xs), verticalAlignment = Alignment.CenterVertically) {

@@ -53,6 +53,9 @@ private val SegmentedControlHeight = 40.dp
 /** M3's icon in a segment and the space after it. M3 keeps this room in every segment, with or without an icon. */
 private val IconRoom = SegmentedButtonDefaults.IconSize + 8.dp
 
+/** How far a large label may go into the 12 dp M3 keeps free at each side of a segment, before it is drawn smaller. */
+private val SpareRoom = 8.dp * 2
+
 /**
  * 2–5 connected options (M3 segmented buttons). [selected] holds the selected indexes; [onSelectionChange] gets the
  * new set. Selected segments show a check; with [showIcons], the others show their entry of [icons].
@@ -74,7 +77,7 @@ fun SegmentedControl(
     val m3Colors = colors.toM3()
     val rowModifier = modifier.heightIn(min = SegmentedControlHeight)
     val style = textStyle ?: MaterialTheme.typography.labelLarge
-    val labelModifier = Modifier.shrinkTogether(options, style, reserved = IconRoom)
+    val labelModifier = Modifier.shrinkTogether(options, style, reserved = IconRoom - SpareRoom)
     val label: @Composable (Int) -> Unit = { index -> Text(options[index], labelModifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val icon: @Composable (Int) -> Unit = { index ->
         val painter = icons.getOrNull(index)?.takeIf { showIcons }

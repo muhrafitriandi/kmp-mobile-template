@@ -18,15 +18,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_change_country
@@ -39,6 +43,7 @@ import com.yandey.kmplate.core.designsystem.generated.resources.common_country_u
 import com.yandey.kmplate.core.designsystem.generated.resources.common_phone_length
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
+import com.yandey.kmplate.core.designsystem.preview.PreviewRtl
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -134,7 +139,7 @@ fun PhoneField(
         isError = isError || tooShort,
         enabled = enabled,
         colors = InputFieldColors(colors.containerColor, Color.Unspecified, colors.textColor),
-        textStyle = textStyle,
+        textStyle = (textStyle ?: MaterialTheme.typography.bodyLarge).phoneNumber(LocalLayoutDirection.current),
         shape = shape,
         leadingIcon = { CountryChip(country, showFlag, showDialCode, enabled, colors, onCountryClick) },
         supportingText = (lengthError ?: supportingText)?.let { { Text(it) } },
@@ -143,6 +148,10 @@ fun PhoneField(
         keyboardActions = imeKeyboardActions(onImeAction),
     )
 }
+
+/** A phone number reads from left to right in every language ("+62", never "62+"), and starts where the field's other text starts. */
+private fun TextStyle.phoneNumber(layoutDirection: LayoutDirection): TextStyle =
+    copy(textDirection = TextDirection.Ltr, textAlign = if (layoutDirection == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left)
 
 private val PhoneCountry.displayName: StringResource
     get() = when (this) {
@@ -169,7 +178,7 @@ private fun CountryChip(
         enabled = enabled,
         shape = ShapeTokens.Small,
         color = colors.chipColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainerHigh },
-        contentColor = colors.textColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
+        contentColor = if (enabled) colors.textColor.takeOrElse { MaterialTheme.colorScheme.onSurface } else MaterialTheme.colorScheme.disabledContent(),
         modifier = Modifier.padding(start = Spacing.S).semantics { contentDescription = description },
     ) {
         Row(
@@ -178,7 +187,7 @@ private fun CountryChip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showFlag) Text(country.flag, style = MaterialTheme.typography.labelLarge)
-            Text(if (showDialCode) country.dialCode else country.name, style = MaterialTheme.typography.labelLarge)
+            Text(if (showDialCode) country.dialCode else country.name, style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr))
             Icon(AppIcons.ArrowDropDown, contentDescription = null, modifier = Modifier.size(ChipIconSize))
         }
     }
@@ -188,6 +197,7 @@ private val ChipIconSize = 18.dp
 
 @PreviewLightDark
 @PreviewFontScale
+@PreviewRtl
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun PhoneFieldStatesPreview() {

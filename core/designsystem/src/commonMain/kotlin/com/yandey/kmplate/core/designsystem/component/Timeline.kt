@@ -100,6 +100,9 @@ private const val DOT_FRACTION = 0.5f
 private const val GLYPH_FRACTION = 0.6f
 private const val NUMBER_FRACTION = 0.45f
 
+/** The diameter of the circle that is drawn: a dot is smaller than a marker of [size] with a number or an icon. */
+private fun TimelineMarker.circle(size: Dp): Dp = if (this == TimelineMarker.Dot) size * DOT_FRACTION else size
+
 /**
  * The steps of something happening over time, like an order or a trip: [events] in order, [currentIndex] the one
  * happening now (earlier ones are done). Each event announces its state to screen readers.
@@ -133,19 +136,21 @@ fun Timeline(
                 StepState.Upcoming -> upcoming
             }
             val stateText = state.label()
+            val titleStyle = if (state == StepState.Current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+            val markerRow = firstLineRowHeight(marker.circle(size) + CurrentHaloWidth * 2, titleStyle)
             Row(Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                if (timePosition == TimePosition.Start) EventTime(event.time, Modifier.width(timeWidth))
+                if (timePosition == TimePosition.Start) EventTime(event.time, Modifier.width(timeWidth).firstLineIn(markerRow, MaterialTheme.typography.labelMedium))
                 Column(Modifier.fillMaxHeight().width(size + CurrentHaloWidth * 2), horizontalAlignment = Alignment.CenterHorizontally) {
-                    EventMarker(index, event, state, marker, size, color)
+                    Box(Modifier.height(markerRow), contentAlignment = Alignment.Center) { EventMarker(index, event, state, marker, size, color) }
                     if (index < events.lastIndex) {
                         Connector(if (state == StepState.Done) completed else upcoming, connector == ConnectorStyle.Dashed, Modifier.weight(1f).padding(vertical = Spacing.Xs))
                     }
                 }
-                Column(Modifier.weight(1f).padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                Column(Modifier.weight(1f).firstLineIn(markerRow, titleStyle).padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
                     Text(
                         event.title,
                         color = if (state == StepState.Upcoming) scheme.onSurfaceVariant else scheme.onSurface,
-                        style = if (state == StepState.Current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                        style = titleStyle,
                     )
                     if (timePosition == TimePosition.Below) EventTime(event.time)
                     if (showDescriptions) {
@@ -176,8 +181,9 @@ private fun EventMarker(
     val filled = state != StepState.Upcoming
     val onMarker = if (filled) MaterialTheme.colorScheme.surface else color
     val halo = if (state == StepState.Current) Modifier.background(color.copy(alpha = CURRENT_HALO_ALPHA), CircleShape) else Modifier
-    Box(Modifier.size(size + CurrentHaloWidth * 2).then(halo), contentAlignment = Alignment.Center) {
-        StepCircle(if (marker == TimelineMarker.Dot) size * DOT_FRACTION else size, color, filled) {
+    val circle = marker.circle(size)
+    Box(Modifier.size(circle + CurrentHaloWidth * 2).then(halo), contentAlignment = Alignment.Center) {
+        StepCircle(circle, color, filled) {
             when (marker) {
                 TimelineMarker.Dot -> Unit
 

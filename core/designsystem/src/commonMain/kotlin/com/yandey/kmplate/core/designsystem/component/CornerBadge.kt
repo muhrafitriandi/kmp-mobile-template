@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.sqrt
 
@@ -116,7 +118,9 @@ private fun triangle(corner: Corner) = GenericShape { size, direction ->
 
 /**
  * A label folded into a [corner] of [content] (a card or an image), like NEW or -20%: a filled triangle or a diagonal
- * ribbon, clipped to the content. [size] is the triangle's side, or the ribbon's distance from the corner.
+ * ribbon, clipped to the content's bounds. [size] is the triangle's side, or the ribbon's distance from the corner. It covers
+ * what is under it, so put it on a picture, not on text; in a [ContentCard] use the `media` slot, which also gives the badge
+ * the card's rounded corner.
  */
 @Composable
 fun CornerBadge(
@@ -205,7 +209,11 @@ private fun BoxScope.Ribbon(
 internal fun CornerBadgeStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CornerBadgeStyle.entries.forEach { style ->
-            CornerBadge(text = "-20%", style = style) { ContentCard(title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
+            ContentCard(
+                media = { CornerBadge(text = "-20%", style = style) { SampleMedia() } },
+                title = "Glacier hike",
+                body = "6.4 km loop · 3 h. Early-bird price until Friday.",
+            )
         }
     }
 }
@@ -216,9 +224,7 @@ internal fun CornerBadgeStylesPreview() {
 internal fun CornerBadgeCornersPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Corner.entries.forEach { corner ->
-            CornerBadge(text = "NEW", corner = corner, style = CornerBadgeStyle.Ribbon, elevation = 4.dp) {
-                ContentCard(title = corner.name, body = "Ribbon in the ${corner.name} corner.")
-            }
+            CornerBadge(text = "NEW", modifier = Modifier.clip(ShapeTokens.Medium), corner = corner, style = CornerBadgeStyle.Ribbon, elevation = 4.dp) { SampleMedia() }
         }
     }
 }

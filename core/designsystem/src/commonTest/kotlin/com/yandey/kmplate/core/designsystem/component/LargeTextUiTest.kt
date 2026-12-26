@@ -29,11 +29,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -95,6 +97,51 @@ class LargeTextUiTest {
         }
     }
 
+    /** The stub went below the body from 150% on, also where there was plenty of room beside it. */
+    @Test
+    fun couponTicket_keepsItsStubBesideTheBody_whileTheWordsFit() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var textSize by mutableStateOf(1f)
+        var width by mutableStateOf(328.dp)
+        setContent {
+            WithTextSize(textSize) { CouponTicket(title = "Early bird", discount = "20% off", modifier = Modifier.width(width), code = "TRIP20", expiry = "Ends 30 June") }
+        }
+        fun stubIsBeside() = onNodeWithText("TRIP20").getUnclippedBoundsInRoot().left > onNodeWithText("20% off").getUnclippedBoundsInRoot().right
+
+        TextSizes.forEach { size ->
+            textSize = size
+            waitForIdle()
+            withClue("text size $size") { stubIsBeside() shouldBe true }
+        }
+        width = 200.dp
+        waitForIdle()
+        withClue("no room for the words beside it") { stubIsBeside() shouldBe false }
+    }
+
+    @Test
+    fun aLargeButton_growsWithTheText_andNeverBreaksAWord() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var textSize by mutableStateOf(1f)
+        setContent {
+            WithTextSize(textSize) {
+                Column(Modifier.width(280.dp)) {
+                    PillButton(text = "Large", onClick = {}, size = ComponentSize.Large)
+                    PillButton(text = "Registrieren", onClick = {}, size = ComponentSize.Large)
+                }
+            }
+        }
+        fun heightOf(label: String) = onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot().height
+        val normal = heightOf("Large")
+
+        textSize = 2f
+        waitForIdle()
+
+        withClue("a word that fits takes the whole text size") { heightOf("Large") shouldBeGreaterThan normal * 1.35f }
+        val layout = mutableListOf<TextLayoutResult>()
+        onNodeWithText("Registrieren", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        withClue("lines of one long word") { layout.single().lineCount shouldBe 1 }
+    }
+
     @Test
     fun componentsThatFitTheirLabels_workInAParentThatAsksForTheirSize() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
@@ -102,13 +149,14 @@ class LargeTextUiTest {
             WithTextSize(2f) {
                 Column {
                     InTheirOwnSize { SegmentedControl(options = listOf("Day", "Week"), selected = setOf(0), onSelectionChange = {}) }
+                    InTheirOwnSize { CouponTicket(title = "Weekend", discount = "15%", code = "WKND15") }
                     InTheirOwnSize { StepIndicator(steps = listOf(StepItem("Cart"), StepItem("Payment")), currentStep = 0) }
                     InTheirOwnSize { BottomNavBar(items = listOf(NavItem("Home", AppIcons.Home), NavItem("Saved", AppIcons.Bookmark)), selectedIndex = 0, onItemSelected = {}) }
                 }
             }
         }
 
-        listOf("Week", "Payment", "Saved").forEach { onNodeWithText(it).assertIsDisplayed() }
+        listOf("Week", "WKND15", "Payment", "Saved").forEach { onNodeWithText(it).assertIsDisplayed() }
     }
 
     private fun ComposeUiTest.showsRed(): Boolean {
