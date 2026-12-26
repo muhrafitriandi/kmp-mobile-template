@@ -99,30 +99,6 @@ class LargeTextUiTest {
         }
     }
 
-    @Test
-    fun timelineDiag() = runComposeUiTest {
-        var textSize by mutableStateOf(1f)
-        var fresh by mutableStateOf(0)
-        val out = StringBuilder()
-        setContent {
-            androidx.compose.runtime.key(fresh) {
-                WithTextSize(textSize) {
-                    Timeline(events = listOf(TimelineEvent("Order placed", "09:12"), TimelineEvent("Packed", "11:40")), currentIndex = 1, marker = TimelineMarker.Number)
-                }
-            }
-        }
-        fun note(what: String) {
-            out.append("DIAG $what:")
-            listOf("1", "Order placed", "09:12", "2", "Packed", "11:40").forEach {
-                val b = onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot()
-                out.append(" $it[${b.top.value * 3.5f} ${b.bottom.value * 3.5f}]")
-            }
-            out.append(" || ")
-        }
-        TextSizes.forEach { textSize = it; waitForIdle(); note("changed $it"); fresh++; waitForIdle(); note("fresh $it") }
-        error(out.toString())
-    }
-
     /** The marker was beside the title alone, so the time below it made the text hang under a large marker. */
     @Test
     fun timeline_keepsAMarkerBesideTheMiddleOfTheTitleAndTime() = runComposeUiTest {

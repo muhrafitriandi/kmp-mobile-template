@@ -187,14 +187,15 @@ fun StepIndicator(
                 val stateText = state.label()
                 Row(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     val style = state.labelStyle()
-                    val markerRow = if (showLabels) firstLineRowHeight(look.circle, style) else look.circle
+                    val labelLine = if (showLabels) lineHeight(style) else 0.dp
+                    val markerRow = maxOf(look.circle, labelLine)
                     Column(Modifier.width(look.marker), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(markerRow), contentAlignment = Alignment.Center) { StepMarker(index, step, state, look) }
                         if (index < steps.lastIndex) {
                             Box(Modifier.padding(vertical = Spacing.Xs).width(look.line).height(VerticalConnectorLength).background(look.connector(index, current)))
                         }
                     }
-                    if (showLabels) StepLabel(step.label, state, Modifier.firstLineIn(markerRow, style))
+                    if (showLabels) StepLabel(step.label, state, Modifier.centerFirstLine(markerRow, labelLine))
                 }
             }
         }
