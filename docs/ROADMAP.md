@@ -2278,8 +2278,8 @@ Goal: the user picks the app's language apart from the phone's (the open decisio
 Result (2026-12-25):
 - **The language (KMP-6301, ADR 0039):** the settings screen opens a list: follow phone, English, Bahasa Indonesia. A choice changes everything on screen at once and is kept. Android 13+ and iOS store it as their own setting for the app, so the system's page agrees; on Android 8 to 12 the app stores it.
 - **Dates follow too:** they are written where they are drawn, because a ViewModel lives on when the language changes. A Konsist rule keeps formatting out of the mappers.
-@@V
-@@N
+- **Verified:** the app was driven on emulators with Android 8, 11 and 14 (temporary run 51908465111): picking Indonesian in the settings changes the open screen, and after a restart the app is still Indonesian, dates included. `AppLanguageTest` checks texts, a date, `Accept-Language`, a turned screen and the next start, and passed on the same versions. `AppLanguageUiTest` checks the same on the iOS simulator, on the settings screen of the real app. `LocalizationTest` compares the lists of both systems with the app's languages. The full local check and the scaffold check passed.
+- **Not tested:** the change on a real iPhone, and whether iOS also offers the choice in its Settings to a user with one phone language.
 - **CI (last run):** #294 (adf77c7): CI 51825534067, Scaffold 51825534036, Android device 51825533989, iOS 51825534062.
 
 Owner steps:
