@@ -1474,7 +1474,7 @@ Owner steps:
 - [ ] Accept ADR 0024 (set its status to Accepted)
 - [ ] In Android Studio, pick `qaDebug` in Build Variants, connect two devices, choose one in the toolbar and press Run: "KMPlate QA" starts on that device with the QA endpoints
 - [ ] Run `KMPlate Dev`, `KMPlate QA` and `KMPlate Prod` in Xcode once
-- [ ] Label a PR `baseline-profile` once (or run the workflow by hand) to regenerate the profile at its new path, `androidApp/src/main/generated/baselineProfiles`
+- [x] Label a PR `baseline-profile` once (or run the workflow by hand) to regenerate the profile at its new path, `androidApp/src/main/generated/baselineProfiles` (done on CI's emulator, KMP-6307)
 - [ ] Run `qaRelease` from Android Studio with your upload key in `env.properties` (or as environment variables): it installs, signed by your key. Without the key, `prodRelease` must fail with the message that names the four variables
 - [ ] Label a PR `release-dry-run` once, to run the changed `release-android.yml` (KMP-4006)
 - [ ] Delete the Phase 40 branches (`KMP-4001`…`KMP-4007`, `KMP-4006-signing-audit`, and this close-out once merged)
@@ -1508,7 +1508,7 @@ Result (2026-12-20):
 
 Owner steps:
 - [ ] Delete the Phase 41 branches (`KMP-4101`, `KMP-4102`, and this close-out once merged)
-- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): KMP-4102 updated them by hand for the changed Koin bindings
+- [x] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): KMP-4102 updated them by hand for the changed Koin bindings (done on CI's emulator, KMP-6307)
 
 ## Phase 42: Preferences that scale
 
@@ -1555,7 +1555,7 @@ Result (2026-12-20):
 
 Owner steps:
 - [ ] Delete the Phase 42 branches (`KMP-4201` to `KMP-4204`, and this close-out once merged). Merge the stack in order (#202, #203, #204, #205), retargeting each PR to `main` once the one below it merges.
-- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`). This is Phase 41's open step: the profile still lists store classes from before Phase 41 (`AppSettingsStoreImpl`), and one run covers both phases.
+- [x] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`). This is Phase 41's open step: the profile still lists store classes from before Phase 41 (`AppSettingsStoreImpl`), and one run covers both phases. (done on CI's emulator, KMP-6307)
 
 ## Phase 43: One database by default, more when needed ✅
 
@@ -1588,7 +1588,7 @@ Result (2026-12-20):
 
 Owner steps:
 - [ ] Delete the Phase 43 branches (`KMP-4301`, `KMP-4302`, `KMP-4303`, and this close-out once merged)
-- [ ] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): they still name `buildAppDatabase`, now `DatabaseFactory`
+- [x] Regenerate the baseline profiles on a device (`./gradlew :androidApp:generateBaselineProfile`): they still name `buildAppDatabase`, now `DatabaseFactory` (done on CI's emulator, KMP-6307)
 - [ ] Accept ADR 0026 (it is Proposed)
 
 ## Cycle 6 (Phases 44–46): data and screens
@@ -2284,7 +2284,7 @@ Goal: the user picks the app's language apart from the phone's (the open decisio
 - [x] KMP-6304: the settings screen offers wallpaper colors only where the phone has them: Android 12 and later (found by the owner on 2026-12-26)
 - [ ] KMP-6305: a PR stays green when GitHub has no Mac for its iOS checks (ADR 0041, asked for by the owner on 2026-12-26). Tick it once a PR without a Mac turned green: the workflow only runs from `main`
 - [ ] KMP-6306: the iOS jobs that got no Mac start again by themselves every 3 hours, for labelled PRs and the nightly run on `main` (ADR 0041, asked for by the owner on 2026-12-26). Tick it once a retry ran on a Mac
-- [ ] KMP-6307: a new baseline profile (the last generated one is from before Phase 41), and its CI job no longer fails when the branch gets a commit meanwhile
+- [x] KMP-6307: a new baseline profile (the last generated one is from before Phase 41), and its CI job no longer fails when the branch gets a commit meanwhile. Run 52003191503 did both. The emulator can't say what the profile saves: a cold start took 1.24 s with it and 1.41 s without in one run, 1.62 s and 1.57 s in the next. That still needs a real phone
 
 **Verify:** texts, dates and the language sent to the server change together.
 
