@@ -1,8 +1,8 @@
 P=com.yandey.kmplate; APP=$P.dev; F=composeApp/src/androidMain/kotlin/com/yandey/kmplate/appearance/SystemBarsFollowTheme.android.kt
 xml() { find composeApp/build/outputs/androidTest-results -name '*.xml' -print0 | xargs -0 grep -hE -A3 '<testsuite |<failure' | cut -c1-700 | head -30; }
 run() { ./gradlew :composeApp:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=$1 > a.log 2>&1; r=$?; tail -4 a.log; xml; return $r; }
-cp $F new.kt; git show 9d1818a:$F > $F; run $P.locale.AppLanguageTest; O=$?; echo "BEFORE=$O"; cp new.kt $F
-run $P.locale.AppLanguageTest,$P.AppUiTest; A=$?; echo "AFTER=$A"
+cp $F new.kt; git show 9d1818a:$F > $F; run $P.appearance.SystemBarsFollowThemeTest; O=$?; echo "BEFORE=$O"; cp new.kt $F
+run $P.appearance.SystemBarsFollowThemeTest,$P.locale.AppLanguageTest,$P.AppUiTest; A=$?; echo "AFTER=$A"
 dump() { for _ in 1 2 3 4; do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1 && break; sleep 2; done; adb shell cat /sdcard/u.xml | tr '>' '\n'; }
 texts() { dump | grep -oE '(text|content-desc)="[^"]+"' | tr '\n' ' ' | cut -c1-300; echo; }
 tap() { b=$(dump | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '); set -- $b; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3; }

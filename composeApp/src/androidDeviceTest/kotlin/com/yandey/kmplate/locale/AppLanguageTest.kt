@@ -1,9 +1,7 @@
 package com.yandey.kmplate.locale
 
 import android.content.pm.ActivityInfo
-import android.content.res.Configuration
 import android.os.Build
-import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.composeapp.generated.resources.Res
@@ -104,42 +102,6 @@ class AppLanguageTest {
             select(null)
             eventually(LIMIT) { screen.shown() shouldBe ("en-US" to "Developer options are on") }
         }
-    }
-
-    @Test
-    fun theSystemBars_keepTheAppsTheme_whenTheLanguageChanges() = runBlocking<Unit> {
-        ActivityScenario.launch(LanguageTestActivity::class.java).use { screen ->
-            val before = eventually(LIMIT) { screen.bars().also { it.light shouldBe it.phoneIsDark } }
-
-            listOf(AppLanguage.INDONESIAN to "id", AppLanguage.ENGLISH to "en-US").forEach { (language, tag) ->
-                select(language)
-                eventually(LIMIT) { screen.shown().first shouldBe tag }
-                instrumentation.waitForIdleSync()
-                screen.bars() shouldBe before
-            }
-        }
-    }
-
-    /** How the bars are drawn: dark icons for a light app ([light]), and Android's veil behind the navigation buttons. */
-    private data class Bars(
-        val phoneIsDark: Boolean,
-        val light: Boolean,
-        val lightNavigation: Boolean,
-        val veil: Boolean,
-    )
-
-    private fun ActivityScenario<LanguageTestActivity>.bars(): Bars {
-        lateinit var bars: Bars
-        onActivity {
-            val controller = WindowCompat.getInsetsController(it.window, it.window.decorView)
-            bars = Bars(
-                phoneIsDark = it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
-                light = controller.isAppearanceLightStatusBars,
-                lightNavigation = controller.isAppearanceLightNavigationBars,
-                veil = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && it.window.isNavigationBarContrastEnforced,
-            )
-        }
-        return bars
     }
 
     @Test
