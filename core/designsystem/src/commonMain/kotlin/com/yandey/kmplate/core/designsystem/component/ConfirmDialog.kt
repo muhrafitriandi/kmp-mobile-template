@@ -1,5 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
@@ -69,59 +71,68 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            BoxButton(
+            PillButton(
                 text = confirmText,
                 onClick = onConfirm,
                 style = ButtonStyle.Text,
-                colors = if (destructive) BoxButtonDefaults.colors(contentColor = scheme.error) else BoxButtonDefaults.colors(),
+                colors = if (destructive) PillButtonDefaults.colors(contentColor = scheme.error) else PillButtonDefaults.colors(),
             )
         },
         modifier = modifier,
-        dismissButton = dismissText?.let { { BoxButton(text = it, onClick = onDismiss, style = ButtonStyle.Text) } },
+        dismissButton = dismissText?.let { { PillButton(text = it, onClick = onDismiss, style = ButtonStyle.Text) } },
         icon = icon?.let { { Icon(it, contentDescription = null) } },
         title = { Text(title, style = titleStyle ?: MaterialTheme.typography.headlineSmall) },
         text = text?.let { { Text(it) } },
         shape = shape ?: AlertDialogDefaults.shape,
         containerColor = colors.containerColor.takeOrElse { AlertDialogDefaults.containerColor },
+        iconContentColor = if (destructive) scheme.error else AlertDialogDefaults.iconContentColor,
         titleContentColor = colors.titleColor.takeOrElse { AlertDialogDefaults.titleContentColor },
         textContentColor = colors.textColor.takeOrElse { AlertDialogDefaults.textContentColor },
     )
 }
+
+/** A dialog has a window of its own and a preview only shows it on a screen, so this is an empty one. */
+@Composable
+private fun DialogScreen(dialog: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) { dialog() }
 
 @PreviewLightDark
 @PreviewFontScale
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun ConfirmDialogPreview() {
-    ConfirmDialog(
-        title = "Discard draft?",
-        text = "Your changes to this trip will be lost.",
-        confirmText = "Discard",
-        dismissText = "Keep editing",
-        onConfirm = {},
-        onDismiss = {},
-    )
+    DialogScreen {
+        ConfirmDialog(
+            title = "Discard draft?",
+            text = "Your changes to this trip will be lost.",
+            confirmText = "Discard",
+            dismissText = "Keep editing",
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun ConfirmDialogDestructivePreview() {
-    ConfirmDialog(
-        icon = AppIcons.Delete,
-        title = "Delete account?",
-        text = "This removes your trips and payment methods for good.",
-        confirmText = "Delete",
-        dismissText = "Cancel",
-        destructive = true,
-        onConfirm = {},
-        onDismiss = {},
-    )
+    DialogScreen {
+        ConfirmDialog(
+            icon = AppIcons.Delete,
+            title = "Delete account?",
+            text = "This removes your trips and payment methods for good.",
+            confirmText = "Delete",
+            dismissText = "Cancel",
+            destructive = true,
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
 }
 
 @Preview
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun ConfirmDialogSingleActionPreview() {
-    ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {})
+    DialogScreen { ConfirmDialog(title = "Booking confirmed", confirmText = "OK", onConfirm = {}, onDismiss = {}) }
 }

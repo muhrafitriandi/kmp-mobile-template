@@ -11,11 +11,14 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +43,7 @@ import com.yandey.kmplate.core.designsystem.theme.AppTheme
 /**
  * Color overrides for [ListRow]. A slot left `Color.Unspecified` keeps the theme role the spec gives it.
  *
- * @property containerColor The container color.
+ * @property containerColor The container color. Without one the row is transparent, so it has the color of what it is on.
  * @property headlineColor The headline color.
  * @property supportingColor The supporting color.
  */
@@ -89,25 +92,29 @@ fun ListRow(
     contentPadding: PaddingValues? = null,
     shimmer: ShimmerState? = null,
 ) {
+    // Without a color of its own the row shows what it is on: a screen, a sheet or a card.
+    val container = colors.containerColor.takeOrElse { Color.Transparent }
     val itemColors = ListItemDefaults.colors(
-        containerColor = colors.containerColor,
+        containerColor = container,
         headlineColor = colors.headlineColor,
         supportingColor = colors.supportingColor,
     )
+    val headlineContent = @Composable { RowText(headline, shimmer) }
     val overlineContent = overline?.let { @Composable { RowText(it, shimmer) } }
     val supportingContent = supportingText?.let { @Composable { RowText(it, shimmer) } }
     Column(if (shimmer == null) modifier else modifier.clearAndSetSemantics {}) {
         if (onClick != null) {
-            ListItem(
+            ClickableListItem(
                 onClick = onClick,
                 enabled = enabled && shimmer == null,
-                leadingContent = leadingContent,
-                trailingContent = trailingContent,
+                headlineContent = headlineContent,
                 overlineContent = overlineContent,
                 supportingContent = supportingContent,
+                leadingContent = leadingContent,
+                trailingContent = trailingContent,
                 colors = itemColors,
                 contentPadding = contentPadding ?: ListItemDefaults.ContentPadding,
-            ) { RowText(headline, shimmer) }
+            )
         } else {
             // shortcut: M3's non-clickable ListItem has a fixed 16 dp inset, so a smaller contentPadding can't shrink it;
             // switch to the expressive overload (which takes contentPadding) if M3 adds a non-clickable one.
@@ -119,9 +126,9 @@ fun ListRow(
                 )
             } ?: PaddingValues(0.dp)
             ListItem(
-                headlineContent = { RowText(headline, shimmer) },
+                headlineContent = headlineContent,
                 // The extra inset sits outside the ListItem, so it gets the row's container color too.
-                modifier = Modifier.background(colors.containerColor.takeOrElse { MaterialTheme.colorScheme.surface }).padding(extra),
+                modifier = Modifier.background(container).padding(extra),
                 overlineContent = overlineContent,
                 supportingContent = supportingContent,
                 leadingContent = leadingContent,
@@ -132,6 +139,39 @@ fun ListRow(
         if (showDivider) Separator()
     }
 }
+
+/**
+ * M3's clickable ListItem, with its colors drawn here: M3 fades each of them to any new color, so another theme would reach
+ * the row after the rest of the screen (KMP-6302).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ClickableListItem(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    headlineContent: @Composable () -> Unit,
+    overlineContent: (@Composable () -> Unit)?,
+    supportingContent: (@Composable () -> Unit)?,
+    leadingContent: (@Composable () -> Unit)?,
+    trailingContent: (@Composable () -> Unit)?,
+    colors: ListItemColors,
+    contentPadding: PaddingValues,
+) {
+    ListItem(
+        onClick = onClick,
+        modifier = Modifier.background(colors.containerColor, ListItemDefaults.shapes().shape),
+        enabled = enabled,
+        leadingContent = leadingContent?.inColor(if (enabled) colors.leadingContentColor else colors.disabledLeadingContentColor),
+        trailingContent = trailingContent?.inColor(if (enabled) colors.trailingContentColor else colors.disabledTrailingContentColor),
+        overlineContent = overlineContent?.inColor(if (enabled) colors.overlineContentColor else colors.disabledOverlineContentColor),
+        supportingContent = supportingContent?.inColor(if (enabled) colors.supportingContentColor else colors.disabledSupportingContentColor),
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
+        contentPadding = contentPadding,
+        content = headlineContent.inColor(if (enabled) colors.contentColor else colors.disabledContentColor),
+    )
+}
+
+private fun (@Composable () -> Unit).inColor(color: Color): @Composable () -> Unit = { CompositionLocalProvider(LocalContentColor provides color, content = this) }
 
 /** [text] as usual, or with [shimmer] one shimmer line where each line of the text would be. */
 @Composable

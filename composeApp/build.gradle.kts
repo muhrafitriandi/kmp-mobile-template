@@ -17,6 +17,7 @@ kotlin {
             implementation(projects.core.presentation)
             implementation(projects.core.database)
             implementation(projects.core.datastore)
+            implementation(projects.core.platform)
             implementation(projects.feature.articles.domain)
             implementation(projects.feature.articles.data)
             implementation(projects.feature.articles.presentation)
@@ -36,12 +37,14 @@ kotlin {
 
             implementation(projects.core.designsystem)
             implementation(projects.core.webview)
-            implementation(projects.core.platform)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.compose.components.resources)
+            // The one image setup of the app (ADR 0037); core:presentation draws the images.
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
         }
         androidMain.dependencies {
             // LocalActivity: the system bars follow the app's theme (SystemBarsFollowTheme).

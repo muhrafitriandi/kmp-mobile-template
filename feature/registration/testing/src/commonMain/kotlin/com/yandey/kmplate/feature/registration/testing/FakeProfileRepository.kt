@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.registration.testing
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.registration.domain.model.Profile
@@ -32,12 +33,26 @@ class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")
     /** When set, saving waits until the test completes it: the submitting state can be asserted. */
     var saveGate: CompletableDeferred<Unit>? = null
 
+    /** What sending a photo returns. */
+    var photoResult: Result<String, DataError> = Result.Success("photo-1")
+
+    /** When set, a photo stays at half way until the test completes it. */
+    var photoGate: CompletableDeferred<Unit>? = null
+    val sentPhotos = mutableListOf<LocalFile>()
+
     override fun observeProfile(): Flow<Profile?> = profile
 
     override suspend fun isUsernameAvailable(username: String): Result<Boolean, DataError> {
         availabilityChecks += username
         availabilityFailure?.let { return Result.Failure(it) }
         return Result.Success(username !in takenUsernames)
+    }
+
+    override suspend fun sendPhoto(photo: LocalFile, onProgress: (Float) -> Unit): Result<String, DataError> {
+        sentPhotos += photo
+        onProgress(HALF_WAY)
+        photoGate?.await()
+        return photoResult
     }
 
     override suspend fun save(profile: Profile): Result<Profile, RegistrationError> {
@@ -51,6 +66,9 @@ class FakeProfileRepository(var takenUsernames: Set<String> = setOf("astronaut")
     }
 
     companion object {
+        /** The progress a photo waiting for [photoGate] shows. */
+        const val HALF_WAY: Float = 0.5f
+
         /** The backend's text for a username taken by the time of saving. */
         const val USERNAME_TAKEN_MESSAGE: String = "Someone took this username a moment ago. Pick another one."
 

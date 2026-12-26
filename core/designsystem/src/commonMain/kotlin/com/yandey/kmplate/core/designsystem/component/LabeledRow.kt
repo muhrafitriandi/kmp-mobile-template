@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -68,5 +69,12 @@ internal fun LabeledRow(
 }
 
 internal val LabeledRowMinHeight = 48.dp
+private val ControlSpaceSize = 40.dp
 internal val LabeledCheckSpacing = 4.dp
 internal val LabeledSwitchSpacing = 16.dp
+
+/** As much space as the state layer of a checkbox or radio button takes, so the label keeps its distance from the control. */
+@Composable
+internal fun ControlSpace(control: @Composable () -> Unit) {
+    Box(Modifier.size(ControlSpaceSize), contentAlignment = Alignment.Center) { control() }
+}
