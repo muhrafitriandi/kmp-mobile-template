@@ -36,6 +36,7 @@ Option 2: `LanguageSetting` in `core:platform`, a flow of the choice (null follo
 
 - Good: every supported version has the choice, and no library was added. `AppLanguageTest` (Android) and `AppLanguageUiTest` (iOS) check texts, dates and `Accept-Language` together.
 - Bad: on Android 8 to 12 the app changes the language of an open screen with `Resources.updateConfiguration`, which Android has deprecated. Its replacement needs a new screen, which flashes. Those versions no longer change, and `AppLanguageTest` runs there.
+- Bad: what was set once for a screen now has to survive the change. `enableEdgeToEdge` sets the bars to the phone's theme again for every change the activity handles itself, so `SystemBarsFollowTheme` sets the app's after it (`SystemBarsFollowThemeTest`).
 - Bad: a phone updated from Android 12 to 13 follows the phone again until the user picks a language once more.
 - Bad: on iOS, windows the system draws (permission questions, the photo picker) take the new language after the app is started again. Apple documents `AppleLanguages` as the user's preference, not that an app may write its own.
 - Bad: text that came from a server and is kept on the device stays in its old language until the next refresh.
