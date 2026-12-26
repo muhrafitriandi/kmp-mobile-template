@@ -122,8 +122,6 @@ fun CalendarStrip(
             )
         }
         val week = weekOf(selectedDate, firstDayOfWeek)
-        val size = cellSize.takeOrElse { DefaultCellSize }
-        val weekdaySize = textSizeThatFits(weekdays, MaterialTheme.typography.labelSmall) { widths -> widths.all { it <= size - WeekdayMargin * 2 } }
         // Seven 48 dp touch targets need 336 dp; with that much room there is nothing to scroll.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollStateAt(week.indexOf(selectedDate))), horizontalArrangement = Arrangement.SpaceBetween) {
             week.forEach { date ->
@@ -135,8 +133,7 @@ fun CalendarStrip(
                     hasEvent = showEvents && date in eventDates,
                     onClick = { onDateSelected(date) },
                     cellShape = cellShape,
-                    size = size,
-                    weekdaySize = weekdaySize,
+                    size = cellSize.takeOrElse { DefaultCellSize },
                     colors = colors,
                 )
             }
@@ -166,7 +163,6 @@ private fun DayCell(
     onClick: () -> Unit,
     cellShape: CellShape,
     size: Dp,
-    weekdaySize: Float,
     colors: CalendarStripColors,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -197,11 +193,7 @@ private fun DayCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs, Alignment.CenterVertically),
     ) {
-        if (weekday != null) {
-            LimitedTextSize(weekdaySize) {
-                Text(weekday, style = MaterialTheme.typography.labelSmall, color = content, modifier = Modifier.alpha(LABEL_ALPHA), maxLines = 1)
-            }
-        }
+        if (weekday != null) Text(weekday, style = MaterialTheme.typography.labelSmall, color = content, modifier = Modifier.alpha(LABEL_ALPHA))
         Text(date.day.toString(), style = MaterialTheme.typography.titleMedium, color = content)
         Box(Modifier.size(EventDotSize).background(dot, CircleShape))
     }
@@ -222,9 +214,6 @@ private const val LABEL_ALPHA = 0.8f
 private val DefaultCellSize = 48.dp
 private val TodayBorderWidth = 1.dp
 private val EventDotSize = 6.dp
-
-/** Keeps the weekday inside the round top of a cell. */
-private val WeekdayMargin = 6.dp
 
 @PreviewLightDark
 @PreviewFontScale

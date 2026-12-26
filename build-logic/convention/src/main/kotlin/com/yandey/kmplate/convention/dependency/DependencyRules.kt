@@ -59,7 +59,6 @@ object DependencyRules {
         CoreModules.TESTING -> CoreModules.FOR_TESTING
         CoreModules.PRESENTATION -> CoreModules.FOR_PRESENTATION_CORE
         CoreModules.BACKGROUND -> CoreModules.FOR_BACKGROUND
-        CoreModules.PLATFORM -> CoreModules.FOR_PLATFORM
         else -> setOf(CoreModules.COMMON)
     }
 

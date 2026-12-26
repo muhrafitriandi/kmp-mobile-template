@@ -37,7 +37,6 @@ How to read its examples:
 - **[Background] Keep the foreground path.** A screen still refreshes on start and on pull-to-refresh. Background work only makes data fresher when the user comes back. Nothing the user waits for runs in the background.
 - **[Project] A feature writes three things, all in `data/background/`:** a `<Feature>Tasks` object with its `TaskDefinition`s, one handler per definition, and optionally a `@Single` `PeriodicTask` class in the Tasks file. Konsist (`BackgroundWorkTest`, `KoinBindingsTest`) checks where each lives and how it is declared.
 - **[Project] Only `feature:*:data` and `:composeApp` depend on `core:background`.** Domain stays pure. A ViewModel asks a use case, the use case calls the repository, and the repository schedules (`checkModuleDependencies`).
-- **[Project] A task starts after the preloads** (`Preload`, ADR 0023), as the first screen does: `TaskRunner` awaits them, so a task that started the process already runs in the user's language.
 - **[KMP] Write to the weaker platform.** iOS runs less, later and never after a force-quit ([Platform support](#platform-support)). A feature that works on iOS works on Android too.
 
 ---

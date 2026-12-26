@@ -16,14 +16,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.designsystem.component.EmptyState
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.LoadingOverlay
 import com.yandey.kmplate.core.designsystem.component.PillButton
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
-import com.yandey.kmplate.core.designsystem.component.UploadState
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
@@ -114,7 +112,6 @@ private fun ProfileForm(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L),
         verticalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
-        ProfilePhoto(state.photo, onEvent)
         FormInputField(
             field = form[RegistrationField.USERNAME],
             onValueChange = changed(RegistrationField.USERNAME),
@@ -257,8 +254,7 @@ internal fun CreateProfileErrorsPreview() {
         RegistrationField.EMAIL to FieldState(text = "ada@", error = UiText.Dynamic("Enter a valid email address"), showError = true),
         RegistrationField.AGE to FieldState(text = "17", error = UiText.Dynamic("Must be at least 18"), showError = true),
     )
-    val photo = PhotoUpload(LocalFile(path = "", name = "ada.jpg", mimeType = "image/jpeg", sizeBytes = 1_800_000), UploadState.Failed)
-    CreateProfileScreen(CreateProfileUiState(form = form, photo = photo), onEvent = {}, focus = rememberFormFocus())
+    CreateProfileScreen(CreateProfileUiState(form = form), onEvent = {}, focus = rememberFormFocus())
 }
 
 @PreviewLightDark
@@ -275,12 +271,4 @@ internal fun CreateProfileSavedPreview() {
 internal fun CreateProfileSavedOfflinePreview() {
     val saved = ProfileUiModel(username = "ada_lovelace", email = "ada@example.com", age = 36, status = ProfileStatus.Pending)
     CreateProfileScreen(CreateProfileUiState(form = previewForm(), savedProfile = saved), onEvent = {}, focus = rememberFormFocus())
-}
-
-@PreviewLightDark
-@PreviewWrapper(AppPreviewWrapper::class)
-@Composable
-internal fun CreateProfilePhotoUploadingPreview() {
-    val photo = PhotoUpload(LocalFile(path = "", name = "ada.jpg", mimeType = "image/jpeg", sizeBytes = 1_800_000), progress = 0.4f)
-    CreateProfileScreen(CreateProfileUiState(form = previewForm(), photo = photo), onEvent = {}, focus = rememberFormFocus())
 }

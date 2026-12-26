@@ -59,7 +59,7 @@ jobs:
           script: |
             ./gradlew :androidApp:generateBaselineProfile $BENCHMARK_ARGS > generate.log 2>&1; echo $? > generate.exit
             tail -40 generate.log
-            bash scripts/benchmark.sh startup $BENCHMARK_ARGS > benchmark.log 2>&1; echo $? > benchmark.exit
+            ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest $BENCHMARK_ARGS -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark > benchmark.log 2>&1; echo $? > benchmark.exit
             tail -40 benchmark.log
             exit $(( $(cat generate.exit) + $(cat benchmark.exit) ))
       # The test failures in the log, so the cause shows without downloading the artifact.

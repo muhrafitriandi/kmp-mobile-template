@@ -67,7 +67,6 @@ private val DefaultSize = 72.dp
 private val DefaultThickness = 24.dp
 private const val DIAGONAL_DEGREES = 45f
 private const val TRIANGLE_TEXT_INSET = 0.3f
-private const val MAX_TEXT_SIZE = 1.3f
 private const val TRIANGLE_TEXT_LENGTH = 1.2f
 private val SQRT_2 = sqrt(2f)
 
@@ -138,17 +137,14 @@ fun CornerBadge(
     val right = corner.end == (LocalLayoutDirection.current == LayoutDirection.Ltr)
     val rotation = if (corner.top == right) DIAGONAL_DEGREES else -DIAGONAL_DEGREES
     val label: @Composable (Modifier) -> Unit = { labelModifier ->
-        // The corner doesn't grow, so its text can only grow a little.
-        LimitedTextSize(MAX_TEXT_SIZE) {
-            Text(
-                text,
-                modifier = labelModifier,
-                color = colors.contentColor.takeOrElse { MaterialTheme.colorScheme.onError },
-                style = textStyle ?: MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-        }
+        Text(
+            text,
+            modifier = labelModifier,
+            color = colors.contentColor.takeOrElse { MaterialTheme.colorScheme.onError },
+            style = textStyle ?: MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
     Box(modifier) {
         content?.invoke()
@@ -171,7 +167,7 @@ fun CornerBadge(
                 Box(Modifier.align(corner.alignment).size(side).shadow(shadow, shape).background(container, shape))
                 // A box twice the inset wide, in the corner: its center is where the text's center goes.
                 Box(Modifier.align(corner.alignment).size(side * TRIANGLE_TEXT_INSET * 2), contentAlignment = Alignment.Center) {
-                    label(Modifier.wrapContentSize(unbounded = true).widthIn(max = side * TRIANGLE_TEXT_LENGTH).graphicsLayer { rotationZ = rotation }.shrinkToFit())
+                    label(Modifier.wrapContentSize(unbounded = true).widthIn(max = side * TRIANGLE_TEXT_LENGTH).graphicsLayer { rotationZ = rotation })
                 }
             }
         }

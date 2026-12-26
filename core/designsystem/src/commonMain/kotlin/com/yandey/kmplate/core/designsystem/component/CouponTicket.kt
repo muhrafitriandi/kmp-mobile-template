@@ -122,7 +122,7 @@ private val DashLength = 6.dp
 private val DashGap = 4.dp
 private val DotGap = 6.dp
 private val StubIconSize = 28.dp
-private const val MAX_HORIZONTAL_TEXT_SCALE = 1.3f
+private const val MAX_STUB_WIDTH_SCALE = 1.5f
 private const val DOT_LENGTH = 0.1f
 private const val PERFORATION_ALPHA = 0.45f
 private const val SECONDARY_TEXT_ALPHA = 0.85f
@@ -151,11 +151,10 @@ fun CouponTicket(
 ) {
     val tones = tone.colors(MaterialTheme.colorScheme, AppTheme.extendedColors)
     val content = colors.contentColor.takeOrElse { tones.onContainer }
-    // The stub grows with the user's text size, so that the code and "Copy" still fit. With large text it goes under the body,
-    // or it would leave too little room for the words there.
+    val horizontal = layout == TicketLayout.Horizontal
+    // The stub grows with the user's text size, so that the code and "Copy" still fit; beside the body only as far as it leaves room.
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val horizontal = layout == TicketLayout.Horizontal && textScale <= MAX_HORIZONTAL_TEXT_SCALE
-    val stubSize = (if (horizontal) HorizontalStubWidth else VerticalStubHeight) * (if (code != null) textScale else 1f)
+    val stubSize = if (horizontal) HorizontalStubWidth * textScale.coerceAtMost(MAX_STUB_WIDTH_SCALE) else VerticalStubHeight * textScale
     val ticket = TicketShape(shape ?: ShapeTokens.Large, notchRadius.takeOrElse { DefaultNotchRadius }, stubSize, horizontal)
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         Column(bodyModifier.background(colors.containerColor.takeOrElse { tones.container }).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
