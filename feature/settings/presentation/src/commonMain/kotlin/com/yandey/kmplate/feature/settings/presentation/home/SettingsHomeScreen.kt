@@ -30,6 +30,8 @@ import com.yandey.kmplate.feature.settings.presentation.generated.resources.sett
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_environment
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_title
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language_name
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_light
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_system
@@ -67,6 +69,13 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
                 onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (state.canChangeLanguage) {
+                ListRow(
+                    headline = stringResource(Res.string.settings_language),
+                    supportingText = stringResource(Res.string.settings_language_name),
+                    onClick = { onEvent(SettingsHomeUiEvent.ChangeLanguage) },
+                )
+            }
             SectionHeader(title = stringResource(Res.string.settings_about))
             ListRow(headline = stringResource(Res.string.settings_version), supportingText = state.appVersion)
             ListRow(headline = stringResource(Res.string.settings_environment), supportingText = state.environment)
@@ -88,7 +97,7 @@ private val ThemePreference.label: StringResource
 @Composable
 internal fun SettingsHomeScreenPreview() {
     SettingsHomeScreen(
-        SettingsHomeUiState(themePreference = ThemePreference.DARK, appVersion = "1.4.0", environment = "qa"),
+        SettingsHomeUiState(themePreference = ThemePreference.DARK, canChangeLanguage = true, appVersion = "1.4.0", environment = "qa"),
         onEvent = {},
     )
 }
