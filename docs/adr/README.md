@@ -44,6 +44,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0038](0038-files.md) | Picking and sending files | Proposed |
 | [0039](0039-app-language.md) | The user picks the app's language in the app | Proposed |
 | [0040](0040-core-platform-dependencies.md) | `core:platform` may use `core:datastore` | Proposed |
+| [0041](0041-ios-checks-without-a-mac.md) | A PR stays green when GitHub has no Mac | Proposed |
 
 ## Writing an ADR
 
