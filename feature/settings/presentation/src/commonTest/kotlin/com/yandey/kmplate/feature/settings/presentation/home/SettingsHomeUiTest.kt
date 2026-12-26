@@ -33,7 +33,7 @@ class SettingsHomeUiTest {
     fun theSettingsAndAppInfo_areShown_andEveryControlSendsItsEvent() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         val events = mutableListOf<SettingsHomeUiEvent>()
-        val state = SettingsHomeUiState(themePreference = ThemePreference.SYSTEM, dynamicColor = true, appVersion = "2.0.1", environment = "qa")
+        val state = SettingsHomeUiState(themePreference = ThemePreference.SYSTEM, dynamicColor = true, canUseDynamicColor = true, appVersion = "2.0.1", environment = "qa")
         setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(state, onEvent = { events += it }) } }
 
         onNodeWithText("2.0.1").assertIsDisplayed()
@@ -47,5 +47,14 @@ class SettingsHomeUiTest {
             SettingsHomeUiEvent.DynamicColorChanged(false),
             SettingsHomeUiEvent.Back,
         )
+    }
+
+    @Test
+    fun withoutWallpaperColors_theirSwitchIsNotShown() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(SettingsHomeUiState(canUseDynamicColor = false), onEvent = {}) } }
+
+        onNodeWithText(getString(Res.string.settings_theme_dark)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.settings_dynamic_color)).assertDoesNotExist()
     }
 }
