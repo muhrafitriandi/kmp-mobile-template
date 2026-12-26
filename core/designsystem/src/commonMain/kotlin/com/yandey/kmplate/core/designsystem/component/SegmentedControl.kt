@@ -1,6 +1,5 @@
 package com.yandey.kmplate.core.designsystem.component
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,16 +50,13 @@ data class SegmentedControlColors(
 
 private val SegmentedControlHeight = 40.dp
 
-/** The space M3 leaves on both sides of a segment's content. */
-private val SegmentPadding = 12.dp
-
-/** M3's icon in a segment and the space after it. */
+/** M3's icon in a segment and the space after it. M3 keeps this room in every segment, with or without an icon. */
 private val IconRoom = SegmentedButtonDefaults.IconSize + 8.dp
 
 /**
  * 2–5 connected options (M3 segmented buttons). [selected] holds the selected indexes; [onSelectionChange] gets the
  * new set. Selected segments show a check; with [showIcons], the others show their entry of [icons].
- * Large text is drawn as large as the longest option allows, without the icons where they take the room for it.
+ * Large text is drawn as large as the longest option allows; the check and the icons always stay.
  */
 @Composable
 fun SegmentedControl(
@@ -76,41 +71,28 @@ fun SegmentedControl(
     colors: SegmentedControlColors = SegmentedControlDefaults.colors(),
     textStyle: TextStyle? = null,
 ) {
+    val m3Colors = colors.toM3()
+    val rowModifier = modifier.heightIn(min = SegmentedControlHeight)
     val style = textStyle ?: MaterialTheme.typography.labelLarge
-    val widest = textWidths(options, style).maxOrNull() ?: 0.dp
-    BoxWithConstraints(modifier, propagateMinConstraints = true) {
-        val room = maxWidth / options.size.coerceAtLeast(1) - SegmentPadding * 2
-        // Large text needs the room of the icons: the words are what the user has to read, and the color shows what is selected.
-        val iconsFit = LocalDensity.current.fontScale <= 1f || widest + IconRoom <= room
-        LimitedTextSize(textSizeThatFits(options, style) { widths -> widths.all { it <= if (iconsFit) room - IconRoom else room } }) {
-            Segments(options.size, selected, onSelectionChange, selection, enabled, colors.toM3(), icon = { index ->
-                if (iconsFit) SegmentIcon(active = index in selected, painter = icons.getOrNull(index)?.takeIf { showIcons })
-            }) { index -> Text(text = options[index], style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
+    val labelModifier = Modifier.shrinkTogether(options, style, reserved = IconRoom)
+    val label: @Composable (Int) -> Unit = { index -> Text(options[index], labelModifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    val icon: @Composable (Int) -> Unit = { index ->
+        val painter = icons.getOrNull(index)?.takeIf { showIcons }
+        // Selected segments keep M3's default check; an empty active slot also never lets M3's label offset animation settle.
+        SegmentedButtonDefaults.Icon(
+            active = index in selected,
+            inactiveContent = painter?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) } },
+        )
     }
-}
-
-@Composable
-private fun Segments(
-    count: Int,
-    selected: Set<Int>,
-    onSelectionChange: (Set<Int>) -> Unit,
-    selection: SegmentedSelection,
-    enabled: Boolean,
-    colors: SegmentedButtonColors,
-    icon: @Composable (Int) -> Unit,
-    label: @Composable (Int) -> Unit,
-) {
-    val rowModifier = Modifier.heightIn(min = SegmentedControlHeight)
     when (selection) {
         SegmentedSelection.Single -> SingleChoiceSegmentedButtonRow(rowModifier) {
-            repeat(count) { index ->
+            options.indices.forEach { index ->
                 SegmentedButton(
                     selected = index in selected,
                     onClick = { onSelectionChange(setOf(index)) },
-                    shape = SegmentedButtonDefaults.itemShape(index, count),
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
                     enabled = enabled,
-                    colors = colors,
+                    colors = m3Colors,
                     icon = { icon(index) },
                     label = { label(index) },
                 )
@@ -118,28 +100,19 @@ private fun Segments(
         }
 
         SegmentedSelection.Multi -> MultiChoiceSegmentedButtonRow(rowModifier) {
-            repeat(count) { index ->
+            options.indices.forEach { index ->
                 SegmentedButton(
                     checked = index in selected,
                     onCheckedChange = { checked -> onSelectionChange(if (checked) selected + index else selected - index) },
-                    shape = SegmentedButtonDefaults.itemShape(index, count),
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
                     enabled = enabled,
-                    colors = colors,
+                    colors = m3Colors,
                     icon = { icon(index) },
                     label = { label(index) },
                 )
             }
         }
     }
-}
-
-/** Selected segments keep M3's default check; an empty active slot also never lets M3's label offset animation settle. */
-@Composable
-private fun SegmentIcon(active: Boolean, painter: Painter?) {
-    SegmentedButtonDefaults.Icon(
-        active = active,
-        inactiveContent = painter?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) } },
-    )
 }
 
 /** Default values for [SegmentedControl]. */

@@ -583,10 +583,13 @@ Row {
 - **[Compose]** A screen's title is a heading (`Modifier.semantics { heading() }`), so screen readers can jump to it: `TopBar`'s title and `SectionHeader` set it, and a title inside the content (the article detail) sets it itself.
 - **[Project]** Check every screen at the largest font scale: the screens' content previews carry `@PreviewFontScale`, which includes 200%.
 - **[Project]** A word is never broken in two and never cut off, also at 200% text. Text wraps between words, so give it room first: let the row wrap or scroll, use `heightIn(min = …)`, or put parts below each other (live: `CouponTicket`). Where the room can't grow, `TextFit.kt` in `core:designsystem` has the tools, and a component uses one of them instead of its own `sp` calculation:
-  - words side by side (`BottomNavBar`, `SegmentedControl`, `StepIndicator`, `CalendarStrip`): `LimitedTextSize(textSizeThatFits(…))`, the largest size at which all of them fit, the same for all;
+  - labels in places of one width that the parent decides (`SegmentedControl`, `BottomNavBar`): `Modifier.shrinkTogether(labels, style)`, the largest size at which all of them fit, the same for all;
+  - labels in a place of a known size (`CalendarStrip`, `SwipeRevealRow`): `LimitedTextSize(textSizeThatFits(…))`;
   - something that stays in one piece (`Countdown`, the number of `StatCard`): `Modifier.shrinkToFit()`;
   - initials or a number in a circle (`Avatar`, `StepIndicator`): `MarkText`, which doesn't grow, like an icon;
   - a label on something that doesn't grow (`CountBadge`): `LimitedTextSize(max)`.
+
+  Making room for text never removes something else, such as the check of a selected segment, and never needs `BoxWithConstraints`: that crashes in a parent that asks for its content's size (`IntrinsicSize`). `LargeTextUiTest` covers both.
 - **[Compose]** A decorative image says why it has no description in a comment (`// Decorative: the title says what the article is.`), so a reviewer doesn't add one.
 - **[Compose]** A layer that only swallows touches or decorates (a scrim, a shimmer) clears its semantics so it isn't announced (live: `LoadingOverlay`).
 - **[Project]** Behaviour and semantics are asserted in UI tests (**kmp-ui-testing**).
