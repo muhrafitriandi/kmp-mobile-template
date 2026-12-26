@@ -3,36 +3,43 @@ package com.yandey.kmplate.core.platform.language
 import android.app.Activity
 import android.app.Application
 import android.content.ComponentCallbacks
-import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
-import android.os.StrictMode
-import com.yandey.kmplate.core.common.locale.AppLanguages
-import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.activity.ComponentActivity
+import com.yandey.kmplate.core.common.coroutines.AppDispatchers
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
- * Before Android 13: the app stores the language, sets it for the process (texts, dates and requests, also while no screen is
- * open) and gives it to its open activities, which stay open: starting them again shows a black screen for a moment. A new
- * activity takes it in [applyLanguageSetting].
+ * Before Android 13: the app stores the language ([LanguageStore]) and sets it for the process (texts, dates and requests,
+ * also while no screen is open) and for each activity. An open activity stays open: starting it again shows a black screen
+ * for a moment.
  */
-internal class StoredLanguageSetting(app: Application) : LanguageSetting {
-    private val store = LanguageStore(app)
+internal class StoredLanguageSetting(
+    app: Application,
+    private val store: LanguageStore,
+    private val scope: ApplicationScope,
+    dispatchers: AppDispatchers,
+) : LanguageSetting {
+    private val state = LanguageState(selected = null) { phoneLocales().tags() }
+    override val selected: StateFlow<AppLanguage?> = state.selected
+    override val language: StateFlow<AppLanguage> = state.language
+
     private val activities = mutableSetOf<Activity>()
-    private var phoneLanguages = phoneLocales()
-    private val _selected = MutableStateFlow(store.code)
-    override val selected: StateFlow<String?> = _selected.asStateFlow()
+    private val restoring = scope.launch(dispatchers.main) { store.current().code?.let(AppLanguage::of)?.let(::show) }
 
     init {
-        if (_selected.value != null) setProcessLanguage(_selected.value)
         app.registerActivityLifecycleCallbacks(
             object : ActivityCallbacks() {
+                // Before the activity sets its content: super.onCreate calls this.
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                     activities += activity
+                    selected.value?.let { activity.resources.setLocales(localesFor(it)) }
+                    (activity as? ComponentActivity)?.addOnConfigurationChangedListener { activity.keepLanguage() }
                 }
 
                 override fun onActivityDestroyed(activity: Activity) {
@@ -44,11 +51,8 @@ internal class StoredLanguageSetting(app: Application) : LanguageSetting {
             object : ComponentCallbacks {
                 // Android sets the process back to the phone's languages with every change: a rotation, dark mode, the phone's language.
                 override fun onConfigurationChanged(newConfig: Configuration) {
-                    if (_selected.value != null) setProcessLanguage(_selected.value)
-                    if (phoneLocales() == phoneLanguages) return
-                    // The phone's own language, changed in its settings: an open activity may still hold an earlier choice.
-                    phoneLanguages = phoneLocales()
-                    activities.toList().forEach(Activity::recreate)
+                    selected.value?.let { LocaleList.setDefault(localesFor(it)) }
+                    state.update(selected.value)
                 }
 
                 @Deprecated("Deprecated in ComponentCallbacks")
@@ -57,69 +61,50 @@ internal class StoredLanguageSetting(app: Application) : LanguageSetting {
         )
     }
 
-    override fun select(code: String?) {
-        if (code == _selected.value) return
-        store.code = code
-        setProcessLanguage(code)
-        activities.toList().forEach { it.show(LocaleList.getDefault()) }
-        _selected.value = code
-    }
-}
+    /** Returns once the stored language, if any, is set. */
+    suspend fun awaitStored() = restoring.join()
 
-/**
- * Shows this activity in the language the user picked. Call it in `attachBaseContext`, right after `super`: later the
- * activity has already read its resources. From Android 13 the system does it, and this does nothing.
- */
-fun Activity.applyLanguageSetting() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-    val locales = localesFor(LanguageStore(this).code ?: return)
-    LocaleList.setDefault(locales)
-    applyOverrideConfiguration(
-        Configuration().apply {
-            setLocales(locales)
-            // A new Configuration starts at 1; 0 leaves the user's text size as it is.
-            fontScale = 0f
-        },
-    )
+    override fun select(language: AppLanguage?) {
+        if (language == selected.value) return
+        restoring.cancel() // the user was faster than the file
+        show(language)
+        // The newest choice, not this one: two quick changes may be written in any order.
+        scope.launch { store.update { LanguagePreferences(selected.value?.code) } }
+    }
+
+    private fun show(language: AppLanguage?) {
+        val locales = localesFor(language)
+        LocaleList.setDefault(locales)
+        activities.toList().forEach { it.show(locales) }
+        state.update(language)
+    }
+
+    /** Android gives an activity the phone's languages again with a change it handles itself. */
+    private fun Activity.keepLanguage() {
+        val wanted = localesFor(selected.value ?: return)
+        if (resources.configuration.locales[0] != wanted[0]) show(wanted)
+    }
 }
 
 /** What the system does for an activity that handles a new language itself: its resources first, then the activity and its views. */
-@Suppress("DEPRECATION") // before Android 13 there is no other way to change an open activity's language
 private fun Activity.show(locales: LocaleList) {
-    val changed = Configuration(resources.configuration).apply { setLocales(locales) }
-    resources.updateConfiguration(changed, resources.displayMetrics)
-    onConfigurationChanged(changed)
-    window.decorView.dispatchConfigurationChanged(changed)
+    resources.setLocales(locales)
+    onConfigurationChanged(resources.configuration)
+    window.peekDecorView()?.dispatchConfigurationChanged(resources.configuration)
 }
 
-/** The stored language, in a file of its own: it is read before the first screen, and nothing else may slow that down. */
-private class LanguageStore(context: Context) {
-    // An activity asks for it before its own resources exist, so this can't move off the main thread. The first use after an
-    // install also creates the folder, which is a write.
-    private val preferences = allowingDiskAccess { context.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
+@Suppress("DEPRECATION") // before Android 13 there is no other way to change the language of resources in use
+private fun Resources.setLocales(locales: LocaleList) = updateConfiguration(Configuration(configuration).apply { setLocales(locales) }, displayMetrics)
 
-    var code: String?
-        get() = allowingDiskAccess { preferences.getString(KEY, null) }?.takeIf { it in AppLanguages.supported }
-        set(value) = preferences.edit().putString(KEY, value).apply()
-
-    private inline fun <T> allowingDiskAccess(read: () -> T): T {
-        val policy = StrictMode.allowThreadDiskWrites() // and reads
-        return try {
-            read()
-        } finally {
-            StrictMode.setThreadPolicy(policy)
-        }
-    }
-
-    private companion object {
-        const val FILE = "app_language"
-        const val KEY = "code"
+private fun localesFor(language: AppLanguage?): LocaleList = phoneLocales().let { phone ->
+    if (language ==
+        null
+    ) {
+        phone
+    } else {
+        LocaleList.forLanguageTags(language.tagOn(phone.tags()))
     }
 }
-
-private fun setProcessLanguage(code: String?) = LocaleList.setDefault(if (code == null) phoneLocales() else localesFor(code))
-
-private fun localesFor(code: String): LocaleList = LocaleList.forLanguageTags(AppLanguages.tagOf(code, phoneLocales().tags()))
 
 /** The system's own resources: they never take this app's language. */
 private fun phoneLocales(): LocaleList = Resources.getSystem().configuration.locales

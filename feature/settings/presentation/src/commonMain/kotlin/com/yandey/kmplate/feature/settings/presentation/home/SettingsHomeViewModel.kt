@@ -1,6 +1,7 @@
 package com.yandey.kmplate.feature.settings.presentation.home
 
 import com.yandey.kmplate.core.common.app.AppInfo
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.onFailure
 import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
@@ -22,18 +23,18 @@ internal class SettingsHomeViewModel(
     private val setDynamicColor: SetDynamicColorUseCase,
     appInfo: AppInfo,
     private val messages: UserMessageController,
-    private val language: LanguageSetting,
+    private val languageSetting: LanguageSetting,
 ) : MviViewModel<SettingsHomeUiState, SettingsHomeUiEvent, SettingsHomeUiEffect>(
     SettingsHomeUiState(
         canUseDynamicColor = isDynamicColorAvailable,
-        language = language.selected.value,
+        language = languageSetting.selected.value,
         appVersion = appInfo.version,
         environment = appInfo.environment,
     ),
 ) {
     init {
         collectIntoState(observeSettings()) { copy(themePreference = it.themePreference, dynamicColor = it.dynamicColor) }
-        collectIntoState(language.selected) { copy(language = it) }
+        collectIntoState(languageSetting.selected) { copy(language = it) }
     }
 
     override fun onEvent(event: SettingsHomeUiEvent) = when (event) {
@@ -42,13 +43,12 @@ internal class SettingsHomeViewModel(
         is SettingsHomeUiEvent.DynamicColorChanged -> save(Setting.DYNAMIC_COLOR) { setDynamicColor(event.enabled) }
         SettingsHomeUiEvent.LanguageClicked -> updateState { copy(languagesOpen = true) }
         SettingsHomeUiEvent.LanguagesDismissed -> updateState { copy(languagesOpen = false) }
-        is SettingsHomeUiEvent.LanguageSelected -> selectLanguage(event.code)
+        is SettingsHomeUiEvent.LanguageSelected -> selectLanguage(event.language)
     }
 
-    private fun selectLanguage(code: String?) {
-        // Closed first: Android starts the screen again in the new language, and the list must not come back with it.
+    private fun selectLanguage(language: AppLanguage?) {
         updateState { copy(languagesOpen = false) }
-        language.select(code)
+        languageSetting.select(language)
     }
 
     // Only the newest value of a setting matters: a tap while the previous one is saving replaces it (launchLatest).

@@ -1,9 +1,7 @@
 package com.yandey.kmplate.core.platform.language
 
-import com.yandey.kmplate.core.common.locale.AppLanguages
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.yandey.kmplate.core.common.locale.AppLanguage
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.koin.core.annotation.Single
 import platform.Foundation.NSBundle
 import platform.Foundation.NSGlobalDomain
@@ -18,16 +16,17 @@ import platform.Foundation.NSUserDefaults
 @Single
 internal class LanguageSettingImpl : LanguageSetting {
     private val defaults = NSUserDefaults.standardUserDefaults
-    private val _selected = MutableStateFlow(languagesIn(appDomain).firstOrNull()?.let(AppLanguages::codeOf))
-    override val selected: StateFlow<String?> = _selected.asStateFlow()
+    private val state = LanguageState(languagesIn(appDomain).firstOrNull()?.let(AppLanguage::of)) { languagesIn(NSGlobalDomain) }
+    override val selected: StateFlow<AppLanguage?> = state.selected
+    override val language: StateFlow<AppLanguage> = state.language
 
-    override fun select(code: String?) {
-        if (code == null) {
+    override fun select(language: AppLanguage?) {
+        if (language == null) {
             defaults.removeObjectForKey(LANGUAGES)
         } else {
-            defaults.setObject(listOf(AppLanguages.tagOf(code, languagesIn(NSGlobalDomain))), LANGUAGES)
+            defaults.setObject(listOf(language.tagOn(languagesIn(NSGlobalDomain))), LANGUAGES)
         }
-        _selected.value = code
+        state.update(language)
     }
 
     /** Only what [domain] itself holds: `standardUserDefaults` alone would answer with the phone's languages too. */

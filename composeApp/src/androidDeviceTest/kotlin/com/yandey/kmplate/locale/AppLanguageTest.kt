@@ -1,25 +1,36 @@
 package com.yandey.kmplate.locale
 
 import android.content.pm.ActivityInfo
+import android.os.Build
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.composeapp.generated.resources.Res
 import com.yandey.kmplate.composeapp.generated.resources.integrity_developer_title
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.locale.AppLanguage
+import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.network.header.AcceptLanguageHeaderProvider
 import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.di.startKoinGraph
+import com.yandey.kmplate.startup.LaunchGate
 import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.stopKoin
+import java.io.File
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -30,15 +41,20 @@ import kotlin.time.Duration.Companion.seconds
 class AppLanguageTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
+    /** Before the first screen, as in the app: it follows the process's activities from then on. */
+    @BeforeTest
+    fun startTheApp() = followThePhoneAgain()
+
     @AfterTest
     fun followThePhoneAgain() = select(null)
 
-    private fun select(code: String?) = instrumentation.runOnMainSync { language.select(code) }
+    private fun select(language: AppLanguage?) = instrumentation.runOnMainSync { app.language.select(language) }
 
     private suspend fun written() = listOf(
         getString(Res.string.integrity_developer_title),
         LocaleFormat.date(LocalDate(2026, 12, 3)),
         AcceptLanguageHeaderProvider().provide().second,
+        app.language.language.value.code,
     )
 
     /** The language of the activity on screen, and what it shows. */
@@ -56,11 +72,11 @@ class AppLanguageTest {
 
     @Test
     fun textsDatesAndTheLanguageSentToTheServer_changeTogether() = runBlocking<Unit> {
-        select("id")
-        eventually(LIMIT) { written() shouldBe listOf("Opsi developer aktif", "3 Des 2026", "id") }
+        select(AppLanguage.INDONESIAN)
+        eventually(LIMIT) { written() shouldBe listOf("Opsi developer aktif", "3 Des 2026", "id", "id") }
 
-        select("en")
-        eventually(LIMIT) { written() shouldBe listOf("Developer options are on", "Dec 3, 2026", "en-US") }
+        select(AppLanguage.ENGLISH)
+        eventually(LIMIT) { written() shouldBe listOf("Developer options are on", "Dec 3, 2026", "en-US", "en") }
     }
 
     @Test
@@ -69,7 +85,7 @@ class AppLanguageTest {
             eventually(LIMIT) { screen.shown() shouldBe ("en-US" to "Developer options are on") }
             val opened = screen.activity()
 
-            select("id")
+            select(AppLanguage.INDONESIAN)
             eventually(LIMIT) { screen.shown() shouldBe ("id" to "Opsi developer aktif") }
             // Another activity would mean a black screen in between.
             screen.activity() shouldBeSameInstanceAs opened
@@ -87,28 +103,58 @@ class AppLanguageTest {
     }
 
     @Test
+    fun theLanguageSentToTheServer_isTheNewOne_asSoonAsTheChoiceIsKnown() = runBlocking<Unit> {
+        // A repository that loads again for a new language sends its request at once.
+        select(AppLanguage.INDONESIAN)
+        app.language.language.value shouldBe AppLanguage.INDONESIAN
+        AcceptLanguageHeaderProvider().provide().second shouldBe "id"
+    }
+
+    @Test
     fun theChoice_isKeptForTheNextStart() = runBlocking<Unit> {
-        select("id")
+        select(AppLanguage.INDONESIAN)
+        val before = app
+        before.awaitStored("id")
 
-        lateinit var afterRestart: LanguageSetting
-        instrumentation.runOnMainSync { afterRestart = languageSetting() }
+        before.end()
+        app = RunningApp()
 
-        afterRestart.selected.value shouldBe "id"
+        app.language.selected.value shouldBe AppLanguage.INDONESIAN
         ActivityScenario.launch(LanguageTestActivity::class.java).use { it.shown().first shouldStartWith "id" }
-        // It follows the process's activities from now on, as the shared one does.
-        instrumentation.runOnMainSync { afterRestart.select(null) }
+        // In a real restart the process is new and nothing of the earlier one follows the activities.
+        instrumentation.runOnMainSync { before.language.select(null) }
+    }
+
+    /** What a start of the app creates: the graph, and the language it read before the first screen. */
+    private class RunningApp {
+        private val koin = startKoinGraph(testEnvironment) { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
+        private val scope = koin.get<ApplicationScope>()
+        private val directories = koin.get<AppDirectories>()
+        val language: LanguageSetting
+
+        init {
+            lateinit var setting: LanguageSetting
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { setting = koin.get() }
+            language = setting
+            val gate = koin.get<LaunchGate>()
+            runBlocking { gate.isOpen.first { it } }
+            stopKoin()
+        }
+
+        /** Before Android 13 the app writes the choice in the background; from then on the system has it at once. */
+        suspend fun awaitStored(code: String) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+            eventually(LIMIT) { File(directories.file("platform_language.json")).readText() shouldContain "\"$code\"" }
+        }
+
+        /** Closes the app's files: the next start opens them again. */
+        suspend fun end() = scope.coroutineContext.job.cancelAndJoin()
     }
 
     private companion object {
         val LIMIT = 10.seconds
 
-        /** The app's own binding, as each start of the app creates it. */
-        fun languageSetting(): LanguageSetting {
-            val koin = startKoinGraph(testEnvironment) { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
-            return koin.get<LanguageSetting>().also { stopKoin() }
-        }
-
-        /** One for all tests, as in the app: it follows the process's activities. */
-        val language: LanguageSetting by lazy(::languageSetting)
+        /** One for all tests, as in the app, until a test starts it again. */
+        var app = RunningApp()
     }
 }

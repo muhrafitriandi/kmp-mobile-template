@@ -1,21 +1,14 @@
 package com.yandey.kmplate
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.yandey.kmplate.core.platform.language.applyLanguageSetting
 import com.yandey.kmplate.di.openDeepLink
 import com.yandey.kmplate.integrity.hideOverlays
 
 class MainActivity : ComponentActivity() {
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(newBase)
-        applyLanguageSetting()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: swaps Theme.App.Starting for Theme.App once the first frame is ready. The splash stays
         // until the first screen has something to draw, at most a few seconds (ADR 0023).

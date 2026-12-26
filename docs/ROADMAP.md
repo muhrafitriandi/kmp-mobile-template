@@ -256,7 +256,7 @@ Why here: settings (Phase 18) gives the language choice a home, and the font-sca
 - [x] A second locale (KMP-1901; `values-in` is a copy because Android can report Indonesian as `in`; `LocalizationTest` checks every key in both) (`values-id`, Indonesian) for `core:presentation`, `core:designsystem` and both features, and `CFBundleLocalizations` in iOS `Info.plist`, so iOS offers the language
 - [x] Locale-aware date and number formatting (KMP-1902: `LocaleFormat` in `core:designsystem`, `LocaleFormatTest` passes on the JVM and the iOS simulator) behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
 - [x] RTL (KMP-1903: `@PreviewRtl`, `RatingBar` mirrored, nine auto-mirrored icons guarded by `DirectionalIconsTest`): `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
-- [x] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`; KMP-1904: `AppLanguages` sends a supported language only)
+- [x] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`; KMP-1904: `AppLanguage` sends a supported language only)
 - [x] Per-app language from settings (approved with Cycle 10, built in Phase 63: KMP-6301)
 - [x] Accessibility (KMP-1905 / KMP-1906: emulator workflow `android-device.yml`; `enablePlatformAccessibilityChecks()` in every UI test, enforced by `CodingRulesTest`; touch targets fixed in five components; ADR 0007):
   - audit touch targets (48 dp minimum) and content descriptions in both features
@@ -2276,7 +2276,7 @@ Goal: the user picks the app's language apart from the phone's (the open decisio
 **Verify:** texts, dates and the language sent to the server change together.
 
 Result (2026-12-25):
-- **The language (KMP-6301, ADR 0039):** the settings screen opens a list: follow phone, English, Bahasa Indonesia. A choice changes everything on screen at once and is kept. Android 13+ and iOS store it as their own setting for the app, so the system's page agrees; on Android 8 to 12 the app stores it.
+- **The language (KMP-6301, ADR 0039):** the settings screen opens a list: follow phone, English, Bahasa Indonesia. A choice changes everything on screen at once and is kept. Android 13+ and iOS store it as their own setting for the app, so the system's page agrees; on Android 8 to 12 the app stores it with DataStore (ADR 0040). The open screen is drawn again and never reopened, which showed a black screen for a moment. Every layer reads the current language from `CurrentLanguage` (`core:common`).
 - **Dates follow too:** they are written where they are drawn, because a ViewModel lives on when the language changes. A Konsist rule keeps formatting out of the mappers.
 - **Verified:** the app was driven on emulators with Android 8, 11 and 14 (temporary run 51908465111): picking Indonesian in the settings changes the open screen, and after a restart the app is still Indonesian, dates included. `AppLanguageTest` checks texts, a date, `Accept-Language`, a turned screen and the next start, and passed on the same versions. `AppLanguageUiTest` checks the same on the iOS simulator, on the settings screen of the real app. `LocalizationTest` compares the lists of both systems with the app's languages. The full local check and the scaffold check passed.
 - **Not tested:** the change on a real iPhone, and whether iOS also offers the choice in its Settings to a user with one phone language.
