@@ -22,6 +22,7 @@ import com.yandey.kmplate.composeapp.generated.resources.integrity_developer_tit
 import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.network.header.AcceptLanguageHeaderProvider
 import com.yandey.kmplate.core.platform.language.LanguageSetting
+import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.di.startKoinGraph
 import com.yandey.kmplate.offlineDataModule
 import com.yandey.kmplate.setShellContent
@@ -49,6 +50,7 @@ class AppLanguageUiTest {
 
     @Test
     fun textsAndDates_changeOnTheOpenScreen_whichKeepsItsState() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         setContent {
             val selected by language.selected.collectAsState()
             InLanguage(selected) {
@@ -86,6 +88,7 @@ class AppLanguageUiTest {
     // sample:start articles settings
     @Test
     fun inTheSettings_aNewLanguage_changesTheScreenTheUserIsOn() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
         startAppTestKoin(offlineDataModule(), module { single<LanguageSetting> { language } })
         try {
             setShellContent { App() }
