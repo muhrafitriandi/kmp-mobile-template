@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="registration_create_title">Create profile</string>
+    <string name="registration_photo">Photo</string>
+    <string name="registration_photo_add">Add a photo (optional)</string>
+    <string name="registration_photo_change">Choose another photo</string>
+    <string name="registration_photo_too_large">Choose a photo of at most %1$d MB.</string>
+    <string name="registration_photo_unreadable">This photo can\'t be opened. Choose another one.</string>
+    <string name="registration_photo_not_sent">Your photo isn\'t sent yet. Wait for it, try again or remove it.</string>
     <string name="registration_create_username">Username</string>
     <string name="registration_create_username_helper">%1$d to %2$d characters: a–z, 0–9, _ and .</string>
     <string name="registration_create_email">Email</string>

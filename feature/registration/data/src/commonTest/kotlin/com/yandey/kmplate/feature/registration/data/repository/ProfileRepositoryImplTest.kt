@@ -7,14 +7,17 @@ import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.common.result.getOrNull
 import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
 import com.yandey.kmplate.core.network.connectivity.ConnectivityStatus
 import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.datastore.FakeKeyValueStore
 import com.yandey.kmplate.core.testing.datastore.asFactory
+import com.yandey.kmplate.core.testing.platform.FakePickedFiles
 import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
 import com.yandey.kmplate.feature.registration.data.background.RegistrationTasks
 import com.yandey.kmplate.feature.registration.data.background.SendPendingProfilesHandler
+import com.yandey.kmplate.feature.registration.data.local.PhotoServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfilePreferences
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileStore
@@ -26,7 +29,10 @@ import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileStatus
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeStrictlyIncreasing
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -43,7 +49,7 @@ class ProfileRepositoryImplTest {
     private val service = ProfileServiceLocalDataSource(TakenUsernamesLocalDataSource(), connectivity)
     private val pendingWrites = FakePendingWriteStore()
     private val scheduler = FakeBackgroundScheduler()
-    private val repository = ProfileRepositoryImpl(profileStore, TakenUsernamesLocalDataSource(), service, pendingWrites, scheduler)
+    private val repository = ProfileRepositoryImpl(profileStore, TakenUsernamesLocalDataSource(), service, PhotoServiceLocalDataSource(connectivity), pendingWrites, scheduler)
     private val sendTask = SendPendingProfilesHandler(pendingWrites, ProfileWriteSender(service, profileStore))
     private val theServersRefusal = RegistrationError.Rejected(
         listOf(DataError.Api.FieldError("username", ProfileServiceLocalDataSource.USERNAME_TAKEN_MESSAGE)),
@@ -71,6 +77,26 @@ class ProfileRepositoryImplTest {
 
         repository.observeProfile().first() shouldBe null
         pendingWrites.writes.shouldBeEmpty()
+    }
+
+    @Test
+    fun aPhoto_isSentWithProgress_andKeptWithTheProfile() = runTest {
+        val steps = mutableListOf<Float>()
+
+        val id = repository.sendPhoto(FakePickedFiles.photo()) { steps += it }.getOrNull().shouldNotBeNull()
+
+        id shouldEndWith ".jpeg"
+        steps.shouldBeStrictlyIncreasing()
+        steps.last() shouldBe 1f
+        repository.save(ada.copy(photoId = id))
+        repository.observeProfile().first()?.photoId shouldBe id
+    }
+
+    @Test
+    fun aConnectionLostHalfWay_stopsThePhoto() = runTest {
+        val result = repository.sendPhoto(FakePickedFiles.photo()) { if (it >= 0.5f) connectivity.status.value = ConnectivityStatus.UNAVAILABLE }
+
+        result shouldBe Result.Failure(DataError.Network.NO_INTERNET)
     }
 
     @Test

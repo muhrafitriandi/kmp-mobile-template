@@ -24,6 +24,7 @@ import com.yandey.kmplate.core.presentation.form.rememberFormFocus
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.ObserveEffects
 import com.yandey.kmplate.core.testing.error.FakeErrorPresenter
+import com.yandey.kmplate.core.testing.platform.FakePickedFiles
 import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.registration.domain.model.Profile
@@ -32,6 +33,7 @@ import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseCase
+import com.yandey.kmplate.feature.registration.domain.usecase.SendProfilePhotoUseCase
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_create_age
@@ -54,6 +56,8 @@ class CreateProfileUiTest {
     private val viewModel = CreateProfileViewModel(
         registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
+        sendPhoto = SendProfilePhotoUseCase(repository),
+        pickedFiles = FakePickedFiles(),
         observeProfile = ObserveProfileUseCase(repository),
         messages = UserMessageController(),
         errors = FakeErrorPresenter(),
@@ -82,6 +86,7 @@ class CreateProfileUiTest {
         checkInEveryUserSetting {
             sample("Empty") { CreateProfileEmptyPreview() }
             sample("Errors") { CreateProfileErrorsPreview() }
+            sample("Photo on its way") { CreateProfilePhotoUploadingPreview() }
             sample("Saved") { CreateProfileSavedPreview() }
             sample("Saved offline") { CreateProfileSavedOfflinePreview() }
         }

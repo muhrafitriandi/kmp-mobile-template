@@ -143,6 +143,8 @@ A transaction is the only thing on this list that is **atomic** (all writes or n
 
 **[Kotlin]** A suspend function must be **main-safe**: callable from the main thread without blocking it. Blocking calls (file I/O through a blocking API, a blocking SDK, `Thread.sleep`) and CPU-heavy work must run on the right dispatcher. **[Project]** The class that owns the blocking or heavy work switches, with the injected `AppDispatchers`. Callers (ViewModels, use cases) never switch dispatchers. **[Project]** Android debug builds run StrictMode (`androidApp/src/debug/.../DebugChecks.kt`): disk or network access on the main thread shows as a `StrictMode` line in Logcat. Treat a new one as a bug.
 
+**[Project]** A constructor and a property initializer are blocking code too, and they run where Koin first asks for the class: often the main thread, while the app starts. Open a file, a preferences file, a key store or a crypto provider `by lazy`, so the first suspend call does it on its own dispatcher (`SecureStoreImpl`, `DataCipherImpl`). `KoinGraphTest` on Android starts the app's graph on the main thread and fails on any disk or network access there.
+
 | Work type | Dispatcher |
 |---|---|
 | Blocking I/O: a blocking file API, a blocking SDK call | `dispatchers.io` |

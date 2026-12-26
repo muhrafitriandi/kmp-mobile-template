@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.background
 
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.common.report.CrashReporter
+import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.observability.LogTags
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -28,19 +29,24 @@ interface TaskRunner {
     ): TaskOutcome
 }
 
-/** The runner over [handlers]. Fails when two handlers share a [TaskType]. */
+/**
+ * The runner over [handlers]. Fails when two handlers share a [TaskType]. A task starts after [preloads], as the first screen
+ * does (ADR 0023): the work may have started the process, and must not run before the user's language is set.
+ */
 fun createTaskRunner(
     handlers: List<BackgroundTaskHandler<*>>,
     logger: Logger,
     crashReporter: CrashReporter,
     clock: Clock,
-): TaskRunner = TaskRunnerImpl(TaskRegistry(handlers), logger.withTag(LogTags.BACKGROUND), crashReporter, clock)
+    preloads: List<Preload> = emptyList(),
+): TaskRunner = TaskRunnerImpl(TaskRegistry(handlers), logger.withTag(LogTags.BACKGROUND), crashReporter, clock, preloads)
 
 internal class TaskRunnerImpl(
     private val registry: TaskRegistry,
     private val logger: Logger,
     private val crashReporter: CrashReporter,
     private val clock: Clock,
+    private val preloads: List<Preload>,
 ) : TaskRunner {
     override val definitions: List<TaskDefinition<*>> get() = registry.definitions
 
@@ -59,7 +65,10 @@ internal class TaskRunnerImpl(
         val started = clock.now()
         logger.d { "$type attempt ${context.attempt} started (run ${context.runId})" }
         val outcome = try {
-            withTimeout(handler.definition.timeout) { handler.runDecoded(payloadJson, context) }
+            withTimeout(handler.definition.timeout) {
+                preloads.forEach { it.await() }
+                handler.runDecoded(payloadJson, context)
+            }
         } catch (_: TimeoutCancellationException) {
             TaskOutcome.Retry("timed out after ${handler.definition.timeout}")
         } catch (e: CancellationException) {

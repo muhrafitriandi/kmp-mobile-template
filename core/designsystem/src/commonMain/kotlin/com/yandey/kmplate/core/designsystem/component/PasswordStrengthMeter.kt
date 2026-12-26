@@ -95,7 +95,7 @@ fun PasswordStrengthMeter(
         PasswordStrength.Level.Fair -> colors.mediumColor.takeOrElse { extended.warning }
         PasswordStrength.Level.Strong -> strongColor
     }
-    val filled = (strength.ratio * segments).roundToInt()
+    val filled = if (password.isEmpty()) 0 else strength.filledSegments(segments)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(segmentGap.takeOrElse { DefaultSegmentGap })) {
             repeat(segments) { index ->
@@ -114,11 +114,14 @@ fun PasswordStrengthMeter(
                 strength.level == PasswordStrength.Level.Fair -> Res.string.common_password_fair
                 else -> Res.string.common_password_strong
             }
-            Text(stringResource(label), color = levelColor, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(label), color = if (password.isEmpty()) scheme.onSurfaceVariant else levelColor, style = MaterialTheme.typography.labelMedium)
         }
         if (showChecklist) RuleChecklist(strength, minLength, strongColor)
     }
 }
+
+/** How many of [segments] a typed password fills: always one, because a weak password isn't an empty one. */
+internal fun PasswordStrength.filledSegments(segments: Int): Int = (ratio * segments).roundToInt().coerceAtLeast(1)
 
 /** One row per rule: a check when met, an empty circle when not. */
 @Composable
@@ -134,15 +137,17 @@ private fun RuleChecklist(
         stringResource(Res.string.common_password_rule_number) to strength.hasNumber,
         stringResource(Res.string.common_password_rule_symbol) to strength.hasSymbol,
     )
-    rules.forEach { (text, met) ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Icon(
-                painter = if (met) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (met) metColor else scheme.outline,
-                modifier = Modifier.size(RuleIconSize),
-            )
-            Text(text, color = if (met) scheme.onSurface else scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    Column(Modifier.padding(top = Spacing.Xs), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+        rules.forEach { (text, met) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RuleIconSpacing)) {
+                Icon(
+                    painter = if (met) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (met) metColor else scheme.outline,
+                    modifier = Modifier.size(RuleIconSize),
+                )
+                Text(text, color = if (met) scheme.onSurface else scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -187,6 +192,7 @@ internal data class PasswordStrength(
 private val DefaultSegmentHeight = 4.dp
 private val DefaultSegmentGap = 4.dp
 private val RuleIconSize = 16.dp
+private val RuleIconSpacing = 6.dp
 
 @PreviewLightDark
 @PreviewFontScale

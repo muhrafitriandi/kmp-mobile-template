@@ -2,7 +2,10 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -60,6 +63,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 /** Rectangle and Rounded are blocks, Circle an avatar, TextLines a paragraph of [Shimmer]'s `lineCount` lines. */
 enum class ShimmerShape { Rectangle, Rounded, Circle, TextLines }
@@ -222,6 +227,18 @@ class ShimmerState internal constructor(
     internal fun brush(size: Size): Brush = effect.brush(progress.value, size, base, highlight)
 }
 
+/** The moment every shimmer counts from. */
+private val shimmerOrigin = TimeSource.Monotonic.markNow()
+
+/**
+ * A cycle of [cycleMillis] that repeats, joined where a shimmer that has run for [elapsed] is now. So all shimmers of one
+ * pace move together, and one that comes back onto the screen goes on instead of starting over.
+ */
+internal fun shimmerCycle(cycleMillis: Int, elapsed: Duration): InfiniteRepeatableSpec<Float> = infiniteRepeatable(
+    animation = tween(cycleMillis, easing = LinearEasing),
+    initialStartOffset = StartOffset((elapsed.inWholeMilliseconds % cycleMillis).toInt(), StartOffsetType.FastForward),
+)
+
 /**
  * Starts one shimmer for a skeleton: [effect] (the theme's by default, `AppTheme.shimmerEffect`) in [colors] (the
  * theme's roles by default). An effect that doesn't move runs no animation.
@@ -232,7 +249,7 @@ fun rememberShimmer(effect: ShimmerEffect = AppTheme.shimmerEffect, colors: Shim
     val highlight = colors.highlightColor.takeOrElse { MaterialTheme.colorScheme.surfaceBright }
     val cycle = effect.cycleMillis
     val progress = if (cycle > 0) {
-        rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(cycle, easing = LinearEasing)))
+        rememberInfiniteTransition().animateFloat(0f, 1f, remember(cycle) { shimmerCycle(cycle, shimmerOrigin.elapsedNow()) })
     } else {
         remember { mutableFloatStateOf(0f) }
     }

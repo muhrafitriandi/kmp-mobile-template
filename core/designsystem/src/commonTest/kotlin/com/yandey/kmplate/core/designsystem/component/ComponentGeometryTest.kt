@@ -52,6 +52,23 @@ class ComponentGeometryTest {
     }
 
     @Test
+    fun steps_areAtEvenDistances_whenTheirLabelsFit() {
+        stepStarts(listOf(20, 40, 20), total = 220, gap = 16) shouldContainExactly listOf(0, 100, 200)
+    }
+
+    @Test
+    fun steps_withALongLabel_keepTheSameSpaceBetweenTheLabels() {
+        // At even distances the wide label would cover its neighbours: 220 - 20 - 160 - 20 leaves 10 on each side of it.
+        stepStarts(listOf(20, 160, 20), total = 220, gap = 16) shouldContainExactly listOf(0, 30, 200)
+        stepStarts(listOf(100, 20, 20), total = 180, gap = 16) shouldContainExactly listOf(0, 120, 160)
+    }
+
+    @Test
+    fun aSingleStep_isAtTheStart() {
+        stepStarts(listOf(30), total = 200, gap = 16) shouldContainExactly listOf(0)
+    }
+
+    @Test
     fun bubbleCorners_followTheGroup_andTheTail() {
         bubbleShape(MessageSender.Me, BubbleGroupPosition.Single, showTail = true) shouldBe RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
         bubbleShape(MessageSender.Me, BubbleGroupPosition.Single, showTail = false) shouldBe RoundedCornerShape(18.dp)

@@ -52,6 +52,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Script tests
+        run: node --test scripts/*.test.mjs
       - uses: ./.github/actions/setup-gradle
         with:
           save-cache: "true"
