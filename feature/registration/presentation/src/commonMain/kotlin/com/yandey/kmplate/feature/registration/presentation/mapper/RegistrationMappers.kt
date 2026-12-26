@@ -2,17 +2,13 @@ package com.yandey.kmplate.feature.registration.presentation.mapper
 
 import com.yandey.kmplate.core.common.result.Error
 import com.yandey.kmplate.core.common.validation.ValidationError
-import com.yandey.kmplate.core.platform.file.PickedFileError
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.registration.domain.model.Profile
 import com.yandey.kmplate.feature.registration.domain.model.ProfileInput
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.validation.ProfileRuleError
-import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
 import com.yandey.kmplate.feature.registration.presentation.create.RegistrationField
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_too_large
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_unreadable
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_password_digit
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_password_mismatch
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_username_characters
@@ -29,12 +25,6 @@ internal fun registrationMessage(error: Error): UiText? = when (error) {
     RegistrationError.UsernameTaken -> UiText.Resource(Res.string.registration_validation_username_taken)
     ValidationError.MustMatch -> UiText.Resource(Res.string.registration_validation_password_mismatch)
     else -> null
-}
-
-/** Why the picked photo can't be used. */
-internal fun PickedFileError.toPhotoMessage(): UiText = when (this) {
-    is PickedFileError.TooLarge -> UiText.Resource(Res.string.registration_photo_too_large, RegistrationRules.PHOTO_MAX_MEGABYTES)
-    PickedFileError.Unreadable -> UiText.Resource(Res.string.registration_photo_unreadable)
 }
 
 /** The form field a domain error names, so the use case's rejection lands on the right input. */

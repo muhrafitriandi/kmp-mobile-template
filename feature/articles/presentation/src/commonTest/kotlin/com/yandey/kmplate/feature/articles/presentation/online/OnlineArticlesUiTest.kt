@@ -12,13 +12,12 @@ import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import io.kotest.matchers.shouldBe
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 
 /** On a device and the iOS simulator (`*UiTest` never runs on the host JVM). */
 @OptIn(ExperimentalTestApi::class)
 class OnlineArticlesUiTest {
-    private val article = ArticleUiModel(1, "Article 1", "Summary 1", null, "NASA", LocalDate(2026, 12, 3), "https://example.com/1")
+    private val article = ArticleUiModel(1, "Article 1", "Summary 1", null, "NASA", "3 Dec 2026", "https://example.com/1")
 
     @Test
     fun everyState_worksWithTheUsersSettings() = runComposeUiTest {

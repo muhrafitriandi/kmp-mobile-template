@@ -193,8 +193,7 @@ internal class CreateProfileViewModel(
 
             is SubmitAttempt.Ready -> {
                 updateState { copy(form = attempt.state) }
-                // … a photo that isn't sent yet stops here, with a message
-                save(registration.newProfile(attempt.values).copy(photoId = photo?.id))
+                save(registration.newProfile(attempt.values))
             }
         }
     }

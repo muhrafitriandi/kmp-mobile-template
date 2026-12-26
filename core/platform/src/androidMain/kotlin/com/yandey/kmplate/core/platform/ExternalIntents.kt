@@ -2,9 +2,7 @@ package com.yandey.kmplate.core.platform
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
-import androidx.annotation.RequiresApi
 
 /** The intents [ExternalActions] starts. Each starts a new task: they are started from the application context. */
 internal object ExternalIntents {
@@ -17,9 +15,6 @@ internal object ExternalIntents {
     }
 
     fun appSettings(packageName: String): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).newTask()
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun languageSettings(packageName: String): Intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", packageName, null)).newTask()
 
     fun systemSettings(page: SystemSettingsPage): Intent = Intent(
         when (page) {

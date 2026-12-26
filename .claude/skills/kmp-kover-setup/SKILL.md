@@ -112,9 +112,6 @@ val DEVICE_ONLY_CLASSES = listOf(
     // Intents and UIKit: ExternalActionsTest on a device, ExternalActionsSimulatorTest on iOS.
     "<base package>.core.platform.ExternalActionsImpl*",
     "<base package>.core.platform.ExternalIntents*",
-    // The ContentResolver (PickedFilesTest on a device) and the system's picker.
-    "<base package>.core.platform.file.PickedFilesImpl*",
-    "<base package>.core.platform.file.FilePicker_androidKt*",
     // A real WebView: WebPageClientTest on a device, WebPageDelegateTest on iOS.
     "<base package>.core.webview.PlatformWebView_androidKt*",
     "<base package>.core.webview.WebPageClient*",

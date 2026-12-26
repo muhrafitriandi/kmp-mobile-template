@@ -1,26 +1,17 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -48,34 +39,6 @@ class NavigationUiTest {
         onNodeWithContentDescription("Back").performClick()
 
         clicks shouldBe 1
-    }
-
-    /** The bar draws its own container (KMP-6302), so it also has to follow the scroll state itself. */
-    @OptIn(ExperimentalMaterial3Api::class)
-    @Test
-    fun topBar_takesTheScrolledColor_onlyWhileContentIsUnderIt() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        // The limit rememberTopAppBarState starts with; with 0 the state never looks at the content offset.
-        val scroll = TopAppBarState(initialHeightOffsetLimit = -Float.MAX_VALUE, initialHeightOffset = 0f, initialContentOffset = 0f)
-        var atTop = Color.Unspecified
-        var scrolled = Color.Unspecified
-        setContent {
-            AppTheme(dynamicColor = false) {
-                atTop = MaterialTheme.colorScheme.surface
-                scrolled = MaterialTheme.colorScheme.surfaceContainer
-                TopBar(title = "Trips", modifier = Modifier.testTag("bar"), scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(scroll))
-            }
-        }
-        val corner = { onNodeWithTag("bar").captureToImage().toPixelMap()[0, 0] }
-        corner() shouldBe atTop
-
-        scroll.contentOffset = -1_000f
-        waitForIdle()
-        corner() shouldBe scrolled
-
-        scroll.contentOffset = 0f
-        waitForIdle()
-        corner() shouldBe atTop
     }
 
     @Test

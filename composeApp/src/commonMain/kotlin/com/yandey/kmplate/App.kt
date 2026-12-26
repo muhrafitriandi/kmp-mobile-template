@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import co.touchlab.kermit.Logger
-import coil3.compose.setSingletonImageLoaderFactory
 import com.yandey.kmplate.appearance.AppearanceViewModel
 import com.yandey.kmplate.appearance.SystemBarsFollowTheme
 import com.yandey.kmplate.core.common.report.CrashReporter
@@ -45,7 +44,6 @@ import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersE
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import com.yandey.kmplate.feature.webpages.presentation.navigation.webpagesEntries
-import com.yandey.kmplate.image.AppImages
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.integrity.IntegritySheet
 import com.yandey.kmplate.privacy.ProtectScreen
@@ -104,8 +102,6 @@ internal fun AppShell(
     // collects one in its init then starts from the stored value. Android keeps its splash screen until then.
     val launched by koinInject<LaunchGate>().isOpen.collectAsStateWithLifecycle()
     if (!launched) return
-    val images = koinInject<AppImages>()
-    setSingletonImageLoaderFactory(images::createLoader)
     val launchScreenHolds = remember { LaunchScreenHolds() }
     val covered = rememberLaunchCovered(launchScreenHolds)
     val integrity = koinInject<IntegrityGate>()

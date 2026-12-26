@@ -20,14 +20,13 @@ import kotlin.io.encoding.Base64
 /**
  * AES-256-GCM with a random nonce per call and the context as associated data. The key is random, made on first use, and
  * kept in [DataKeyStore]; in memory it stays for the life of the process, so the Keystore or Keychain is asked once.
- * Nothing is loaded before the first call, which runs off the main thread: Koin builds this class while the app starts.
  */
 @Single(binds = [DataCipher::class])
 internal class DataCipherImpl(
     private val keys: DataKeyStore,
     private val dispatchers: AppDispatchers,
 ) : DataCipher {
-    private val aes by lazy { cryptographyProvider.get(AES.GCM) }
+    private val aes = cryptographyProvider.get(AES.GCM)
     private val mutex = Mutex()
     private var loadedKey: AES.GCM.Key? = null
 

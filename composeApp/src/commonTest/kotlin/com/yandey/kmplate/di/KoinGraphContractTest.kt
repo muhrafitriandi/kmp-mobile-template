@@ -20,7 +20,6 @@ import com.yandey.kmplate.core.database.publishers.PublisherDao
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
-import com.yandey.kmplate.core.network.MediaHttpClient
 import com.yandey.kmplate.core.network.NetworkConfig
 import com.yandey.kmplate.core.network.TokenProvider
 import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
@@ -29,7 +28,6 @@ import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
-import com.yandey.kmplate.core.platform.file.PickedFiles
 import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -109,7 +107,6 @@ abstract class KoinGraphContractTest {
         koin.get<DeviceInfoHeaderProvider>()
         koin.get<HttpClientEngine>()
         koin.get<HttpClient>()
-        koin.get<MediaHttpClient>()
         koin.get<TaskRunner>()
         koin.get<AppDatabase>()
         koin.get<ArticleDao>() // sample:articles
@@ -144,7 +141,6 @@ abstract class KoinGraphContractTest {
         koin.get<ProfileRepository>() // sample:registration
         koin.get<PublisherRepository>() // sample:publishers
         koin.get<BundledPages>()
-        koin.get<PickedFiles>()
     }
 
     // sample:start settings registration
