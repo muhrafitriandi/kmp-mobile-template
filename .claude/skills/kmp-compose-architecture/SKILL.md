@@ -262,7 +262,7 @@ Back handling inside a screen (unsaved changes) and system back: **kmp-navigatio
 
 ### CompositionLocal
 
-**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live), `LocalLaunchScreenHolds` (`core:presentation`, live: the app shell provides it and `StatefulContent` reads it, ADR 0023), `LocalHostViewController` (`:composeApp` iosMain, `internal`, live: the view controller `MainViewController` shows the app in, so the status bar follows the app's theme only in the app, never in a UI test, which has none) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalDensity`, …) is fine.
+**[Project]** Features and screens never define a `CompositionLocal`: pass data as parameters, dependencies through Koin. The sanctioned exceptions are infrastructure: `LocalExtendedColors` inside `AppTheme` (`core:designsystem`, `internal`, live), `LocalLaunchScreenHolds` (`core:presentation`, live: the app shell provides it and `StatefulContent` reads it, ADR 0023), `LocalHostViewController` (`:composeApp` iosMain, `internal`, live: the view controller `MainViewController` shows the app in, so the status bar follows the app's theme only in the app, never in a UI test, which has none), the private one in `InLanguage` (`:composeApp`, live: nothing reads it, its change draws every text again, ADR 0039) and the app-root `ViewModelStoreOwner` for a shared flow ViewModel (**kmp-navigation** [Sharing a ViewModel between screens](../kmp-navigation/SKILL.md#sharing-a-viewmodel-between-screens)). Reading built-in locals (`MaterialTheme`, `LocalDensity`, …) is fine.
 
 ---
 
@@ -410,8 +410,8 @@ InputField(
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code)
 internal val SampleArticles = listOf(
-    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/1"),
-    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", "2 Dec 2026", "https://example.com/2"),
+    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", LocalDate(2026, 12, 3), "https://example.com/1"),
+    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", LocalDate(2026, 12, 2), "https://example.com/2"),
 )
 
 @PreviewScreenSizes

@@ -25,6 +25,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,4 +101,4 @@ private fun ArticleRow(
 private const val SKELETON_ROWS = 8
 
 // The skeleton's sample article: a typical title (two lines on a phone), drawn as shimmer lines, never shown or read.
-private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", "3 Dec 2026", "")
+private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", LocalDate(2026, 12, 3), "")
