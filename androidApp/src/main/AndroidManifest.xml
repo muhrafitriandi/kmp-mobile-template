@@ -15,10 +15,11 @@
         android:theme="@style/Theme.App.Starting"
         android:usesCleartextTraffic="false"
         tools:targetApi="tiramisu">
-        <!-- configChanges: a new language is drawn in place (InLanguage); starting the activity again shows a black screen for a moment (ADR 0039). -->
+        <!-- configChanges: a new language is drawn in place (InLanguage); starting the activity again shows a black screen for a moment (ADR 0039).
+             Android 13+ reports screenLayout too, the first time the app gets a language of its own. -->
         <!-- singleTask: a link while the app runs reaches this activity (onNewIntent) instead of opening a second one. -->
         <activity
-            android:configChanges="locale|layoutDirection"
+            android:configChanges="locale|layoutDirection|screenLayout"
             android:exported="true"
             android:launchMode="singleTask"
             android:name=".MainActivity">

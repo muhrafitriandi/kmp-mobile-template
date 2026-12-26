@@ -38,7 +38,11 @@ internal class StoredLanguageSetting(
                 // Before the activity sets its content: super.onCreate calls this.
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                     activities += activity
-                    selected.value?.let { activity.resources.setLocales(localesFor(it)) }
+                    selected.value?.let {
+                        // Android sets the process back to the phone's languages while it creates an activity, and tells nobody.
+                        LocaleList.setDefault(localesFor(it))
+                        activity.resources.setLocales(localesFor(it))
+                    }
                     (activity as? ComponentActivity)?.addOnConfigurationChangedListener { activity.keepLanguage() }
                 }
 

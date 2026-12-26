@@ -24,7 +24,7 @@ Option 2: `LanguageSetting` in `core:platform`, a flow of the choice (null follo
 | Android 8 to 12 | the app, in a DataStore file ([ADR 0040](0040-core-platform-dependencies.md)) | the app gives the language to the process and to every activity, the open one and each new one, which draws everything again |
 | iOS | the app's `AppleLanguages`, which the Settings app writes too | the choice itself makes the app draw everything again |
 
-`InLanguage` in the app shell does the drawing, and the screen keeps its state. `MainActivity` declares `configChanges="locale|layoutDirection"`: otherwise Android closes and opens its window, and the screen is black for up to 0.2 s.
+`InLanguage` in the app shell does the drawing, and the screen keeps its state. `MainActivity` declares `configChanges="locale|layoutDirection|screenLayout"` (Android 13+ reports the last one the first time an app gets a language of its own): otherwise Android closes and opens its window, and the screen is black for up to 0.2 s.
 
 1. **`AppLanguage` is the one list,** an enum, so a `when` over it stops compiling when a language is added. The settings show every language in it, under its name in itself. `LocalizationTest` compares it with `locales_config.xml` on Android and `CFBundleLocalizations` on iOS.
 2. **The phone's own variant is kept:** English on a British phone is "en-GB", so its dates stay British.

@@ -4,7 +4,7 @@
     <application>
         <!-- AppLanguageTest: an activity that takes the user's language as MainActivity does. -->
         <activity
-            android:configChanges="locale|layoutDirection"
+            android:configChanges="locale|layoutDirection|screenLayout"
             android:exported="false"
             android:name="com.yandey.kmplate.locale.LanguageTestActivity" />
     </application>
