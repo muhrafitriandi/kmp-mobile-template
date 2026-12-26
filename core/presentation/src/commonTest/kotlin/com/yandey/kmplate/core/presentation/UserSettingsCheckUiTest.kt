@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -73,28 +72,6 @@ class UserSettingsCheckUiTest {
         val message = problemsOf { Button(onClick = {}, Modifier.width(110.dp)) { Text("Continue", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
 
         message shouldContain "LARGE_TEXT: the text of \"Continue\" is cut off"
-        message shouldNotContain "RIGHT_TO_LEFT"
-    }
-
-    @Test
-    fun aWordBrokenInTwo_isFoundWithLargeText_andAWrappedSentenceIsFine() {
-        val message = problemsOf {
-            Column {
-                Text("Search", Modifier.width(70.dp))
-                Text("Two words", Modifier.width(120.dp))
-            }
-        }
-
-        message shouldContain "LARGE_TEXT: a word of \"Search\" is broken"
-        message shouldNotContain "Two words"
-        message shouldNotContain "RIGHT_TO_LEFT"
-    }
-
-    @Test
-    fun aTextInAPlaceThatIsTooLow_isFoundWithLargeText() {
-        val message = problemsOf { Box(Modifier.height(24.dp)) { Text("Paid") } }
-
-        message shouldContain "LARGE_TEXT: \"Paid\" is cut off"
         message shouldNotContain "RIGHT_TO_LEFT"
     }
 

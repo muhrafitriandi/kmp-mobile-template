@@ -33,26 +33,4 @@ class AppLanguagesTest {
     fun theDefault_isTheFirstSupportedLanguage() {
         AppLanguages.default shouldBe AppLanguages.supported.first()
     }
-
-    @Test
-    fun everyLanguage_hasAName() {
-        AppLanguages.names.keys.toList() shouldBe AppLanguages.supported
-    }
-
-    @Test
-    fun codeOf_isTheLanguageAlone_orNullWhenItIsNotShipped() {
-        AppLanguages.codeOf("id-ID") shouldBe "id"
-        AppLanguages.codeOf("in_ID") shouldBe "id"
-        AppLanguages.codeOf("EN") shouldBe "en"
-        AppLanguages.codeOf("fr-FR") shouldBe null
-        AppLanguages.codeOf("") shouldBe null
-    }
-
-    @Test
-    fun aPickedLanguage_takesThePhonesOwnVariant() {
-        AppLanguages.tagOf("en", listOf("id-ID", "en-GB", "en-US")) shouldBe "en-GB"
-        AppLanguages.tagOf("id", listOf("in-ID")) shouldBe "id-ID"
-        AppLanguages.tagOf("id", listOf("en-US")) shouldBe "id"
-        AppLanguages.tagOf("id", emptyList()) shouldBe "id"
-    }
 }

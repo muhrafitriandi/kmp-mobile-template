@@ -86,7 +86,7 @@ internal fun BoxButtonStylesPreview() {
 @Composable
 internal fun BoxButtonSizesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ComponentSize.entries.forEach { BoxButton(text = it.name.replace("Extra", "Extra "), onClick = {}, size = it) }
+        ComponentSize.entries.forEach { BoxButton(text = it.name, onClick = {}, size = it) }
     }
 }
 

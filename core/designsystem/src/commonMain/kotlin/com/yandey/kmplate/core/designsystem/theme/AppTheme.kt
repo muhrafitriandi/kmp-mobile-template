@@ -68,9 +68,6 @@ object AppTheme {
         get() = LocalShimmerEffect.current
 }
 
-/** Whether this device has wallpaper-based colors: Android 12 and later. Where it hasn't, don't offer the user a choice for them. */
-expect val isDynamicColorAvailable: Boolean
-
-/** The wallpaper-based scheme, or null without [isDynamicColorAvailable]: [AppTheme] then uses the generated scheme. */
+/** Android 12+: the wallpaper-based scheme. Elsewhere null, so [AppTheme] falls back to the generated scheme. */
 @Composable
 internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?

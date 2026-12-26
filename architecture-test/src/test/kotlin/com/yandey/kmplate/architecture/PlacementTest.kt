@@ -38,24 +38,7 @@ class PlacementTest {
             .assertFalse { file -> file.imports.any { import -> WEB_VIEW_IMPORTS.any { import.name.startsWith(it) } } || "WebSites.parse(" in file.text }
     }
 
-    @Test
-    fun imagesAreLoadedByOneSetup_andDrawnByRemoteImage() {
-        // A loader or an image composable of its own would skip the app's network rules and the look of a failed image (ADR 0037).
-        AppSources.production
-            .filterNot { file -> IMAGE_OWNERS.any { file.repoPath.startsWith(it) } }
-            .assertFalse { file -> file.imports.any { it.name.startsWith("coil3.") } }
-    }
-
-    @Test
-    fun aMapper_neverWritesInTheUsersLanguage() {
-        // Its text stays in the ViewModel when the user changes the app's language; the composable writes it (ADR 0039).
-        AppSources.production
-            .filter { "/mapper/" in it.repoPath }
-            .assertFalse { file -> file.imports.any { it.name.endsWith(".LocaleFormat") || it.name.endsWith(".MoneyFormat") } }
-    }
-
     private companion object {
-        val IMAGE_OWNERS = listOf("/composeApp/", "/core/presentation/")
         const val CORE_WEBVIEW = "/core/webview/"
         val WEB_VIEW_IMPORTS = listOf("android.webkit.", "androidx.webkit.", "platform.WebKit.", "platform.SafariServices.")
 

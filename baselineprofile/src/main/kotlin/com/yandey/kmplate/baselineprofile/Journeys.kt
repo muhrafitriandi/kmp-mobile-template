@@ -4,7 +4,6 @@ import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 // sample:start articles
@@ -24,16 +23,13 @@ internal val targetPackage: String
 
 // sample:start articles
 
-/** The article list (start route), once it shows. */
-internal fun MacrobenchmarkScope.articleList(): UiObject2 = device.wait(Until.findObject(By.scrollable(true)), LIST_TIMEOUT_MS)
-    ?.apply { setGestureMargin(device.displayWidth / GESTURE_MARGIN_FRACTION) }
-    ?: error("No scrollable article list after $LIST_TIMEOUT_MS ms. Is the device online?")
-
-/** The reference journey: the article list appears, then gets scrolled. */
-internal fun MacrobenchmarkScope.flingArticleList(direction: Direction = Direction.DOWN) {
-    val list = articleList()
+/** The reference journey: the article list (start route) appears, then gets scrolled. */
+internal fun MacrobenchmarkScope.scrollArticleList() {
+    val list = device.wait(Until.findObject(By.scrollable(true)), LIST_TIMEOUT_MS)
+        ?: error("No scrollable article list after $LIST_TIMEOUT_MS ms. Is the device online?")
+    list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_FRACTION)
     repeat(FLINGS) {
-        list.fling(direction)
+        list.fling(Direction.DOWN)
         device.waitForIdle()
     }
 }
