@@ -18,10 +18,11 @@ Coil was in the project without any setup, so images ran on its defaults: a netw
 
 Option 2.
 
-1. **`MediaHttpClient`** (`core:network`) is the client for public files on any host. It shares the engine (so pins and the debug inspector), the timeouts, the retries and the log with the API's client. It sends no token and none of the app's headers, follows redirects, and never logs a file's content. As a type of its own it can't be injected in place of the API's client by mistake.
+1. **`MediaHttpClient`** (`core:network`) is the client for public files on any host. It shares the engine (so pins and the debug inspector) and the log with the API's client. It gives up sooner on a host that doesn't answer (ten seconds, twice), because such a host holds up the other pictures. It sends no token and none of the app's headers, follows redirects, and never logs a file's content. As a type of its own it can't be injected in place of the API's client by mistake.
 2. **`AppImages`** (`:composeApp`, the one module that sees both the network and the UI) builds the `ImageLoader`: a fifth of the app's memory, 100 MB on disk. `AppShell` gives it to Coil. Coil's own search for a network client is off, so a forgotten setup fails instead of loading by other rules.
 3. **`AppDirectories.cache`** is each platform's caches directory: never backed up, emptied by the system only when space runs out.
-4. **`RemoteImage`** (`core:presentation`) is the only way a feature shows a picture from a URL (KMP-6102). It remembers which pictures failed for as long as the app runs, so a broken one keeps its fallback icon while it is tried again, in a list and on the next screen. The icon takes 40% of the picture's size.
+4. **`RemoteImage`** (`core:presentation`) is the only way a feature shows a picture from a URL (KMP-6102). It remembers which pictures failed for as long as the app runs, so a broken one keeps its fallback icon while it is tried again, in a list and on the next screen. The icon takes 40% of the picture's size. While a picture loads, its space shimmers like the app's skeletons, from 0.2 seconds on. A picture that took long to fail is tried again after a minute.
+5. **Pictures are there sooner.** A larger picture starts as the smaller one that is still in memory (a list's thumbnail on the page behind it). `PreloadImages` loads the pictures of a list's next five rows. Two requests for one picture share a download.
 
 A file is kept until space is needed, whatever the server's cache headers say (Coil's default). A picture that changes needs a new URL. An answer that isn't a picture (404, 500) is never kept: Coil would, and a picture that was missing for a moment would stay missing.
 
@@ -29,4 +30,5 @@ A file is kept until space is needed, whatever the server's cache headers say (C
 
 - Good: an image seen once shows offline, on both platforms, and hosts of images learn nothing about the user.
 - Good: a feature module has no image or network library in its build file.
+- Bad: a list loads the full file for a thumbnail. Only a server can give a smaller one; when the backend does, `AppImages` is the place that asks for the right size.
 - Bad: a picture that needs the user's token can't be loaded this way. It needs a client of its own, limited to that host.

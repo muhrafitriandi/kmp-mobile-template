@@ -64,6 +64,15 @@ class MediaHttpClientTest {
     }
 
     @Test
+    fun aHostThatKeepsFailing_isTriedTwiceOnly() = runTest {
+        val server = TestServer({ respondError(HttpStatusCode.BadGateway) })
+
+        media(server).get(URL).status shouldBe HttpStatusCode.BadGateway
+
+        server.requests.size shouldBe 2
+    }
+
+    @Test
     fun theLog_neverHoldsAFilesContent_evenWhenTheApisLogDoes() = runTest {
         media(TestServer({ respond("secret-picture") }), LogLevel.ALL).get(URL).bodyAsText()
 

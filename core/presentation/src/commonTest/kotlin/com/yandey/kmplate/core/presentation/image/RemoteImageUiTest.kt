@@ -35,6 +35,7 @@ import coil3.fetch.ImageFetchResult
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.floats.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
@@ -53,6 +54,7 @@ class RemoteImageUiTest {
     /** Completed with a color, the picture arrives; with an exception, it fails. */
     private val downloads = mutableMapOf(MOON to CompletableDeferred<Color>(), MARS to CompletableDeferred<Color>())
     private var url by mutableStateOf<String?>(MOON)
+    private var requests = 0
     private var onScreen by mutableStateOf(true)
     private var size by mutableStateOf(DpSize(48.dp, 48.dp))
 
@@ -62,16 +64,16 @@ class RemoteImageUiTest {
     @AfterTest
     fun tearDown() {
         SingletonImageLoader.reset()
-        FailedImages.clear()
+        failedImages.clear()
     }
 
     @Test
-    fun aSlowImage_showsAPlainSurface_untilItArrives() = runComposeUiTest {
+    fun aQuickImage_showsNoShimmerBeforeIt() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         show()
-        val whileLoading = center()
-        // The same color everywhere: no icon that would flash before every picture.
-        whileLoading shouldBe surface()
+        // The same color everywhere: no icon and no highlight that would flash before every picture.
+        mainClock.advanceTimeBy(100)
+        colors().size shouldBe 1
 
         downloads.getValue(MOON).complete(Color.Red)
 
@@ -79,14 +81,60 @@ class RemoteImageUiTest {
     }
 
     @Test
+    fun aSlowImage_shimmers_untilItArrives() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        show()
+
+        // Half of the sweep: the highlight is in the middle.
+        mainClock.advanceTimeBy(900)
+        colors().size shouldBeGreaterThan 1
+
+        downloads.getValue(MOON).complete(Color.Red)
+        waitUntil { colors() == setOf(Color.Red) }
+    }
+
+    @Test
+    fun aPictureInAnotherSize_showsAtOnce_whileTheLargerOneLoads() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        show()
+        downloads.getValue(MOON).complete(Color.Red)
+        waitUntil { center() == Color.Red }
+
+        onScreen = false
+        waitForIdle()
+        downloads[MOON] = CompletableDeferred()
+        size = DpSize(320.dp, 180.dp)
+        onScreen = true
+        waitUntil { requests == 2 }
+
+        center() shouldBe Color.Red
+
+        downloads.getValue(MOON).complete(Color.Blue)
+        waitUntil { center() == Color.Blue }
+    }
+
+    @Test
+    fun aPictureThatFailedSlowly_isTriedAgainAfterAPause() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        failedImages.add(MOON, took = FailedImages.SLOW_FAILURE)
+        show()
+
+        mainClock.advanceTimeBy(30_000)
+        center() shouldBe fallbackColor
+        requests shouldBe 0
+
+        mainClock.advanceTimeBy(31_000)
+        downloads.getValue(MOON).complete(Color.Red)
+        waitUntil { center() == Color.Red }
+    }
+
+    @Test
     fun aFailedImage_showsTheFallback_withTheSameDescription() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         show()
-        val whileLoading = center()
-
         downloads.getValue(MOON).completeExceptionally(IllegalStateException("offline"))
 
-        waitUntil { center() != whileLoading }
+        waitUntil { center() == fallbackColor }
         onNodeWithContentDescription(DESCRIPTION).assertExists()
     }
 
@@ -103,9 +151,8 @@ class RemoteImageUiTest {
     fun anotherUrl_startsOver_afterAFailure() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         show()
-        val whileLoading = center()
         downloads.getValue(MOON).completeExceptionally(IllegalStateException("offline"))
-        waitUntil { center() != whileLoading }
+        waitUntil { center() == fallbackColor }
 
         url = MARS
         downloads.getValue(MARS).complete(Color.Blue)
@@ -165,6 +212,9 @@ class RemoteImageUiTest {
     /** Where the picture or the fallback is. */
     private fun ComposeUiTest.center(): Color = pixels().let { it[it.width / 2, it.height / 2] }
 
+    /** Every color in the picture's middle row. */
+    private fun ComposeUiTest.colors(): Set<Color> = pixels().let { map -> (2 until map.width - 2).mapTo(mutableSetOf()) { map[it, map.height / 2] } }
+
     /** Beside the fallback, which is smaller than the picture. */
     private fun ComposeUiTest.surface(): Color = pixels().let { it[2, it.height / 2] }
 
@@ -175,8 +225,10 @@ class RemoteImageUiTest {
             add(
                 Fetcher.Factory<Uri> { data, _, _ ->
                     Fetcher {
+                        requests++
                         val color = downloads.getValue(data.toString()).await()
-                        ImageFetchResult(ColorImage(color.toArgb()), isSampled = false, dataSource = DataSource.NETWORK)
+                        // Decoded for a small space, as a list's thumbnail is.
+                        ImageFetchResult(ColorImage(color.toArgb(), width = 48, height = 48), isSampled = true, dataSource = DataSource.NETWORK)
                     }
                 },
             )

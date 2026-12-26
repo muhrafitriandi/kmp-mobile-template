@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
@@ -18,6 +20,7 @@ import com.yandey.kmplate.core.designsystem.component.shimmer
 import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
+import com.yandey.kmplate.core.presentation.image.PreloadImages
 import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.paging.PagedLazyColumn
 import com.yandey.kmplate.core.presentation.text.UiText
@@ -42,6 +45,8 @@ internal fun ArticleList(
     onLoadMore: () -> Unit,
     onArticleClick: (Long) -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    PreloadImages(listState, articles, DpSize(ThumbnailSize, ThumbnailSize)) { it.imageUrl }
     PagedLazyColumn(
         items = articles,
         key = { it.id },
@@ -49,6 +54,7 @@ internal fun ArticleList(
         endReached = endReached,
         onLoadMore = onLoadMore,
         loadMoreError = loadMoreError,
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Spacing.S, bottom = Spacing.S + contentPadding.calculateBottomPadding()),
         endOfList = {
