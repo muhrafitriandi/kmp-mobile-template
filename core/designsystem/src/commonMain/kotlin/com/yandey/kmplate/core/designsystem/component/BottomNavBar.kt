@@ -11,6 +11,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -95,24 +96,27 @@ fun BottomNavBar(
     NavigationBar(modifier = modifier, containerColor = colors.containerColor.takeOrElse { scheme.surfaceContainer }) {
         items.forEachIndexed { index, item ->
             val selected = index == selectedIndex
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onItemSelected(index) },
-                icon = {
-                    val painter = if (selected) item.selectedIcon ?: item.icon else item.icon
-                    // Without a visible label the icon carries the name.
-                    val description = if (labels == NavLabelVisibility.Never) item.label else null
-                    val badgeCount = item.badgeCount
-                    if (badgeCount == null) {
-                        Icon(painter, contentDescription = description)
-                    } else {
-                        BadgedBox(badge = { CountBadge(count = badgeCount.takeIf { it > 0 }) }) { Icon(painter, contentDescription = description) }
-                    }
-                },
-                label = if (labels == NavLabelVisibility.Never) null else ({ Text(item.label) }),
-                alwaysShowLabel = labels == NavLabelVisibility.Always,
-                colors = itemColors,
-            )
+            // Other colors, as in another theme starts the item again: M3 would fade its colors after the rest of the screen (KMP-6302).
+            key(itemColors) {
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onItemSelected(index) },
+                    icon = {
+                        val painter = if (selected) item.selectedIcon ?: item.icon else item.icon
+                        // Without a visible label the icon carries the name.
+                        val description = if (labels == NavLabelVisibility.Never) item.label else null
+                        val badgeCount = item.badgeCount
+                        if (badgeCount == null) {
+                            Icon(painter, contentDescription = description)
+                        } else {
+                            BadgedBox(badge = { CountBadge(count = badgeCount.takeIf { it > 0 }) }) { Icon(painter, contentDescription = description) }
+                        }
+                    },
+                    label = if (labels == NavLabelVisibility.Never) null else ({ Text(item.label) }),
+                    alwaysShowLabel = labels == NavLabelVisibility.Always,
+                    colors = itemColors,
+                )
+            }
         }
     }
 }
