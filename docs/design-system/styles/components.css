@@ -371,7 +371,7 @@
 .ds-tag { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; white-space: nowrap; }
 .ds-tag-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .ds-banner { display: grid; gap: 4px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 16px; }
-.ds-banner-main { display: flex; align-items: center; gap: 12px; }
+.ds-banner-main { display: flex; align-items: flex-start; gap: 12px; }
 .ds-banner-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 
 /* Empty state, section header */
@@ -468,7 +468,7 @@
 /* Timeline */
 .ds-timeline { display: grid; width: 100%; max-width: 380px; margin: 0; padding: 0; list-style: none; }
 .ds-timeline-item { display: flex; gap: 12px; }
-.ds-timeline-time { width: 44px; text-align: right; flex: none; }
+.ds-timeline-time { width: 44px; padding-top: 2px; text-align: right; flex: none; }
 .ds-timeline-rail { display: flex; flex-direction: column; align-items: center; flex: none; }
 .ds-timeline-line { flex: 1; min-height: 20px; margin: 4px 0; }
 .ds-timeline-text { display: grid; gap: 2px; padding-bottom: 20px; min-width: 0; }

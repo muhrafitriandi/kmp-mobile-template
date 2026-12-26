@@ -106,6 +106,7 @@ internal fun TagStyle.colors(
 
 private val TagShape = RoundedCornerShape(6.dp)
 private val TagDotSize = 6.dp
+internal val TagSpacing = 6.dp
 
 /**
  * A small read-only label for a state: Paid, Pending, Failed, Beta. [tone] carries the meaning, [style] the emphasis.
@@ -137,7 +138,7 @@ fun StatusTag(
         Row(
             Modifier.heightIn(min = tokens.height).padding(horizontal = tokens.padding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            horizontalArrangement = Arrangement.spacedBy(TagSpacing),
         ) {
             when (leading) {
                 TagLeading.Dot -> Box(Modifier.size(TagDotSize).background(resolved.accent, CircleShape))

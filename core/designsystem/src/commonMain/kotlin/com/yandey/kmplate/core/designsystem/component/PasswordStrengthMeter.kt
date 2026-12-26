@@ -137,15 +137,17 @@ private fun RuleChecklist(
         stringResource(Res.string.common_password_rule_number) to strength.hasNumber,
         stringResource(Res.string.common_password_rule_symbol) to strength.hasSymbol,
     )
-    rules.forEach { (text, met) ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Icon(
-                painter = if (met) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (met) metColor else scheme.outline,
-                modifier = Modifier.size(RuleIconSize),
-            )
-            Text(text, color = if (met) scheme.onSurface else scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    Column(Modifier.padding(top = Spacing.Xs), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+        rules.forEach { (text, met) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RuleIconSpacing)) {
+                Icon(
+                    painter = if (met) AppIcons.CheckCircle else AppIcons.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (met) metColor else scheme.outline,
+                    modifier = Modifier.size(RuleIconSize),
+                )
+                Text(text, color = if (met) scheme.onSurface else scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -190,6 +192,7 @@ internal data class PasswordStrength(
 private val DefaultSegmentHeight = 4.dp
 private val DefaultSegmentGap = 4.dp
 private val RuleIconSize = 16.dp
+private val RuleIconSpacing = 6.dp
 
 @PreviewLightDark
 @PreviewFontScale

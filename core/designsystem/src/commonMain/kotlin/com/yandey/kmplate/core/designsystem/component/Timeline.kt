@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -94,9 +96,10 @@ object TimelineDefaults {
 }
 
 private val DefaultMarkerSize = 24.dp
-private val TimeColumnWidth = 56.dp
+private val TimeColumnWidth = 44.dp
 private val ConnectorWidth = 2.dp
-private val MinConnectorLength = 20.dp + Spacing.Xs * 2
+private val MinConnectorLength = 20.dp
+private val EventSpacing = 20.dp
 private val DashLength = 6.dp
 private val DashGap = 4.dp
 private val CurrentHaloWidth = 4.dp
@@ -132,9 +135,8 @@ fun Timeline(
     val upcoming = colors.upcomingColor.takeOrElse { scheme.outlineVariant }
     val currentColor = colors.currentColor.takeOrElse { scheme.tertiary }
     val timeWidth = maxOf(TimeColumnWidth, textWidths(events.map { it.time.orEmpty() }, MaterialTheme.typography.labelMedium).max())
-    val besideMarker = events.mapIndexed { index, event -> besideMarkerHeight(event, stepState(index, current), marker, timePosition) }
-    val markerHeight = marker.circle(size) + CurrentHaloWidth * 2
-    val markerRows = besideMarker.map { maxOf(it, markerHeight) }
+    val circle = marker.circle(size)
+    val titleLines = events.indices.map { lineHeight(stepState(it, current).titleStyle()) }
     val timeLine = lineHeight(MaterialTheme.typography.labelMedium)
     Column(modifier) {
         events.forEachIndexed { index, event ->
@@ -145,23 +147,22 @@ fun Timeline(
                 StepState.Upcoming -> upcoming
             }
             val stateText = state.label()
-            val markerRow = markerRows[index]
+            val markerTop = offsetBeside(titleLines[index], circle)
             Row(Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                if (timePosition == TimePosition.Start) EventTime(event.time.orEmpty(), Modifier.width(timeWidth).centerFirstLine(markerRow, timeLine))
-                Column(Modifier.fillMaxHeight().width(size + CurrentHaloWidth * 2), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.height(markerRow), contentAlignment = Alignment.Center) { EventMarker(index, event, state, marker, size, color) }
+                if (timePosition == TimePosition.Start) EventTime(event.time.orEmpty(), Modifier.width(timeWidth).centerBeside(titleLines[index], timeLine), TextAlign.End)
+                Column(Modifier.fillMaxHeight().width(size).padding(top = markerTop), horizontalAlignment = Alignment.CenterHorizontally) {
+                    EventMarker(index, event, state, marker, size, color)
                     if (index < events.lastIndex) {
-                        // From marker to marker: with large text there is room above and below a marker.
-                        val before = (markerRow - markerHeight) / 2
-                        val after = (markerRows[index + 1] - markerHeight) / 2
                         Connector(
                             if (state == StepState.Done) completed else upcoming,
                             connector == ConnectorStyle.Dashed,
-                            Modifier.weight(1f).heightIn(min = MinConnectorLength).reach(before - Spacing.Xs, after - Spacing.Xs),
+                            // With large text the next marker starts a little lower than its event, and the line goes on to there.
+                            reach = offsetBeside(titleLines[index + 1], circle),
+                            Modifier.weight(1f).padding(vertical = Spacing.Xs).heightIn(min = MinConnectorLength),
                         )
                     }
                 }
-                Column(Modifier.weight(1f).centerFirstLine(markerRow, besideMarker[index]).padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                Column(Modifier.weight(1f).padding(bottom = EventSpacing), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
                     Text(
                         event.title,
                         color = if (state == StepState.Upcoming) scheme.onSurfaceVariant else scheme.onSurface,
@@ -182,31 +183,13 @@ fun Timeline(
 @Composable
 private fun StepState.titleStyle(): TextStyle = if (this == StepState.Current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
 
-/**
- * The height of the text that an event's marker is beside: the first line of the title, and with it the time below. A dot is
- * as small as one line, so it is beside the title alone.
- */
 @Composable
-private fun besideMarkerHeight(
-    event: TimelineEvent,
-    state: StepState,
-    marker: TimelineMarker,
-    timePosition: TimePosition,
-): Dp {
-    val title = lineHeight(state.titleStyle())
-    val timeBelow = marker != TimelineMarker.Dot && timePosition == TimePosition.Below && event.time != null
-    return if (timeBelow) title + Spacing.Xxs + lineHeight(MaterialTheme.typography.labelMedium) else title
-}
-
-/** Makes a line [above] and [below] longer than its place, or shorter where they are negative. */
-private fun Modifier.reach(above: Dp, below: Dp): Modifier = layout { measurable, constraints ->
-    val line = measurable.measure(constraints.offset(vertical = (above + below).roundToPx()))
-    layout(line.width, line.height - (above + below).roundToPx()) { line.place(0, -above.roundToPx()) }
-}
-
-@Composable
-private fun EventTime(time: String, modifier: Modifier = Modifier) {
-    Text(time, modifier = modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+private fun EventTime(
+    time: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Start,
+) {
+    Text(time, modifier = modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = textAlign, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable
@@ -220,33 +203,34 @@ private fun EventMarker(
 ) {
     val filled = state != StepState.Upcoming
     val onMarker = if (filled) MaterialTheme.colorScheme.surface else color
-    val halo = if (state == StepState.Current) Modifier.background(color.copy(alpha = CURRENT_HALO_ALPHA), CircleShape) else Modifier
-    val circle = marker.circle(size)
-    Box(Modifier.size(circle + CurrentHaloWidth * 2).then(halo), contentAlignment = Alignment.Center) {
-        StepCircle(circle, color, filled) {
-            when (marker) {
-                TimelineMarker.Dot -> Unit
+    val halo = if (state == StepState.Current) Modifier.halo(color.copy(alpha = CURRENT_HALO_ALPHA)) else Modifier
+    StepCircle(marker.circle(size), color, filled, halo) {
+        when (marker) {
+            TimelineMarker.Dot -> Unit
 
-                TimelineMarker.Icon -> (if (state == StepState.Done) AppIcons.Check else event.icon)?.let {
-                    Icon(it, contentDescription = null, modifier = Modifier.size(size * GLYPH_FRACTION), tint = onMarker)
-                }
-
-                TimelineMarker.Number -> MarkText("${index + 1}", size * NUMBER_FRACTION, color = onMarker, fontWeight = FontWeight.SemiBold)
+            TimelineMarker.Icon -> (if (state == StepState.Done) AppIcons.Check else event.icon)?.let {
+                Icon(it, contentDescription = null, modifier = Modifier.size(size * GLYPH_FRACTION), tint = onMarker)
             }
+
+            TimelineMarker.Number -> MarkText("${index + 1}", size * NUMBER_FRACTION, color = onMarker, fontWeight = FontWeight.SemiBold)
         }
     }
 }
+
+/** A ring around a round marker, in the space next to it. */
+private fun Modifier.halo(color: Color): Modifier = drawBehind { drawCircle(color, radius = size.minDimension / 2 + CurrentHaloWidth.toPx()) }
 
 @Composable
 private fun Connector(
     color: Color,
     dashed: Boolean,
+    reach: Dp,
     modifier: Modifier,
 ) {
     Canvas(modifier.width(ConnectorWidth)) {
         val x = size.width / 2
         val dash = if (dashed) PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())) else null
-        drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = size.width, pathEffect = dash)
+        drawLine(color, Offset(x, 0f), Offset(x, size.height + reach.toPx()), strokeWidth = size.width, pathEffect = dash)
     }
 }
 

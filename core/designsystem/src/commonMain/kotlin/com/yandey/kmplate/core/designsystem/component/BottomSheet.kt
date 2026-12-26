@@ -47,6 +47,7 @@ object BottomSheetDefaults {
 
 /** M3's scrim strength, as in the spec (32 %). */
 private const val DEFAULT_SCRIM_OPACITY = 0.32f
+private const val DRAG_HANDLE_ALPHA = 0.4f
 
 /**
  * Secondary content or actions anchored to the bottom of the screen, over a scrim (M3 ModalBottomSheet). It is open
@@ -72,7 +73,13 @@ fun BottomSheet(
     val scheme = MaterialTheme.colorScheme
     val sheetShape = shape ?: androidx.compose.material3.BottomSheetDefaults.ExpandedShape
     val container = colors.containerColor.takeOrElse { androidx.compose.material3.BottomSheetDefaults.ContainerColor }
-    val dragHandle: (@Composable () -> Unit)? = if (showDragHandle && dismissible) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null
+    val dragHandle: (@Composable () -> Unit)? = if (showDragHandle &&
+        dismissible
+    ) {
+        ({ androidx.compose.material3.BottomSheetDefaults.DragHandle(color = scheme.onSurfaceVariant.copy(alpha = DRAG_HANDLE_ALPHA)) })
+    } else {
+        null
+    }
     if (LocalInspectionMode.current) {
         PreviewSheet(sheetShape, container, dragHandle, modifier, content)
         return

@@ -5,13 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -120,6 +123,9 @@ internal fun formatFileSize(bytes: Long): String {
 
 private const val ICON_TILE_ALPHA = 0.14f
 private const val PERCENT = 100
+private val ChipPadding = 6.dp
+private val ActionIcon = 20.dp
+private val UploadBarSpacing = 6.dp
 private val ChipTile = 28.dp
 private val CardTile = 40.dp
 private val ChipIcon = 18.dp
@@ -156,35 +162,65 @@ fun FileAttachment(
         color = colors.containerColor.takeOrElse { if (chip) scheme.surfaceContainerHigh else scheme.surfaceContainerLow },
         border = BorderStroke(DefaultBorderWidth, if (failed) scheme.error else scheme.outlineVariant),
     ) {
-        Row(
-            Modifier.padding(start = if (chip) Spacing.Xs else Spacing.M, top = Spacing.Xs, bottom = Spacing.Xs, end = Spacing.Xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-        ) {
-            Box(Modifier.size(if (chip) ChipTile else CardTile).background(tint.copy(alpha = ICON_TILE_ALPHA), ShapeTokens.Small), contentAlignment = Alignment.Center) {
-                Icon(kind.icon, contentDescription = null, modifier = if (chip) Modifier.size(ChipIcon) else Modifier, tint = tint)
-            }
-            Column(Modifier.weight(1f, fill = !chip).padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FileTile(kind.icon, tint, chip)
+            // The touch target of an action already leaves space beside the text.
+            val hasAction = failed || showRemove || (uploading && chip)
+            Column(Modifier.weight(1f, fill = !chip).padding(end = if (hasAction) 0.dp else Spacing.M)) {
                 Text(
                     fileName,
+                    modifier = Modifier.padding(top = if (chip) 0.dp else Spacing.M),
                     color = scheme.onSurface,
                     style = if (chip) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.MiddleEllipsis,
                 )
-                if (!chip) {
-                    Text(
-                        statusText(fileName, sizeBytes, state, progress),
-                        color = if (failed) scheme.error else scheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (uploading) ProgressBar(Modifier.fillMaxWidth(), progress = progress)
-                }
+                if (!chip) FileStatus(statusText(fileName, sizeBytes, state, progress), failed, progress.takeIf { uploading })
             }
             TrailingAction(state, chip, progress, showRemove, onRetry, onRemove)
         }
     }
 }
+
+/** The icon of the file's kind on a tinted tile, with the space around it. */
+@Composable
+private fun FileTile(
+    icon: Painter,
+    tint: Color,
+    chip: Boolean,
+) {
+    val padding = if (chip) PaddingValues(start = ChipPadding, top = ChipPadding, end = Spacing.S, bottom = ChipPadding) else PaddingValues(Spacing.M)
+    Box(
+        Modifier.padding(padding)
+            .size(if (chip) ChipTile else CardTile)
+            .background(tint.copy(alpha = ICON_TILE_ALPHA), if (chip) CircleShape else ShapeTokens.Small),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, modifier = if (chip) Modifier.size(ChipIcon) else Modifier, tint = tint)
+    }
+}
+
+/** The second line of a card, with a bar below it while [progress] is known. */
+@Composable
+private fun FileStatus(
+    text: String,
+    failed: Boolean,
+    progress: Float?,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.padding(bottom = Spacing.M)) {
+        Text(text, color = if (failed) scheme.error else scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        progress?.let { UploadBar(it) }
+    }
+}
+
+@Composable
+private fun UploadBar(progress: Float) = LinearProgressIndicator(
+    progress = { progress.coerceIn(0f, 1f) },
+    modifier = Modifier.padding(top = UploadBarSpacing).fillMaxWidth(),
+    gapSize = 0.dp,
+    drawStopIndicator = {},
+)
 
 /** A small progress ring on an uploading chip, retry on a failed upload, else remove when [showRemove]. */
 @Composable
@@ -201,10 +237,12 @@ private fun TrailingAction(
         state == UploadState.Uploading && chip -> ProgressRing(Modifier.padding(Spacing.S).size(ChipProgress), progress = progress, thickness = ChipProgressStroke)
 
         state == UploadState.Failed -> IconButton(onClick = onRetry) {
-            Icon(AppIcons.Refresh, contentDescription = stringResource(Res.string.cd_retry_upload), tint = scheme.error)
+            Icon(AppIcons.Refresh, contentDescription = stringResource(Res.string.cd_retry_upload), modifier = Modifier.size(ActionIcon), tint = scheme.error)
         }
 
-        showRemove -> IconButton(onClick = onRemove) { Icon(AppIcons.Close, contentDescription = stringResource(Res.string.cd_remove), tint = scheme.onSurfaceVariant) }
+        showRemove -> IconButton(onClick = onRemove) {
+            Icon(AppIcons.Close, contentDescription = stringResource(Res.string.cd_remove), modifier = Modifier.size(ActionIcon), tint = scheme.onSurfaceVariant)
+        }
     }
 }
 

@@ -1,8 +1,10 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +35,7 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -123,6 +126,10 @@ private val DashLength = 6.dp
 private val DashGap = 4.dp
 private val DotGap = 6.dp
 private val StubIconSize = 28.dp
+private val CopyIconSize = 14.dp
+private val BodyPadding = 20.dp
+private val StubSpacing = 6.dp
+private val MinHeight = 112.dp
 private const val MAX_STUB_WIDTH_SCALE = 1.5f
 private const val DOT_LENGTH = 0.1f
 private const val PERFORATION_ALPHA = 0.45f
@@ -131,7 +138,7 @@ private const val CODE_LETTER_SPACING = 0.12f
 
 /**
  * A voucher or ticket: what it gives ([discount]), its [code] and when it ends, on a stub with cut-out notches.
- * [tone] picks the colors. With [showCopyAction] and a [code], a Copy button calls [onCopyCode]; copying to the
+ * [tone] picks the colors. With [showCopyAction] and a [code], the stub is a Copy button that calls [onCopyCode]; copying to the
  * clipboard is the caller's job (`LocalClipboard`).
  */
 @Composable
@@ -153,29 +160,35 @@ fun CouponTicket(
     val tones = tone.colors(MaterialTheme.colorScheme, AppTheme.extendedColors)
     val content = colors.contentColor.takeOrElse { tones.onContainer }
     val body = @Composable {
-        Column(Modifier.background(colors.containerColor.takeOrElse { tones.container }).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+        Column(
+            Modifier.background(
+                colors.containerColor.takeOrElse {
+                    tones.container
+                },
+            ).padding(horizontal = BodyPadding, vertical = Spacing.L),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xxs, Alignment.CenterVertically),
+        ) {
             Text(title, color = content.copy(alpha = SECONDARY_TEXT_ALPHA), style = MaterialTheme.typography.labelMedium)
             Text(discount, color = content, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             expiry?.let { Text(it, color = content.copy(alpha = SECONDARY_TEXT_ALPHA), style = MaterialTheme.typography.bodySmall) }
         }
     }
+    val copies = code != null && showCopyAction
+    // The whole stub is the button, so the small label needs no touch target of its own.
+    val copyAction = if (copies) Modifier.clickable(role = Role.Button, onClick = onCopyCode) else Modifier
     val stub = @Composable {
         Column(
-            Modifier.background(colors.stubColor.takeOrElse { tones.color }).padding(Spacing.S),
+            Modifier.background(colors.stubColor.takeOrElse { tones.color }).then(copyAction).padding(Spacing.M),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(StubSpacing, Alignment.CenterVertically),
         ) {
             if (code != null) {
                 Text(code, color = tones.on, style = MaterialTheme.typography.titleSmall, letterSpacing = CODE_LETTER_SPACING.em, maxLines = 1)
-                if (showCopyAction) {
-                    BoxButton(
-                        text = stringResource(Res.string.common_copy),
-                        onClick = onCopyCode,
-                        style = ButtonStyle.Text,
-                        size = ComponentSize.ExtraSmall,
-                        leadingIcon = AppIcons.ContentCopy,
-                        colors = BoxButtonDefaults.colors(contentColor = tones.on),
-                    )
+                if (copies) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                        Icon(AppIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(CopyIconSize), tint = tones.on)
+                        Text(stringResource(Res.string.common_copy), color = tones.on, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             } else {
                 Icon(AppIcons.LocalOffer, contentDescription = null, modifier = Modifier.size(StubIconSize), tint = tones.on)
@@ -230,7 +243,7 @@ private class TicketMeasurePolicy(
         stubWidth: Int,
     ): MeasureResult {
         val start = width - stubWidth
-        val height = constraints.constrainHeight(maxOf(body.minIntrinsicHeight(start), stub.minIntrinsicHeight(stubWidth)))
+        val height = constraints.constrainHeight(maxOf(MinHeight.roundToPx(), body.minIntrinsicHeight(start), stub.minIntrinsicHeight(stubWidth)))
         val placedBody = body.measure(Constraints.fixed(start, height))
         val placedStub = stub.measure(Constraints.fixed(stubWidth, height))
         val placedLine = line.measure(Constraints.fixed(PerforationWidth.roundToPx(), height))

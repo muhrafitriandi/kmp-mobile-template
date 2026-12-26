@@ -71,20 +71,21 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            BoxButton(
+            PillButton(
                 text = confirmText,
                 onClick = onConfirm,
                 style = ButtonStyle.Text,
-                colors = if (destructive) BoxButtonDefaults.colors(contentColor = scheme.error) else BoxButtonDefaults.colors(),
+                colors = if (destructive) PillButtonDefaults.colors(contentColor = scheme.error) else PillButtonDefaults.colors(),
             )
         },
         modifier = modifier,
-        dismissButton = dismissText?.let { { BoxButton(text = it, onClick = onDismiss, style = ButtonStyle.Text) } },
+        dismissButton = dismissText?.let { { PillButton(text = it, onClick = onDismiss, style = ButtonStyle.Text) } },
         icon = icon?.let { { Icon(it, contentDescription = null) } },
         title = { Text(title, style = titleStyle ?: MaterialTheme.typography.headlineSmall) },
         text = text?.let { { Text(it) } },
         shape = shape ?: AlertDialogDefaults.shape,
         containerColor = colors.containerColor.takeOrElse { AlertDialogDefaults.containerColor },
+        iconContentColor = if (destructive) scheme.error else AlertDialogDefaults.iconContentColor,
         titleContentColor = colors.titleColor.takeOrElse { AlertDialogDefaults.titleContentColor },
         textContentColor = colors.textColor.takeOrElse { AlertDialogDefaults.textContentColor },
     )

@@ -3,6 +3,7 @@ package com.yandey.kmplate.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -179,10 +180,10 @@ private fun CountryChip(
         shape = ShapeTokens.Small,
         color = colors.chipColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainerHigh },
         contentColor = if (enabled) colors.textColor.takeOrElse { MaterialTheme.colorScheme.onSurface } else MaterialTheme.colorScheme.disabledContent(),
-        modifier = Modifier.padding(start = Spacing.S).semantics { contentDescription = description },
+        modifier = Modifier.padding(horizontal = Spacing.M).semantics { contentDescription = description },
     ) {
         Row(
-            Modifier.padding(start = Spacing.S, end = Spacing.Xs, top = Spacing.Xs, bottom = Spacing.Xs),
+            Modifier.heightIn(min = ChipMinHeight).padding(start = ChipStartPadding, end = Spacing.Xs),
             horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -194,6 +195,8 @@ private fun CountryChip(
 }
 
 private val ChipIconSize = 18.dp
+private val ChipMinHeight = 32.dp
+private val ChipStartPadding = 10.dp
 
 @PreviewLightDark
 @PreviewFontScale

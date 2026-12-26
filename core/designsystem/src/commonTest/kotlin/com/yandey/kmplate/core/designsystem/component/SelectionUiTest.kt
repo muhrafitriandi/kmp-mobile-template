@@ -107,6 +107,20 @@ class SelectionUiTest {
     }
 
     @Test
+    fun calendarStrip_theArrows_selectTheSameDayOfAnotherWeek() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var selected by mutableStateOf(LocalDate(2026, 6, 28))
+        setContent { AppTheme(dynamicColor = false) { CalendarStrip(selectedDate = selected, onDateSelected = { selected = it }) } }
+
+        onNodeWithContentDescription("Next week").performClick()
+        selected shouldBe LocalDate(2026, 7, 5)
+        onNodeWithText("July 2026").assertIsDisplayed()
+
+        onNodeWithContentDescription("Previous week").performClick()
+        selected shouldBe LocalDate(2026, 6, 28)
+    }
+
+    @Test
     fun calendarStrip_tapReportsThatDay() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         var picked: LocalDate? = null

@@ -53,19 +53,19 @@ class ComponentGeometryTest {
 
     @Test
     fun steps_areAtEvenDistances_whenTheirLabelsFit() {
-        stepCenters(listOf(20, 40, 20), total = 220, gap = 16) shouldContainExactly listOf(10, 110, 210)
+        stepStarts(listOf(20, 40, 20), total = 220, gap = 16) shouldContainExactly listOf(0, 100, 200)
     }
 
     @Test
     fun steps_withALongLabel_keepTheSameSpaceBetweenTheLabels() {
         // At even distances the wide label would cover its neighbours: 220 - 20 - 160 - 20 leaves 10 on each side of it.
-        stepCenters(listOf(20, 160, 20), total = 220, gap = 16) shouldContainExactly listOf(10, 110, 210)
-        stepCenters(listOf(100, 20, 20), total = 180, gap = 16) shouldContainExactly listOf(50, 130, 170)
+        stepStarts(listOf(20, 160, 20), total = 220, gap = 16) shouldContainExactly listOf(0, 30, 200)
+        stepStarts(listOf(100, 20, 20), total = 180, gap = 16) shouldContainExactly listOf(0, 120, 160)
     }
 
     @Test
     fun aSingleStep_isAtTheStart() {
-        stepCenters(listOf(30), total = 200, gap = 16) shouldContainExactly listOf(15)
+        stepStarts(listOf(30), total = 200, gap = 16) shouldContainExactly listOf(0)
     }
 
     @Test

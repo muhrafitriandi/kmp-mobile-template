@@ -93,7 +93,7 @@ fun LabeledCheckbox(
             checkmarkColor = if (isError) scheme.onError else colors.checkmarkColor,
         )
         // Other colors, as in another theme starts the checkbox again: M3 would fade its colors after the rest of the screen (KMP-6302).
-        key(checkboxColors) { TriStateCheckbox(state = state, onClick = null, enabled = enabled, colors = checkboxColors) }
+        key(checkboxColors) { ControlSpace { TriStateCheckbox(state = state, onClick = null, enabled = enabled, colors = checkboxColors) } }
     }
 }
 

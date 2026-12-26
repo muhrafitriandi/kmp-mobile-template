@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -43,9 +45,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
+import com.yandey.kmplate.core.designsystem.generated.resources.cd_next_week
+import com.yandey.kmplate.core.designsystem.generated.resources.cd_previous_week
 import com.yandey.kmplate.core.designsystem.generated.resources.common_month_year
 import com.yandey.kmplate.core.designsystem.generated.resources.common_months
 import com.yandey.kmplate.core.designsystem.generated.resources.common_weekdays_short
+import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.designsystem.theme.Spacing
@@ -93,8 +98,8 @@ object CalendarStripDefaults {
 
 /**
  * Picks a day from the week that holds [selectedDate], with [today] outlined and the days in [eventDates] marked by a
- * dot. Common in booking and habit apps. Moving to another week is the screen's job: select a day in it. A window too narrow
- * for seven days scrolls sideways and starts at the selected day.
+ * dot. Common in booking and habit apps. The arrows beside the month select the same day of another week. A window too narrow for
+ * seven days scrolls sideways and starts at the selected day.
  */
 @Composable
 fun CalendarStrip(
@@ -113,12 +118,12 @@ fun CalendarStrip(
 ) {
     val weekdays = stringArrayResource(Res.array.common_weekdays_short)
     val months = stringArrayResource(Res.array.common_months)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(modifier) {
         if (showMonthHeader) {
-            Text(
-                stringResource(Res.string.common_month_year, months.getOrElse(selectedDate.month.number - 1) { "" }, selectedDate.year),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+            MonthHeader(
+                month = stringResource(Res.string.common_month_year, months.getOrElse(selectedDate.month.number - 1) { "" }, selectedDate.year),
+                onPreviousWeek = { onDateSelected(selectedDate.minus(1, DateTimeUnit.WEEK)) },
+                onNextWeek = { onDateSelected(selectedDate.plus(1, DateTimeUnit.WEEK)) },
             )
         }
         val week = weekOf(selectedDate, firstDayOfWeek)
@@ -141,6 +146,21 @@ fun CalendarStrip(
                 )
             }
         }
+    }
+}
+
+/** The month and the arrows that select the same day of the week before and after. */
+@Composable
+private fun MonthHeader(
+    month: String,
+    onPreviousWeek: () -> Unit,
+    onNextWeek: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(month, Modifier.weight(1f).padding(start = Spacing.Xs), color = scheme.onSurface, style = MaterialTheme.typography.titleSmall)
+        IconButton(onClick = onPreviousWeek) { Icon(AppIcons.ChevronLeft, contentDescription = stringResource(Res.string.cd_previous_week), tint = scheme.onSurfaceVariant) }
+        IconButton(onClick = onNextWeek) { Icon(AppIcons.ChevronRight, contentDescription = stringResource(Res.string.cd_next_week), tint = scheme.onSurfaceVariant) }
     }
 }
 
@@ -221,7 +241,7 @@ private const val PILL_HEIGHT_RATIO = 1.6f
 private const val LABEL_ALPHA = 0.8f
 private val DefaultCellSize = 48.dp
 private val TodayBorderWidth = 1.dp
-private val EventDotSize = 6.dp
+private val EventDotSize = 5.dp
 
 /** Keeps the weekday inside the round top of a cell. */
 private val WeekdayMargin = 6.dp

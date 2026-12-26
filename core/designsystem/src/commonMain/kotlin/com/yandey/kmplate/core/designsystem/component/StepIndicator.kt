@@ -195,7 +195,7 @@ fun StepIndicator(
                             Box(Modifier.padding(vertical = Spacing.Xs).width(look.line).height(VerticalConnectorLength).background(look.connector(index, current)))
                         }
                     }
-                    if (showLabels) StepLabel(step.label, state, Modifier.centerFirstLine(markerRow, labelLine))
+                    if (showLabels) StepLabel(step.label, state, Modifier.centerBeside(look.circle, labelLine))
                 }
             }
         }
@@ -214,7 +214,7 @@ private fun HorizontalSteps(
         steps.forEachIndexed { index, step ->
             val state = stepState(index, current)
             val stateText = state.label()
-            Column(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.semantics(mergeDescendants = true) { stateDescription = stateText }) {
                 StepMarker(index, step, state, look)
                 if (showLabels) StepLabel(step.label, state, Modifier.padding(top = Spacing.S).shrinkTogether(listOf(step.label), state.labelStyle()))
             }
@@ -227,7 +227,7 @@ private fun HorizontalSteps(
 }
 
 /**
- * Markers at even distances with a connector from each to the next, and the labels below. Large labels share the line: each
+ * Markers at even distances with a connector from each to the next, and each label below the start of its marker. Large labels share the line: each
  * gives up the same part of its width.
  */
 private class HorizontalStepsLayout(private val look: StepLook) : MultiContentMeasurePolicy {
@@ -238,34 +238,33 @@ private class HorizontalStepsLayout(private val look: StepLook) : MultiContentMe
         val total = if (constraints.hasBoundedWidth) constraints.maxWidth else widths.sum() + gap * connectors.size
         val part = ((total - gap * connectors.size) / widths.sum().toFloat()).coerceIn(0f, 1f)
         val placedSteps = steps.mapIndexed { index, step -> step.measure(Constraints(maxWidth = (widths[index] * part).toInt())) }
-        val centers = stepCenters(placedSteps.map { it.width }, total, gap)
-        val connectorStart = (look.circle / 2 + Spacing.Xs).roundToPx()
+        val starts = stepStarts(placedSteps.map { it.width }, total, gap)
+        val connectorStart = (look.circle + Spacing.S).roundToPx()
         val placedConnectors = connectors.mapIndexed { index, connector ->
-            val length = centers[index + 1] - centers[index] - connectorStart * 2
+            val length = starts[index + 1] - starts[index] - connectorStart - Spacing.S.roundToPx()
             connector.measure(Constraints.fixed(length.coerceAtLeast(0), look.line.roundToPx()))
         }
         return layout(total, placedSteps.maxOf { it.height }) {
-            placedSteps.forEachIndexed { index, step -> step.placeRelative(centers[index] - step.width / 2, 0) }
-            placedConnectors.forEachIndexed { index, line -> line.placeRelative(centers[index] + connectorStart, ((look.circle - look.line) / 2).roundToPx()) }
+            placedSteps.forEachIndexed { index, step -> step.placeRelative(starts[index], 0) }
+            placedConnectors.forEachIndexed { index, line -> line.placeRelative(starts[index] + connectorStart, ((look.circle - look.line) / 2).roundToPx()) }
         }
     }
 }
 
 /**
- * The center of each step on a line of [total] pixels, the first and last step at its ends: at even distances, or, when a long
+ * Where each step starts on a line of [total] pixels, the first and last step at its ends: at even distances, or, when a long
  * label would come closer than [gap] to the next one, with the same space between the labels.
  */
-internal fun stepCenters(
+internal fun stepStarts(
     widths: List<Int>,
     total: Int,
     gap: Int,
 ): List<Int> {
-    val first = widths.first() / 2
-    val last = total - widths.last() + widths.last() / 2
-    val even = widths.indices.map { first + (last - first) * it / widths.lastIndex.coerceAtLeast(1) }
-    val fits = (1..widths.lastIndex).all { even[it] - even[it - 1] >= (widths[it - 1] + widths[it] + 1) / 2 + gap }
+    val connectors = widths.lastIndex.coerceAtLeast(1)
+    val even = widths.indices.map { (total - widths.last()).coerceAtLeast(0) * it / connectors }
+    val fits = (1..widths.lastIndex).all { even[it] - even[it - 1] >= widths[it - 1] + gap }
     val free = (total - widths.sum()).coerceAtLeast(0)
-    return if (fits) even else widths.indices.map { widths.take(it).sum() + free * it / widths.lastIndex + widths[it] / 2 }
+    return if (fits) even else widths.indices.map { widths.take(it).sum() + free * it / connectors }
 }
 
 /** The step in progress has the larger label. */

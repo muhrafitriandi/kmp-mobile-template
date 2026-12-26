@@ -90,6 +90,7 @@ internal fun receiptTotal(subtotal: Long, extras: ReceiptExtras): Long = subtota
 
 private val ComfortableRowPadding = 8.dp
 private val CompactRowPadding = 4.dp
+private val SeparatorSpacing = 6.dp
 private val LeaderHeight = 2.dp
 private val LeaderGap = 4.dp
 private const val LEADER_DOT = 0.1f
@@ -127,7 +128,7 @@ fun ReceiptSummary(
     }
     Column(modifier.fillMaxWidth()) {
         lines.forEach { row(it.label, it.amount, scheme.onSurface, typography.bodyMedium) }
-        Separator(Modifier.padding(vertical = Spacing.Xs))
+        Separator(Modifier.padding(vertical = SeparatorSpacing))
         row(stringResource(Res.string.common_receipt_subtotal), subtotal, scheme.onSurfaceVariant, typography.bodyMedium)
         extras.discount?.let {
             // shortcut: fixed labels ("Discount", "Tax") without the code or rate; add label parameters when a screen needs them.
@@ -135,7 +136,7 @@ fun ReceiptSummary(
         }
         extras.serviceFee?.let { row(stringResource(Res.string.common_receipt_service_fee), it, scheme.onSurfaceVariant, typography.bodyMedium) }
         extras.tax?.let { row(stringResource(Res.string.common_receipt_tax), it, scheme.onSurfaceVariant, typography.bodyMedium) }
-        Separator(Modifier.padding(vertical = Spacing.Xs))
+        Separator(Modifier.padding(vertical = SeparatorSpacing))
         row(
             stringResource(Res.string.common_receipt_total),
             receiptTotal(subtotal, extras),

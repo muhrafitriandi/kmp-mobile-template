@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalDensity
@@ -89,6 +90,10 @@ object ChatBubbleDefaults {
 private val BubbleRadius = 18.dp
 private val NeighbourRadius = 4.dp
 private val BubbleMaxWidth = 320.dp
+private val BottomPadding = 6.dp
+private val TailSize = 12.dp
+
+private val BubbleGroupPosition.isLastOfGroup get() = this == BubbleGroupPosition.Single || this == BubbleGroupPosition.Last
 
 /** In sp: the icon stands in a line of text, so it grows with it. */
 private val StatusIconSize = 14.sp
@@ -112,7 +117,7 @@ internal fun bubbleShape(
 ): RoundedCornerShape {
     val nearAbove = position == BubbleGroupPosition.Middle || position == BubbleGroupPosition.Last
     val nearBelow = position == BubbleGroupPosition.First || position == BubbleGroupPosition.Middle
-    val tail = showTail && (position == BubbleGroupPosition.Single || position == BubbleGroupPosition.Last)
+    val tail = showTail && position.isLastOfGroup
     val top = if (nearAbove) small else radius
     val bottom = if (nearBelow || tail) small else radius
     return if (sender == MessageSender.Me) {
@@ -127,7 +132,6 @@ internal fun bubbleShape(
  * show [timestamp] and their delivery [status], which screen readers announce. The list that shows the bubbles spaces them:
  * [ChatBubbleDefaults.GroupSpacing] inside a group, [ChatBubbleDefaults.SenderSpacing] between groups.
  */
-// shortcut: the tail is the small corner only (no drawn tail triangle); draw one if the design calls for it.
 @Composable
 fun ChatBubble(
     text: String,
@@ -144,17 +148,19 @@ fun ChatBubble(
 ) {
     val scheme = MaterialTheme.colorScheme
     val me = sender == MessageSender.Me
+    val container = colors.containerColor.takeOrElse { if (me) scheme.primary else scheme.surfaceContainerHigh }
+    val tail = if (showTail && groupPosition.isLastOfGroup) Modifier.tail(container, atEnd = me) else Modifier
     val content = colors.contentColor.takeOrElse { if (me) scheme.onPrimary else scheme.onSurface }
     BubbleRow(atEnd = me, modifier) {
         Surface(
-            Modifier.widthIn(max = BubbleMaxWidth).semantics(mergeDescendants = true) {},
+            Modifier.widthIn(max = BubbleMaxWidth).then(tail).semantics(mergeDescendants = true) {},
             shape = shape ?: bubbleShape(sender, groupPosition, showTail),
-            color = colors.containerColor.takeOrElse { if (me) scheme.primary else scheme.surfaceContainerHigh },
+            color = container,
             contentColor = content,
         ) {
             // As wide as its widest part, so the quote fills the bubble also above a longer answer.
             Column(
-                Modifier.padding(horizontal = Spacing.M, vertical = Spacing.S).width(IntrinsicSize.Max),
+                Modifier.padding(start = Spacing.M, top = Spacing.S, end = Spacing.M, bottom = BottomPadding).width(IntrinsicSize.Max),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
             ) {
                 replyTo?.let { Quote(it, content) }
@@ -209,6 +215,21 @@ private fun StatusIcon(status: MessageStatus, read: Color) {
     }
     val tint = if (status == MessageStatus.Read) read else LocalContentColor.current.copy(alpha = META_ALPHA)
     Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(with(LocalDensity.current) { StatusIconSize.toDp() }), tint = tint)
+}
+
+/** A small triangle at the bottom of the sender's side. Half of it is under the bubble, the other half in the space beside it. */
+private fun Modifier.tail(color: Color, atEnd: Boolean): Modifier = drawBehind {
+    val side = TailSize.toPx()
+    val onTheRight = atEnd == (layoutDirection == LayoutDirection.Ltr)
+    val edge = if (onTheRight) size.width else 0f
+    val outwards = if (onTheRight) side / 2 else -side / 2
+    val triangle = Path().apply {
+        moveTo(edge - outwards, size.height - side)
+        lineTo(edge + outwards, size.height)
+        lineTo(edge - outwards, size.height)
+        close()
+    }
+    drawPath(triangle, color)
 }
 
 /** The quote bar on the start edge of a reply. */

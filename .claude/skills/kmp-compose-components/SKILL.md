@@ -596,6 +596,8 @@ Row {
 
   Pass sizes down, not alignment lines up: measure the text first (`lineHeight`, `textWidths`) or let one `Layout` own all the parts (`CouponTicket`). When a parent asks a child with content of its own for an alignment line, Compose draws that content right after a change of size but keeps reporting its old position, to TalkBack too. A layout of your own gets a `*UiTest` that changes the text size or the width and checks the positions (`LargeTextUiTest`), because previews never show a change.
 
+  Alignment and spacing come from `docs/design-system` (`components.js` and `components.css`), not from what looks balanced: render the spec beside the preview before changing either. A marker or an icon next to several lines (`Timeline`, `InlineBanner`) starts at the top of the text and is never centered on it; `Modifier.centerBeside` moves it down only where large text makes the first line higher than the marker.
+
   Making room for text never removes something else, such as the check of a selected segment, and never needs `BoxWithConstraints`: that crashes in a parent that asks for its content's size (`IntrinsicSize`). `LargeTextUiTest` covers both.
 - **[Compose]** A decorative image says why it has no description in a comment (`// Decorative: the title says what the article is.`), so a reviewer doesn't add one.
 - **[Compose]** A layer that only swallows touches or decorates (a scrim, a shimmer) clears its semantics so it isn't announced (live: `LoadingOverlay`).

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
@@ -87,10 +89,11 @@ fun PopupMenu(
     val scheme = MaterialTheme.colorScheme
     val menuShape = shape ?: ShapeTokens.ExtraSmall
     val container = colors.containerColor.takeOrElse { scheme.surfaceContainer }
+    val sized = modifier.widthIn(MenuMinWidth, MenuMaxWidth)
     val content: @Composable () -> Unit = {
         items.forEachIndexed { index, item ->
             val last = index == items.lastIndex
-            if (last && showDivider && items.size > 1) HorizontalDivider(color = scheme.outlineVariant)
+            if (last && showDivider && items.size > 1) HorizontalDivider(Modifier.padding(vertical = Spacing.S), color = scheme.outlineVariant)
             DropdownMenuItem(
                 text = { Text(item.text, style = textStyle ?: MaterialTheme.typography.labelLarge) },
                 onClick = item.onClick,
@@ -102,11 +105,11 @@ fun PopupMenu(
         }
     }
     if (LocalInspectionMode.current) {
-        PreviewMenu(menuShape, container, modifier, content)
+        PreviewMenu(menuShape, container, sized, content)
         return
     }
     // shortcut: no exit animation, because leaving the composition removes the popup at once; add an `expanded` flag if a screen needs it.
-    DropdownMenu(expanded = true, onDismissRequest = onDismissRequest, modifier = modifier, shape = menuShape, containerColor = container) { content() }
+    DropdownMenu(expanded = true, onDismissRequest = onDismissRequest, modifier = sized, shape = menuShape, containerColor = container) { content() }
 }
 
 /** The open menu in place. A preview shows only the first frame, and there the real menu is still invisible. */
@@ -121,6 +124,9 @@ private fun PreviewMenu(
         Column(modifier.padding(vertical = Spacing.S).width(IntrinsicSize.Max)) { items() }
     }
 }
+
+private val MenuMinWidth = 180.dp
+private val MenuMaxWidth = 280.dp
 
 private val SampleMenu
     @Composable get() = listOf(

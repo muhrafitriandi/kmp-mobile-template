@@ -132,6 +132,8 @@ private fun Modifier.marksValueCenter() = layout { measurable, constraints ->
     layout(placeable.width, placeable.height, mapOf(ValueCenter to placeable.height / 2)) { placeable.place(0, 0) }
 }
 
+private val UnitSpacing = 6.dp
+private val BoxPadding = 10.dp
 private val RingStroke = 4.dp
 private const val FULL_CIRCLE = 360f
 private const val RING_START = -90f
@@ -166,7 +168,7 @@ fun Countdown(
         CountdownSeparator.None -> null
     }
     val description = parts.zip(labels).joinToString(" ") { (part, label) -> "${part.second} $label" }
-    Row(modifier.clearAndSetSemantics { contentDescription = description }.shrinkToFit(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Row(modifier.clearAndSetSemantics { contentDescription = description }.shrinkToFit(), horizontalArrangement = Arrangement.spacedBy(UnitSpacing)) {
         parts.forEachIndexed { index, (unit, value) ->
             if (index > 0 && separatorText != null) Text(separatorText, Modifier.alignBy(ValueCenter).marksValueCenter(), color = accent, style = digits)
             Column(Modifier.alignBy(ValueCenter), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
@@ -195,7 +197,7 @@ private fun CountdownValue(
         CountdownStyle.Boxes -> Surface(shape = ShapeTokens.Medium, color = containerColor.takeOrElse { if (urgent) scheme.errorContainer else scheme.surfaceContainerHighest }) {
             Text(
                 text,
-                Modifier.widthIn(min = BoxMinWidth).padding(horizontal = Spacing.M, vertical = Spacing.S),
+                Modifier.widthIn(min = BoxMinWidth).padding(horizontal = BoxPadding, vertical = Spacing.S),
                 color = if (urgent) scheme.onErrorContainer else accent,
                 style = digits,
                 textAlign = TextAlign.Center,

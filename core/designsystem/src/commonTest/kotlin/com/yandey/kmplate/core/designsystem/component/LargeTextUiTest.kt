@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
+import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -99,9 +100,9 @@ class LargeTextUiTest {
         }
     }
 
-    /** The icon and the close button were beside the first line, so a second line made the text hang below them. */
+    /** The design starts the text at the top, beside its icon, and never centers it on the banner. */
     @Test
-    fun inlineBanner_centersItsText() = runComposeUiTest {
+    fun inlineBanner_startsItsTextAtTheTop() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         var textSize by mutableStateOf(1f)
         setContent {
@@ -112,20 +113,24 @@ class LargeTextUiTest {
         TextSizes.forEach { size ->
             textSize = size
             waitForIdle()
-            val banner = onNodeWithTag(CONTROL).getUnclippedBoundsInRoot()
-            val message = onNodeWithText(MESSAGE).getUnclippedBoundsInRoot()
-            withClue("text size $size: the space above and below the text") { abs((message.top - banner.top - (banner.bottom - message.bottom)).value) shouldBeLessThan 1f }
+            val space = onNodeWithText(MESSAGE).getUnclippedBoundsInRoot().top - onNodeWithTag(CONTROL).getUnclippedBoundsInRoot().top
+            withClue("text size $size: the space above the text") { abs((space - Spacing.L).value) shouldBeLessThan 1f }
         }
     }
 
-    /** The marker was beside the title alone, so the time below it made the text hang under a large marker. */
+    /** The title starts at the top of its marker. Once a line is higher than the marker, the marker is beside the middle of it. */
     @Test
-    fun timeline_keepsAMarkerBesideTheMiddleOfTheTitleAndTime() = runComposeUiTest {
+    fun timeline_startsATitleAtTheTopOfItsMarker() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
         var textSize by mutableStateOf(1f)
         setContent {
             WithTextSize(textSize) {
-                Timeline(events = listOf(TimelineEvent("Order placed", "09:12"), TimelineEvent("Packed", "11:40")), currentIndex = 1, marker = TimelineMarker.Number)
+                Timeline(
+                    events = listOf(TimelineEvent("Order placed", "09:12"), TimelineEvent("Packed", "11:40")),
+                    currentIndex = 1,
+                    marker = TimelineMarker.Number,
+                    markerSize = MarkerSize,
+                )
             }
         }
         fun bounds(text: String) = onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
@@ -133,10 +138,10 @@ class LargeTextUiTest {
         TextSizes.forEach { size ->
             textSize = size
             waitForIdle()
-            listOf(Triple("1", "Order placed", "09:12"), Triple("2", "Packed", "11:40")).forEach { (number, title, time) ->
+            listOf("1" to "Order placed", "2" to "Packed").forEach { (number, title) ->
                 val marker = (bounds(number).top + bounds(number).bottom) / 2
-                val text = (bounds(title).top + bounds(time).bottom) / 2
-                withClue("text size $size: the middle of marker $number and of its text") { abs((marker - text).value) shouldBeLessThan 1.5f }
+                val expected = bounds(title).top + maxOf(MarkerSize, bounds(title).height) / 2
+                withClue("text size $size: the middle of marker $number") { abs((marker - expected).value) shouldBeLessThan 1.5f }
             }
         }
     }
@@ -223,6 +228,7 @@ class LargeTextUiTest {
     private companion object {
         const val CONTROL = "control"
         const val MESSAGE = "Changes sync when you're back online."
+        val MarkerSize = 24.dp
         val TextSizes = listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)
     }
 }

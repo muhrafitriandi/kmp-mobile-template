@@ -2,14 +2,19 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,6 +90,9 @@ private fun BannerStyle.colors(
 }
 
 private val IconSize = 24.dp
+private val CloseIconSize = 20.dp
+private val TouchTarget = 48.dp
+private const val CLOSE_ALPHA = 0.8f
 
 /**
  * A message that stays in the layout until dealt with: an offline notice, a failed sync, a trial ending. [tone] picks
@@ -119,26 +127,43 @@ fun InlineBanner(
         contentColor = content,
         border = border ?: if (style == BannerStyle.Outlined) BorderStroke(DefaultBorderWidth, resolved.border) else null,
     ) {
+        val titleStyle = MaterialTheme.typography.titleSmall
+        val messageStyle = textStyle ?: MaterialTheme.typography.bodyMedium
+        val firstLine = lineHeight(if (title != null) titleStyle else messageStyle)
         val hasActions = primaryActionLabel != null || secondaryActionLabel != null
-        // The actions bring their own space below the text.
-        Column(Modifier.padding(start = Spacing.L, top = Spacing.M, end = Spacing.S, bottom = if (hasActions) Spacing.S else Spacing.M)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                icon?.let { Icon(it, contentDescription = null, tint = resolved.accent, modifier = Modifier.size(IconSize)) }
-                Column(Modifier.weight(1f).padding(end = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
-                    title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
-                    Text(message, style = textStyle ?: MaterialTheme.typography.bodyMedium)
+        Box {
+            // The touch target of an action is a little higher than the button, so there is less space to add around it.
+            Column(Modifier.padding(start = Spacing.L, top = Spacing.L, end = Spacing.L, bottom = if (hasActions) Spacing.M else Spacing.L)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    icon?.let { Icon(it, contentDescription = null, tint = resolved.accent, modifier = Modifier.centerBeside(firstLine, IconSize).size(IconSize)) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                        title?.let { Text(it, style = titleStyle) }
+                        Text(message, style = messageStyle)
+                    }
+                    if (dismissible) Spacer(Modifier.width(CloseIconSize))
                 }
-                if (dismissible) {
-                    IconButton(onClick = onDismiss) { Icon(AppIcons.Close, contentDescription = stringResource(Res.string.cd_dismiss)) }
+                if (hasActions) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) {
+                        BannerAction(secondaryActionLabel, onSecondaryActionClick, resolved.accent)
+                        BannerAction(primaryActionLabel, onPrimaryActionClick, resolved.accent)
+                    }
                 }
             }
-            if (hasActions) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) {
-                    BannerAction(secondaryActionLabel, onSecondaryActionClick, resolved.accent)
-                    BannerAction(primaryActionLabel, onPrimaryActionClick, resolved.accent)
-                }
-            }
+            if (dismissible) CloseButton(onDismiss, Modifier.align(Alignment.TopEnd).centerBeside(firstLine, CloseIconSize))
         }
+    }
+}
+
+/** The icon is in the corner of the text; the touch target around it reaches into the padding of the banner. */
+@Composable
+private fun CloseButton(onClick: () -> Unit, modifier: Modifier) {
+    IconButton(onClick = onClick, modifier = modifier.padding(Spacing.L - (TouchTarget - CloseIconSize) / 2).size(TouchTarget)) {
+        Icon(
+            AppIcons.Close,
+            contentDescription = stringResource(Res.string.cd_dismiss),
+            modifier = Modifier.size(CloseIconSize),
+            tint = LocalContentColor.current.copy(alpha = CLOSE_ALPHA),
+        )
     }
 }
 

@@ -82,7 +82,7 @@ fun LabeledRadioButton(
     ) {
         val radioColors = RadioButtonDefaults.colors(selectedColor = colors.selectedColor, unselectedColor = colors.unselectedColor)
         // Other colors, as in another theme starts the button again: M3 would fade its colors after the rest of the screen (KMP-6302).
-        key(radioColors) { RadioButton(selected = selected, onClick = null, enabled = enabled, colors = radioColors) }
+        key(radioColors) { ControlSpace { RadioButton(selected = selected, onClick = null, enabled = enabled, colors = radioColors) } }
     }
 }
 

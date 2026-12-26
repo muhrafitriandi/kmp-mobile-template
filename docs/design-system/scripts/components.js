@@ -1121,16 +1121,12 @@
       const markerSize = v.marker === "Dot" ? Math.max(8, Math.round(size * 0.5)) : size;
       const inner = v.marker === "Icon" ? icon(done ? "check" : iconName, Math.round(size * 0.6), "color:" + (filled ? role("surface") : color))
         : v.marker === "Number" ? '<span style="color:' + (filled ? role("surface") : color) + ";font:600 " + px(Math.round(size * 0.45)) + '/1 var(--md-font-family)">' + (i + 1) + "</span>" : "";
-      // A dot is beside the first line (20px); a larger marker is beside the middle of the title and the time below it (16px).
-      const beside = v.marker !== "Dot" && v.timePosition === "Below" ? 20 + 2 + 16 : 20;
-      const markerTop = Math.max(0, (beside - markerSize) / 2);
-      const textTop = Math.max(0, (markerSize - beside) / 2);
-      const connector = i < events.length - 1 ? '<span class="ds-timeline-line" style="margin-bottom:' + px(4 - markerTop) + ';border-left:2px ' + (v.connector === "Dashed" ? "dashed" : "solid") + " " + (done ? role(pick(v.completedColor, "primary")) : role(pick(v.upcomingColor, "outlineVariant"))) + '"></span>' : "";
+      const connector = i < events.length - 1 ? '<span class="ds-timeline-line" style="border-left:2px ' + (v.connector === "Dashed" ? "dashed" : "solid") + " " + (done ? role(pick(v.completedColor, "primary")) : role(pick(v.upcomingColor, "outlineVariant"))) + '"></span>' : "";
       const timeHtml = '<span style="color:' + role("onSurfaceVariant") + ";" + font("labelMedium") + '">' + time + "</span>";
-      return '<li class="ds-timeline-item">' + (v.timePosition === "Start" ? '<span class="ds-timeline-time" style="padding-top:' + px(textTop + 2) + '">' + timeHtml + "</span>" : "") +
-        '<span class="ds-timeline-rail" style="padding-top:' + px(markerTop) + ";width:" + px(size) + '"><span class="ds-step-marker" style="width:' + px(markerSize) + ";height:" + px(markerSize) + ";background:" + (filled ? color : "transparent") + ";border:" + (filled ? "0" : "2px solid " + color) +
+      return '<li class="ds-timeline-item">' + (v.timePosition === "Start" ? '<span class="ds-timeline-time">' + timeHtml + "</span>" : "") +
+        '<span class="ds-timeline-rail" style="width:' + px(size) + '"><span class="ds-step-marker" style="width:' + px(markerSize) + ";height:" + px(markerSize) + ";background:" + (filled ? color : "transparent") + ";border:" + (filled ? "0" : "2px solid " + color) +
         (isCurrent ? ";box-shadow:0 0 0 4px color-mix(in srgb, " + color + " 25%, transparent)" : "") + '">' + inner + "</span>" + connector + "</span>" +
-        '<div class="ds-timeline-text" style="padding-top:' + px(textTop) + '"><span style="color:' + role(filled ? "onSurface" : "onSurfaceVariant") + ";" + font(isCurrent ? "titleSmall" : "bodyMedium") + '">' + title + "</span>" +
+        '<div class="ds-timeline-text"><span style="color:' + role(filled ? "onSurface" : "onSurfaceVariant") + ";" + font(isCurrent ? "titleSmall" : "bodyMedium") + '">' + title + "</span>" +
         (v.timePosition === "Below" ? timeHtml : "") + (v.showDescriptions && description ? '<span style="color:' + role("onSurfaceVariant") + ";" + font("bodySmall") + '">' + description + "</span>" : "") + "</div></li>";
     }).join("");
     return '<ol class="ds-timeline">' + items + "</ol>";
