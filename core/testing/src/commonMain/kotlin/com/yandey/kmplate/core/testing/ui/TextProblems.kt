@@ -22,8 +22,8 @@ internal fun ComposeUiTest.textProblems(): List<String> = onAllNodes(SemanticsMa
 internal fun SemanticsNode.textProblem(): String? {
     val layout = textLayout() ?: return null
     val text = layout.layoutInput.text.text
-    val shortened = layout.multiParagraph.didExceedMaxLines && layout.layoutInput.overflow in ELLIPSES
-    val wholeLines = if (shortened) layout.lineCount - 1 else layout.lineCount
+    // Not `didExceedMaxLines` or `isLineEllipsized`: on Android both miss a "…" in the middle of a line.
+    val wholeLines = if (layout.layoutInput.overflow in ELLIPSES) layout.lineCount - 1 else layout.lineCount
     val brokenAt = (0 until wholeLines).map { layout.getLineEnd(it) }.firstOrNull { text.isInsideAWord(it) }
     return when {
         text.isBlank() -> null
@@ -42,7 +42,14 @@ internal fun SemanticsNode.textLayout(): TextLayoutResult? {
     return results.firstOrNull()
 }
 
-private fun String.isInsideAWord(index: Int): Boolean = index in 1 until length && this[index - 1].isLetterOrDigit() && this[index].isLetterOrDigit()
+/** A name from code, like `CORE_API_KEY`, isn't a word: it may be wider than any line, and it reads fine in two parts. */
+private fun String.isInsideAWord(index: Int): Boolean {
+    if (index !in 1 until length || !this[index - 1].isLetterOrDigit() || !this[index].isLetterOrDigit()) return false
+    val name = take(index).takeLastWhile { it.isPartOfAName() } + drop(index).takeWhile { it.isPartOfAName() }
+    return '_' !in name
+}
+
+private fun Char.isPartOfAName(): Boolean = isLetterOrDigit() || this == '_'
 
 private val ELLIPSES = setOf(TextOverflow.Ellipsis, TextOverflow.StartEllipsis, TextOverflow.MiddleEllipsis)
 private const val EMPTY_PART_OF_A_LINE = 0.1f
