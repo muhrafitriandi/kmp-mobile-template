@@ -80,15 +80,16 @@ fun Activity.applyLanguageSetting() {
 
 /** The stored language, in a file of its own: it is read before the first screen, and nothing else may slow that down. */
 private class LanguageStore(context: Context) {
-    // An activity asks for it before its own resources exist, so this read can't move off the main thread.
-    private val preferences = allowingDiskReads { context.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
+    // An activity asks for it before its own resources exist, so this can't move off the main thread. The first use after an
+    // install also creates the folder, which is a write.
+    private val preferences = allowingDiskAccess { context.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
 
     var code: String?
-        get() = allowingDiskReads { preferences.getString(KEY, null) }?.takeIf { it in AppLanguages.supported }
+        get() = allowingDiskAccess { preferences.getString(KEY, null) }?.takeIf { it in AppLanguages.supported }
         set(value) = preferences.edit().putString(KEY, value).apply()
 
-    private inline fun <T> allowingDiskReads(read: () -> T): T {
-        val policy = StrictMode.allowThreadDiskReads()
+    private inline fun <T> allowingDiskAccess(read: () -> T): T {
+        val policy = StrictMode.allowThreadDiskWrites() // and reads
         return try {
             read()
         } finally {
