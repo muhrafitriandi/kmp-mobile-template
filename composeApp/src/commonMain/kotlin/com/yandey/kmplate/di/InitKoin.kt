@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.environment.EnvironmentConfig
 import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.observability.UncaughtExceptionReporter
+import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.startup.LaunchGate
 import org.koin.core.Koin
 import org.koin.dsl.KoinAppDeclaration
@@ -21,6 +22,7 @@ import org.koin.plugin.module.dsl.startKoin
  */
 fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
     val koin = startKoinGraph(environment, config)
+    koin.get<LanguageSetting>() // sets the user's language before a screen or a background task writes anything (ADR 0039)
     koin.get<LaunchGate>() // starts reading what the first frame needs, while the platform still opens its window (ADR 0023)
     koin.get<BackgroundWork>().start()
 }

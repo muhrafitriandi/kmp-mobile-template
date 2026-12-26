@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.yandey.kmplate.core.common.locale.AppLanguages
+import com.yandey.kmplate.core.designsystem.component.BottomSheet
+import com.yandey.kmplate.core.designsystem.component.LabeledRadioButton
 import com.yandey.kmplate.core.designsystem.component.LabeledSwitch
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.SectionHeader
@@ -30,6 +33,8 @@ import com.yandey.kmplate.feature.settings.presentation.generated.resources.sett
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_environment
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_title
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language_follow_phone
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_light
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_system
@@ -61,18 +66,50 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
                 onSelectionChange = { selection -> selection.firstOrNull()?.let { onEvent(SettingsHomeUiEvent.ThemeSelected(themes[it])) } },
                 modifier = Modifier.fillMaxWidth(),
             )
-            LabeledSwitch(
-                label = stringResource(Res.string.settings_dynamic_color),
-                checked = state.dynamicColor,
-                onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
+            if (state.canUseDynamicColor) {
+                LabeledSwitch(
+                    label = stringResource(Res.string.settings_dynamic_color),
+                    checked = state.dynamicColor,
+                    onCheckedChange = { onEvent(SettingsHomeUiEvent.DynamicColorChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            ListRow(
+                headline = stringResource(Res.string.settings_language),
+                supportingText = languageName(state.language),
+                onClick = { onEvent(SettingsHomeUiEvent.LanguageClicked) },
             )
             SectionHeader(title = stringResource(Res.string.settings_about))
             ListRow(headline = stringResource(Res.string.settings_version), supportingText = state.appVersion)
             ListRow(headline = stringResource(Res.string.settings_environment), supportingText = state.environment)
         }
     }
+    if (state.languagesOpen) {
+        BottomSheet(onDismissRequest = { onEvent(SettingsHomeUiEvent.LanguagesDismissed) }, skipPartiallyExpanded = true) {
+            Languages(selected = state.language, onSelect = { onEvent(SettingsHomeUiEvent.LanguageSelected(it)) })
+        }
+    }
 }
+
+/** The phone's language, then every language the app ships: a new one shows up by itself (`AppLanguages`). */
+@Composable
+private fun Languages(selected: String?, onSelect: (String?) -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = Spacing.L, end = Spacing.L, bottom = Spacing.L)) {
+        SectionHeader(title = stringResource(Res.string.settings_language))
+        (listOf(null) + AppLanguages.supported).forEach { code ->
+            LabeledRadioButton(
+                label = languageName(code),
+                onClick = { onSelect(code) },
+                modifier = Modifier.fillMaxWidth(),
+                selected = code == selected,
+            )
+        }
+    }
+}
+
+/** A language in itself, so a user who can't read the current one finds their own. */
+@Composable
+private fun languageName(code: String?): String = AppLanguages.names[code] ?: stringResource(Res.string.settings_language_follow_phone)
 
 private val ThemePreference.label: StringResource
     get() = when (this) {
@@ -88,7 +125,22 @@ private val ThemePreference.label: StringResource
 @Composable
 internal fun SettingsHomeScreenPreview() {
     SettingsHomeScreen(
-        SettingsHomeUiState(themePreference = ThemePreference.DARK, appVersion = "1.4.0", environment = "qa"),
+        SettingsHomeUiState(
+            themePreference = ThemePreference.DARK,
+            canUseDynamicColor = true,
+            language = "id",
+            appVersion = "1.4.0",
+            environment = "qa",
+        ),
         onEvent = {},
     )
+}
+
+@PreviewFontScale
+@PreviewLightDark
+@PreviewRtl
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+internal fun LanguagesPreview() {
+    Languages(selected = null, onSelect = {})
 }

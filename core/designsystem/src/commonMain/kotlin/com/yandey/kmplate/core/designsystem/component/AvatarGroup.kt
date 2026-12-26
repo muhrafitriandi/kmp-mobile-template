@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -20,7 +19,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -116,7 +114,7 @@ fun AvatarGroup(
                 border = ring,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(stringResource(Res.string.common_more_count, overflow), fontSize = (side * OVERFLOW_TEXT_FRACTION).fixedSp(), fontWeight = FontWeight.Medium, maxLines = 1)
+                    MarkText(stringResource(Res.string.common_more_count, overflow), side * OVERFLOW_TEXT_FRACTION)
                 }
             }
         }

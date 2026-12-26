@@ -1,8 +1,13 @@
 package com.yandey.kmplate.feature.registration.presentation.create
 
 import androidx.lifecycle.viewModelScope
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.Error
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.fold
+import com.yandey.kmplate.core.designsystem.component.UploadState
+import com.yandey.kmplate.core.platform.file.PickedFile
+import com.yandey.kmplate.core.platform.file.PickedFiles
 import com.yandey.kmplate.core.presentation.error.ErrorDecision
 import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.form.SubmitAttempt
@@ -15,12 +20,18 @@ import com.yandey.kmplate.core.presentation.form.withServerFieldErrors
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
+import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.registration.domain.model.NewProfile
 import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseCase
+import com.yandey.kmplate.feature.registration.domain.usecase.SendProfilePhotoUseCase
+import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_not_sent
 import com.yandey.kmplate.feature.registration.presentation.mapper.RegistrationApiFields
 import com.yandey.kmplate.feature.registration.presentation.mapper.toField
+import com.yandey.kmplate.feature.registration.presentation.mapper.toPhotoMessage
 import com.yandey.kmplate.feature.registration.presentation.mapper.toUiModel
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
@@ -33,6 +44,8 @@ import org.koin.core.annotation.KoinViewModel
 internal class CreateProfileViewModel(
     private val registration: RegistrationForm,
     private val createProfile: CreateProfileUseCase,
+    private val sendPhoto: SendProfilePhotoUseCase,
+    private val pickedFiles: PickedFiles,
     observeProfile: ObserveProfileUseCase,
     private val messages: UserMessageController,
     private val errors: ErrorPresenter,
@@ -56,6 +69,8 @@ internal class CreateProfileViewModel(
 
         CreateProfileUiEvent.PickCountry -> sendEffect(CreateProfileUiEffect.OpenCountryPicker(state.value.form[RegistrationField.COUNTRY].text.ifBlank { null }))
 
+        is CreateProfileUiEvent.Photo -> onPhotoEvent(event)
+
         CreateProfileUiEvent.Submit -> submit()
 
         CreateProfileUiEvent.CreateAnother -> updateState { CreateProfileUiState(form = schema.initialState()) }
@@ -70,6 +85,13 @@ internal class CreateProfileViewModel(
         CreateProfileUiEvent.KeepEditing -> updateState { copy(confirmingDiscard = false) }
     }
 
+    private fun onPhotoEvent(event: CreateProfileUiEvent.Photo) = when (event) {
+        CreateProfileUiEvent.PickPhoto -> sendEffect(CreateProfileUiEffect.OpenPhotoPicker)
+        is CreateProfileUiEvent.PhotoPicked -> keepPhoto(event.picked)
+        CreateProfileUiEvent.RetryPhoto -> state.value.photo?.let { upload(it.file) } ?: Unit
+        CreateProfileUiEvent.RemovePhoto -> removePhoto()
+    }
+
     private fun submit() {
         when (val attempt = state.value.form.attemptSubmit(schema)) {
             is SubmitAttempt.Blocked -> {
@@ -79,10 +101,43 @@ internal class CreateProfileViewModel(
 
             is SubmitAttempt.Ready -> {
                 updateState { copy(form = attempt.state) }
-                save(registration.newProfile(attempt.values))
+                val photo = state.value.photo
+                if (photo != null && photo.id == null) {
+                    messages.post(UiText.Resource(Res.string.registration_photo_not_sent))
+                } else {
+                    save(registration.newProfile(attempt.values).copy(photoId = photo?.id))
+                }
             }
         }
     }
+
+    /** A photo that can't be used leaves the one before it as it was. */
+    private fun keepPhoto(picked: PickedFile) {
+        launchLatest(Work.KEEP_PHOTO) {
+            when (val kept = pickedFiles.keep(picked, maxSizeBytes = RegistrationRules.PHOTO_MAX_MEGABYTES * BYTES_PER_MEGABYTE)) {
+                is Result.Success -> upload(kept.data)
+                is Result.Failure -> messages.post(kept.error.toPhotoMessage())
+            }
+        }
+    }
+
+    /** Starts at once, while the user fills in the rest. A photo picked meanwhile takes this one's place and stops it. */
+    private fun upload(file: LocalFile) {
+        updateState { copy(photo = PhotoUpload(file)) }
+        launchLatest(Work.SEND_PHOTO) {
+            when (val sent = sendPhoto(file) { progress -> updatePhoto(file) { copy(progress = progress) } }) {
+                is Result.Success -> updatePhoto(file) { copy(state = UploadState.Done, id = sent.data) }
+                is Result.Failure -> updatePhoto(file) { copy(state = UploadState.Failed) }
+            }
+        }
+    }
+
+    private fun removePhoto() {
+        launchLatest(Work.SEND_PHOTO) { updateState { copy(photo = null) } }
+    }
+
+    // Progress can still arrive from an upload that was just stopped: only its own photo takes it.
+    private fun updatePhoto(file: LocalFile, change: PhotoUpload.() -> PhotoUpload) = updateState { copy(photo = photo?.let { if (it.file == file) it.change() else it }) }
 
     private fun save(profile: NewProfile) {
         launchSingle(Work.SAVE, busy = { copy(form = form.copy(submitting = it)) }) {
@@ -116,5 +171,9 @@ internal class CreateProfileViewModel(
         sendEffect(CreateProfileUiEffect.Focus(field))
     }
 
-    private enum class Work { SAVE }
+    private enum class Work { SAVE, KEEP_PHOTO, SEND_PHOTO }
+
+    private companion object {
+        const val BYTES_PER_MEGABYTE = 1024L * 1024
+    }
 }

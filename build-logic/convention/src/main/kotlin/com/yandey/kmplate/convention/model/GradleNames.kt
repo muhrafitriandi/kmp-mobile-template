@@ -166,7 +166,7 @@ object CoverageConfig {
             ),
         ),
         // UI glue: design-system tokens and helpers, the app's wiring. Its composables run only in device UI tests.
-        CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di|startup)(\..*)?)?""")),
+        CoverageLayer("ui glue", null, listOf("""com\.yandey\.kmplate\.core\.designsystem(\..*)?""", """com\.yandey\.kmplate(\.(appearance|di|image|startup)(\..*)?)?""")),
         // Every other core module (common, observability, and new ones from new-core-module.sh).
         CoverageLayer("core", 85, listOf("""com\.yandey\.kmplate\.core\.[^.]+(\..*)?""")),
     )
@@ -221,6 +221,11 @@ object CoverageConfig {
         // Intents and UIKit: ExternalActionsTest on a device, ExternalActionsSimulatorTest on iOS.
         "com.yandey.kmplate.core.platform.ExternalActionsImpl*",
         "com.yandey.kmplate.core.platform.ExternalIntents*",
+        // LocaleManager, activities and Resources: AppLanguageTest on a device.
+        "com.yandey.kmplate.core.platform.language.*",
+        // The ContentResolver (PickedFilesTest on a device) and the system's picker.
+        "com.yandey.kmplate.core.platform.file.PickedFilesImpl*",
+        "com.yandey.kmplate.core.platform.file.FilePicker_androidKt*",
         // A real WebView: WebPageClientTest on a device, WebPageDelegateTest on iOS.
         "com.yandey.kmplate.core.webview.PlatformWebView_androidKt*",
         "com.yandey.kmplate.core.webview.WebPageClient*",

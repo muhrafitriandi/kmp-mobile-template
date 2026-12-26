@@ -30,10 +30,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 
 private const val MAX_LABEL_LINES = 2
+private const val MAX_LARGE_LABEL_SIZE = 1.3f
+private val LargeLabel = 20.sp
 
 /**
  * PillButton and BoxButton: one M3 Expressive Button (or ToggleButton when [checked] is set) whose colors, elevation
@@ -135,7 +138,17 @@ private fun RowScope.ButtonContent(
         Spacer(Modifier.width(iconSpacing))
     }
     // A long label or a large text wraps, and the button grows. weight keeps the trailing icon visible beside it.
-    Text(text = text, style = textStyle, textAlign = TextAlign.Center, maxLines = MAX_LABEL_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    // The labels of the large buttons are easy to read as they are; at twice their size, one word would be wider than a phone.
+    LimitedTextSize(if (textStyle.fontSize >= LargeLabel) MAX_LARGE_LABEL_SIZE else Float.MAX_VALUE) {
+        Text(
+            text = text,
+            style = textStyle,
+            textAlign = TextAlign.Center,
+            maxLines = MAX_LABEL_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
     if (trailingIcon != null) {
         Spacer(Modifier.width(iconSpacing))
         Icon(painter = trailingIcon, contentDescription = null, modifier = Modifier.size(iconSize))
