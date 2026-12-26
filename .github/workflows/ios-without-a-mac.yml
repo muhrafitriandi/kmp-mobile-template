@@ -1,0 +1,29 @@
+# A PR's iOS run that got no Mac from GitHub says nothing about the code, but shows as a red check (ADR 0041). This takes
+# such a run off the PR and leaves a green status that says what was skipped. A run in which a test or a build failed stays
+# red, and so do nightly and manual runs. It runs from `main`, never with a PR's code.
+name: iOS without a Mac
+
+on:
+  workflow_run:
+    workflows: [iOS]
+    types: [completed]
+
+permissions:
+  contents: read
+  checks: read
+  actions: write # deletes the run
+  statuses: write
+
+jobs:
+  skip:
+    name: skip ios without a mac
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/ios-without-a-mac.mjs "$RUN_ID"
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
