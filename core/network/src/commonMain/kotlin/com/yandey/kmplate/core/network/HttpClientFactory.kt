@@ -66,19 +66,20 @@ internal val NetworkJson = Json {
     coerceInputValues = true
 }
 
-/** The same limits for every client of the app. */
-internal fun HttpClientConfig<*>.installTimeouts() = install(HttpTimeout) {
-    connectTimeoutMillis = HttpClientDefaults.CONNECT_TIMEOUT_MS
-    socketTimeoutMillis = HttpClientDefaults.SOCKET_TIMEOUT_MS
-    requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
-}
+/** The API's limits by default. One request as a whole has the same limit in every client. */
+internal fun HttpClientConfig<*>.installTimeouts(connectMillis: Long = HttpClientDefaults.CONNECT_TIMEOUT_MS, socketMillis: Long = HttpClientDefaults.SOCKET_TIMEOUT_MS) =
+    install(HttpTimeout) {
+        connectTimeoutMillis = connectMillis
+        socketTimeoutMillis = socketMillis
+        requestTimeoutMillis = HttpClientDefaults.REQUEST_TIMEOUT_MS
+    }
 
 /** Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH. */
-internal fun HttpClientConfig<*>.installRetry() = install(HttpRequestRetry) {
-    retryIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, response ->
+internal fun HttpClientConfig<*>.installRetry(maxRetries: Int = HttpClientDefaults.MAX_RETRIES) = install(HttpRequestRetry) {
+    retryIf(maxRetries) { request, response ->
         request.method in HttpClientDefaults.IDEMPOTENT_METHODS && response.status.value >= HttpClientDefaults.FIRST_SERVER_ERROR
     }
-    retryOnExceptionIf(maxRetries = HttpClientDefaults.MAX_RETRIES) { request, cause ->
+    retryOnExceptionIf(maxRetries) { request, cause ->
         request.method in HttpClientDefaults.IDEMPOTENT_METHODS && cause !is CancellationException
     }
     exponentialDelay(maxDelayMs = HttpClientDefaults.MAX_RETRY_DELAY_MS)

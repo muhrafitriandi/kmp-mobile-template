@@ -23,8 +23,13 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val URL = "https://images.example.com/moon.png"
 
@@ -63,6 +68,23 @@ class AppImagesUiTest {
 
         result.shouldBeInstanceOf<ErrorResult>().throwable.shouldBeInstanceOf<HttpException>()
         server.requestHistory.size shouldBe 2
+    }
+
+    @Test
+    fun aPictureAskedForTwiceAtOnce_isDownloadedOnce() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val server = MockEngine {
+            // Long enough for the second request to arrive.
+            delay(300.milliseconds)
+            respond(Png)
+        }
+        val context = platformContext()
+        val loader = loader(server, context)
+
+        val results = coroutineScope { List(2) { async { loader.load(context) } }.awaitAll() }
+
+        results.forEach { it.shouldBeInstanceOf<SuccessResult>() }
+        server.requestHistory.size shouldBe 1
     }
 
     private fun ComposeUiTest.platformContext(): PlatformContext {

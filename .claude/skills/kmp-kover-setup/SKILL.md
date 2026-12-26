@@ -112,6 +112,8 @@ val DEVICE_ONLY_CLASSES = listOf(
     // Intents and UIKit: ExternalActionsTest on a device, ExternalActionsSimulatorTest on iOS.
     "<base package>.core.platform.ExternalActionsImpl*",
     "<base package>.core.platform.ExternalIntents*",
+    // LocaleManager, activities and Resources: AppLanguageTest on a device.
+    "<base package>.core.platform.language.*",
     // The ContentResolver (PickedFilesTest on a device) and the system's picker.
     "<base package>.core.platform.file.PickedFilesImpl*",
     "<base package>.core.platform.file.FilePicker_androidKt*",

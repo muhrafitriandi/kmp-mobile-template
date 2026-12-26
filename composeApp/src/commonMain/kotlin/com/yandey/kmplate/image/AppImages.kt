@@ -7,6 +7,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.CacheStrategy
 import coil3.network.CacheStrategy.WriteResult
+import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
 import coil3.network.ktor3.KtorNetworkFetcherFactory
@@ -21,8 +22,8 @@ import okio.Path.Companion.toPath
 import org.koin.core.annotation.Single
 
 /**
- * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's timeouts, retries and log
- * and without the user's token, and kept in memory and on disk within fixed limits. `AppShell` hands it to Coil, and
+ * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's engine and log and
+ * without the user's token, and kept in memory and on disk within fixed limits. `AppShell` hands it to Coil, and
  * `RemoteImage` (`core:presentation`) draws what it loads.
  */
 @Single
@@ -35,7 +36,16 @@ class AppImages(
     fun createLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         // Only what is added here: Coil would otherwise find its own network client on its own.
         .serviceLoaderEnabled(false)
-        .components { add(KtorNetworkFetcherFactory(httpClient = { http.value.client }, cacheStrategy = { KeepOnlyPictures })) }
+        .components {
+            add(
+                KtorNetworkFetcherFactory(
+                    httpClient = { http.value.client },
+                    cacheStrategy = { KeepOnlyPictures },
+                    // A row that comes onto the screen while its picture is preloaded waits for it, and loads no second copy.
+                    concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() },
+                ),
+            )
+        }
         .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build() }
         .diskCache { DiskCache.Builder().directory("${directories.cache}/$DISK_FOLDER".toPath()).maxSizeBytes(DISK_BYTES).build() }
         .crossfade(true)

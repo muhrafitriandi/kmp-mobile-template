@@ -32,6 +32,7 @@ import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.observability.LogTags
+import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
 import com.yandey.kmplate.core.presentation.launch.LocalLaunchScreenHolds
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -48,6 +49,7 @@ import com.yandey.kmplate.feature.webpages.presentation.navigation.webpagesEntri
 import com.yandey.kmplate.image.AppImages
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.integrity.IntegritySheet
+import com.yandey.kmplate.locale.InLanguage
 import com.yandey.kmplate.privacy.ProtectScreen
 import com.yandey.kmplate.privacy.rememberScreenProtection
 import com.yandey.kmplate.startup.LaunchCover
@@ -117,9 +119,7 @@ internal fun AppShell(
     }
     val userMessages = koinInject<UserMessageController>()
     val sheets = koinInject<SheetController>()
-    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
-    SystemBarsFollowTheme(appearance.appearance.themeMode)
-    AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
+    InUsersThemeAndLanguage {
         // The message host sits above the navigation host, so a message outlives the screen that sent it.
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalLaunchScreenHolds provides launchScreenHolds) {
@@ -139,6 +139,17 @@ internal fun AppShell(
             }
             if (covered) LaunchCover(onGone = onFirstScreen)
         }
+    }
+}
+
+/** What the user chose for the whole app; a change shows in everything the app draws, also in messages and sheets. */
+@Composable
+private fun InUsersThemeAndLanguage(content: @Composable () -> Unit) {
+    val appearance by koinViewModel<AppearanceViewModel>().state.collectAsStateWithLifecycle()
+    val language by koinInject<LanguageSetting>().selected.collectAsStateWithLifecycle()
+    SystemBarsFollowTheme(appearance.appearance.themeMode)
+    AppTheme(themeMode = appearance.appearance.themeMode, dynamicColor = appearance.appearance.dynamicColor) {
+        InLanguage(language, content)
     }
 }
 

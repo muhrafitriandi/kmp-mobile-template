@@ -46,7 +46,26 @@ class PlacementTest {
             .assertFalse { file -> file.imports.any { it.name.startsWith("coil3.") } }
     }
 
+    @Test
+    fun aMapper_neverWritesInTheUsersLanguage() {
+        // Its text stays in the ViewModel when the user changes the app's language; the composable writes it (ADR 0039).
+        AppSources.production
+            .filter { "/mapper/" in it.repoPath }
+            .assertFalse { file -> file.imports.any { it.name.endsWith(".LocaleFormat") || it.name.endsWith(".MoneyFormat") } }
+    }
+
+    @Test
+    fun aFeature_asksCurrentLanguage_neverThePlatformsLocale() {
+        // The phone's locale is not always the app's language, and a test can't set it (ADR 0039).
+        AppSources.production
+            .filter { file -> LANGUAGE_USERS.any { file.repoPath.startsWith(it) } }
+            .assertFalse { file -> file.imports.any { it.name in LOCALE_IMPORTS } }
+    }
+
     private companion object {
+        val LANGUAGE_USERS = listOf("feature/", "domain/", "data/")
+        val LOCALE_IMPORTS = setOf("java.util.Locale", "android.os.LocaleList", "platform.Foundation.NSLocale", "androidx.compose.ui.text.intl.Locale")
+
         val IMAGE_OWNERS = listOf("/composeApp/", "/core/presentation/")
         const val CORE_WEBVIEW = "/core/webview/"
         val WEB_VIEW_IMPORTS = listOf("android.webkit.", "androidx.webkit.", "platform.WebKit.", "platform.SafariServices.")

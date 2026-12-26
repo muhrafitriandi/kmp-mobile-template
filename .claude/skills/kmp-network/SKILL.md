@@ -107,7 +107,7 @@ fun createHttpClient(
 }
 
 /** Only system failures (5xx, I/O), only idempotent methods: never 4xx, never POST/PATCH. */
-internal fun HttpClientConfig<*>.installRetry() = install(HttpRequestRetry) {
+internal fun HttpClientConfig<*>.installRetry(maxRetries: Int = HttpClientDefaults.MAX_RETRIES) = install(HttpRequestRetry) {
     // … retryIf, retryOnExceptionIf, exponentialDelay
 }
 
@@ -234,7 +234,7 @@ suspend fun sendPhoto(photo: LocalFile, onProgress: (Float) -> Unit): EmptyResul
 
 ### Images and other public files
 
-**[Project]** `MediaHttpClient` ([ADR 0037](../../../docs/adr/0037-images.md)) is the client for files on hosts that aren't the backend. It shares the engine, timeouts, retries and log with the API's client, follows redirects, and sends no token and none of the app's headers. `AppImages` (`:composeApp`) gives it to Coil. Never load a stranger's URL with the API's `HttpClient`: that host would get the user's token.
+**[Project]** `MediaHttpClient` ([ADR 0037](../../../docs/adr/0037-images.md)) is the client for files on hosts that aren't the backend. It shares the engine and log with the API's client, gives up sooner on a silent host (`MediaClientDefaults`), follows redirects, and sends no token and none of the app's headers. `AppImages` (`:composeApp`) gives it to Coil. Never load a stranger's URL with the API's `HttpClient`: that host would get the user's token.
 
 ---
 
@@ -459,7 +459,7 @@ Built-in providers live in `core:network` (`header/HeaderProviders.kt`):
 
 | Provider | Header | Value |
 | --- | --- | --- |
-| `AcceptLanguageHeaderProvider` | `Accept-Language` | the language the UI shows, read **per request**: the device tag (`expect fun currentLanguageTag()`) when the app ships its language, else the default (`AppLanguages.uiLocaleTag`, `core:common`), so server text matches the screens |
+| `AcceptLanguageHeaderProvider` | `Accept-Language` | the language the UI shows, read **per request**: the device tag (`expect fun currentLanguageTag()`) when the app ships its language, else the default (`AppLanguage.uiLocaleTag`, `core:common`), so server text matches the screens |
 | `ClientIdHeaderProvider` | `X-Client-Id` | `NetworkConfig.clientId` (per environment) |
 | `RequestIdHeaderProvider` | `X-Request-Id` | `Uuid.random()` per request, to match client and server logs |
 | `DeviceInfoHeaderProvider` | `X-Device-Info` | JSON of `DeviceInfo(platform, osVersion, model, appVersion)`, encoded once |

@@ -46,6 +46,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_error_body
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_search_placeholder
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -158,8 +159,8 @@ private fun SearchResults(
 }
 
 internal val SampleArticles = listOf(
-    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/1"),
-    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", "2 Dec 2026", "https://example.com/2"),
+    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", LocalDate(2026, 12, 3), "https://example.com/1"),
+    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", LocalDate(2026, 12, 2), "https://example.com/2"),
 )
 
 @PreviewScreenSizes

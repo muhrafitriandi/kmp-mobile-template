@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -86,16 +87,13 @@ fun LabeledCheckbox(
         labelStyle = labelStyle,
         spacing = spacing.takeOrElse { LabeledCheckSpacing },
     ) {
-        TriStateCheckbox(
-            state = state,
-            onClick = null,
-            enabled = enabled,
-            colors = CheckboxDefaults.colors(
-                checkedColor = if (isError) scheme.error else colors.checkedColor,
-                uncheckedColor = if (isError) scheme.error else colors.uncheckedColor,
-                checkmarkColor = if (isError) scheme.onError else colors.checkmarkColor,
-            ),
+        val checkboxColors = CheckboxDefaults.colors(
+            checkedColor = if (isError) scheme.error else colors.checkedColor,
+            uncheckedColor = if (isError) scheme.error else colors.uncheckedColor,
+            checkmarkColor = if (isError) scheme.onError else colors.checkmarkColor,
         )
+        // Other colors, as in another theme starts the checkbox again: M3 would fade its colors after the rest of the screen (KMP-6302).
+        key(checkboxColors) { ControlSpace { TriStateCheckbox(state = state, onClick = null, enabled = enabled, colors = checkboxColors) } }
     }
 }
 
