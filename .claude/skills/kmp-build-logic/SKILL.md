@@ -191,7 +191,7 @@ kotlin {
 - `StartupBenchmarks`: cold start-up without and with the profile (`timeToInitialDisplayMs`). The profile stays only while it measurably helps.
 - `ScrollBenchmarks`: how long each frame takes while the article list scrolls (`frameDurationCpuMs`, `frameOverrunMs`), so "it stutters" becomes a number to compare before and after a change. Compare P95 and P99, not the median.
 - **[Project]** One command runs them on the connected phone and prints the table: `bash scripts/benchmark.sh startup|scroll|all`. A new benchmark is a `<Name>Benchmarks` class in `:baselineprofile`, and the script finds it by that name. Scrolling isn't measured on CI: an emulator without a GPU says little about it.
-- CI: `.github/workflows/baseline-profile.yml`, by hand or on a PR labelled `baseline-profile`. It generates the profile on an emulator, commits it to the PR branch, and writes the benchmark table to the run summary (`scripts/benchmark-summary.mjs`). Re-run it after a big UI or dependency change.
+- CI: `.github/workflows/baseline-profile.yml`, by hand or on a PR labelled `baseline-profile`. It generates the profile on an emulator, commits it to the PR branch, starts `ci` for that commit (a commit made by a workflow starts no checks), and writes the benchmark table to the run summary (`scripts/benchmark-summary.mjs`). Re-run it after a big UI or dependency change.
 - **[Project]** The plugin adds the `benchmarkRelease` and `nonMinifiedRelease` build types to `:androidApp`. They don't get `src/release`, so the convention plugin adds the release-only sources to them (`BaselineProfileConfig`).
 - **[Project]** A new user journey worth profiling (a second start route, a heavy screen) gets a step in the generator, not a second generator.
 

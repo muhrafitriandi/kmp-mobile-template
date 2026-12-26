@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # starts ci.yml for the profile's commit
 
 env:
   # Same keys as ci.yml: the dev build needs every DEV_ key.
@@ -74,13 +75,19 @@ jobs:
           wc -l androidApp/src/main/generated/baselineProfiles/*.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Commit the profile to the PR branch
         if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add androidApp/src/main/generated/baselineProfiles
           if git diff --cached --quiet; then echo "Profile unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build: regenerate the baseline profile"
+          # The job takes 20 minutes: the branch may have new commits by now.
+          git pull --rebase
           git push
+          # A commit pushed with the workflow token starts no checks, and `main` requires `ci`.
+          gh workflow run ci.yml --ref "$GITHUB_HEAD_REF"
       - if: always()
         uses: actions/upload-artifact@v7
         with:

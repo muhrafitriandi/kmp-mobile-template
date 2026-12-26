@@ -8,6 +8,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # by baseline-profile.yml, for the commit it pushes to a PR
 
 concurrency:
   group: ci-${{ github.ref }}
