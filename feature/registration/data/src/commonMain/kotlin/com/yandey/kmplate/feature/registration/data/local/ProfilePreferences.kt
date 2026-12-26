@@ -18,8 +18,6 @@ internal data class StoredProfile(
     @SerialName("status") val status: StoredProfileStatus = StoredProfileStatus.SENT,
     /** A file from before the country field has none. */
     @SerialName("country") val country: String? = null,
-    /** A file from before the photo has none. */
-    @SerialName("photo_id") val photoId: String? = null,
 )
 
 /** Stored by name: never rename one after release. */

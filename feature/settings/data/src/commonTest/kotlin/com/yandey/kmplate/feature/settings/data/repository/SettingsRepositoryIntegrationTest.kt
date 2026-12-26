@@ -37,7 +37,7 @@ class SettingsRepositoryIntegrationTest {
     private fun TestScope.repository() = SettingsRepositoryImpl(
         AppSettingsStore(
             DataStoreKeyValueStoreFactory(
-                AppDirectories(files = directory.toString(), cache = directory.toString()),
+                AppDirectories(directory.toString()),
                 TestAppDispatchers(StandardTestDispatcher(testScheduler)),
                 ApplicationScope(backgroundScope),
                 FakeDataCipher(),

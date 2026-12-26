@@ -8,5 +8,5 @@ import kotlin.random.Random
 actual fun testAppDirectories(): AppDirectories {
     val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
     val directory = File(cache, "test_files_${Random.nextLong().toULong()}").apply { mkdirs() }
-    return AppDirectories(files = directory.absolutePath, cache = File(directory, "cache").absolutePath)
+    return AppDirectories(files = directory.absolutePath)
 }

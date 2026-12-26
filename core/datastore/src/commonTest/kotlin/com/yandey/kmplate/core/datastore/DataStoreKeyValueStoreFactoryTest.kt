@@ -15,7 +15,7 @@ class DataStoreKeyValueStoreFactoryTest {
     fun aNameWithoutTheJsonExtension_orAPath_isRejected() = runTest {
         val factory =
             DataStoreKeyValueStoreFactory(
-                AppDirectories(files = "/data/app", cache = "/data/cache"),
+                AppDirectories("/data/app"),
                 TestAppDispatchers(StandardTestDispatcher(testScheduler)),
                 ApplicationScope(backgroundScope),
                 FakeDataCipher(),

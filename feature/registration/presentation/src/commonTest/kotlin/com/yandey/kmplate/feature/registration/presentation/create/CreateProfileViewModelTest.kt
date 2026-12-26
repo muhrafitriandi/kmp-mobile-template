@@ -1,9 +1,6 @@
 package com.yandey.kmplate.feature.registration.presentation.create
 
 import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.common.result.Result
-import com.yandey.kmplate.core.designsystem.component.UploadState
-import com.yandey.kmplate.core.platform.file.PickedFile
 import com.yandey.kmplate.core.presentation.error.ErrorDecision
 import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.form.AsyncCheck
@@ -11,7 +8,6 @@ import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.error.FakeErrorPresenter
-import com.yandey.kmplate.core.testing.platform.FakePickedFiles
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.registration.domain.model.Profile
@@ -20,12 +16,8 @@ import com.yandey.kmplate.feature.registration.domain.model.RegistrationError
 import com.yandey.kmplate.feature.registration.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.CreateProfileUseCase
 import com.yandey.kmplate.feature.registration.domain.usecase.ObserveProfileUseCase
-import com.yandey.kmplate.feature.registration.domain.usecase.SendProfilePhotoUseCase
-import com.yandey.kmplate.feature.registration.domain.validation.RegistrationRules
 import com.yandey.kmplate.feature.registration.domain.validation.UsernameAvailability
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.Res
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_not_sent
-import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_photo_too_large
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_password_mismatch
 import com.yandey.kmplate.feature.registration.presentation.generated.resources.registration_validation_username_taken
 import com.yandey.kmplate.feature.registration.presentation.model.ProfileUiModel
@@ -42,14 +34,11 @@ import kotlin.test.Test
 
 class CreateProfileViewModelTest {
     private val repository = FakeProfileRepository(takenUsernames = setOf("astronaut"))
-    private val pickedFiles = FakePickedFiles()
     private val messages = UserMessageController()
 
     private fun viewModel(errors: ErrorPresenter = FakeErrorPresenter()) = CreateProfileViewModel(
         registration = RegistrationForm(UsernameAvailability(CheckUsernameAvailabilityUseCase(repository))),
         createProfile = CreateProfileUseCase(repository),
-        sendPhoto = SendProfilePhotoUseCase(repository),
-        pickedFiles = pickedFiles,
         observeProfile = ObserveProfileUseCase(repository),
         messages = messages,
         errors = errors,
@@ -338,106 +327,5 @@ class CreateProfileViewModelTest {
             vm.onEvent(CreateProfileUiEvent.Back)
             effects.awaitItem() shouldBe CreateProfileUiEffect.NavigateBack
         }
-    }
-
-    private val picked = CreateProfileUiEvent.PhotoPicked(PickedFile("content://photos/1"))
-
-    @Test
-    fun thePhotoButton_opensTheSystemsPicker() = runViewModelTest {
-        val vm = viewModel()
-        vm.test {
-            vm.onEvent(CreateProfileUiEvent.PickPhoto)
-            effects.awaitItem() shouldBe CreateProfileUiEffect.OpenPhotoPicker
-        }
-    }
-
-    @Test
-    fun aPickedPhoto_isSentAtOnce_andSavedWithTheProfile() = runViewModelTest {
-        val gate = CompletableDeferred<Unit>()
-        repository.photoGate = gate
-        val vm = viewModel()
-
-        vm.onEvent(picked)
-        vm.state.value.photo shouldBe PhotoUpload(FakePickedFiles.photo(), UploadState.Uploading, FakeProfileRepository.HALF_WAY)
-        gate.complete(Unit)
-        vm.state.value.photo?.state shouldBe UploadState.Done
-
-        fillValid(vm)
-        vm.onEvent(CreateProfileUiEvent.Submit)
-        repository.saved.single().photoId shouldBe "photo-1"
-    }
-
-    @Test
-    fun aProfile_isNotSavedWithoutItsPhoto_andTheUserIsTold() = runViewModelTest {
-        repository.photoResult = Result.Failure(DataError.Network.NO_INTERNET)
-        val vm = viewModel()
-        vm.onEvent(picked)
-        vm.state.value.photo?.state shouldBe UploadState.Failed
-        fillValid(vm)
-
-        vm.onEvent(CreateProfileUiEvent.Submit)
-        repository.saved.shouldBeEmpty()
-        messages.current.first() shouldBe UserMessage(UiText.Resource(Res.string.registration_photo_not_sent))
-
-        repository.photoResult = Result.Success("photo-2")
-        vm.onEvent(CreateProfileUiEvent.RetryPhoto)
-        vm.onEvent(CreateProfileUiEvent.Submit)
-        repository.sentPhotos.size shouldBe 2
-        repository.saved.single().photoId shouldBe "photo-2"
-    }
-
-    @Test
-    fun aRemovedPhoto_stopsItsUpload_andTheProfileIsSavedWithoutOne() = runViewModelTest {
-        val gate = CompletableDeferred<Unit>()
-        repository.photoGate = gate
-        val vm = viewModel()
-        vm.onEvent(picked)
-
-        vm.onEvent(CreateProfileUiEvent.RemovePhoto)
-        gate.complete(Unit)
-
-        vm.state.value.photo.shouldBeNull()
-        fillValid(vm)
-        vm.onEvent(CreateProfileUiEvent.Submit)
-        repository.saved.single().photoId.shouldBeNull()
-    }
-
-    @Test
-    fun anotherPhoto_takesThePlaceOfTheOneBeingSent() = runViewModelTest {
-        val gate = CompletableDeferred<Unit>()
-        repository.photoGate = gate
-        val vm = viewModel()
-        vm.onEvent(picked)
-
-        val second = FakePickedFiles.photo(sizeBytes = 10).copy(path = "/cache/picked/2")
-        pickedFiles.next = Result.Success(second)
-        repository.photoGate = null
-        vm.onEvent(picked)
-        gate.complete(Unit)
-
-        vm.state.value.photo shouldBe PhotoUpload(second, UploadState.Done, FakeProfileRepository.HALF_WAY, id = "photo-1")
-    }
-
-    @Test
-    fun aPhotoThatCannotBeUsed_isExplained_andTheOneBeforeStays() = runViewModelTest {
-        val vm = viewModel()
-        vm.onEvent(picked)
-        pickedFiles.next = Result.Success(FakePickedFiles.photo(sizeBytes = 5L * 1024 * 1024 + 1))
-
-        vm.onEvent(picked)
-
-        messages.current.first() shouldBe UserMessage(UiText.Resource(Res.string.registration_photo_too_large, RegistrationRules.PHOTO_MAX_MEGABYTES))
-        vm.state.value.photo?.file shouldBe FakePickedFiles.photo()
-        repository.sentPhotos.size shouldBe 1
-    }
-
-    @Test
-    fun aPhotoAlone_isAnUnsavedChange() = runViewModelTest {
-        val vm = viewModel()
-        vm.onEvent(picked)
-
-        vm.onEvent(CreateProfileUiEvent.Back)
-
-        vm.state.value.confirmingDiscard shouldBe true
     }
 }
