@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -106,6 +107,23 @@ class RemoteImageUiTest {
 
         downloads.getValue(MOON).complete(Color.Red)
         waitUntil { colors() == setOf(Color.Red) }
+    }
+
+    @Test
+    fun aSlowImage_shimmersOnAtOnce_whenItComesBack() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        show()
+        mainClock.advanceTimeBy(300)
+        colors() shouldBe setOf(StillShimmer.color)
+        onScreen = false
+        waitForIdle()
+
+        // Far less than the wait before a first shimmer.
+        mainClock.autoAdvance = false
+        onScreen = true
+        repeat(3) { mainClock.advanceTimeByFrame() }
+
+        colors() shouldBe setOf(StillShimmer.color)
     }
 
     @Test
@@ -218,7 +236,13 @@ class RemoteImageUiTest {
         setContent {
             AppTheme(dynamicColor = false, shimmerEffect = StillShimmer) {
                 fallbackColor = MaterialTheme.colorScheme.onSurfaceVariant
-                if (onScreen) RemoteImage(url, DESCRIPTION, Modifier.testTag(TAG).size(size), fallback = ColorPainter(Color.Green))
+                // What a lazy list does for its rows.
+                val rows = rememberSaveableStateHolder()
+                if (onScreen) {
+                    rows.SaveableStateProvider("row") {
+                        RemoteImage(url, DESCRIPTION, Modifier.testTag(TAG).size(size), fallback = ColorPainter(Color.Green))
+                    }
+                }
             }
         }
         waitForIdle()

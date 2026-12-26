@@ -25,6 +25,7 @@ import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -33,6 +34,11 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 class PreloadImagesUiTest {
     private val requests = mutableListOf<String>()
+    private val finished = mutableListOf<String>()
+
+    /** The one picture that takes as long as a test wants. */
+    private val slow = url(4)
+    private val slowAnswer = CompletableDeferred<Unit>()
     private val state = LazyListState()
     private val urls = List(20) { url(it) }
 
@@ -47,6 +53,7 @@ class PreloadImagesUiTest {
     @Test
     fun theNextRows_areLoadedOnce_beforeTheyAreOnTheScreen() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
+        slowAnswer.complete(Unit)
         show()
         waitUntil { requests.size == 3 + PRELOAD_ROWS }
         requests shouldContainExactlyInAnyOrder urls.take(3 + PRELOAD_ROWS)
@@ -68,6 +75,25 @@ class PreloadImagesUiTest {
         requests shouldNotContain url(4)
     }
 
+    @Test
+    fun scrollingPastASlowPicture_doesNotStartItOver() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        show()
+        waitUntil { slow in requests }
+        runOnIdle { state.requestScrollToItem(4) }
+        waitForIdle()
+        runOnIdle { state.requestScrollToItem(7) }
+        waitForIdle()
+
+        slowAnswer.complete(Unit)
+        waitUntil { slow in finished }
+        val asked = requests.count { it == slow }
+
+        runOnIdle { state.requestScrollToItem(4) }
+        waitForIdle()
+        requests.count { it == slow } shouldBe asked
+    }
+
     private fun ComposeUiTest.show() {
         SingletonImageLoader.setUnsafe { context ->
             ImageLoader.Builder(context).components {
@@ -75,6 +101,8 @@ class PreloadImagesUiTest {
                     Fetcher.Factory<Uri> { data, _, _ ->
                         Fetcher {
                             requests += data.toString()
+                            if (data.toString() == slow) slowAnswer.await()
+                            finished += data.toString()
                             ImageFetchResult(ColorImage(), isSampled = false, dataSource = DataSource.NETWORK)
                         }
                     },

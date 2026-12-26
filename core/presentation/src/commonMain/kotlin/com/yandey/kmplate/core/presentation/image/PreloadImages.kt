@@ -23,13 +23,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.TimeSource
 
-/** Enough to be ready when the user scrolls on, and little enough not to waste their data. */
+/** On each side of the screen. Enough to be ready when the user scrolls on, and little enough not to waste their data. */
 internal const val PRELOAD_ROWS: Int = 5
 
 /**
- * Loads the pictures of the next rows of a list before they come onto the screen, so [RemoteImage] has them ready. Place
- * it next to the list that has the same [state], whose first rows are [items]. [size] is the size a row gives its
- * picture, and [url] the picture's address.
+ * Loads the pictures of the next rows of a list before they come onto the screen, so [RemoteImage] has them ready, and
+ * keeps loading those of the last rows that left it, so scrolling past doesn't start a download over. Place it next to
+ * the list that has the same [state], whose first rows are [items]. [size] is the size a row gives its picture, and
+ * [url] the picture's address.
  */
 @Composable
 fun <T> PreloadImages(
@@ -52,10 +53,10 @@ fun <T> PreloadImages(
     }
 }
 
-/** The pictures on the screen, which their rows load, and the [next] ones. */
+/** The pictures on the screen, which their rows load, and those of the rows [near] it, the next ones first. */
 internal data class PreloadWindow(
     val visible: Set<String>,
-    val next: Set<String>,
+    val near: Set<String>,
 ) {
     companion object {
         /** Asks [urlOf] only for the rows in the window: this runs for every frame of a scroll. */
@@ -63,12 +64,14 @@ internal data class PreloadWindow(
             fun at(rows: IntRange) = rows.mapNotNullTo(LinkedHashSet()) { row -> urlOf(row)?.takeUnless { it.isBlank() } }
             if (visible.isEmpty()) return PreloadWindow(emptySet(), emptySet())
             val onScreen = at(visible)
-            return PreloadWindow(onScreen, at(visible.last + 1..visible.last + PRELOAD_ROWS) - onScreen)
+            val next = at(visible.last + 1..visible.last + PRELOAD_ROWS)
+            val previous = at(visible.first - PRELOAD_ROWS..<visible.first)
+            return PreloadWindow(onScreen, next + previous - onScreen)
         }
     }
 }
 
-/** The downloads that run ahead of the list. Only used on the main thread. */
+/** The downloads that run for rows near the screen. Only used on the main thread. */
 private class Preloads(
     private val scope: CoroutineScope,
     private val loader: ImageLoader,
@@ -79,9 +82,9 @@ private class Preloads(
 
     /** Starts what is new. Stops what the list moved away from, but not what came onto the screen: its row waits for it. */
     fun moveTo(window: PreloadWindow) {
-        val left = jobs.keys - window.visible - window.next
+        val left = jobs.keys - window.visible - window.near
         left.forEach { jobs.remove(it)?.cancel() }
-        (window.next - jobs.keys).filterNot { it in failedImages }.forEach { url -> jobs[url] = scope.launch { load(url) } }
+        (window.near - jobs.keys).filterNot { it in failedImages }.forEach { url -> jobs[url] = scope.launch { load(url) } }
     }
 
     private suspend fun load(url: String) {

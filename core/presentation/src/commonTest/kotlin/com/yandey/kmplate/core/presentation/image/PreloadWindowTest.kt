@@ -10,14 +10,20 @@ class PreloadWindowTest {
 
     @Test
     fun theNextRows_followTheLastVisibleOne() {
-        window(urls, 2..4) shouldBe PreloadWindow(visible = setOf("2", "3", "4"), next = setOf("5", "6", "7", "8", "9"))
+        window(urls, 0..2) shouldBe PreloadWindow(visible = setOf("0", "1", "2"), near = setOf("3", "4", "5", "6", "7"))
+    }
+
+    @Test
+    fun theLastRowsThatLeft_comeAfterTheNextOnes() {
+        window(urls, 7..8).near.toList() shouldBe listOf("9", "10", "11", "12", "13", "2", "3", "4", "5", "6")
+        window(urls, 2..3).near.toList() shouldBe listOf("4", "5", "6", "7", "8", "0", "1")
     }
 
     @Test
     fun theEndOfTheList_andItsFooter_leaveFewerOrNone() {
-        window(urls, 15..17).next shouldBe setOf("18", "19")
+        window(urls, 15..17).near.take(3) shouldBe listOf("18", "19", "10")
         // The footer is a row of its own after the last item.
-        window(urls, 17..20) shouldBe PreloadWindow(visible = setOf("17", "18", "19"), next = emptySet())
+        window(urls, 17..20) shouldBe PreloadWindow(visible = setOf("17", "18", "19"), near = setOf("12", "13", "14", "15", "16"))
     }
 
     @Test
@@ -28,6 +34,6 @@ class PreloadWindowTest {
 
     @Test
     fun rowsWithoutAPicture_orWithOneOnTheScreen_areLeftOut() {
-        window(listOf("a", null, " ", "a", "b", "b"), 0..0) shouldBe PreloadWindow(visible = setOf("a"), next = setOf("b"))
+        window(listOf("a", null, " ", "a", "b", "b"), 0..0) shouldBe PreloadWindow(visible = setOf("a"), near = setOf("b"))
     }
 }
