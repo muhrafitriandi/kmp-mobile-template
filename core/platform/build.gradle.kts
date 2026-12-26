@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.convention.cmp.library)
+    alias(libs.plugins.convention.kmp.library)
     alias(libs.plugins.convention.koin)
     alias(libs.plugins.convention.android.device.test)
 }
@@ -9,12 +9,6 @@ kotlin {
         commonMain.dependencies {
             // api: Result and Error are in this module's API (ExternalActionError).
             api(projects.core.common)
-            // Copies a picked file in small pieces, on both platforms.
-            implementation(libs.kotlinx.io.core)
-        }
-        androidMain.dependencies {
-            // The system's file pickers, which return their result also after the app was ended (ADR 0038).
-            implementation(libs.androidx.activity.compose)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

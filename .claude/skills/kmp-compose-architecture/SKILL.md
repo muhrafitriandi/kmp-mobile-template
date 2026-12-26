@@ -33,7 +33,7 @@ Versions in use when this skill was last checked: Kotlin 2.4.21, Compose Multipl
 | `collectAsStateWithLifecycle`, `LocalLifecycleOwner`, `LifecycleStartEffect`, `LifecycleResumeEffect`, `repeatOnLifecycle` | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | `cmp.feature` |
 | `@Preview` (`androidx.compose.ui.tooling.preview.Preview`) | `org.jetbrains.compose.ui:ui-tooling-preview` (`ui-tooling` on the Android runtime classpath only) | `cmp.library` |
 | `stringResource`, `Res.string.*` (the module's own generated `Res`) | `org.jetbrains.compose.components:components-resources` | the feature's `build.gradle.kts` (live: `libs.compose.components.resources`); the API is also reachable through `core:designsystem` |
-| `RemoteImage` | `:core:presentation`, never Coil itself ([ADR 0037](../../../docs/adr/0037-images.md), Konsist `PlacementTest`) | `cmp.feature` |
+| `AsyncImage` | `io.coil-kt.coil3:coil-compose` + `io.coil-kt.coil3:coil-network-ktor3` (the network fetcher; without it remote URLs don't load) | the feature's `build.gradle.kts`, when it shows remote images (live: `feature/articles/presentation`; `kmp-build-logic`) |
 | `AppTheme`, tokens (`Spacing`, `ShapeTokens`), `AppIcons`, all components | `core:designsystem` | `cmp.feature` |
 | `ObserveEffects`, `UiText.asString()` | `core:presentation` | `cmp.feature` |
 | `ScreenScaffold`, `DeviceConfiguration`, `currentDeviceConfiguration()` | `core:designsystem` (`layout`) | `cmp.feature` |
@@ -245,8 +245,6 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 ### Web pages in the app
 
-**[Project]** The user picks a file with the system's own picker, never with a storage permission ([ADR 0038](../../../docs/adr/0038-files.md)). The Entry holds `val picker = rememberFilePicker { viewModel.onEvent(PhotoPicked(it)) }` and opens it from an effect (`picker.pick(PickableFiles.Photo)`). The ViewModel calls `PickedFiles.keep(picked, maxSizeBytes)`, which copies the file into the app and gives a `LocalFile` or a `PickedFileError`; tests use `FakePickedFiles`. Pass the `LocalFile` on, never the `PickedFile`: its address stops working. `RemoteImage` shows it by its `path`. Live: the photo in the registration sample (`CreateProfileViewModel`), which is sent as soon as it is picked and saved with the profile.
-
 **[Project]** A page inside the app is a `WebPage` from `core:webview` ([ADR 0035](../../../docs/adr/0035-core-webview.md)); any other page opens in the browser through `ExternalActions`. No feature uses a platform's web view (Konsist: `PlacementTest`). Live, to copy from: `feature/webpages` (`SiteEntry` a website, `FeedbackEntry` a page that talks to the app).
 
 - The ViewModel injects `WebSites` and turns the URL into a `WebAddress`: `sites.address(url)` returns `WebPageError.SITE_NOT_ALLOWED` for anything outside `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING` (`help.example.com, *.example.com`, or `none`). The address goes into the `UiState`; a screen can't build one itself. In a ViewModel test: `WebSites.parse("help.example.com")`.
@@ -324,8 +322,8 @@ internal fun ArticleList(
 - **[Project]** A paged list is `PagedLazyColumn` (`core:presentation`): it owns the end trigger and the footers. A feature never writes its own load-more `snapshotFlow`.
 - **[Compose]** Fixed extra rows (footer, header) get a constant key that can't collide with item ids (`FooterKeys.LOADING`).
 - **[Compose]** Mixed row types (headers + items + ads) pass `contentType` so rows are reused only for the same layout.
-- **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. A picture from a URL is a `RemoteImage` with a fixed size (`ThumbnailSize`), so rows don't jump when it arrives; it draws the loading and the failed state itself, and a decorative one has `contentDescription = null`.
-- **[Project]** Judge scrolling on a release build (`./gradlew :androidApp:installDevRelease`), never on debug: Android compiles a debug build's code while the list scrolls, so it freezes where release doesn't (KMP-5907). To compare two versions, measure instead of looking: `bash scripts/benchmark.sh scroll` (**kmp-build-logic**, "Baseline profiles").
+- **[Compose]** Rows take a UI model and a lambda (`ArticleRow(article, onClick)`), never the whole state. Remote images inside rows use Coil's `AsyncImage` with a fixed size (`ThumbnailSize`) so rows don't jump when the image arrives; decorative images have `contentDescription = null`.
+- **[Project]** Judge scrolling on a release build (`./gradlew :androidApp:installDevRelease`), never on debug: Android compiles a debug build's code while the list scrolls, so it freezes where release doesn't (KMP-5907).
 - **[Compose]** Scroll-driven events (load more, "scroll to top" visibility) read `LazyListState` inside `snapshotFlow` or `derivedStateOf`, never `listState.layoutInfo` directly in composition (that recomposes on every scroll frame).
 - **[Compose]** Never nest a vertically scrolling lazy list inside `verticalScroll`; use one `LazyColumn` with `item { }` sections. A short, fixed detail screen uses `Column(Modifier.verticalScroll(rememberScrollState()))` (live `ArticleContent`).
 - Paging, and what stops a page from loading twice: **kmp-data-layer** [Paging](../kmp-data-layer/SKILL.md#paging) and **kmp-presentation-mvi** [Paged lists](../kmp-presentation-mvi/SKILL.md#paged-lists).
@@ -410,8 +408,8 @@ InputField(
 ```kotlin
 // feature/articles — list/ArticleListScreen.kt (live code)
 internal val SampleArticles = listOf(
-    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", LocalDate(2026, 12, 3), "https://example.com/1"),
-    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", LocalDate(2026, 12, 2), "https://example.com/2"),
+    ArticleUiModel(1, "Starship clears its 12th flight", "The booster was caught again.", null, "SpaceNews", "3 Dec 2026", "https://example.com/1"),
+    ArticleUiModel(2, "Artemis crew names its capsule", "A name for the next lunar flight.", null, "NASA", "2 Dec 2026", "https://example.com/2"),
 )
 
 @PreviewScreenSizes

@@ -18,13 +18,6 @@ class FakeExternalActions : ExternalActions {
     /** What the next call returns once its input is valid. */
     var nextResult: EmptyResult<ExternalActionError> = Result.Success(Unit)
 
-    override var hasLanguageSettings: Boolean = true
-
-    override fun openLanguageSettings(): EmptyResult<ExternalActionError> {
-        calls += "openLanguageSettings"
-        return nextResult
-    }
-
     override fun openUrl(url: String): EmptyResult<ExternalActionError> {
         calls += "openUrl $url"
         return when (val valid = ExternalUrls.validate(url)) {

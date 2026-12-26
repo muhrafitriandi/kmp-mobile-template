@@ -14,7 +14,7 @@ private const val ITERATIONS = 10
 
 /**
  * Cold start-up with and without the baseline profile, the number that decides whether the profile stays:
- * `bash scripts/benchmark.sh startup`.
+ * `./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
  * Compare `timeToInitialDisplayMs` of the two tests; an emulator only shows the direction, a real phone the size.
  */
 @RunWith(AndroidJUnit4::class)

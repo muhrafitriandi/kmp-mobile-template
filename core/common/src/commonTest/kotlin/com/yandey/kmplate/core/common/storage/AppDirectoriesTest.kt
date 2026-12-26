@@ -6,7 +6,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 class AppDirectoriesTest {
-    private val directories = AppDirectories(files = "/var/mobile/Documents", cache = "/var/mobile/Caches")
+    private val directories = AppDirectories("/var/mobile/Documents")
 
     @Test
     fun aFileName_isResolvedInTheFilesDirectory_includingUnicode() {
