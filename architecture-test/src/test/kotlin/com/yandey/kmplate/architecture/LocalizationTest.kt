@@ -69,6 +69,22 @@ class LocalizationTest {
         problems.shouldBeEmpty()
     }
 
+    @Test
+    fun android_offersTheAppLanguages() {
+        val declared = LOCALE_NAME.findAll(File(repoRoot, ANDROID_LOCALES).readText()).map { it.groupValues[1] }.toList()
+
+        val problems = if (declared == appLanguages) emptyList() else listOf("$ANDROID_LOCALES lists $declared, not $appLanguages")
+        problems.shouldBeEmpty()
+    }
+
+    @Test
+    fun android_keepsTheScreenOpen_whenTheLanguageChanges() {
+        // Without this the system starts the activity again, and the screen is black for a moment (ADR 0039).
+        val handled = CONFIG_CHANGES.find(File(repoRoot, ANDROID_MANIFEST).readText())?.groupValues?.get(1)?.split('|').orEmpty()
+
+        (listOf("locale", "layoutDirection") - handled.toSet()).map { "$ANDROID_MANIFEST configChanges lacks $it" }.shouldBeEmpty()
+    }
+
     /** Keys to text (with placeholders), arrays to their sizes, and plurals to their text per quantity. */
     private data class Strings(
         val texts: Map<String, String>,
@@ -128,9 +144,13 @@ class LocalizationTest {
     }
 
     private companion object {
-        /** Add a language to `AppLanguages.supported`; this test then lists every file it needs and checks iOS. */
+        /** Add a language to `AppLanguages.supported`; this test then lists every file it needs and checks what Android and iOS offer. */
         const val APP_LANGUAGES_SOURCE = "core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/locale/AppLanguages.kt"
         const val IOS_INFO_PLIST = "iosApp/iosApp/Info.plist"
+        const val ANDROID_LOCALES = "androidApp/src/main/res/xml/locales_config.xml"
+        const val ANDROID_MANIFEST = "androidApp/src/main/AndroidManifest.xml"
+        val CONFIG_CHANGES = Regex("""android:configChanges="([^"]+)"""")
+        val LOCALE_NAME = Regex("""<locale android:name="([^"]+)"""")
         val SUPPORTED_DECLARATION = Regex("""val supported: List<String> = listOf\(([^)]*)\)""")
         val QUOTED = Regex(""""([^"]+)"""")
         val BUNDLE_LOCALIZATIONS = Regex("""<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>""", RegexOption.DOT_MATCHES_ALL)

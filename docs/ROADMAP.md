@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language).
 
 ---
 
@@ -257,7 +257,7 @@ Why here: settings (Phase 18) gives the language choice a home, and the font-sca
 - [x] Locale-aware date and number formatting (KMP-1902: `LocaleFormat` in `core:designsystem`, `LocaleFormatTest` passes on the JVM and the iOS simulator) behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
 - [x] RTL (KMP-1903: `@PreviewRtl`, `RatingBar` mirrored, nine auto-mirrored icons guarded by `DirectionalIconsTest`): `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
 - [x] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`; KMP-1904: `AppLanguages` sends a supported language only)
-- [ ] Optional, owner decision: per-app language from settings (Android 13 `localeConfig`, iOS per-app language in Settings)
+- [x] Per-app language from settings (approved with Cycle 10, built in Phase 63: KMP-6301)
 - [x] Accessibility (KMP-1905 / KMP-1906: emulator workflow `android-device.yml`; `enablePlatformAccessibilityChecks()` in every UI test, enforced by `CodingRulesTest`; touch targets fixed in five components; ADR 0007):
   - audit touch targets (48 dp minimum) and content descriptions in both features
   - turn on `enableAccessibilityChecks()` in the Android device UI tests
@@ -270,7 +270,7 @@ Done here:
 - **Dates localized:** `LocaleFormatTest` expects "Dec 3, 2026" and "3 Des 2026" and passes on Android and iOS.
 - **Every string in both languages:** `LocalizationTest` (Konsist) checks the keys of every `values` folder and the iOS `CFBundleLocalizations`.
 
-The per-app language stays an owner decision. Owner steps:
+The per-app language came with Phase 63. Owner steps:
 - [ ] Set the device language to Indonesian on Android and iOS: both apps show Indonesian (on Android also check a device that reports `in`)
 - [ ] Open the RTL and `@PreviewFontScale` previews in Android Studio: mirrored layouts, nothing clipped at 2.0
 - [ ] Accept or reject [ADR 0007](adr/0007-android-test-libraries-in-test-code.md) (an Android-only test library in test code)
@@ -2167,6 +2167,125 @@ Goal: apps made from the template can take its later improvements, and a new eng
 - [x] CI leftover: check whether two unnamed `@Single PeriodicTask` bindings can replace each other in Koin; add a test, and fix it if it's real (KMP-4102: it was real, two `PeriodicTask` functions are one key and only one task ran. Each task is now its own class, Konsist forbids a list member as a binding function, and `KoinGraphContractTest` names both declared tasks on the device and the simulator)
 
 **Verify:** a renamed copy from the previous tag takes the newest template release by following `UPGRADING.md` and passes `check`. Each handbook recipe is followed once in CI or by hand, with the result recorded.
+
+## Cycle 10 (Phases 60–63): speed, images, files, language
+
+**Approved by the owner on 2026-12-25**, while Phase 54 still waits for an iOS run on `main`. The phases run in order, one at a time.
+
+**Order and why.**
+- **60 first:** its scrolling benchmark shows whether the images of 61 make lists slower.
+- **61 before 62:** the profile photo of 62 is shown with the shared image component.
+- **63 last:** it depends on none of the others.
+
+**Rules for every ticket:** as in Cycles 5–9 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure-) | none | ✅ |
+| 10 | 61 | [Images done once](#phase-61-images-done-once-) | 60 | ✅ |
+| 10 | 62 | [Sending files](#phase-62-sending-files-) | 61 | ✅ |
+| 10 | 63 | [App language](#phase-63-app-language-) | none | ✅ |
+
+## Phase 60: Speed you can measure ✅
+
+Goal: "it feels slow" becomes a number, and start-up does no slow work on the main thread.
+
+- [x] KMP-6001: a scrolling benchmark on a release build, run on a connected phone with one command; not on CI
+- [x] KMP-6002: the encryption and settings-file setup leaves the main thread at start-up
+- [x] KMP-60xx: close-out
+
+**Verify:** both benchmarks give numbers before and after; a test fails when that setup is back on the main thread.
+
+Result (2026-12-25):
+- **Scrolling (KMP-6001):** `bash scripts/benchmark.sh scroll` flings the article list of a release build on the connected phone and prints the frame times, with and without the Baseline Profile. `startup` and `all` work the same way. None of them runs on CI: an emulator's numbers mislead, so the script refuses one.
+- **Start-up (KMP-6002):** `DataCipherImpl` and `SecureStoreImpl` read their key and open their file at the first use, off the main thread, instead of when Koin builds them. The rule is in the `kotlin-coroutines` skill.
+- **Verified:** `KoinGraphTest` builds the whole graph on the main thread with StrictMode on and fails with the file and line of every read there. With the fix taken out it failed at `SecureStoreImpl.kt:28`; with the fix it passes (run 51810005961). A second test reads the disk on purpose and checks that it is found.
+- **Start-up numbers:** time to the first frame with the Baseline Profile, median of each run on an emulator (run 51810844453, two runs each, in turns): 1050 and 961 ms before, 955 and 1022 ms after. **The difference is smaller than the noise.** What the ticket gives is a main thread that no longer waits for the keystore and the disk, not a faster start that these numbers can show.
+- **Scroll numbers:** this phase changes nothing about scrolling. The before and after come with the shared image in Phase 61, which does.
+- **Not explained:** one earlier start-up run with the fix failed on an emulator that had just started (run 51808358889). Five later runs, two of the old code and three with the fix, passed.
+- **CI (last run of each PR):**
+  - #286 (0ec70cd): CI 51808473305, Scaffold 51808473232.
+  - #287 (cce590b): CI 51810757803, Scaffold 51810757747, Android device 51810758554.
+
+Owner steps:
+- [ ] Run `bash scripts/benchmark.sh startup` and `scroll` once on a phone and note the numbers: they are the ones to compare a later change with
+- [ ] Delete the Phase 60 branches once merged (`KMP-6001-scroll-benchmark`, `KMP-6002-startup-off-main`, and this close-out)
+
+## Phase 61: Images done once ✅
+
+Goal: every image in the app loads by the app's own rules, and a feature writes no code for loading or failure.
+
+- [x] KMP-6101: one image setup with an ADR: the app's network rules, memory and disk limits
+- [x] KMP-6102: one shared image component with a loading and a failure look, and a Konsist rule that features use it
+- [x] KMP-61xx: close-out
+
+**Verify:** tests for a slow, a missing and a failed image; the scrolling benchmark doesn't get worse.
+
+Result (2026-12-25):
+- **One setup (KMP-6101, ADR 0037):** `AppImages` in `:composeApp` loads every image through `MediaHttpClient`, so with the app's timeouts, retries and log and without the user's token. A fifth of the app's memory and 100 MB on disk are the limits.
+- **One component (KMP-6102):** `RemoteImage` in `core:presentation` has the loading and the failure look. `PlacementTest` fails when another module uses the image library.
+- **A bug the tests found:** the library also keeps failed answers on disk, so a picture that was missing for a moment would have stayed missing. Only pictures are kept now (`KeepOnlyPictures`).
+- **Verified:** `RemoteImageUiTest` covers a slow, a missing and a failed picture, and `AppImagesUiTest` the disk, on an emulator and the iOS simulator. The full local check passed for each ticket, and the scaffold check on KMP-6102.
+- **Scrolling doesn't get worse:** P95 of `frameDurationCpuMs` with the Baseline Profile on an emulator, old code against both tickets, in turns: 301 → 257, 304 → 267 (run 51813404886), 273 → 264, 264 → 241 ms (run 51825368734). The median is noise: 159 → 182 and 161 → 186 ms in the first run, 180 → 172 and 172 → 171 ms in the second. The fade-in makes no difference (run 51820298008). An emulator draws without a graphics chip, so only the comparison counts, not the numbers.
+- **CI (last run of each PR):**
+  - #288 (6a8b0be): CI 51817397193, Scaffold 51817397150, Android device 51817397181, iOS 51817397267.
+  - #290 (b505ae9): CI 51820274651, Scaffold 51820274703, Android device 51820274664, iOS 51820274681 (its second half got no Mac and was started again; the same tests passed in the iOS run of #291, which holds this code).
+
+Owner steps:
+- [ ] Accept ADR 0037
+- [ ] Run `bash scripts/benchmark.sh scroll` on a phone with `main` before and after the merge
+- [ ] Delete the Phase 61 branches once merged (`KMP-6101-image-setup`, `KMP-6102-remote-image`, and this close-out)
+
+## Phase 62: Sending files ✅
+
+Goal: a feature lets the user pick a file and sends it, with progress and typed errors.
+
+- [x] KMP-6201: pick a photo or a file on both platforms, with no permission
+- [x] KMP-6202: upload with progress, cancel and typed errors, without the whole file in memory
+- [x] KMP-6203: a profile photo in the `registration` sample
+- [x] KMP-62xx: close-out
+
+**Verify:** tests for a large file, a cancelled upload and a lost connection.
+
+Result (2026-12-25):
+- **Picking (KMP-6201, ADR 0038):** `rememberFilePicker` opens the system's own picker, so the app asks for no permission. `PickedFiles.keep` copies the choice into the cache in small pieces, refuses a file over the limit, and deletes copies after a day.
+- **Sending (KMP-6202):** `fileBody` sends the file from the disk with progress; cancelling the coroutine stops it. A connection that breaks off on Android is `NO_INTERNET` now, not an unknown error. An upload is never written to the log.
+- **The sample (KMP-6203):** the registration form picks, shows, sends, repeats and removes a profile photo. It has no server, so `PhotoServiceLocalDataSource` stands in for one.
+- **Verified:** `FileBodyTest` sends through the app's real client: a 50 MB file of which only what was sent is read, a cancelled upload and a lost connection. `PickedCopiesTest`, `PickedFilesTest` (emulator) and `PickedFilesSimulatorTest` (iOS) cover the copies. The full local check passed for each ticket, and the scaffold check on KMP-6203.
+- **Not tested:** the system's pickers themselves, which need a person, and an upload to a real server.
+- **CI (last run of each PR):**
+  - #291 (e4b905f): CI 51825524564, Scaffold 51825524640, Android device 51825524644, iOS 51825524552.
+  - #292 (365bd29): CI 51825528309, Scaffold 51825528426, Android device 51825528327, iOS 51825528346.
+  - #293 (f063a58): CI 51825533959, Scaffold 51825534004, Android device 51825533924, iOS 51825533925.
+
+Owner steps:
+- [ ] Accept ADR 0038
+- [ ] In the registration form, pick a photo on an Android phone and an iPhone, then turn the network off during the upload and try again
+- [ ] Delete the Phase 62 branches once merged (`KMP-6201-pick-files`, `KMP-6202-upload`, `KMP-6203-profile-photo`, and this close-out)
+
+## Phase 63: App language ✅
+
+Goal: the user picks the app's language apart from the phone's (the open decision of Phase 19).
+
+- [x] KMP-6301: the user picks the app's language in the settings screen, on every supported Android version and iOS (at first a link to the system's page, Android 13+ only; changed on the owner's request on 2026-12-26)
+- [x] KMP-63xx: close-out
+- [x] KMP-6302: a theme change shows everywhere in the same frame; with quick taps, the top bar and list rows stayed behind (found by the owner on 2026-12-26)
+- [x] KMP-6303: with large text, no component breaks a word in two or cuts text off (found by the owner in `BottomNavBar` on 2026-12-26); `checkInEveryUserSetting` finds such texts
+- [x] KMP-6304: the settings screen offers wallpaper colors only where the phone has them: Android 12 and later (found by the owner on 2026-12-26)
+
+**Verify:** texts, dates and the language sent to the server change together.
+
+Result (2026-12-25):
+- **The language (KMP-6301, ADR 0039):** the settings screen opens a list: follow phone, English, Bahasa Indonesia. A choice changes everything on screen at once and is kept. Android 13+ and iOS store it as their own setting for the app, so the system's page agrees; on Android 8 to 12 the app stores it.
+- **Dates follow too:** they are written where they are drawn, because a ViewModel lives on when the language changes. A Konsist rule keeps formatting out of the mappers.
+- **Verified:** the app was driven on emulators with Android 8, 11 and 14 (temporary run 51908465111): picking Indonesian in the settings changes the open screen, and after a restart the app is still Indonesian, dates included. `AppLanguageTest` checks texts, a date, `Accept-Language`, a turned screen and the next start, and passed on the same versions. `AppLanguageUiTest` checks the same on the iOS simulator, on the settings screen of the real app. `LocalizationTest` compares the lists of both systems with the app's languages. The full local check and the scaffold check passed.
+- **Not tested:** the change on a real iPhone, and whether iOS also offers the choice in its Settings to a user with one phone language.
+- **CI (last run):** #294 (adf77c7): CI 51825534067, Scaffold 51825534036, Android device 51825533989, iOS 51825534062.
+
+Owner steps:
+- [ ] Accept ADR 0039
+- [ ] On an iPhone and an Android phone, best also one with Android 8 to 12: pick Indonesian in the app's settings, look at the article dates, close the app and open it again. On the iPhone, also open the photo picker in the registration form
+- [ ] Delete the Phase 63 branches once merged (`KMP-6301-app-language`, and this close-out)
 
 ---
 

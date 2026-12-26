@@ -177,7 +177,7 @@ class ${Store}IntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.store() = $Store(
-        DataStoreKeyValueStoreFactory(AppDirectories(directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope), FakeDataCipher()),
+        DataStoreKeyValueStoreFactory(AppDirectories(files = directory.toString(), cache = directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope), FakeDataCipher()),
     )
 
     @Test
