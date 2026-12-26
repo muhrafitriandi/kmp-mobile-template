@@ -14,6 +14,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
+import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.Size
 import kotlinx.coroutines.CoroutineScope
@@ -89,8 +90,8 @@ private class Preloads(
 
     private suspend fun load(url: String) {
         val started = TimeSource.Monotonic.markNow()
-        // The size and scale of the row's own request, so the row finds the picture in memory.
-        val request = ImageRequest.Builder(context).data(url).size(size).scale(Scale.FILL).build()
+        // Asks as the row's own request does, so each finds in memory what the other loaded.
+        val request = ImageRequest.Builder(context).data(url).size(size).scale(Scale.FILL).precision(Precision.INEXACT).build()
         if (loader.execute(request) is ErrorResult) failedImages.add(url, took = started.elapsedNow())
     }
 }

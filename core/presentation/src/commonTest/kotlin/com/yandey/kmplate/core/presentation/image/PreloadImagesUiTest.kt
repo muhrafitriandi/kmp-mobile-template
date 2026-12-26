@@ -61,7 +61,8 @@ class PreloadImagesUiTest {
         runOnIdle { state.requestScrollToItem(3) }
         waitUntil { url(10) in requests }
 
-        // Rows 3 to 5 came from memory.
+        // Rows 3 to 5 came from memory, and so did rows 0 to 2 for the preload after they left the screen.
+        waitForIdle()
         requests.size shouldBe requests.toSet().size
     }
 
