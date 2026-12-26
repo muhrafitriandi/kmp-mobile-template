@@ -120,6 +120,7 @@ graph TD
     core_network --> core_common
     core_observability --> core_common
     core_platform --> core_common
+    core_platform --> core_datastore
     core_presentation --> core_common
     core_presentation --> core_designsystem
     core_security --> core_common
