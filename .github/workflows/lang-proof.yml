@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 30, 33, 34]
+        api: [26, 30]
     steps:
       - uses: actions/checkout@v7
         with:

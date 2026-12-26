@@ -79,8 +79,8 @@ internal class StoredLanguageSetting(
     private fun show(language: AppLanguage?) {
         val locales = localesFor(language)
         LocaleList.setDefault(locales)
+        state.update(language) // before the activities: keepLanguage compares them with the choice
         activities.toList().forEach { it.show(locales) }
-        state.update(language)
     }
 
     /** Android gives an activity the phone's languages again with a change it handles itself. */
