@@ -1,29 +1,51 @@
-# A PR's iOS run that got no Mac from GitHub says nothing about the code, but shows as a red check (ADR 0041). This takes
-# such a run off the PR and leaves a green status that says what was skipped. A run in which a test or a build failed stays
-# red, and so do nightly and manual runs. It runs from `main`, never with a PR's code.
+# When GitHub has no Mac for the iOS checks (ADR 0041): a PR stays green with a neutral check that says what isn't tested
+# yet, and the missing jobs start again every 3 hours, for labelled PRs and for the last nightly run on `main`.
+# Runs from `main`, never with a PR's code. A waiting iOS job uses no runner; each round here is a minute on Linux.
 name: iOS without a Mac
 
 on:
   workflow_run:
     workflows: [iOS]
     types: [completed]
+  schedule:
+    - cron: "47 */3 * * *"
+  workflow_dispatch: # a round by hand
 
 permissions:
   contents: read
-  checks: read
-  actions: write # deletes the run
-  statuses: write
+  pull-requests: read
+  checks: write # the check that takes the place of the run
+  actions: write # deletes a PR's run without a Mac, starts the missing jobs
+
+# One at a time per branch. A skipped round is made up for by the next one.
+concurrency:
+  group: ios-without-a-mac-${{ github.event.workflow_run.head_branch || 'retry' }}
+
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
-  skip:
-    name: skip ios without a mac
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
+  # PR runs, and retries of them (started by this workflow's token). Nightly and manual runs keep their red result.
+  settle:
+    name: settle the ios run
+    if: >-
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion) &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.actor.login == 'github-actions[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: node scripts/ios-without-a-mac.mjs "$RUN_ID"
+      - run: node scripts/ios-without-a-mac.mjs settle "$RUN_ID"
         env:
           RUN_ID: ${{ github.event.workflow_run.id }}
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
+
+  retry:
+    name: retry the missing ios jobs
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/ios-without-a-mac.mjs retry
