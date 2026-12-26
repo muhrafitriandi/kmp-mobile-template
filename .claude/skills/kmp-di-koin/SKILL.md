@@ -221,7 +221,10 @@ fun appDatabase(factory: DatabaseFactory): AppDatabase = factory.create(Database
 
 // composeApp — iosMain/.../di/PlatformAppBindings.ios.kt (live code, abridged): where the app keeps its files
 @Single
-fun appDirectories(): AppDirectories = AppDirectories(files = directory(NSDocumentDirectory), cache = directory(NSCachesDirectory))
+@OptIn(ExperimentalForeignApi::class)
+fun appDirectories(): AppDirectories {
+    // … the one Documents-directory lookup
+}
 
 // core/security — androidMain/.../SecureStoreImpl.kt (live code, abridged)
 @Single

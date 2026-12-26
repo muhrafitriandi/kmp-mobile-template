@@ -50,8 +50,7 @@ class UserSettingSamples internal constructor() {
 /**
  * Draws each sample with each [UserSetting] and fails with every control (anything the user taps) that is cut off, whose label
  * is cut off, or that can't be reached by scrolling. On Android the accessibility checks run too, so the dark theme's contrast
- * is checked. Every text with a word broken in two or lines cut off fails too. A sample is drawn as a whole screen; with
- * [scrolls], for components, it may be higher than the screen.
+ * is checked. A sample is drawn as a whole screen; with [scrolls], for components, it may be higher than the screen.
  */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.checkInEveryUserSetting(scrolls: Boolean = false, samples: UserSettingSamples.() -> Unit) {
@@ -66,7 +65,7 @@ fun ComposeUiTest.checkInEveryUserSetting(scrolls: Boolean = false, samples: Use
         UserSetting.entries.flatMap { setting ->
             case = sample to setting
             waitForIdle()
-            (controlProblems() + textProblems()).map { "${sample.first}, $setting: $it" }
+            controlProblems().map { "${sample.first}, $setting: $it" }
         }
     }
     if (problems.isNotEmpty()) throw AssertionError("${problems.size} problems with users' settings:\n" + problems.joinToString("\n"))

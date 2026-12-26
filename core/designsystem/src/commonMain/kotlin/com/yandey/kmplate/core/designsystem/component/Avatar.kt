@@ -17,6 +17,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -26,14 +27,17 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.common_presence_away
@@ -109,6 +113,10 @@ private fun AvatarShape.shape(side: Dp): Shape = when (this) {
     AvatarShape.Square -> RoundedCornerShape(maxOf(SquareMinRadius, side * SQUARE_FRACTION))
 }
 
+/** A text size tied to the avatar's fixed side, so initials don't grow past it with the font scale. */
+@Composable
+internal fun Dp.fixedSp(): TextUnit = with(LocalDensity.current) { toSp() }
+
 /**
  * A person or account: [initials], a photo ([image]) or a generic icon ([icon], else a person), picked by [content].
  * [status] adds a presence dot that screen readers announce. Give [contentDescription] when the avatar isn't next to
@@ -148,7 +156,14 @@ fun Avatar(
             Box(contentAlignment = Alignment.Center) {
                 when {
                     content == AvatarContent.Image && image != null -> Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    content == AvatarContent.Initials -> MarkText(initials.take(2).uppercase(), side * INITIALS_FRACTION)
+
+                    content == AvatarContent.Initials -> Text(
+                        initials.take(2).uppercase(),
+                        fontSize = (side * INITIALS_FRACTION).fixedSp(),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+
                     else -> Icon(icon ?: AppIcons.Person, contentDescription = null, modifier = Modifier.size(side * ICON_FRACTION))
                 }
             }

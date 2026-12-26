@@ -100,13 +100,13 @@ add_app_route() {
   insert_after "$file" "val appRoutes: List<NavRoute> = listOf(" "    $1Route.$2,"
 }
 
-# The app's languages, read from the entries of AppLanguage (the first is the default, in values/). Sets: languages.
+# The app's languages, read from AppLanguages.supported (the first is the default, in values/). Sets: languages.
 read_languages() {
   local file
-  file="$(find core/common/src/commonMain -name AppLanguage.kt | head -n 1)"
-  [ -n "$file" ] || fail "core/common has no AppLanguage.kt"
-  languages="$(sed -n 's/^    [A-Z_]*("\([a-z]*\)", "[^"]*"),$/\1/p' "$file" | tr '\n' ' ')"
-  [ -n "$languages" ] || fail "could not read the languages from $file"
+  file="$(find core/common/src/commonMain -name AppLanguages.kt | head -n 1)"
+  [ -n "$file" ] || fail "core/common has no AppLanguages.kt"
+  languages="$(sed -n 's/.*val supported: List<String> = listOf(\(.*\)).*/\1/p' "$file" | tr -d '" ' | tr , ' ')"
+  [ -n "$languages" ] || fail "could not read AppLanguages.supported from $file"
 }
 
 # Adds <string> lines (stdin) to a module's strings in every app language: values/ gets them as they are, every other

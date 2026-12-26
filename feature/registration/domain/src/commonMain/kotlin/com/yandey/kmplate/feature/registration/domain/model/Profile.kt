@@ -8,8 +8,6 @@ data class Profile(
     val status: ProfileStatus,
     /** An ISO 3166-1 alpha-2 code, or null when none was chosen. */
     val country: String? = null,
-    /** The server's name for the uploaded photo, or null when there is none. */
-    val photoId: String? = null,
 )
 
 /** Where a profile is: on the server, or saved on the device until it can be sent (ADR 0027). */
@@ -32,6 +30,4 @@ data class NewProfile(
     val password: String,
     /** An ISO 3166-1 alpha-2 code, or null when none was chosen. */
     val country: String? = null,
-    /** The server's name for the uploaded photo, or null when there is none. */
-    val photoId: String? = null,
 )

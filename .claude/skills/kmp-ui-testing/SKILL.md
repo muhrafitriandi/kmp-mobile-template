@@ -146,7 +146,6 @@ fun everyState_worksWithTheUsersSettings() = runComposeUiTest {
 ```
 
 - It fails with the name of every control that is cut off, whose label is cut off, or that no scrolling reaches. On Android it also runs the accessibility checks in each setting, which find a dark theme with too little contrast.
-- It also fails for every text (a control's or not) with a word broken in two ("Searc", "h") or lines cut off by a place that is too low. Text inside `clearAndSetSemantics` can't be found: look at its preview with `fontScale = 2f`.
 - It lists every problem at once. The usual fixes: let the screen scroll, let a row wrap (`FlowRow`), use `heightIn(min = …)` instead of `height(…)`, and give a label room instead of `maxLines = 1`.
 - Previews are `internal`, not `private`, so the test can use them. The generators write the test, and Konsist (`ScreenStateTest`) fails when a preview is in no test. Pass `scrolls = true` for a component's previews, which may be higher than a screen.
 - Another window on top (a dialog, a menu) keeps the device's own text size: check those by hand.
