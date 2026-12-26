@@ -81,7 +81,7 @@ class LocalizationTest {
         // Without this the system starts the activity again, and the screen is black for a moment (ADR 0039).
         val handled = CONFIG_CHANGES.find(File(repoRoot, ANDROID_MANIFEST).readText())?.groupValues?.get(1)?.split('|').orEmpty()
 
-        (listOf("locale", "layoutDirection") - handled.toSet()).map { "$ANDROID_MANIFEST configChanges lacks $it" }.shouldBeEmpty()
+        (listOf("locale", "layoutDirection", "screenLayout") - handled.toSet()).map { "$ANDROID_MANIFEST configChanges lacks $it" }.shouldBeEmpty()
     }
 
     /** Keys to text (with placeholders), arrays to their sizes, and plurals to their text per quantity. */

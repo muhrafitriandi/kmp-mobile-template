@@ -17,7 +17,6 @@ import com.yandey.kmplate.startup.LaunchGate
 import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.cancelAndJoin
@@ -43,7 +42,10 @@ class AppLanguageTest {
 
     /** Before the first screen, as in the app: it follows the process's activities from then on. */
     @BeforeTest
-    fun startTheApp() = followThePhoneAgain()
+    fun startTheApp() = runBlocking {
+        followThePhoneAgain()
+        app.awaitStored(null) // an earlier test's choice may still be on its way to the file
+    }
 
     @AfterTest
     fun followThePhoneAgain() = select(null)
@@ -142,9 +144,13 @@ class AppLanguageTest {
         }
 
         /** Before Android 13 the app writes the choice in the background; from then on the system has it at once. */
-        suspend fun awaitStored(code: String) {
+        suspend fun awaitStored(code: String?) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-            eventually(LIMIT) { File(directories.file("platform_language.json")).readText() shouldContain "\"$code\"" }
+            val file = File(directories.file("platform_language.json"))
+            eventually(LIMIT) {
+                val stored = if (file.exists()) file.readText() else ""
+                AppLanguage.entries.map { it.code }.firstOrNull { "\"$it\"" in stored } shouldBe code
+            }
         }
 
         /** Closes the app's files: the next start opens them again. */

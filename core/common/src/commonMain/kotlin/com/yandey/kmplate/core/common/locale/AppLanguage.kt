@@ -25,6 +25,7 @@ enum class AppLanguage(
      */
     fun tagOn(phoneTags: List<String>): String = phoneTags.firstOrNull { of(it) == this }?.let(::uiLocaleTag) ?: code
 
+    /** The default, and finding a language by its tag. */
     companion object {
         /** The language in `values/`. */
         val DEFAULT: AppLanguage = entries.first()
