@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is in progress: [its plan and status table](#cycle-10-phases-6063-speed-images-files-language).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language).
 
 ---
 
@@ -257,7 +257,7 @@ Why here: settings (Phase 18) gives the language choice a home, and the font-sca
 - [x] Locale-aware date and number formatting (KMP-1902: `LocaleFormat` in `core:designsystem`, `LocaleFormatTest` passes on the JVM and the iOS simulator) behind an `expect`/`actual` formatter (kotlinx-datetime has no localized month names). Removes the `shortcut:` comments in `ArticleUiMapper` (English months) and `RatingBar` (decimal separator)
 - [x] RTL (KMP-1903: `@PreviewRtl`, `RatingBar` mirrored, nine auto-mirrored icons guarded by `DirectionalIconsTest`): `@Preview(locale = "ar")` on the screens and directional components; mirror `RatingBar` (its `shortcut:` comment)
 - [x] `Accept-Language` follows the app's locale (`AcceptLanguageHeaderProvider`; KMP-1904: `AppLanguages` sends a supported language only)
-- [ ] Optional, owner decision: per-app language from settings (Android 13 `localeConfig`, iOS per-app language in Settings)
+- [x] Per-app language from settings (approved with Cycle 10, built in Phase 63: KMP-6301)
 - [x] Accessibility (KMP-1905 / KMP-1906: emulator workflow `android-device.yml`; `enablePlatformAccessibilityChecks()` in every UI test, enforced by `CodingRulesTest`; touch targets fixed in five components; ADR 0007):
   - audit touch targets (48 dp minimum) and content descriptions in both features
   - turn on `enableAccessibilityChecks()` in the Android device UI tests
@@ -270,7 +270,7 @@ Done here:
 - **Dates localized:** `LocaleFormatTest` expects "Dec 3, 2026" and "3 Des 2026" and passes on Android and iOS.
 - **Every string in both languages:** `LocalizationTest` (Konsist) checks the keys of every `values` folder and the iOS `CFBundleLocalizations`.
 
-The per-app language stays an owner decision. Owner steps:
+The per-app language came with Phase 63. Owner steps:
 - [ ] Set the device language to Indonesian on Android and iOS: both apps show Indonesian (on Android also check a device that reports `in`)
 - [ ] Open the RTL and `@PreviewFontScale` previews in Android Studio: mirrored layouts, nothing clipped at 2.0
 - [ ] Accept or reject [ADR 0007](adr/0007-android-test-libraries-in-test-code.md) (an Android-only test library in test code)
@@ -2184,7 +2184,7 @@ Goal: apps made from the template can take its later improvements, and a new eng
 | 10 | 60 | [Speed you can measure](#phase-60-speed-you-can-measure-) | none | ✅ |
 | 10 | 61 | [Images done once](#phase-61-images-done-once-) | 60 | ✅ |
 | 10 | 62 | [Sending files](#phase-62-sending-files-) | 61 | ✅ |
-| 10 | 63 | [App language](#phase-63-app-language) | none | 🔄 |
+| 10 | 63 | [App language](#phase-63-app-language-) | none | ✅ |
 
 ## Phase 60: Speed you can measure ✅
 
@@ -2263,14 +2263,26 @@ Owner steps:
 - [ ] In the registration form, pick a photo on an Android phone and an iPhone, then turn the network off during the upload and try again
 - [ ] Delete the Phase 62 branches once merged (`KMP-6201-pick-files`, `KMP-6202-upload`, `KMP-6203-profile-photo`, and this close-out)
 
-## Phase 63: App language
+## Phase 63: App language ✅
 
 Goal: the user picks the app's language apart from the phone's (the open decision of Phase 19).
 
-- [ ] KMP-6301: the app's language through each system's own setting, with a link from the settings screen
-- [ ] KMP-63xx: close-out
+- [x] KMP-6301: the app's language through each system's own setting, with a link from the settings screen
+- [x] KMP-63xx: close-out
 
 **Verify:** texts, dates and the language sent to the server change together.
+
+Result (2026-12-25):
+- **The language (KMP-6301, ADR 0039):** each system's own setting changes it: Android 13+ (`locales_config.xml`) and iOS. The settings screen shows the current language and opens that page. On Android 12 and older there is no such page, so the row isn't shown and the app follows the phone.
+- **Dates follow too:** they are written where they are drawn, because a ViewModel lives on when the language changes. A Konsist rule keeps formatting out of the mappers.
+- **Verified:** `AppLanguageTest` changes the app's language on an emulator, and texts, a date and `Accept-Language` change together, both ways. `LocalizationTest` compares the lists of both systems with the app's languages. The full local check and the scaffold check passed.
+- **Not tested:** the change itself on iOS, which only the Settings app can make, and whether iOS offers the choice to a user with one phone language.
+- **CI (last run):** #294 (adf77c7): CI 51825534067, Scaffold 51825534036, Android device 51825533989, iOS 51825534062.
+
+Owner steps:
+- [ ] Accept ADR 0039
+- [ ] On an iPhone and an Android 13+ phone: open the language row in the app's settings, pick Indonesian, and look at the article dates
+- [ ] Delete the Phase 63 branches once merged (`KMP-6301-app-language`, and this close-out)
 
 ---
 
