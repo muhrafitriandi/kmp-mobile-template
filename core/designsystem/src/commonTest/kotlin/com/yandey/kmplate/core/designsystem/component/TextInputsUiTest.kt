@@ -1,12 +1,9 @@
 package com.yandey.kmplate.core.designsystem.component
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,9 +13,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.ResolvedTextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
@@ -98,21 +92,6 @@ class TextInputsUiTest {
 
         number shouldBe "4155550123"
         onNodeWithText("(415) 555-0123").assertIsDisplayed()
-    }
-
-    @Test
-    fun phoneField_showsTheNumberFromLeftToRight_inARightToLeftLanguage() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                AppTheme(dynamicColor = false) { PhoneField(number = "4155550123", onNumberChange = {}, onCountryClick = {}, country = PhoneCountry.US) }
-            }
-        }
-
-        val layout = mutableListOf<TextLayoutResult>()
-        onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
-
-        layout.single().getParagraphDirection(0) shouldBe ResolvedTextDirection.Ltr
     }
 
     @Test

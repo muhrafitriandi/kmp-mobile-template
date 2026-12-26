@@ -120,7 +120,6 @@ graph TD
     core_network --> core_common
     core_observability --> core_common
     core_platform --> core_common
-    core_platform --> core_datastore
     core_presentation --> core_common
     core_presentation --> core_designsystem
     core_security --> core_common
@@ -170,7 +169,6 @@ graph TD
     feature_registration_domain --> core_common
     feature_registration_presentation --> core_designsystem
     feature_registration_presentation --> core_navigation
-    feature_registration_presentation --> core_platform
     feature_registration_presentation --> core_presentation
     feature_registration_presentation --> feature_registration_domain
     feature_registration_testing --> feature_registration_domain
@@ -179,7 +177,6 @@ graph TD
     feature_settings_domain --> core_common
     feature_settings_presentation --> core_designsystem
     feature_settings_presentation --> core_navigation
-    feature_settings_presentation --> core_platform
     feature_settings_presentation --> core_presentation
     feature_settings_presentation --> feature_settings_domain
     feature_settings_testing --> feature_settings_domain
@@ -222,7 +219,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Forms | typed `Validator` rules in domain, `FormSchema` / `FormState` reducers in presentation, an `ErrorDisplay` policy; sample: `feature:registration` | `kmp-form-validation` |
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
 | Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
-| Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; `rememberFilePicker` and `PickedFiles` let the user pick a file without a permission (ADR 0038); `LanguageSetting` holds the language the user picked for the app, and every layer reads the current one from `CurrentLanguage` in `core:common` (ADR 0039); the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
+| Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
 | Web pages | `core:webview`: `WebPage` shows only a `WebAddress`, which `WebSites` makes for the environment's allowed sites; scripts off by default, device files never readable (ADR 0035) | `kmp-compose-architecture` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |

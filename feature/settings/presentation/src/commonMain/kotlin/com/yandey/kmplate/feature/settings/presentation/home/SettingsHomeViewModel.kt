@@ -1,11 +1,9 @@
 package com.yandey.kmplate.feature.settings.presentation.home
 
 import com.yandey.kmplate.core.common.app.AppInfo
-import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.onFailure
-import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
-import com.yandey.kmplate.core.platform.language.LanguageSetting
+import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
@@ -23,32 +21,17 @@ internal class SettingsHomeViewModel(
     private val setDynamicColor: SetDynamicColorUseCase,
     appInfo: AppInfo,
     private val messages: UserMessageController,
-    private val languageSetting: LanguageSetting,
 ) : MviViewModel<SettingsHomeUiState, SettingsHomeUiEvent, SettingsHomeUiEffect>(
-    SettingsHomeUiState(
-        canUseDynamicColor = isDynamicColorAvailable,
-        language = languageSetting.selected.value,
-        appVersion = appInfo.version,
-        environment = appInfo.environment,
-    ),
+    SettingsHomeUiState(appVersion = appInfo.version, environment = appInfo.environment),
 ) {
     init {
         collectIntoState(observeSettings()) { copy(themePreference = it.themePreference, dynamicColor = it.dynamicColor) }
-        collectIntoState(languageSetting.selected) { copy(language = it) }
     }
 
     override fun onEvent(event: SettingsHomeUiEvent) = when (event) {
         SettingsHomeUiEvent.Back -> sendEffect(SettingsHomeUiEffect.NavigateBack)
         is SettingsHomeUiEvent.ThemeSelected -> save(Setting.THEME) { setThemePreference(event.preference) }
         is SettingsHomeUiEvent.DynamicColorChanged -> save(Setting.DYNAMIC_COLOR) { setDynamicColor(event.enabled) }
-        SettingsHomeUiEvent.LanguageClicked -> updateState { copy(languagesOpen = true) }
-        SettingsHomeUiEvent.LanguagesDismissed -> updateState { copy(languagesOpen = false) }
-        is SettingsHomeUiEvent.LanguageSelected -> selectLanguage(event.language)
-    }
-
-    private fun selectLanguage(language: AppLanguage?) {
-        updateState { copy(languagesOpen = false) }
-        languageSetting.select(language)
     }
 
     // Only the newest value of a setting matters: a tap while the previous one is saving replaces it (launchLatest).

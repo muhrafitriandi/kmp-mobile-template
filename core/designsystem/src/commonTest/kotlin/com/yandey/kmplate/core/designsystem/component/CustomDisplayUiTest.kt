@@ -1,7 +1,6 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -11,17 +10,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.width
 import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
-import io.kotest.matchers.comparables.shouldBeLessThan
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -56,22 +51,6 @@ class CustomDisplayUiTest {
         onNodeWithText("Cart").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Completed"))
         onNodeWithText("Payment").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Current step"))
         onNodeWithText("Review").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Not started"))
-    }
-
-    @Test
-    fun aChatBubble_leavesRoomAtTheOtherSide_andFitsAShortText() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        setContent {
-            AppTheme(dynamicColor = false) {
-                Column(Modifier.width(300.dp)) {
-                    ChatBubble(text = "A long answer. ".repeat(20).trim(), sender = MessageSender.Other, replyTo = "7?")
-                    ChatBubble(text = "OK", sender = MessageSender.Other)
-                }
-            }
-        }
-
-        onNodeWithText("A long answer.", substring = true).getUnclippedBoundsInRoot().right shouldBeLessThan 235.dp
-        onNodeWithText("OK").getUnclippedBoundsInRoot().width shouldBeLessThan 60.dp
     }
 
     @Test

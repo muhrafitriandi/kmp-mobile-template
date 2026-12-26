@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.presentation.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,22 +11,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.yandey.kmplate.core.designsystem.component.ListRow
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
 import com.yandey.kmplate.core.designsystem.component.shimmer
 import com.yandey.kmplate.core.designsystem.layout.Skeleton
 import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
-import com.yandey.kmplate.core.presentation.image.RemoteImage
 import com.yandey.kmplate.core.presentation.paging.PagedLazyColumn
 import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_end
 import com.yandey.kmplate.feature.articles.presentation.model.ArticleUiModel
 import com.yandey.kmplate.feature.articles.presentation.sourceAndDate
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,7 +94,13 @@ private fun ArticleRow(
         onClick = onClick,
         leadingContent = {
             // Decorative: the title says what the article is.
-            RemoteImage(article.imageUrl, contentDescription = null, modifier = Modifier.size(ThumbnailSize).shimmer(shimmer, ShapeTokens.Small))
+            AsyncImage(
+                model = article.imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(ThumbnailSize).clip(ShapeTokens.Small).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .shimmer(shimmer, ShapeTokens.Small),
+            )
         },
         shimmer = shimmer,
     )
@@ -101,4 +109,4 @@ private fun ArticleRow(
 private const val SKELETON_ROWS = 8
 
 // The skeleton's sample article: a typical title (two lines on a phone), drawn as shimmer lines, never shown or read.
-private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", LocalDate(2026, 12, 3), "")
+private val PlaceholderArticle = ArticleUiModel(0, "A typical headline of a space news article, about this long", "", null, "SpaceNews", "3 Dec 2026", "")

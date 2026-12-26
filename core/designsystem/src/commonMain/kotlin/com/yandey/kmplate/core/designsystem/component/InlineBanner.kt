@@ -2,14 +2,10 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_dismiss
 import com.yandey.kmplate.core.designsystem.icon.AppIcons
@@ -87,8 +82,6 @@ private fun BannerStyle.colors(
     }
 }
 
-private val IconSize = 24.dp
-
 /**
  * A message that stays in the layout until dealt with: an offline notice, a failed sync, a trial ending. [tone] picks
  * the colors (StatusTone), [style] how strong they are. Actions show as text buttons; [dismissible] adds a close
@@ -124,7 +117,11 @@ fun InlineBanner(
     ) {
         Column(Modifier.padding(start = Spacing.L, top = Spacing.M, end = Spacing.S, bottom = Spacing.S)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                BannerText(message, title, icon, resolved.accent, messageStyle = textStyle ?: MaterialTheme.typography.bodyMedium)
+                icon?.let { Icon(it, contentDescription = null, tint = resolved.accent, modifier = Modifier.padding(top = Spacing.Xxs)) }
+                Column(Modifier.weight(1f).padding(end = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                    title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+                    Text(message, style = textStyle ?: MaterialTheme.typography.bodyMedium)
+                }
                 if (dismissible) {
                     IconButton(onClick = onDismiss) { Icon(AppIcons.Close, contentDescription = stringResource(Res.string.cd_dismiss)) }
                 }
@@ -137,29 +134,6 @@ fun InlineBanner(
                 }
             }
         }
-    }
-}
-
-/** The icon and the text, with the icon beside the middle of the first line. */
-@Composable
-private fun RowScope.BannerText(
-    message: String,
-    title: String?,
-    icon: Painter?,
-    iconColor: Color,
-    messageStyle: TextStyle,
-) {
-    val titleStyle = MaterialTheme.typography.titleSmall
-    val textLine = lineHeight(if (title != null) titleStyle else messageStyle)
-    val firstLine = if (icon != null) maxOf(IconSize, textLine) else textLine
-    icon?.let {
-        Box(Modifier.height(firstLine), contentAlignment = Alignment.Center) {
-            Icon(it, contentDescription = null, tint = iconColor, modifier = Modifier.size(IconSize))
-        }
-    }
-    Column(Modifier.weight(1f).padding(end = Spacing.S).centerFirstLine(firstLine, textLine), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
-        title?.let { Text(it, style = titleStyle) }
-        Text(message, style = messageStyle)
     }
 }
 

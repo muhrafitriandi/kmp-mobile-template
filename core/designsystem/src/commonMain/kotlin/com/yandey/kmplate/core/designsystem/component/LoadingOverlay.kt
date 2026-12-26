@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -29,7 +27,6 @@ import com.yandey.kmplate.core.designsystem.generated.resources.Res
 import com.yandey.kmplate.core.designsystem.generated.resources.cd_loading
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
-import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,12 +87,7 @@ fun LoadingOverlay(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 MorphLoader(Modifier.size(BlockingIndicatorSize), contained = true, colors = indicatorColors)
-                // On a container of its own: the scrim lets the screen through, so no text color is readable on all of them.
-                message?.let {
-                    Surface(shape = ShapeTokens.Large, color = scheme.inverseSurface, contentColor = scheme.inverseOnSurface) {
-                        Text(it, Modifier.padding(horizontal = Spacing.L, vertical = Spacing.S), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-                    }
-                }
+                message?.let { Text(it, color = scheme.inverseOnSurface, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
             }
         }
 

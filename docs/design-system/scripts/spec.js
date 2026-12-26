@@ -4760,7 +4760,7 @@ window.DS_SPEC = {
             {"id":"card","label":"Card","kotlin":"{ ContentCard(title = \"Glacier hike\") }"},
             {"id":"image","label":"Image","kotlin":"{ Image(painterResource(Res.drawable.hike), contentDescription = null) }"}
           ],
-          "sample": "image",
+          "sample": "card",
           "required": true
         },
         {

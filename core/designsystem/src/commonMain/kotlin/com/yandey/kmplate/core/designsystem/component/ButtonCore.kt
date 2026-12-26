@@ -135,14 +135,7 @@ private fun RowScope.ButtonContent(
         Spacer(Modifier.width(iconSpacing))
     }
     // A long label or a large text wraps, and the button grows. weight keeps the trailing icon visible beside it.
-    Text(
-        text = text,
-        style = textStyle,
-        textAlign = TextAlign.Center,
-        maxLines = MAX_LABEL_LINES,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f, fill = false).keepWordsWhole(),
-    )
+    Text(text = text, style = textStyle, textAlign = TextAlign.Center, maxLines = MAX_LABEL_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     if (trailingIcon != null) {
         Spacer(Modifier.width(iconSpacing))
         Icon(painter = trailingIcon, contentDescription = null, modifier = Modifier.size(iconSize))

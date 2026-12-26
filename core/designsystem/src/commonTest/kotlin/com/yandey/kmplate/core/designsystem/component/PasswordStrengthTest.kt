@@ -48,10 +48,4 @@ class PasswordStrengthTest {
         PasswordStrength.of("ABC", 8).mixedCase shouldBe false
         PasswordStrength.of("aB", 8).mixedCase shouldBe true
     }
-
-    @Test
-    fun a_typed_password_fills_at_least_one_segment_and_a_strong_one_all() {
-        PasswordStrength.of("abc", 8).filledSegments(4) shouldBe 1
-        PasswordStrength.of("Glacier-2026!", 8).filledSegments(4) shouldBe 4
-    }
 }

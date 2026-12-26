@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.yandey.kmplate.core.designsystem.preview.AppPreviewWrapper
 import com.yandey.kmplate.core.designsystem.theme.AppTheme
-import com.yandey.kmplate.core.designsystem.theme.ShapeTokens
 import com.yandey.kmplate.core.designsystem.theme.Spacing
 import kotlin.math.sqrt
 
@@ -69,7 +67,6 @@ private val DefaultSize = 72.dp
 private val DefaultThickness = 24.dp
 private const val DIAGONAL_DEGREES = 45f
 private const val TRIANGLE_TEXT_INSET = 0.3f
-private const val MAX_TEXT_SIZE = 1.3f
 private const val TRIANGLE_TEXT_LENGTH = 1.2f
 private val SQRT_2 = sqrt(2f)
 
@@ -118,9 +115,7 @@ private fun triangle(corner: Corner) = GenericShape { size, direction ->
 
 /**
  * A label folded into a [corner] of [content] (a card or an image), like NEW or -20%: a filled triangle or a diagonal
- * ribbon, clipped to the content's bounds. [size] is the triangle's side, or the ribbon's distance from the corner. It covers
- * what is under it, so put it on a picture, not on text; in a [ContentCard] use the `media` slot, which also gives the badge
- * the card's rounded corner.
+ * ribbon, clipped to the content. [size] is the triangle's side, or the ribbon's distance from the corner.
  */
 @Composable
 fun CornerBadge(
@@ -142,17 +137,14 @@ fun CornerBadge(
     val right = corner.end == (LocalLayoutDirection.current == LayoutDirection.Ltr)
     val rotation = if (corner.top == right) DIAGONAL_DEGREES else -DIAGONAL_DEGREES
     val label: @Composable (Modifier) -> Unit = { labelModifier ->
-        // The corner doesn't grow, so its text can only grow a little.
-        LimitedTextSize(MAX_TEXT_SIZE) {
-            Text(
-                text,
-                modifier = labelModifier,
-                color = colors.contentColor.takeOrElse { MaterialTheme.colorScheme.onError },
-                style = textStyle ?: MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-        }
+        Text(
+            text,
+            modifier = labelModifier,
+            color = colors.contentColor.takeOrElse { MaterialTheme.colorScheme.onError },
+            style = textStyle ?: MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
     Box(modifier) {
         content?.invoke()
@@ -175,7 +167,7 @@ fun CornerBadge(
                 Box(Modifier.align(corner.alignment).size(side).shadow(shadow, shape).background(container, shape))
                 // A box twice the inset wide, in the corner: its center is where the text's center goes.
                 Box(Modifier.align(corner.alignment).size(side * TRIANGLE_TEXT_INSET * 2), contentAlignment = Alignment.Center) {
-                    label(Modifier.wrapContentSize(unbounded = true).widthIn(max = side * TRIANGLE_TEXT_LENGTH).graphicsLayer { rotationZ = rotation }.shrinkToFit())
+                    label(Modifier.wrapContentSize(unbounded = true).widthIn(max = side * TRIANGLE_TEXT_LENGTH).graphicsLayer { rotationZ = rotation })
                 }
             }
         }
@@ -209,11 +201,7 @@ private fun BoxScope.Ribbon(
 internal fun CornerBadgeStylesPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CornerBadgeStyle.entries.forEach { style ->
-            ContentCard(
-                media = { CornerBadge(text = "-20%", style = style) { SampleMedia() } },
-                title = "Glacier hike",
-                body = "6.4 km loop · 3 h. Early-bird price until Friday.",
-            )
+            CornerBadge(text = "-20%", style = style) { ContentCard(title = "Glacier hike", body = "6.4 km loop · 3 h. Early-bird price until Friday.") }
         }
     }
 }
@@ -224,7 +212,9 @@ internal fun CornerBadgeStylesPreview() {
 internal fun CornerBadgeCornersPreview() {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Corner.entries.forEach { corner ->
-            CornerBadge(text = "NEW", modifier = Modifier.clip(ShapeTokens.Medium), corner = corner, style = CornerBadgeStyle.Ribbon, elevation = 4.dp) { SampleMedia() }
+            CornerBadge(text = "NEW", corner = corner, style = CornerBadgeStyle.Ribbon, elevation = 4.dp) {
+                ContentCard(title = corner.name, body = "Ribbon in the ${corner.name} corner.")
+            }
         }
     }
 }

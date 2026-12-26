@@ -314,7 +314,7 @@
     // Placeholder: each line of a text becomes a shimmer line (an inline background cloned per line), like ListRow(shimmer).
     const text = (t) => v.placeholder ? '<span class="ds-shimmer-text" style="' + shimmerFill({}) + '">' + esc(t) + "</span>" : esc(t);
     return '<div class="ds-list-row' + (v.clickable && !v.placeholder ? " ds-state" + stateClass(state) : "") + '"' + (v.placeholder ? ' aria-busy="true"' : "") + ' style="min-height:' + px(minHeight) + ";padding:8px " + px(pick(v.contentPadding, 16)) +
-      ";background:" + (has(v.containerColor) ? role(v.containerColor) : "transparent") + ";--content:" + role("onSurface") + ";" + (v.showDivider ? "border-bottom:1px solid " + role("outlineVariant") + ";" : "") + (lines === 3 ? "align-items:flex-start;" : "") + '">' +
+      ";background:" + role(pick(v.containerColor, "surface")) + ";--content:" + role("onSurface") + ";" + (v.showDivider ? "border-bottom:1px solid " + role("outlineVariant") + ";" : "") + (lines === 3 ? "align-items:flex-start;" : "") + '">' +
       leading + '<div class="ds-list-text">' +
       (has(v.overline) ? '<span style="color:' + muted + ";" + font("labelSmall") + '">' + text(v.overline) + "</span>" : "") +
       '<span style="color:' + (enabled ? role(pick(v.headlineColor, "onSurface")) : disabledContent()) + ";" + font("bodyLarge") + '">' + text(v.headline) + "</span>" +
@@ -503,7 +503,7 @@
     }
     return '<div class="ds-scrim-stage">' + behind + '<div class="ds-scrim" style="background:color-mix(in srgb, ' + role(pick(v.scrimColor, "scrim")) + " " + pick(v.scrimOpacity, 32) + '%, transparent)"></div>' +
       '<div class="ds-overlay-center">' + morphLoader(null, { contained: true, size: 56, indicatorColor: v.indicatorColor }) +
-      (has(v.message) ? '<span class="ds-overlay-message" style="background:' + role("inverseSurface") + ";color:" + role("inverseOnSurface") + ";" + font("bodyLarge") + '">' + esc(v.message) + "</span>" : "") + "</div></div>";
+      (has(v.message) ? '<span style="color:' + role("inverseOnSurface") + ";" + font("bodyLarge") + '">' + esc(v.message) + "</span>" : "") + "</div></div>";
   }
 
   function popupMenu(spec, v) {
@@ -1025,13 +1025,12 @@
 
   function passwordStrengthMeter(spec, v) {
     const { rules, ratio } = passwordScore(String(v.password || ""), v.minLength);
-    // One segment as soon as something is typed: a weak password isn't an empty one.
-    const filled = v.password ? Math.max(1, Math.round(ratio * v.segments)) : 0;
+    const filled = Math.round(ratio * v.segments);
     const level = ratio < 0.4 ? ["Weak", pick(v.weakColor, "error")] : ratio < 0.8 ? ["Fair", pick(v.mediumColor, "warning")] : ["Strong", pick(v.strongColor, "success")];
     const bars = Array.from({ length: v.segments }, (_, i) =>
       '<span style="flex:1;height:' + px(pick(v.segmentHeight, 4)) + ";border-radius:999px;background:" + (i < filled ? role(level[1]) : role(pick(v.trackColor, "surfaceContainerHighest"))) + '"></span>').join("");
     return '<div class="ds-strength"><div class="ds-strength-bars" style="gap:' + px(pick(v.segmentGap, 4)) + '">' + bars + "</div>" +
-      (v.showLabel ? '<span style="color:' + role(v.password ? level[1] : "onSurfaceVariant") + ";" + font("labelMedium") + '">' + (v.password ? level[0] : "Enter a password") + "</span>" : "") +
+      (v.showLabel ? '<span style="color:' + role(level[1]) + ";" + font("labelMedium") + '">' + (v.password ? level[0] : "Enter a password") + "</span>" : "") +
       (v.showChecklist ? '<ul class="ds-strength-rules">' + rules.map(([label, ok]) => '<li style="color:' + role(ok ? "onSurface" : "onSurfaceVariant") + ";" + font("bodySmall") + '">' +
         icon(ok ? "check_circle" : "radio_button_unchecked", 16, "color:" + role(ok ? pick(v.strongColor, "success") : "outline")) + label + "</li>").join("") + "</ul>" : "") + "</div>";
   }
@@ -1243,9 +1242,7 @@
       return '<span class="ds-count-unit"><span style="' + box + "color:" + role(urgent && v.style === "Boxes" ? "onErrorContainer" : accent) + ";" + font(textStyle) + 'font-variant-numeric:tabular-nums;text-align:center">' + value + "</span>" +
         (v.showLabels ? '<span style="color:' + role("onSurfaceVariant") + ";" + font("labelSmall") + '">' + names[key] + "</span>" : "") + "</span>";
     };
-    // The separator is centered on the values, not on the whole column with the labels.
-    const sepTop = { Boxes: "8px", Ring: "calc(30px - .5lh)" }[v.style] || "0";
-    const sep = '<span class="ds-count-sep" style="padding-top:' + sepTop + ";color:" + role(accent) + ";" + font(textStyle) + '">' + separator + "</span>";
+    const sep = '<span class="ds-count-sep" style="color:' + role(accent) + ";" + font(textStyle) + '">' + separator + "</span>";
     return '<div class="ds-countdown" role="timer" aria-label="' + keys.map((k) => parts[k] + " " + names[k]).join(" ") + '">' + keys.map(unit).join(separator ? sep : "") + "</div>";
   }
 

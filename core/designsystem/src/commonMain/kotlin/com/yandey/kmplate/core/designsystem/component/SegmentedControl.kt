@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -50,16 +49,9 @@ data class SegmentedControlColors(
 
 private val SegmentedControlHeight = 40.dp
 
-/** M3's icon in a segment and the space after it. M3 keeps this room in every segment, with or without an icon. */
-private val IconRoom = SegmentedButtonDefaults.IconSize + 8.dp
-
-/** How far a large label may go into the 12 dp M3 keeps free at each side of a segment, before it is drawn smaller. */
-private val SpareRoom = 8.dp * 2
-
 /**
  * 2–5 connected options (M3 segmented buttons). [selected] holds the selected indexes; [onSelectionChange] gets the
  * new set. Selected segments show a check; with [showIcons], the others show their entry of [icons].
- * Large text is drawn as large as the longest option allows; the check and the icons always stay.
  */
 @Composable
 fun SegmentedControl(
@@ -76,9 +68,7 @@ fun SegmentedControl(
 ) {
     val m3Colors = colors.toM3()
     val rowModifier = modifier.heightIn(min = SegmentedControlHeight)
-    val style = textStyle ?: MaterialTheme.typography.labelLarge
-    val labelModifier = Modifier.shrinkTogether(options, style, reserved = IconRoom - SpareRoom)
-    val label: @Composable (Int) -> Unit = { index -> Text(options[index], labelModifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    val label: @Composable (Int) -> Unit = { index -> Text(text = options[index], style = textStyle ?: MaterialTheme.typography.labelLarge, maxLines = 1) }
     val icon: @Composable (Int) -> Unit = { index ->
         val painter = icons.getOrNull(index)?.takeIf { showIcons }
         // Selected segments keep M3's default check; an empty active slot also never lets M3's label offset animation settle.

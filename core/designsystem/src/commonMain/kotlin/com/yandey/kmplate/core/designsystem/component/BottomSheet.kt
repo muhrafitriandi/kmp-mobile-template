@@ -1,9 +1,7 @@
 package com.yandey.kmplate.core.designsystem.component
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -11,16 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -70,13 +65,6 @@ fun BottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val sheetShape = shape ?: androidx.compose.material3.BottomSheetDefaults.ExpandedShape
-    val container = colors.containerColor.takeOrElse { androidx.compose.material3.BottomSheetDefaults.ContainerColor }
-    val dragHandle: (@Composable () -> Unit)? = if (showDragHandle && dismissible) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null
-    if (LocalInspectionMode.current) {
-        PreviewSheet(sheetShape, container, dragHandle, modifier, content)
-        return
-    }
     // Fully qualified: this file's BottomSheetDefaults (named by the spec) shadows M3's.
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -84,31 +72,14 @@ fun BottomSheet(
         // The one place every way of closing asks, also one a later Material version adds.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded, confirmValueChange = { dismissible || it != SheetValue.Hidden }),
         sheetGesturesEnabled = dismissible,
-        shape = sheetShape,
-        containerColor = container,
+        shape = shape ?: androidx.compose.material3.BottomSheetDefaults.ExpandedShape,
+        containerColor = colors.containerColor.takeOrElse { androidx.compose.material3.BottomSheetDefaults.ContainerColor },
         scrimColor = scrimColor.takeOrElse { scheme.scrim }.copy(alpha = scrimOpacity.coerceIn(0f, 1f)),
-        dragHandle = dragHandle,
+        dragHandle = if (showDragHandle && dismissible) ({ androidx.compose.material3.BottomSheetDefaults.DragHandle() }) else null,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible, shouldDismissOnClickOutside = dismissible),
     ) {
         SheetColoredNavigationBar()
         content()
-    }
-}
-
-/** The open sheet in place. A preview shows only the first frame, and there the real sheet is still below the screen. */
-@Composable
-private fun PreviewSheet(
-    shape: Shape,
-    containerColor: Color,
-    dragHandle: (@Composable () -> Unit)?,
-    modifier: Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(modifier.fillMaxWidth(), shape = shape, color = containerColor) {
-        Column {
-            dragHandle?.let { Box(Modifier.align(Alignment.CenterHorizontally)) { it() } }
-            content()
-        }
     }
 }
 
@@ -117,11 +88,10 @@ private fun PreviewSheet(
 @PreviewWrapper(AppPreviewWrapper::class)
 @Composable
 internal fun BottomSheetContentPreview() {
-    BottomSheet(onDismissRequest = {}) {
-        Column(Modifier.padding(bottom = Spacing.L)) {
-            ListRow(headline = "Share trip", leadingContent = { Icon(AppIcons.Share, contentDescription = null) }, onClick = {})
-            ListRow(headline = "Copy link", leadingContent = { Icon(AppIcons.Link, contentDescription = null) }, onClick = {})
-            ListRow(headline = "Delete", leadingContent = { Icon(AppIcons.Delete, contentDescription = null) }, onClick = {})
-        }
+    // A preview can't show the sheet window, so it shows the content the sheet hosts.
+    Column(Modifier.padding(bottom = Spacing.L)) {
+        ListRow(headline = "Share trip", leadingContent = { Icon(AppIcons.Share, contentDescription = null) }, onClick = {})
+        ListRow(headline = "Copy link", leadingContent = { Icon(AppIcons.Link, contentDescription = null) }, onClick = {})
+        ListRow(headline = "Delete", leadingContent = { Icon(AppIcons.Delete, contentDescription = null) }, onClick = {})
     }
 }

@@ -95,7 +95,7 @@ fun PasswordStrengthMeter(
         PasswordStrength.Level.Fair -> colors.mediumColor.takeOrElse { extended.warning }
         PasswordStrength.Level.Strong -> strongColor
     }
-    val filled = if (password.isEmpty()) 0 else strength.filledSegments(segments)
+    val filled = (strength.ratio * segments).roundToInt()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(segmentGap.takeOrElse { DefaultSegmentGap })) {
             repeat(segments) { index ->
@@ -114,14 +114,11 @@ fun PasswordStrengthMeter(
                 strength.level == PasswordStrength.Level.Fair -> Res.string.common_password_fair
                 else -> Res.string.common_password_strong
             }
-            Text(stringResource(label), color = if (password.isEmpty()) scheme.onSurfaceVariant else levelColor, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(label), color = levelColor, style = MaterialTheme.typography.labelMedium)
         }
         if (showChecklist) RuleChecklist(strength, minLength, strongColor)
     }
 }
-
-/** How many of [segments] a typed password fills: always one, because a weak password isn't an empty one. */
-internal fun PasswordStrength.filledSegments(segments: Int): Int = (ratio * segments).roundToInt().coerceAtLeast(1)
 
 /** One row per rule: a check when met, an empty circle when not. */
 @Composable
