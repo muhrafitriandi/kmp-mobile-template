@@ -33,6 +33,10 @@ internal class ExternalActionsImpl : ExternalActions {
 
     override fun openAppSettings(): EmptyResult<ExternalActionError> = open(UIApplicationOpenSettingsURLString)
 
+    override val hasLanguageSettings: Boolean = true
+
+    override fun openLanguageSettings(): EmptyResult<ExternalActionError> = openAppSettings()
+
     override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> = Result.Failure(ExternalActionError.NoHandler)
 
     private fun open(url: String): EmptyResult<ExternalActionError> {

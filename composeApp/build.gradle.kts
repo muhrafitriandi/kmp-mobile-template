@@ -42,6 +42,9 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.compose.components.resources)
+            // The one image setup of the app (ADR 0037); core:presentation draws the images.
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
         }
         androidMain.dependencies {
             // LocalActivity: the system bars follow the app's theme (SystemBarsFollowTheme).

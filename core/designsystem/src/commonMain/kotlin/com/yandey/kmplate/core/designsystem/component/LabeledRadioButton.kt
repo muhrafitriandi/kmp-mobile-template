@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -79,12 +80,9 @@ fun LabeledRadioButton(
         labelStyle = labelStyle,
         spacing = spacing.takeOrElse { LabeledCheckSpacing },
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            enabled = enabled,
-            colors = RadioButtonDefaults.colors(selectedColor = colors.selectedColor, unselectedColor = colors.unselectedColor),
-        )
+        val radioColors = RadioButtonDefaults.colors(selectedColor = colors.selectedColor, unselectedColor = colors.unselectedColor)
+        // Other colors, as in another theme starts the button again: M3 would fade its colors after the rest of the screen (KMP-6302).
+        key(radioColors) { RadioButton(selected = selected, onClick = null, enabled = enabled, colors = radioColors) }
     }
 }
 
