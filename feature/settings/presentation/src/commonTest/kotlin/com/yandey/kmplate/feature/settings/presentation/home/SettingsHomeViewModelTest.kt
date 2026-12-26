@@ -3,13 +3,10 @@ package com.yandey.kmplate.feature.settings.presentation.home
 import app.cash.turbine.test
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.result.DataError
-import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
-import com.yandey.kmplate.core.platform.ExternalActionError
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
-import com.yandey.kmplate.core.presentation.text.UiText
-import com.yandey.kmplate.core.testing.platform.FakeExternalActions
+import com.yandey.kmplate.core.testing.platform.FakeLanguageSetting
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
@@ -18,8 +15,6 @@ import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
-import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
-import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language_unavailable
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import io.kotest.matchers.shouldBe
@@ -39,7 +34,7 @@ import kotlin.test.Test
 class SettingsHomeViewModelTest {
     private val repository = FakeSettingsRepository(AppSettings(themePreference = ThemePreference.LIGHT))
     private val messages = UserMessageController()
-    private val externalActions = FakeExternalActions()
+    private val language = FakeLanguageSetting(selected = "id")
 
     private fun viewModel() = SettingsHomeViewModel(
         observeSettings = ObserveAppSettingsUseCase(repository),
@@ -47,7 +42,7 @@ class SettingsHomeViewModelTest {
         setDynamicColor = SetDynamicColorUseCase(repository),
         appInfo = AppInfo(version = "2.0.1", environment = "qa"),
         messages = messages,
-        externalActions = externalActions,
+        language = language,
     )
 
     @Test
@@ -56,29 +51,53 @@ class SettingsHomeViewModelTest {
             themePreference = ThemePreference.LIGHT,
             dynamicColor = true,
             canUseDynamicColor = isDynamicColorAvailable,
-            canChangeLanguage = true,
+            language = "id",
             appVersion = "2.0.1",
             environment = "qa",
         )
     }
 
     @Test
-    fun theLanguage_isChangedOnTheSystemsPage() = runViewModelTest {
+    fun aLanguage_isPickedFromTheList_whichCloses() = runViewModelTest {
         val vm = viewModel()
 
-        vm.onEvent(SettingsHomeUiEvent.ChangeLanguage)
-        externalActions.calls shouldBe listOf("openLanguageSettings")
+        vm.onEvent(SettingsHomeUiEvent.LanguageClicked)
+        vm.state.value.languagesOpen shouldBe true
+        vm.onEvent(SettingsHomeUiEvent.LanguageSelected("en"))
 
-        externalActions.nextResult = Result.Failure(ExternalActionError.NoHandler)
-        vm.onEvent(SettingsHomeUiEvent.ChangeLanguage)
-        messages.current.first() shouldBe UserMessage(UiText.Resource(Res.string.settings_language_unavailable))
+        language.selected.value shouldBe "en"
+        vm.state.value.language shouldBe "en"
+        vm.state.value.languagesOpen shouldBe false
     }
 
     @Test
-    fun withoutASystemPage_theLanguageIsNotOffered() = runViewModelTest {
-        externalActions.hasLanguageSettings = false
+    fun followingThePhoneAgain_removesTheChoice() = runViewModelTest {
+        val vm = viewModel()
 
-        viewModel().state.value.canChangeLanguage shouldBe false
+        vm.onEvent(SettingsHomeUiEvent.LanguageSelected(null))
+
+        language.selected.value shouldBe null
+        vm.state.value.language shouldBe null
+    }
+
+    @Test
+    fun theLanguageList_closesWithoutAChoice() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.onEvent(SettingsHomeUiEvent.LanguageClicked)
+        vm.onEvent(SettingsHomeUiEvent.LanguagesDismissed)
+
+        vm.state.value.languagesOpen shouldBe false
+        language.selected.value shouldBe "id"
+    }
+
+    @Test
+    fun aLanguagePickedOnTheSystemsPage_isShown() = runViewModelTest {
+        val vm = viewModel()
+
+        language.selected.value = "en"
+
+        vm.state.value.language shouldBe "en"
     }
 
     @Test

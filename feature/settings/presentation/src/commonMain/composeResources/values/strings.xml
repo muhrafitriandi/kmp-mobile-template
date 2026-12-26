@@ -7,9 +7,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_dynamic_color">Wallpaper colors</string>
     <string name="settings_language">App language</string>
-    <!-- The language of this file, in itself: what the app is shown in. -->
-    <string name="settings_language_name">English</string>
-    <string name="settings_language_unavailable">The language settings can\'t be opened on this device.</string>
+    <string name="settings_language_follow_phone">Follow phone</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_environment">Environment</string>

@@ -1,30 +1,38 @@
-# 0039. The app's language is the system's setting
+# 0039. The user picks the app's language in the app
 
 - Status: Proposed
-- Date: 2026-12-25
+- Date: 2026-12-26
 - Decided by: KMP-6301 in `docs/ROADMAP.md`
 
 ## Context and problem statement
 
-A user may want this app in another language than their phone. Texts, dates, numbers and the language sent to the server then have to change together, and stay changed after a restart.
+A user may want this app in another language than their phone. Texts, dates, numbers and the language sent to the server then have to change together, at once, and stay changed after a restart, on every supported version: Android 8 and later, and iOS.
 
 ## Considered options
 
-1. **The system's own setting:** Android 13 and iOS both keep a language per app and give it to the app like the phone's.
-2. **A choice stored by the app.** Compose resources, the platforms' formatters and system dialogs all read the system's language, so each would need its own override, and iOS has no public one.
-3. **AppCompat's language API**, which brings option 1 to Android 12 and older. It needs AppCompat's activity and theme, which this app doesn't use.
+1. **Only the system's own page.** Nothing to build, but Android has that page since version 13, and the user leaves the app to find it.
+2. **A list in the app, over the system's own setting where there is one.**
+3. **AppCompat's language API**, which does option 2 on Android. It needs AppCompat's activity and theme, which this app doesn't use, and does nothing for iOS.
 
 ## Decision
 
-Option 1.
+Option 2: `LanguageSetting` in `core:platform`, a flow of the choice (null follows the phone) and `select(code)`.
 
-1. The app says which languages it has: `locales_config.xml` on Android and `CFBundleLocalizations` on iOS. `LocalizationTest` compares both with `AppLanguages.supported`.
-2. The settings screen shows the current language and opens the system's page with `ExternalActions.openLanguageSettings()`. Where Android has no such page (12 and older), the row isn't shown.
-3. **Dates and numbers are written where they are drawn.** On Android a ViewModel lives on when the language changes, so text that a mapper wrote would stay in the old language. A UI model carries the `LocalDate`. This replaces the part of [ADR 0034](0034-date-display-types.md) that let a mapper write a date, and a test keeps `LocaleFormat` and `MoneyFormat` out of mappers.
+| Where | Who stores it | How it shows |
+| --- | --- | --- |
+| Android 13+ | the system (`LocaleManager`), so its page and the app always agree | the system starts the activity again |
+| Android 8 to 12 | the app, in a small file | the app sets the process's languages and starts the activity again, which takes the language in `attachBaseContext` (`applyLanguageSetting`) |
+| iOS | the app's `AppleLanguages`, which the Settings app writes too | `InLanguage` in the app shell draws everything again, with its state |
+
+1. **`AppLanguages` is the one list.** The settings show every language in it, under its name in itself. `LocalizationTest` compares it with `locales_config.xml` on Android and `CFBundleLocalizations` on iOS.
+2. **The phone's own variant is kept:** English on a British phone is "en-GB", so its dates stay British.
+3. **Dates and numbers are written where they are drawn.** A ViewModel lives on when the language changes, so text that a mapper wrote would stay in the old language. A UI model carries the `LocalDate`. This replaces the part of [ADR 0034](0034-date-display-types.md) that let a mapper write a date, and a test keeps `LocaleFormat` and `MoneyFormat` out of mappers.
 
 ## Consequences
 
-- Good: nothing to store, and nothing to keep in step. `AppLanguageTest` checks texts, dates and `Accept-Language` on a device.
-- Bad: on Android 12 and older the app follows the phone.
+- Good: every supported version has the choice, and no library was added. `AppLanguageTest` (Android) and `AppLanguageUiTest` (iOS) check texts, dates and `Accept-Language` together.
+- Bad: on Android 8 to 12 the app reads one small file on the main thread at each start and for each activity, because Android asks for the language before anything can wait. `LanguageStore` is the only place allowed to.
+- Bad: a phone updated from Android 12 to 13 follows the phone again until the user picks a language once more.
+- Bad: on iOS, windows the system draws (permission questions, the photo picker) take the new language after the app is started again. Apple documents `AppleLanguages` as the user's preference, not that an app may write its own.
 - Bad: text that came from a server and is kept on the device stays in its old language until the next refresh.
-- Bad: iOS closes the app when its language changes, as it does for every app.
+- Not covered: a right-to-left language. Android mirrors the layout with the language; on iOS the layout direction would need the same treatment as the texts. The app ships none.

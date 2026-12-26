@@ -9,6 +9,8 @@ kotlin {
         commonMain.dependencies {
             // api: initKoin takes its EnvironmentConfig, which :androidApp passes (ADR 0024).
             api(projects.core.common)
+            // api: MainActivity takes the user's language from it (applyLanguageSetting, ADR 0039).
+            api(projects.core.platform)
             // Every module that contributes Koin definitions: the graph is checked here, where Koin starts.
             implementation(projects.core.observability)
             implementation(projects.core.network)
@@ -36,7 +38,6 @@ kotlin {
 
             implementation(projects.core.designsystem)
             implementation(projects.core.webview)
-            implementation(projects.core.platform)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)
             implementation(libs.compose.material3)

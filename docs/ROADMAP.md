@@ -2267,7 +2267,7 @@ Owner steps:
 
 Goal: the user picks the app's language apart from the phone's (the open decision of Phase 19).
 
-- [x] KMP-6301: the app's language through each system's own setting, with a link from the settings screen
+- [x] KMP-6301: the user picks the app's language in the settings screen, on every supported Android version and iOS (at first a link to the system's page, Android 13+ only; changed on the owner's request on 2026-12-26)
 - [x] KMP-63xx: close-out
 - [x] KMP-6302: a theme change shows everywhere in the same frame; with quick taps, the top bar and list rows stayed behind (found by the owner on 2026-12-26)
 - [x] KMP-6303: with large text, no component breaks a word in two or cuts text off (found by the owner in `BottomNavBar` on 2026-12-26); `checkInEveryUserSetting` finds such texts
@@ -2276,15 +2276,15 @@ Goal: the user picks the app's language apart from the phone's (the open decisio
 **Verify:** texts, dates and the language sent to the server change together.
 
 Result (2026-12-25):
-- **The language (KMP-6301, ADR 0039):** each system's own setting changes it: Android 13+ (`locales_config.xml`) and iOS. The settings screen shows the current language and opens that page. On Android 12 and older there is no such page, so the row isn't shown and the app follows the phone.
+- **The language (KMP-6301, ADR 0039):** the settings screen opens a list: follow phone, English, Bahasa Indonesia. A choice changes everything on screen at once and is kept. Android 13+ and iOS store it as their own setting for the app, so the system's page agrees; on Android 8 to 12 the app stores it.
 - **Dates follow too:** they are written where they are drawn, because a ViewModel lives on when the language changes. A Konsist rule keeps formatting out of the mappers.
-- **Verified:** `AppLanguageTest` changes the app's language on an emulator, and texts, a date and `Accept-Language` change together, both ways. `LocalizationTest` compares the lists of both systems with the app's languages. The full local check and the scaffold check passed.
-- **Not tested:** the change itself on iOS, which only the Settings app can make, and whether iOS offers the choice to a user with one phone language.
+@@V
+@@N
 - **CI (last run):** #294 (adf77c7): CI 51825534067, Scaffold 51825534036, Android device 51825533989, iOS 51825534062.
 
 Owner steps:
 - [ ] Accept ADR 0039
-- [ ] On an iPhone and an Android 13+ phone: open the language row in the app's settings, pick Indonesian, and look at the article dates
+- [ ] On an iPhone and an Android phone, best also one with Android 8 to 12: pick Indonesian in the app's settings, look at the article dates, close the app and open it again. On the iPhone, also open the photo picker in the registration form
 - [ ] Delete the Phase 63 branches once merged (`KMP-6301-app-language`, and this close-out)
 
 ---

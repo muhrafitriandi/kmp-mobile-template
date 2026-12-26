@@ -221,6 +221,8 @@ object CoverageConfig {
         // Intents and UIKit: ExternalActionsTest on a device, ExternalActionsSimulatorTest on iOS.
         "com.yandey.kmplate.core.platform.ExternalActionsImpl*",
         "com.yandey.kmplate.core.platform.ExternalIntents*",
+        // LocaleManager, activities and Resources: AppLanguageTest on a device.
+        "com.yandey.kmplate.core.platform.language.*",
         // The ContentResolver (PickedFilesTest on a device) and the system's picker.
         "com.yandey.kmplate.core.platform.file.PickedFilesImpl*",
         "com.yandey.kmplate.core.platform.file.FilePicker_androidKt*",

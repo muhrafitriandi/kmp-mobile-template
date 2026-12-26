@@ -30,6 +30,7 @@ import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.platform.file.PickedFiles
+import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.core.presentation.appearance.AppearanceSource
 import com.yandey.kmplate.core.presentation.error.ErrorPresenter
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -118,6 +119,7 @@ abstract class KoinGraphContractTest {
         koin.get<PublisherDao>() // sample:publishers
         koin.get<PendingWriteDao>()
         koin.get<PendingWriteStore>()
+        koin.get<LanguageSetting>()
         koin.get<DeepLinkInbox>()
         koin.get<UserMessageController>()
         koin.get<SheetController>()
