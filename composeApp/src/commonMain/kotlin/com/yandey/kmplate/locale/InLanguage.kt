@@ -11,8 +11,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 private val LocalLanguage = staticCompositionLocalOf<String?> { null }
 
 /**
- * Draws [content] again when [language] changes, with its state: the back stack, scroll positions and input stay. Android
- * starts the activity again for a new language, iOS tells nobody.
+ * Draws [content] again when the language changes, with its state: the back stack, scroll positions and input stay.
+ * [selected] is the user's choice, null while the app follows the phone.
  */
 @Composable
-internal fun InLanguage(language: String?, content: @Composable () -> Unit) = CompositionLocalProvider(LocalLanguage provides language, content = content)
+internal fun InLanguage(selected: String?, content: @Composable () -> Unit) = CompositionLocalProvider(LocalLanguage provides shownLanguage(selected), content = content)
+
+/** What tells that the screen's language changed: another value once texts and dates are written in the new one. */
+@Composable
+internal expect fun shownLanguage(selected: String?): String?

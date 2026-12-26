@@ -15,8 +15,10 @@
         android:theme="@style/Theme.App.Starting"
         android:usesCleartextTraffic="false"
         tools:targetApi="tiramisu">
+        <!-- configChanges: a new language is drawn in place (InLanguage); starting the activity again shows a black screen for a moment (ADR 0039). -->
         <!-- singleTask: a link while the app runs reaches this activity (onNewIntent) instead of opening a second one. -->
         <activity
+            android:configChanges="locale|layoutDirection"
             android:exported="true"
             android:launchMode="singleTask"
             android:name=".MainActivity">

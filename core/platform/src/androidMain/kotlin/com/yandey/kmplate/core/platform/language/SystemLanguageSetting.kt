@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Android 13 and later: the system stores the language, applies it to the whole process and starts the activity again. */
+/** Android 13 and later: the system stores the language, applies it to the process and tells its activities. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class SystemLanguageSetting(app: Application) : LanguageSetting {
     private val locales = app.getSystemService(LocaleManager::class.java)

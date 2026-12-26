@@ -1,9 +1,6 @@
 package com.yandey.kmplate.locale
 
 import android.content.pm.ActivityInfo
-import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
-import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.composeapp.generated.resources.Res
@@ -16,10 +13,10 @@ import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.stringResource
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
@@ -46,20 +43,15 @@ class AppLanguageTest {
 
     /** The language of the activity on screen, and what it shows. */
     private fun ActivityScenario<LanguageTestActivity>.shown(): Pair<String, String> {
-        moveToState(Lifecycle.State.RESUMED)
-        var text = ""
-        onActivity {
-            it.setContent {
-                stringResource(Res.string.integrity_developer_title).let { title ->
-                    Text(title)
-                    text = title
-                }
-            }
-        }
-        instrumentation.waitForIdleSync()
-        var language = ""
-        onActivity { language = it.resources.configuration.locales[0].toLanguageTag() }
-        return language to text
+        lateinit var shown: Pair<String, String>
+        onActivity { shown = it.resources.configuration.locales[0].toLanguageTag() to it.text }
+        return shown
+    }
+
+    private fun ActivityScenario<LanguageTestActivity>.activity(): LanguageTestActivity {
+        lateinit var activity: LanguageTestActivity
+        onActivity { activity = it }
+        return activity
     }
 
     @Test
@@ -72,12 +64,15 @@ class AppLanguageTest {
     }
 
     @Test
-    fun theOpenScreen_changesToo_andKeepsTheLanguageWhenItIsTurned() = runBlocking<Unit> {
+    fun theOpenScreen_changesInPlace_andKeepsTheLanguageWhenItIsTurned() = runBlocking<Unit> {
         ActivityScenario.launch(LanguageTestActivity::class.java).use { screen ->
             eventually(LIMIT) { screen.shown() shouldBe ("en-US" to "Developer options are on") }
+            val opened = screen.activity()
 
             select("id")
             eventually(LIMIT) { screen.shown() shouldBe ("id" to "Opsi developer aktif") }
+            // Another activity would mean a black screen in between.
+            screen.activity() shouldBeSameInstanceAs opened
 
             screen.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
             eventually(LIMIT) {

@@ -17,12 +17,13 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Before Android 13: the app stores the language, sets it for the process (texts, dates and requests, also while no screen is
- * open) and starts its activities again, which take it in [applyLanguageSetting]. ViewModels and the back stack stay, as
- * after a rotation.
+ * open) and gives it to its open activities, which stay open: starting them again shows a black screen for a moment. A new
+ * activity takes it in [applyLanguageSetting].
  */
 internal class StoredLanguageSetting(app: Application) : LanguageSetting {
     private val store = LanguageStore(app)
     private val activities = mutableSetOf<Activity>()
+    private var phoneLanguages = phoneLocales()
     private val _selected = MutableStateFlow(store.code)
     override val selected: StateFlow<String?> = _selected.asStateFlow()
 
@@ -44,6 +45,10 @@ internal class StoredLanguageSetting(app: Application) : LanguageSetting {
                 // Android sets the process back to the phone's languages with every change: a rotation, dark mode, the phone's language.
                 override fun onConfigurationChanged(newConfig: Configuration) {
                     if (_selected.value != null) setProcessLanguage(_selected.value)
+                    if (phoneLocales() == phoneLanguages) return
+                    // The phone's own language, changed in its settings: an open activity may still hold an earlier choice.
+                    phoneLanguages = phoneLocales()
+                    activities.toList().forEach(Activity::recreate)
                 }
 
                 @Deprecated("Deprecated in ComponentCallbacks")
@@ -56,8 +61,8 @@ internal class StoredLanguageSetting(app: Application) : LanguageSetting {
         if (code == _selected.value) return
         store.code = code
         setProcessLanguage(code)
+        activities.toList().forEach { it.show(LocaleList.getDefault()) }
         _selected.value = code
-        activities.toList().forEach(Activity::recreate)
     }
 }
 
@@ -76,6 +81,15 @@ fun Activity.applyLanguageSetting() {
             fontScale = 0f
         },
     )
+}
+
+/** What the system does for an activity that handles a new language itself: its resources first, then the activity and its views. */
+@Suppress("DEPRECATION") // before Android 13 there is no other way to change an open activity's language
+private fun Activity.show(locales: LocaleList) {
+    val changed = Configuration(resources.configuration).apply { setLocales(locales) }
+    resources.updateConfiguration(changed, resources.displayMetrics)
+    onConfigurationChanged(changed)
+    window.decorView.dispatchConfigurationChanged(changed)
 }
 
 /** The stored language, in a file of its own: it is read before the first screen, and nothing else may slow that down. */
