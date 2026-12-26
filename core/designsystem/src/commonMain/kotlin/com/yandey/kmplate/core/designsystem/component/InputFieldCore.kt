@@ -1,7 +1,11 @@
 package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -25,6 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
@@ -90,7 +95,6 @@ internal fun InputFieldCore(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val resolvedTextStyle = textStyle ?: MaterialTheme.typography.bodyLarge
-    val labelSlot: (@Composable () -> Unit)? = label?.let { { Text(it) } }
     val placeholderSlot: (@Composable () -> Unit)? = placeholder?.let { { Text(it) } }
     // The spec shows an info icon at the end of a field in error when it has no trailing icon of its own.
     val trailing = trailingIcon ?: if (isError) ({ Icon(AppIcons.Info, contentDescription = null) }) else null
@@ -98,6 +102,8 @@ internal fun InputFieldCore(
         InputFieldStyle.Filled -> filledColors(colors)
         InputFieldStyle.Outlined -> outlinedColors(colors)
     }
+    val interactionSource = remember { MutableInteractionSource() }
+    val labelSlot: (@Composable () -> Unit)? = label?.let { { FieldLabel(it, fieldColors, enabled, isError, interactionSource) } }
     InstantColorChange(fieldColors) {
         when (style) {
             InputFieldStyle.Filled -> TextField(
@@ -122,6 +128,7 @@ internal fun InputFieldCore(
                 minLines = if (singleLine) 1 else MULTI_LINE_MIN_LINES,
                 shape = shape ?: TextFieldDefaults.shape,
                 colors = fieldColors,
+                interactionSource = interactionSource,
             )
 
             InputFieldStyle.Outlined -> OutlinedTextField(
@@ -146,15 +153,33 @@ internal fun InputFieldCore(
                 minLines = if (singleLine) 1 else MULTI_LINE_MIN_LINES,
                 shape = shape ?: OutlinedTextFieldDefaults.shape,
                 colors = fieldColors,
+                interactionSource = interactionSource,
             )
         }
     }
 }
 
 /**
- * M3 fades a field to any new color, so another theme would reach it after the rest of the screen (KMP-6302). A field can't
- * start again with the new [colors], as other components do: it would lose the focus and the keyboard. So the colors change
- * without a fade when [colors] do, and with the usual one on focus or an error.
+ * The label in its own color: M3 would fade it to any new one, two frames after the rest of the screen has another theme
+ * (KMP-6302). Only the focus fades.
+ */
+@Composable
+private fun FieldLabel(
+    text: String,
+    colors: TextFieldColors,
+    enabled: Boolean,
+    isError: Boolean,
+    interactionSource: InteractionSource,
+) {
+    val focused by interactionSource.collectIsFocusedAsState()
+    val focus by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
+    Text(text, color = lerp(colors.labelColor(enabled, isError, focused = false), colors.labelColor(enabled, isError, focused = true), focus))
+}
+
+/**
+ * M3 fades the line under a field to any new color, so it would show another theme well after the rest of the screen
+ * (KMP-6302). A field can't start again with the new [colors], as other components do: it would lose the focus and the
+ * keyboard. So the colors change without a fade when [colors] do, and with the usual one on focus or an error.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

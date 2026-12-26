@@ -55,7 +55,8 @@ class NavigationUiTest {
     @Test
     fun topBar_takesTheScrolledColor_onlyWhileContentIsUnderIt() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
-        val scroll = TopAppBarState(initialHeightOffsetLimit = 0f, initialHeightOffset = 0f, initialContentOffset = 0f)
+        // The limit rememberTopAppBarState starts with; with 0 the state never looks at the content offset.
+        val scroll = TopAppBarState(initialHeightOffsetLimit = -Float.MAX_VALUE, initialHeightOffset = 0f, initialContentOffset = 0f)
         var atTop = Color.Unspecified
         var scrolled = Color.Unspecified
         setContent {

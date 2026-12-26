@@ -11,6 +11,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -101,20 +102,16 @@ fun ListRow(
     val supportingContent = supportingText?.let { @Composable { RowText(it, shimmer) } }
     Column(if (shimmer == null) modifier else modifier.clearAndSetSemantics {}) {
         if (onClick != null) {
-            val active = enabled && shimmer == null
-            // M3 fades every color of a clickable item to any new one, so another theme would reach the row after the rest of
-            // the screen (KMP-6302). The row draws the colors itself instead.
-            ListItem(
+            ClickableListItem(
                 onClick = onClick,
-                modifier = Modifier.background(if (active) itemColors.containerColor else itemColors.disabledContainerColor, ListItemDefaults.shapes().shape),
-                enabled = active,
-                leadingContent = leadingContent?.inColor(if (active) itemColors.leadingContentColor else itemColors.disabledLeadingContentColor),
-                trailingContent = trailingContent?.inColor(if (active) itemColors.trailingContentColor else itemColors.disabledTrailingContentColor),
-                overlineContent = overlineContent?.inColor(if (active) itemColors.overlineContentColor else itemColors.disabledOverlineContentColor),
-                supportingContent = supportingContent?.inColor(if (active) itemColors.supportingContentColor else itemColors.disabledSupportingContentColor),
-                colors = itemColors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
+                enabled = enabled && shimmer == null,
+                headlineContent = headlineContent,
+                overlineContent = overlineContent,
+                supportingContent = supportingContent,
+                leadingContent = leadingContent,
+                trailingContent = trailingContent,
+                colors = itemColors,
                 contentPadding = contentPadding ?: ListItemDefaults.ContentPadding,
-                content = headlineContent.inColor(if (active) itemColors.contentColor else itemColors.disabledContentColor),
             )
         } else {
             // shortcut: M3's non-clickable ListItem has a fixed 16 dp inset, so a smaller contentPadding can't shrink it;
@@ -139,6 +136,37 @@ fun ListRow(
         }
         if (showDivider) Separator()
     }
+}
+
+/**
+ * M3's clickable ListItem, with its colors drawn here: M3 fades each of them to any new color, so another theme would reach
+ * the row after the rest of the screen (KMP-6302).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ClickableListItem(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    headlineContent: @Composable () -> Unit,
+    overlineContent: (@Composable () -> Unit)?,
+    supportingContent: (@Composable () -> Unit)?,
+    leadingContent: (@Composable () -> Unit)?,
+    trailingContent: (@Composable () -> Unit)?,
+    colors: ListItemColors,
+    contentPadding: PaddingValues,
+) {
+    ListItem(
+        onClick = onClick,
+        modifier = Modifier.background(if (enabled) colors.containerColor else colors.disabledContainerColor, ListItemDefaults.shapes().shape),
+        enabled = enabled,
+        leadingContent = leadingContent?.inColor(if (enabled) colors.leadingContentColor else colors.disabledLeadingContentColor),
+        trailingContent = trailingContent?.inColor(if (enabled) colors.trailingContentColor else colors.disabledTrailingContentColor),
+        overlineContent = overlineContent?.inColor(if (enabled) colors.overlineContentColor else colors.disabledOverlineContentColor),
+        supportingContent = supportingContent?.inColor(if (enabled) colors.supportingContentColor else colors.disabledSupportingContentColor),
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
+        contentPadding = contentPadding,
+        content = headlineContent.inColor(if (enabled) colors.contentColor else colors.disabledContentColor),
+    )
 }
 
 private fun (@Composable () -> Unit).inColor(color: Color): @Composable () -> Unit = { CompositionLocalProvider(LocalContentColor provides color, content = this) }

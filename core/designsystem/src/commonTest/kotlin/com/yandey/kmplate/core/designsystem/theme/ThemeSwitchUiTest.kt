@@ -46,11 +46,10 @@ class ThemeSwitchUiTest {
     @Test
     fun aThemeChange_showsInEveryComponent_inItsFirstFrame() = themeChangesWithin(frames = 1) { Components() }
 
-    /** A field may be one frame behind: starting again with the new colors would cost its focus (`InputFieldCore`). */
+    /** The thin line under a filled field may be one frame behind: M3 draws it, and has no way to change it at once. */
     @Test
-    fun aThemeChange_showsInAField_withoutAFade() = themeChangesWithin(frames = 2) {
+    fun aThemeChange_showsInAFilledField_withoutAFade() = themeChangesWithin(frames = 2) {
         InputField(value = "Ada", onValueChange = {}, label = "Name")
-        InputField(value = "Ada", onValueChange = {}, label = "Name", style = InputFieldStyle.Outlined)
     }
 
     private fun themeChangesWithin(frames: Int, content: @Composable () -> Unit) = runComposeUiTest {
@@ -89,6 +88,7 @@ class ThemeSwitchUiTest {
         TopBar(title = "Scrolled", scrolled = true)
         ListRow(headline = "Language", overline = "App", supportingText = "English", onClick = {}, leadingContent = { Icon(AppIcons.Search, contentDescription = null) })
         ListRow(headline = "Unavailable", supportingText = "Disabled", onClick = {}, enabled = false)
+        InputField(value = "Ada", onValueChange = {}, label = "Name", style = InputFieldStyle.Outlined)
         LabeledCheckbox(label = "Remember me", onClick = {}, state = ToggleableState.On)
         LabeledRadioButton(label = "Email", onClick = {}, selected = true)
         LabeledSwitch(label = "Wallpaper colors", checked = true, onCheckedChange = {})
