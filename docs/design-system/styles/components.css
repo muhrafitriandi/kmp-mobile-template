@@ -371,8 +371,8 @@
 .ds-tag { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; white-space: nowrap; }
 .ds-tag-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .ds-banner { display: grid; gap: 4px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 16px; }
-.ds-banner-main { display: flex; align-items: flex-start; gap: 12px; }
-.ds-banner-text { display: grid; gap: 2px; flex: 1; min-width: 0; padding-top: 2px; }
+.ds-banner-main { display: flex; align-items: center; gap: 12px; }
+.ds-banner-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 
 /* Empty state, section header */
 .ds-empty { display: grid; justify-items: center; gap: 20px; max-width: 320px; text-align: center; }

@@ -99,6 +99,25 @@ class LargeTextUiTest {
         }
     }
 
+    /** The icon and the close button were beside the first line, so a second line made the text hang below them. */
+    @Test
+    fun inlineBanner_centersItsText() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        var textSize by mutableStateOf(1f)
+        setContent {
+            WithTextSize(textSize) {
+                InlineBanner(message = MESSAGE, modifier = Modifier.width(328.dp).testTag(CONTROL), icon = AppIcons.Info, dismissible = true)
+            }
+        }
+        TextSizes.forEach { size ->
+            textSize = size
+            waitForIdle()
+            val banner = onNodeWithTag(CONTROL).getUnclippedBoundsInRoot()
+            val message = onNodeWithText(MESSAGE).getUnclippedBoundsInRoot()
+            withClue("text size $size: the space above and below the text") { abs((message.top - banner.top - (banner.bottom - message.bottom)).value) shouldBeLessThan 1f }
+        }
+    }
+
     /** The marker was beside the title alone, so the time below it made the text hang under a large marker. */
     @Test
     fun timeline_keepsAMarkerBesideTheMiddleOfTheTitleAndTime() = runComposeUiTest {
@@ -203,6 +222,7 @@ class LargeTextUiTest {
 
     private companion object {
         const val CONTROL = "control"
+        const val MESSAGE = "Changes sync when you're back online."
         val TextSizes = listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)
     }
 }
