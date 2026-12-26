@@ -1,5 +1,4 @@
-# Temporary (KMP-6306): how check runs made with the workflow token behave when a run is deleted. Touches only its own
-# commit's checks and the run of probe-dummy.yml.
+# Temporary (KMP-6306). Touches only its own commit's checks and runs.
 name: Probe
 on:
   push:
@@ -11,28 +10,10 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
-      R: repos/${{ github.repository }}
+    timeout-minutes: 8
     steps:
-      - run: |
-          show() { gh api "$R/commits/$GITHUB_SHA/check-runs?per_page=50" -q '.check_runs[]|"  \(.id) suite=\(.check_suite.id) \(.name) \(.status) \(.conclusion) \(.output.title)"'; }
-          post() { gh api "$R/check-runs" -X POST -f name="$1" -f head_sha="$GITHUB_SHA" -f status=completed -f conclusion="$2" -f "output[title]=$3" -f "output[summary]=s" -f "output[text]=record" -q '"created \(.id) suite=\(.check_suite.id)"'; }
-          for _ in $(seq 20); do
-            dummy=$(gh api "$R/actions/workflows/probe-dummy.yml/runs?head_sha=$GITHUB_SHA" -q '.workflow_runs[]|select(.status=="completed")|"\(.id) \(.check_suite_id)"')
-            if [ -n "$dummy" ]; then break; fi
-            sleep 5
-          done
-          echo "dummy run and suite: $dummy; own run $GITHUB_RUN_ID"
-          job=$(gh api "$R/actions/runs/${dummy% *}/jobs" -q '.jobs[0].id')
-          echo "annotations of the dummy job:"; gh api "$R/check-runs/$job/annotations" -q '.[]|"  \(.title): \(.message)"'
-          post "probe a" neutral waiting
-          post "probe b" neutral waiting
-          show
-          a=$(gh api "$R/commits/$GITHUB_SHA/check-runs?check_name=probe%20a" -q '.check_runs[0].id')
-          echo "PATCH a:"; gh api "$R/check-runs/$a" -X PATCH -f conclusion=success -f "output[title]=passed" -f "output[summary]=s" -q '"  \(.conclusion) \(.output.title)"' || true
-          echo "POST b again:"; post "probe b" success passed
-          show
-          echo "delete the dummy run"; gh api "$R/actions/runs/${dummy% *}" -X DELETE
-          sleep 10; show
+      - uses: actions/checkout@v7
+      - run: node scripts/probe.mjs
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

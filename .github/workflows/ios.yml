@@ -1,0 +1,34 @@
+# Temporary (KMP-6306): a stand-in for the iOS workflow, on Linux.
+name: iOS
+on:
+  push:
+    branches: [KMP-6306-probe]
+  workflow_dispatch:
+    inputs:
+      commit:
+        default: ""
+      shards:
+        default: ""
+jobs:
+  select:
+    name: select ios tests
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.s.outputs.shards }}
+    steps:
+      - id: s
+        env:
+          SHARDS: ${{ inputs.shards || '1,2' }}
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          echo "shards=[$SHARDS]" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Tested commit::$COMMIT"
+  ios:
+    name: ios (${{ matrix.shard }})
+    needs: select
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(needs.select.outputs.shards) }}
+    steps:
+      - run: echo ok
