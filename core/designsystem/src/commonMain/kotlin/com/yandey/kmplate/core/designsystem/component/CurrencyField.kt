@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -133,7 +134,15 @@ fun CurrencyField(
     val problem = moneyProblem(config, amount, maxAmount)
     val baseStyle = textStyle ?: MaterialTheme.typography.bodyLarge
     val suffixSymbol = config.symbolPosition == SymbolPosition.Suffix
-    val symbol: (@Composable () -> Unit)? = if (config.symbol.isEmpty()) null else ({ MoneySymbol(config, baseStyle, colors.symbolColor) })
+    val symbol: (@Composable () -> Unit)? = if (config.symbol.isEmpty()) {
+        null
+    } else {
+        (
+            {
+                MoneySymbol(config, baseStyle, if (enabled) colors.symbolColor else MaterialTheme.colorScheme.disabledContent())
+            }
+            )
+    }
     InputFieldCore(
         value = fieldValue,
         onValueChange = { new ->
@@ -220,10 +229,14 @@ private fun CurrencyChip(
         enabled = enabled && onClick != null,
         shape = ShapeTokens.Small,
         color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.padding(end = Spacing.S).semantics { contentDescription = description },
+        contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.disabledContent(),
+        modifier = Modifier.padding(end = Spacing.M).semantics { contentDescription = description },
     ) {
-        Row(Modifier.padding(start = Spacing.S, end = Spacing.Xs, top = Spacing.Xs, bottom = Spacing.Xs), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.heightIn(min = ChipMinHeight).padding(start = ChipStartPadding, end = Spacing.Xs),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(currency.name, style = MaterialTheme.typography.labelLarge)
             Icon(AppIcons.ArrowDropDown, contentDescription = null, modifier = Modifier.size(ChipIconSize))
         }
@@ -233,6 +246,8 @@ private fun CurrencyChip(
 private val SymbolGap = 2.dp
 private val SymbolSpacing = 6.dp
 private val ChipIconSize = 18.dp
+private val ChipMinHeight = 32.dp
+private val ChipStartPadding = 10.dp
 
 @PreviewLightDark
 @PreviewFontScale

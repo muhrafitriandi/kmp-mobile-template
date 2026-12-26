@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.nulls.shouldBeNull
 import kotlin.test.Test
 
@@ -21,6 +22,7 @@ class DynamicColorSchemeUiTest {
         }
         waitForIdle()
 
+        isDynamicColorAvailable.shouldBeFalse()
         light.shouldBeNull()
         dark.shouldBeNull()
     }
