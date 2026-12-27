@@ -12,12 +12,15 @@ import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
+import com.yandey.kmplate.feature.articles.domain.usecase.DownloadArticlePictureUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.ObserveArticleUseCase
 import com.yandey.kmplate.feature.articles.domain.usecase.RefreshArticleUseCase
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_file_gone
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_link_unsupported
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_detail_no_app
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_error_not_found
+import com.yandey.kmplate.feature.articles.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.articles.testing.FakeArticleRepository
 import com.yandey.kmplate.feature.articles.testing.anArticle
 import io.kotest.matchers.shouldBe
@@ -43,7 +46,10 @@ class ArticleDetailViewModelTest {
 
     private val noInternet = ArticlesError.Data(DataError.Network.NO_INTERNET)
 
-    private fun viewModel(id: Long) = ArticleDetailViewModel(id, ObserveArticleUseCase(repository), RefreshArticleUseCase(repository), externalActions, messages)
+    private fun viewModel(id: Long) =
+        ArticleDetailViewModel(id, ObserveArticleUseCase(repository), RefreshArticleUseCase(repository), DownloadArticlePictureUseCase(repository), externalActions, messages)
+
+    private fun viewModelWithPicture() = viewModel(7).also { repository.articles.value = listOf(anArticle(id = 7, title = "Starship").copy(imageUrl = PICTURE)) }
 
     @Test
     fun aCachedArticle_isShown_andFollowsUpdates_andIsRefreshedOnlyIfStale() = runViewModelTest {
@@ -167,5 +173,60 @@ class ArticleDetailViewModelTest {
         vm.onEvent(ArticleDetailUiEvent.Share)
 
         externalActions.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun aPicture_downloadsWithProgress_thenOpensAndIsShared() = runViewModelTest {
+        val vm = viewModelWithPicture()
+        repository.gate = CompletableDeferred()
+
+        vm.onEvent(ArticleDetailUiEvent.DownloadPicture)
+        vm.state.value.picture shouldBe PictureDownload.Running(progress = 0.5f)
+        repository.gate?.complete(Unit)
+        vm.state.value.picture.shouldBeInstanceOf<PictureDownload.Done>().file.name shouldBe "starship.jpg"
+        vm.onEvent(ArticleDetailUiEvent.OpenPicture)
+        vm.onEvent(ArticleDetailUiEvent.SharePicture)
+
+        externalActions.calls shouldBe listOf("openFile starship.jpg", "shareFile starship.jpg")
+    }
+
+    @Test
+    fun aCancelledDownload_offersItAgain_andItsLateAnswerChangesNothing() = runViewModelTest {
+        val vm = viewModelWithPicture()
+        repository.gate = CompletableDeferred()
+        vm.onEvent(ArticleDetailUiEvent.DownloadPicture)
+
+        vm.onEvent(ArticleDetailUiEvent.CancelDownload)
+        repository.gate?.complete(Unit)
+
+        vm.state.value.picture shouldBe PictureDownload.None
+        messages.current.first() shouldBe null
+    }
+
+    @Test
+    fun aFailedDownload_isAMessage_andCanBeTriedAgain() = runViewModelTest {
+        val vm = viewModelWithPicture()
+        repository.nextResult = Result.Failure(noInternet)
+
+        vm.onEvent(ArticleDetailUiEvent.DownloadPicture)
+
+        vm.state.value.picture shouldBe PictureDownload.None
+        messages.current.first()!!.text shouldBe noInternet.toMessage()
+    }
+
+    @Test
+    fun aFileTheSystemDeleted_isAMessage_andCanBeDownloadedAgain() = runViewModelTest {
+        val vm = viewModelWithPicture()
+        vm.onEvent(ArticleDetailUiEvent.DownloadPicture)
+        externalActions.nextResult = Result.Failure(ExternalActionError.FileGone)
+
+        vm.onEvent(ArticleDetailUiEvent.OpenPicture)
+
+        vm.state.value.picture shouldBe PictureDownload.None
+        messages.current.first()!!.text shouldBe UiText.Resource(Res.string.articles_detail_file_gone)
+    }
+
+    private companion object {
+        const val PICTURE = "https://example.com/starship.jpg"
     }
 }

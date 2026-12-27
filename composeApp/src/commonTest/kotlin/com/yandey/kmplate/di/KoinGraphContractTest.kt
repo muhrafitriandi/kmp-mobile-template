@@ -237,7 +237,7 @@ abstract class KoinGraphContractTest {
     @Test
     fun everyPlaceThatKeepsUserData_isCollected() {
         koin.getAll<UserDataStore>().map { it.name } shouldContainAll
-            listOf("secrets", "preferences", "database", "pictures", "picked files", "language", "web pages")
+            listOf("secrets", "preferences", "database", "pictures", "picked files", "downloads", "language", "web pages")
     }
 
     @Test

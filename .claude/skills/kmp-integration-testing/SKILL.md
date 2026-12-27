@@ -221,10 +221,14 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 
 ```kotlin
 // feature/articles/data — commonTest/.../remote/ArticleRemoteDataSourceImplTest.kt (live code, abridged)
+private val downloads = FakeFileDownloads()
+
+private fun TestScope.source(server: TestServer) = ArticleRemoteDataSourceImpl(testHttpClient(server, this), downloads)
+
 @Test
 fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
     val server = TestServer({ respondJson(PAGE) })
-    val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+    val source = source(server)
 
     val page = source.fetchPage(offset = 40, limit = 20)
 
@@ -237,14 +241,14 @@ fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
 
 @Test
 fun aServerError_becomesANetworkError() = runTest {
-    val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }), this))
+    val source = source(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }))
 
     source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERVER_ERROR)
 }
 
 @Test
 fun aBodyThatIsNotThePage_becomesASerializationError() = runTest {
-    val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("<html>maintenance</html>") }), this))
+    val source = source(TestServer({ respondJson("<html>maintenance</html>") }))
 
     source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERIALIZATION)
 }
@@ -318,7 +322,7 @@ class ArticleRepositoryIntegrationTest {
         val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             val repository = ArticleRepositoryImpl(
-                remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this)),
+                remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this), FakeFileDownloads()),
                 local = ArticleLocalDataSourceImpl(db.articleDao()),
                 clock = TestClock(),
             )

@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.platform.file
 
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.file.LocalFile
+import com.yandey.kmplate.core.common.file.UNKNOWN_MIME_TYPE
 import com.yandey.kmplate.core.common.result.Result
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
@@ -27,5 +28,6 @@ internal class PickedFilesImpl(
         }
     }
 
-    private fun mimeTypeOf(name: String): String = UTType.typeWithFilenameExtension(name.substringAfterLast('.', missingDelimiterValue = ""))?.preferredMIMEType ?: UNKNOWN_TYPE
+    private fun mimeTypeOf(name: String): String =
+        UTType.typeWithFilenameExtension(name.substringAfterLast('.', missingDelimiterValue = ""))?.preferredMIMEType ?: UNKNOWN_MIME_TYPE
 }
