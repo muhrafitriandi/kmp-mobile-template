@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.platform
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -12,6 +13,15 @@ internal object ExternalIntents {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         if (subject != null) send.putExtra(Intent.EXTRA_SUBJECT, subject)
         return Intent.createChooser(send, null).newTask()
+    }
+
+    fun viewFile(address: Uri, mimeType: String): Intent = Intent(Intent.ACTION_VIEW).setDataAndType(address, mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).newTask()
+
+    fun shareFile(address: Uri, mimeType: String): Intent {
+        val send = Intent(Intent.ACTION_SEND).setType(mimeType).putExtra(Intent.EXTRA_STREAM, address).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The clip lets the chooser show a preview, and carries the permission to the app that is chosen.
+        send.clipData = ClipData.newRawUri(null, address)
+        return Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).newTask()
     }
 
     fun appSettings(packageName: String): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).newTask()

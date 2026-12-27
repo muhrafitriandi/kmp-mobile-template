@@ -22,10 +22,12 @@ Option 2.
 2. **`fileDownload(onProgress)`** marks the request, as `fileBody` does for sending: no limit on the whole time, progress once per percent, and nothing in the log.
 3. **The caller names the file and sets the largest size.** A server decides neither where a file goes nor how much room it takes.
 4. **`CachedFiles`** (`core:common`) is the folder behind downloads and picked files. It leaves nothing of a file that didn't arrive whole, and deletes what is older than a day.
+5. **`ExternalActions.openFile` and `shareFile`** (`core:platform`) hand a `LocalFile` to another app. Android gives the chosen app the right to read that one file, through a `FileProvider` that knows only the folders of downloads and picked files. iOS shows a preview or the share sheet, over a copy that has the file's own name and takes no room.
 
 ## Consequences
 
 - Good: a data source downloads in one line, with the same client, errors and tests as every other request.
 - Good: cancelling the coroutine stops it, and nothing stays.
 - Bad: a download lives as long as its scope. One that must go on without the app needs a background task, and one that was interrupted starts again from the beginning.
+- Good: no permission on any Android version, and no other app can read the folder.
 - Bad: a file the user wants to keep has to be saved elsewhere, from the app it is opened in.

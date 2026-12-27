@@ -15,6 +15,7 @@
     <string name="articles_detail_share">Bagikan</string>
     <string name="articles_detail_link_unsupported">Tautan ini tidak dapat dibuka.</string>
     <string name="articles_detail_no_app">Tidak ada aplikasi di perangkat ini yang dapat membukanya.</string>
+    <string name="articles_detail_file_gone">File sudah tidak ada di perangkat ini. Unduh lagi.</string>
     <string name="articles_list_settings">Pengaturan</string>
     <string name="articles_list_online">Contoh paging online</string>
     <string name="articles_online_title">Terbaru, hanya online</string>
