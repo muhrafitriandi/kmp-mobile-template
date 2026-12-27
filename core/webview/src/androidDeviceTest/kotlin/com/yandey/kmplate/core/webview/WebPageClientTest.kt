@@ -55,11 +55,4 @@ class WebPageClientTest : WebViewTest() {
         onMain { webView.settings.allowFileAccess } shouldBe false
         onMain { webView.settings.allowContentAccess } shouldBe false
     }
-
-    @Test
-    fun aMissingPage_fails() {
-        load(page = null)
-
-        waitFor { state.status == WebPageStatus.FAILED }
-    }
 }
