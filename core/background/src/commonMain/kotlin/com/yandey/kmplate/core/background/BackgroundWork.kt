@@ -12,6 +12,9 @@ import com.yandey.kmplate.core.common.result.onFailure
 interface BackgroundWork {
     /** Call exactly once per process, before the first screen. */
     fun start()
+
+    /** Schedules every declared [PeriodicTask] again, as [start] does: for after `BackgroundScheduler.cancelAll()`. */
+    suspend fun schedulePeriodic()
 }
 
 /**

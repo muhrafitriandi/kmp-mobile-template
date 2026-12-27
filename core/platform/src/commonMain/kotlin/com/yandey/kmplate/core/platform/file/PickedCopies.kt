@@ -1,6 +1,8 @@
 package com.yandey.kmplate.core.platform.file
 
 import com.yandey.kmplate.core.common.file.LocalFile
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import kotlinx.coroutines.currentCoroutineContext
@@ -55,6 +57,14 @@ internal class PickedCopies(
             size > maxSizeBytes -> Result.Failure(PickedFileError.TooLarge(maxSizeBytes))
             else -> Result.Success(LocalFile(copy.toString(), shownName(name), mimeType, size))
         }
+    }
+
+    /** Every copy, however new. */
+    fun deleteAll(): EmptyResult<DataError.Local> = try {
+        if (files.exists(root)) files.list(root).forEach { files.delete(it, mustExist = false) }
+        Result.Success(Unit)
+    } catch (_: IOException) {
+        Result.Failure(DataError.Local.UNKNOWN)
     }
 
     private fun deleteOld() {

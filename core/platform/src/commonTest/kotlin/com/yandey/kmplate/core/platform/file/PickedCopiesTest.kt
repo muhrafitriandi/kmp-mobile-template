@@ -75,6 +75,16 @@ class PickedCopiesTest {
     }
 
     @Test
+    fun deletingAll_leavesNoCopy_andIsFineWithoutAny() = runTest {
+        copies.deleteAll() shouldBe Result.Success(Unit)
+        add(EndlessSource(MB))
+
+        copies.deleteAll() shouldBe Result.Success(Unit)
+
+        leftBehind().shouldBeEmpty()
+    }
+
+    @Test
     fun anEmptyOrBrokenFile_isUnreadable_andLeavesNothing() = runTest {
         add(Buffer()) shouldBe Result.Failure(PickedFileError.Unreadable)
         add(BrokenSource()) shouldBe Result.Failure(PickedFileError.Unreadable)

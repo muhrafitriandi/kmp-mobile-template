@@ -1,8 +1,7 @@
 package com.yandey.kmplate.di
 
-import com.yandey.kmplate.core.security.forgetEarlierInstall
-
 import com.yandey.kmplate.buildEnvironment
+import com.yandey.kmplate.core.security.forgetEarlierInstall
 
 /**
  * Starts Koin for the iOS app, with the values of the environment its Xcode scheme built the framework for

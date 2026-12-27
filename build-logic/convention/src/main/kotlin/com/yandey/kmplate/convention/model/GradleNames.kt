@@ -152,6 +152,7 @@ object CoverageConfig {
             listOf(
                 """com\.yandey\.kmplate\.feature\.[^.]+\.data(\..*)?""",
                 """com\.yandey\.kmplate\.data(\..*)?""",
+                """com\.yandey\.kmplate\.userdata(\..*)?""",
                 """com\.yandey\.kmplate\.core\.(network|database|datastore|security)(\..*)?""",
             ),
         ),
@@ -215,6 +216,7 @@ object CoverageConfig {
         // WorkManager's database and executors: BackgroundSchedulerImplTest on a device (work-testing).
         "com.yandey.kmplate.core.background.BackgroundSchedulerImpl*",
         "com.yandey.kmplate.core.background.work.AppWorkManager*",
+        "com.yandey.kmplate.core.background.work.FinishedWorkUserData*",
         "com.yandey.kmplate.core.background.work.TaskWorker",
         "com.yandey.kmplate.core.background.work.TaskWorker$*",
         "com.yandey.kmplate.core.background.work.TaskWorkerFactory*",
@@ -231,6 +233,7 @@ object CoverageConfig {
         "com.yandey.kmplate.core.webview.WebPageClient*",
         "com.yandey.kmplate.core.webview.WebPageKt*",
         "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
+        "com.yandey.kmplate.core.webview.WebPagesUserData*",
     )
 
     /**

@@ -45,6 +45,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0039](0039-app-language.md) | The user picks the app's language in the app | Proposed |
 | [0040](0040-core-platform-dependencies.md) | `core:platform` may use `core:datastore` | Proposed |
 | [0041](0041-ios-checks-without-a-mac.md) | iOS checks when GitHub has no Mac: a neutral check, then a retry | Proposed |
+| [0042](0042-remove-user-data.md) | Removing a user's data | Proposed |
 
 ## Writing an ADR
 
