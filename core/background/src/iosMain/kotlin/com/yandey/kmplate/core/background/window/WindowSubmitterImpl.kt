@@ -56,12 +56,13 @@ internal class WindowSubmitterImpl : WindowSubmitter {
     override fun submit(window: Window, request: WindowRequest?): EmptyResult<ScheduleError> {
         val identifier = WindowIdentifiers.of(window)
         return when {
-            window !in permitted -> Result.Failure(ScheduleError.NotPermitted)
-
+            // Also in an app without background work: a window it doesn't list has nothing to withdraw.
             request == null -> {
-                BGTaskScheduler.sharedScheduler.cancelTaskRequestWithIdentifier(identifier)
+                if (window in permitted) BGTaskScheduler.sharedScheduler.cancelTaskRequestWithIdentifier(identifier)
                 Result.Success(Unit)
             }
+
+            window !in permitted -> Result.Failure(ScheduleError.NotPermitted)
 
             else -> submit(request.toTaskRequest(window, identifier))
         }
