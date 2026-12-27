@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.designsystem.component.BoxButton
 import com.yandey.kmplate.core.designsystem.component.CircleIconButton
 import com.yandey.kmplate.core.designsystem.component.ShimmerState
@@ -90,7 +91,7 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
             loading = { ArticleSkeleton(contentPadding) },
             showLoading = !state.isReadingCache,
         ) { article ->
-            ArticleContent(article, contentPadding, Modifier.fillMaxSize()) { onEvent(ArticleDetailUiEvent.ReadOnSite) }
+            ArticleContent(article, contentPadding, Modifier.fillMaxSize(), picture = state.picture, onEvent = onEvent)
         }
     }
 }
@@ -98,7 +99,7 @@ internal fun ArticleDetailScreen(state: ArticleDetailUiState, onEvent: (ArticleD
 /** The article loading from the server: [ArticleContent] in its placeholder mode, where the article will be. */
 @Composable
 private fun ArticleSkeleton(contentPadding: PaddingValues) {
-    Skeleton { shimmer -> ArticleContent(PlaceholderArticle, contentPadding, Modifier, shimmer, onReadOnSite = {}) }
+    Skeleton { shimmer -> ArticleContent(PlaceholderArticle, contentPadding, Modifier, shimmer, onEvent = {}) }
 }
 
 /** The article; with [shimmer], its placeholder (the skeleton is the real layout, so it lines up). */
@@ -108,7 +109,8 @@ private fun ArticleContent(
     contentPadding: PaddingValues,
     modifier: Modifier,
     shimmer: ShimmerState? = null,
-    onReadOnSite: () -> Unit,
+    picture: PictureDownload = PictureDownload.None,
+    onEvent: (ArticleDetailUiEvent) -> Unit,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         if (article.imageUrl != null || shimmer != null) {
@@ -135,10 +137,11 @@ private fun ArticleContent(
         Text(article.summary, modifier = Modifier.shimmer(shimmer), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         BoxButton(
             text = stringResource(Res.string.articles_detail_read_on_site, article.siteName),
-            onClick = onReadOnSite,
+            onClick = { onEvent(ArticleDetailUiEvent.ReadOnSite) },
             modifier = Modifier.shimmer(shimmer, ShapeTokens.Small),
             trailingIcon = AppIcons.Link,
         )
+        if (article.imageUrl != null) ArticlePicture(picture, onEvent)
     }
 }
 
@@ -183,3 +186,20 @@ internal fun ArticleDetailErrorPreview() {
 internal fun ArticleDetailNotFoundPreview() {
     ArticleDetailScreen(ArticleDetailUiState(article = LoadState.Empty), onEvent = {})
 }
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+internal fun ArticleDetailDownloadingPreview() {
+    ArticleDetailScreen(ArticleDetailUiState(LoadState.Content(PreviewArticle), picture = PictureDownload.Running(progress = 0.4f)), onEvent = {})
+}
+
+@Preview
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+internal fun ArticleDetailDownloadedPreview() {
+    val file = LocalFile(path = "", name = "starship.jpg", mimeType = "image/jpeg", sizeBytes = 1_800_000)
+    ArticleDetailScreen(ArticleDetailUiState(LoadState.Content(PreviewArticle), picture = PictureDownload.Done(file)), onEvent = {})
+}
+
+private val PreviewArticle = SampleArticles.first().copy(imageUrl = "https://example.com/starship.jpg")

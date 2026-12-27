@@ -136,7 +136,7 @@ Pick the boundary by the endpoint's response shape:
 - `safeRawApiCall<T>`: no envelope (third-party or public APIs). Returns the body as `T`.
 
 ```kotlin
-// articles — remote/ArticleRemoteDataSource.kt + ArticleRemoteDataSourceImpl.kt: a public API without an envelope
+// articles — remote/ArticleRemoteDataSource.kt + ArticleRemoteDataSourceImpl.kt (abridged): a public API without an envelope
 internal interface ArticleRemoteDataSource {
     suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote>
 }
