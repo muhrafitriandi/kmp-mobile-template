@@ -61,6 +61,14 @@ class ModuleBoundariesTest {
             .assertTrue { file -> BACKGROUND_PLATFORM_SOURCE_SETS.any { file.repoPath.startsWith(it) } }
     }
 
+    @Test
+    fun notifications_areShownOnlyByCoreNotification() {
+        // ADR 0045: a feature uses Notifications, so that a tap opens its deep link and removing the user's data removes them.
+        AppSources.production
+            .filter { file -> file.imports.any { import -> NOTIFICATION_APIS.any { import.name.startsWith(it) } } }
+            .assertTrue { it.repoPath.startsWith("/core/notification/src/") }
+    }
+
     /** `articles` for `core.database.articles` and `core.database.articles.ArticleDao`; `null` for `core.database.safeDbCall` and plumbing packages. */
     private fun featurePackageOf(name: String, isPackage: Boolean = false): String? {
         val rest = name.removePrefix(DATABASE_PACKAGE).takeIf { it != name } ?: return null
@@ -85,6 +93,7 @@ class ModuleBoundariesTest {
         val ROOM_DECLARATION = Regex("""@(Entity|Dao)\b""")
 
         val BACKGROUND_PLATFORM_APIS = listOf("androidx.work.", "platform.BackgroundTasks.")
+        val NOTIFICATION_APIS = listOf("android.app.Notification", "androidx.core.app.Notification", "platform.UserNotifications.")
         val BACKGROUND_PLATFORM_SOURCE_SETS = listOf("/core/background/src/androidMain/", "/core/background/src/iosMain/")
     }
 }

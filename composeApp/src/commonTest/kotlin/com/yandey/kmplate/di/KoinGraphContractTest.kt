@@ -34,6 +34,7 @@ import com.yandey.kmplate.core.network.header.ClientIdHeaderProvider
 import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
+import com.yandey.kmplate.core.notification.Notifications
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.platform.file.PickedFiles
 import com.yandey.kmplate.core.platform.language.LanguageSetting
@@ -171,6 +172,7 @@ abstract class KoinGraphContractTest {
         koin.get<PublisherRepository>() // sample:publishers
         koin.get<BundledPages>()
         koin.get<PickedFiles>()
+        koin.get<Notifications>()
     }
 
     // sample:start settings registration

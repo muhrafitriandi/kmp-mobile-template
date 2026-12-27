@@ -127,6 +127,7 @@ graph TD
     core_database --> core_common
     core_datastore --> core_common
     core_network --> core_common
+    core_notification --> core_background
     core_notification --> core_common
     core_observability --> core_common
     core_platform --> core_common
@@ -140,6 +141,7 @@ graph TD
     core_testing --> core_datastore
     core_testing --> core_navigation
     core_testing --> core_network
+    core_testing --> core_notification
     core_testing --> core_platform
     core_testing --> core_presentation
     core_webview --> core_common

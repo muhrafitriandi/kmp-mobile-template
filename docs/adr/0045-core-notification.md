@@ -34,5 +34,5 @@ How Android waits for the time (iOS keeps a scheduled notification itself):
 - Good: one way to open a screen from outside, already tested.
 - Bad: on Android a reminder can be late. An app that must be on time needs option 1.
 - Bad: another exception to "a core depends on `core:common` only".
-- The texts wait in WorkManager's own database, which isn't encrypted, and show on the lock screen: never a secret. They go with the user's data (ADR 0042).
+- The texts wait in WorkManager's own database, which isn't encrypted, and show on the lock screen: never a secret. They go with the user's data; as with every finished task, bytes may stay in that file until it is written over (ADR 0042).
 - Messages from a server (Firebase, APNs) need an account and a library: another ADR.

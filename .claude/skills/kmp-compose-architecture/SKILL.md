@@ -251,6 +251,16 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 - **The Entry holds the question** and asks from an effect: `val permission = rememberNotificationPermission { viewModel.onEvent(NotificationsAnswered(it)) }`, then `permission.request()`. When the user has allowed it before, the answer comes at once.
 - **After a no:** a message says what won't work, with "Settings" as its action (`ExternalActions.openAppSettings`). The rest of the screen keeps working, and the next tap asks again: nothing about the answer is stored, because the user can change it in the settings at any time.
 
+### Notifications
+
+**[Project]** `Notifications` from `core:notification` shows one now (`show`), at a time (`schedule`), or takes it back (`cancel`), without a server. The ViewModel gets it by injection; tests use `FakeNotifications`.
+
+- **The id is what it is about** (`article-7`): the next one with the same id takes its place, so a reminder is moved, not doubled.
+- **The texts are ready to read** when they are handed over, in the user's language: the app may not run when they show. They are on the lock screen, so never a secret.
+- **The link opens the screen,** also when the app was closed: the feature's own deep link (**kmp-navigation** [Deep links](../kmp-navigation/SKILL.md#platform-behavior)). A tap needs no code of its own.
+- **A reminder, not an alarm clock:** Android may be hours late while the phone lies unused.
+- **It can be refused** (`NotificationError.NotAllowed`): the user may turn notifications off after saying yes.
+
 ### Web pages in the app
 
 **[Project]** The user picks a file with the system's own picker, never with a storage permission ([ADR 0038](../../../docs/adr/0038-files.md)). The Entry holds `val picker = rememberFilePicker { viewModel.onEvent(PhotoPicked(it)) }` and opens it from an effect (`picker.pick(PickableFiles.Photo)`). The ViewModel calls `PickedFiles.keep(picked, maxSizeBytes)`, which copies the file into the app and gives a `LocalFile` or a `PickedFileError`; tests use `FakePickedFiles`. Pass the `LocalFile` on, never the `PickedFile`: its address stops working. `RemoteImage` shows it by its `path`. Live: the photo in the registration sample (`CreateProfileViewModel`), which is sent as soon as it is picked and saved with the profile.

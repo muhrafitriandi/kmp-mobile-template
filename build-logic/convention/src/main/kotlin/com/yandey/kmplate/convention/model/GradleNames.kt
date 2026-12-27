@@ -235,6 +235,10 @@ object CoverageConfig {
         "com.yandey.kmplate.core.webview.WebPageKt*",
         "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
         "com.yandey.kmplate.core.webview.WebPagesUserData*",
+        // The system's notifications: NotificationsTest and NotificationPermissionUiTest on a device.
+        "com.yandey.kmplate.core.notification.NotificationTray",
+        "com.yandey.kmplate.core.notification.NotificationsUserData",
+        "com.yandey.kmplate.core.notification.NotificationPermission_androidKt*",
     )
 
     /**
