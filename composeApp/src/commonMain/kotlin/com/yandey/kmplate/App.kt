@@ -44,6 +44,8 @@ import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntri
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
 import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
+import com.yandey.kmplate.feature.reminders.presentation.navigation.remindersDeepLinks
+import com.yandey.kmplate.feature.reminders.presentation.navigation.remindersEntries
 import com.yandey.kmplate.feature.reports.presentation.navigation.reportsEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import com.yandey.kmplate.feature.webpages.presentation.navigation.webpagesEntries
@@ -71,8 +73,10 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     startRoute = ArticlesRoute.List, // sample:articles
     // shell:articles startRoute = ShellRoute.Home,
     // One parser per feature, like the entries below.
-    deepLinkParsers = listOf(articlesDeepLinks), // sample:articles
-    // shell:articles deepLinkParsers = emptyList(),
+    deepLinkParsers = listOf(
+        articlesDeepLinks, // sample:articles
+        remindersDeepLinks(startRoute = ArticlesRoute.List), // sample:reminders
+    ),
     onFirstScreen = onFirstScreen,
     entries = appEntries,
 )
@@ -86,6 +90,7 @@ internal val appEntries: EntryProviderScope<NavRoute>.(Navigator) -> Unit = {
     publishersEntries(navigator = it) // sample:publishers
     webpagesEntries(navigator = it) // sample:webpages
     reportsEntries(navigator = it) // sample:reports
+    remindersEntries(navigator = it) // sample:reminders
     // shell:articles shellEntries()
 }
 

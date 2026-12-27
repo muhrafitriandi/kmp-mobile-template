@@ -38,6 +38,7 @@ import com.yandey.kmplate.feature.articles.presentation.generated.resources.arti
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_more
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_online
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_publishers
+import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_reminders
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_reports
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_settings
 import com.yandey.kmplate.feature.articles.presentation.generated.resources.articles_list_title
@@ -81,6 +82,7 @@ private val ArticleListMenuItem.label: StringResource
         ArticleListMenuItem.PUBLISHERS -> Res.string.articles_list_publishers
         ArticleListMenuItem.WEB_PAGES -> Res.string.articles_list_web_pages
         ArticleListMenuItem.REPORTS -> Res.string.articles_list_reports
+        ArticleListMenuItem.REMINDERS -> Res.string.articles_list_reminders
     }
 
 private val ArticleListMenuItem.icon: Painter
@@ -92,6 +94,7 @@ private val ArticleListMenuItem.icon: Painter
         ArticleListMenuItem.PUBLISHERS -> AppIcons.Group
         ArticleListMenuItem.WEB_PAGES -> AppIcons.Link
         ArticleListMenuItem.REPORTS -> AppIcons.Mail
+        ArticleListMenuItem.REMINDERS -> AppIcons.Notifications
     }
 
 @Composable

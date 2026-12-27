@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_text_label">What should we remind you of?</string>
+    <string name="reminders_when_label">When?</string>
+    <string name="reminders_soon">In 10 seconds</string>
+    <string name="reminders_hour">In an hour</string>
+    <string name="reminders_day">Tomorrow at this time</string>
+    <string name="reminders_remind_me">Remind me</string>
+    <string name="reminders_cancel">Cancel the reminder</string>
+    <string name="reminders_set">We\'ll remind you.</string>
+    <string name="reminders_cancelled">Your reminder is cancelled.</string>
+    <string name="reminders_not_allowed">Notifications are off, so we can\'t remind you.</string>
+    <string name="reminders_settings">Settings</string>
+    <string name="reminders_refused">Your reminder couldn\'t be set. Try again.</string>
+    <string name="reminders_notification_title">Your reminder</string>
+</resources>

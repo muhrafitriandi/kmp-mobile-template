@@ -34,6 +34,7 @@ kotlin {
             implementation(projects.feature.publishers.data)
             implementation(projects.feature.publishers.presentation)
             implementation(projects.feature.webpages.presentation)
+            implementation(projects.feature.reminders.presentation)
             implementation(projects.feature.reports.domain)
             implementation(projects.feature.reports.data)
             implementation(projects.feature.reports.presentation)

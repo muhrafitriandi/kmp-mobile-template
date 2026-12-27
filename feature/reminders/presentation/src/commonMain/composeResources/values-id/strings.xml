@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_title">Pengingat</string>
+    <string name="reminders_text_label">Apa yang perlu kami ingatkan?</string>
+    <string name="reminders_when_label">Kapan?</string>
+    <string name="reminders_soon">10 detik lagi</string>
+    <string name="reminders_hour">1 jam lagi</string>
+    <string name="reminders_day">Besok pada jam ini</string>
+    <string name="reminders_remind_me">Ingatkan saya</string>
+    <string name="reminders_cancel">Batalkan pengingat</string>
+    <string name="reminders_set">Kami akan mengingatkan Anda.</string>
+    <string name="reminders_cancelled">Pengingat Anda dibatalkan.</string>
+    <string name="reminders_not_allowed">Notifikasi nonaktif, jadi kami tidak dapat mengingatkan Anda.</string>
+    <string name="reminders_settings">Pengaturan</string>
+    <string name="reminders_refused">Pengingat tidak dapat dibuat. Coba lagi.</string>
+    <string name="reminders_notification_title">Pengingat Anda</string>
+</resources>

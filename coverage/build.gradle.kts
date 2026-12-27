@@ -35,6 +35,7 @@ dependencies {
     kover(projects.feature.publishers.data)
     kover(projects.feature.publishers.presentation)
     kover(projects.feature.webpages.presentation)
+    kover(projects.feature.reminders.presentation)
     kover(projects.feature.reports.domain)
     kover(projects.feature.reports.data)
     kover(projects.feature.reports.presentation)

@@ -78,6 +78,7 @@ graph TD
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
     feature_registration_testing[":feature:registration:testing"]
+    feature_reminders_presentation[":feature:reminders:presentation"]
     feature_reports_data[":feature:reports:data"]
     feature_reports_domain[":feature:reports:domain"]
     feature_reports_presentation[":feature:reports:presentation"]
@@ -114,6 +115,7 @@ graph TD
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
+    composeApp --> feature_reminders_presentation
     composeApp --> feature_reports_data
     composeApp --> feature_reports_domain
     composeApp --> feature_reports_presentation
@@ -186,6 +188,11 @@ graph TD
     feature_registration_presentation --> core_presentation
     feature_registration_presentation --> feature_registration_domain
     feature_registration_testing --> feature_registration_domain
+    feature_reminders_presentation --> core_designsystem
+    feature_reminders_presentation --> core_navigation
+    feature_reminders_presentation --> core_notification
+    feature_reminders_presentation --> core_platform
+    feature_reminders_presentation --> core_presentation
     feature_reports_data --> core_datastore
     feature_reports_data --> core_network
     feature_reports_data --> feature_reports_domain

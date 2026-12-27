@@ -253,7 +253,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 ### Notifications
 
-**[Project]** `Notifications` from `core:notification` shows one now (`show`), at a time (`schedule`), or takes it back (`cancel`), without a server. The ViewModel gets it by injection; tests use `FakeNotifications`.
+**[Project]** `Notifications` from `core:notification` shows one now (`show`), at a time (`schedule`), or takes it back (`cancel`), without a server. The ViewModel gets it by injection; tests use `FakeNotifications`. Live, with the question for the permission: `RemindersHomeViewModel` and its Entry.
 
 - **The id is what it is about** (`article-7`): the next one with the same id takes its place, so a reminder is moved, not doubled.
 - **The texts are ready to read** when they are handed over, in the user's language: the app may not run when they show. They are on the lock screen, so never a secret.

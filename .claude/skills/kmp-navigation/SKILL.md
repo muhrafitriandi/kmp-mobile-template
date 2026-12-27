@@ -173,7 +173,10 @@ The ViewModel decides *that* the user moves on (it sends an effect); only the En
 fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     startRoute = ArticlesRoute.List,
     // One parser per feature, like the entries below.
-    deepLinkParsers = listOf(articlesDeepLinks),
+    deepLinkParsers = listOf(
+        articlesDeepLinks,
+        // … one line per feature
+    ),
     onFirstScreen = onFirstScreen,
 ) {
     // One line per feature.

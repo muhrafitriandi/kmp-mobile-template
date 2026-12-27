@@ -4,6 +4,7 @@ import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
 import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
+import com.yandey.kmplate.core.navigation.route.RemindersRoute
 import com.yandey.kmplate.core.navigation.route.ReportsRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import com.yandey.kmplate.core.navigation.route.WebpagesRoute
@@ -16,6 +17,7 @@ val appRoutes: List<NavRoute> = listOf(
     ReportsRoute.Topic, // sample:reports
     ReportsRoute.Details, // sample:reports
     ReportsRoute.Review, // sample:reports
+    RemindersRoute.Home, // sample:reminders
     PublishersRoute.Home, // sample:publishers
     WebpagesRoute.Home, // sample:webpages
     WebpagesRoute.Site, // sample:webpages
