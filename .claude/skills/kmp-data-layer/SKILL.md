@@ -683,7 +683,7 @@ internal fun ArticlePageResponse.nextOffset(offset: Int): Int? = if (next == nul
 
 ## Token storage
 
-**[KMP]** Tokens live in **`SecureStore`** (`core:security`): Keychain generic-password items with `AfterFirstUnlockThisDeviceOnly` on iOS; AES-256-GCM with an Android Keystore key over a private SharedPreferences file on Android (not the deprecated `EncryptedSharedPreferences`).
+**[KMP]** Tokens live in **`SecureStore`** (`core:security`): Keychain generic-password items with `AfterFirstUnlockThisDeviceOnly` on iOS; AES-256-GCM with an Android Keystore key over a private SharedPreferences file on Android (not the deprecated `EncryptedSharedPreferences`). iOS keeps Keychain items when the user deletes the app, so `initKoin` calls `forgetEarlierInstall` first: at the first launch after a reinstall (the files folder is empty) it removes them, after an update never. A new Keychain service name goes into `KeychainConfig.services`.
 
 ```kotlin
 // core/security — SecureStore.kt (live code, abridged: KDoc)
