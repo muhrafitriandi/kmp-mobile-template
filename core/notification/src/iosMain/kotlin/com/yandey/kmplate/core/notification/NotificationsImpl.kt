@@ -53,7 +53,7 @@ internal class NotificationsImpl(private val clock: Clock) : Notifications {
 /** Null, or a time that has passed, shows it at once: iOS takes no delay of zero. */
 internal fun AppNotification.toRequest(after: Duration?): UNNotificationRequest {
     val content = UNMutableNotificationContent().apply {
-        setTitle(title)
+        setTitle(this@toRequest.title) // a bare title is the content's own, still empty
         setBody(text)
         setThreadIdentifier(topic.id)
         setSound(UNNotificationSound.defaultSound)
