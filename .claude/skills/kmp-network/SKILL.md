@@ -230,7 +230,22 @@ suspend fun sendPhoto(photo: LocalFile, onProgress: (Float) -> Unit): EmptyResul
 
 - **[Project]** Cancel an upload by cancelling its coroutine. Check the size before sending (`PickedFiles.keep`); the server's own limit arrives as `PAYLOAD_TOO_LARGE`.
 - **[Project]** An upload is never retried on its own. Give the request a key when the server must not save it twice (ADR 0027).
-- **[Project]** At the log levels `BODY` and `ALL` an upload isn't logged at all: Ktor would copy the whole file into memory first.
+- **[Project]** At the log levels `BODY` and `ALL` an upload isn't logged at all: Ktor would copy the whole file into memory first. A download neither.
+
+### Receiving a file
+
+**[Project]** `FileDownloads` ([ADR 0043](../../../docs/adr/0043-receiving-files.md)) writes the answer of a request to the app's cache while it arrives and returns a `LocalFile`:
+
+```kotlin
+// Illustrative, not in this project
+suspend fun downloadInvoice(id: Long, onProgress: (Float) -> Unit): Result<LocalFile, DataError> =
+    downloads.save("invoice-$id.pdf", maxSizeBytes = MAX_BYTES) { client.prepareGet(InvoiceResource.Pdf(id)) { fileDownload(onProgress) } }
+```
+
+- **[Project]** Always mark the request with `fileDownload`: without it the request times out as a whole, and a log level with bodies reads the file into memory. A public file on another host goes through `downloads.savePublicFile(url, …)`, which sends no token.
+- **[Project]** Cancel a download by cancelling its coroutine; nothing of it stays. It starts again from the beginning.
+- **[Project]** `onProgress` isn't called while the server doesn't say how large the file is: show an indeterminate bar until the first call.
+- **[Project]** The file is deleted after a day. Hand it to the user with `ExternalActions.openFile` or `shareFile`, or copy what the app must keep.
 
 ### Images and other public files
 
@@ -330,9 +345,13 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
     }
 
 /** Endpoints without the envelope (third-party APIs, or a backend without one). */
-@Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
-suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
-    Result.Success(request().body<T>())
+suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = remoteCall { request().body<T>() }
+
+/** The error boundary: every failure of [block] becomes a [DataError], by design. */
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
+@PublishedApi
+internal suspend inline fun <reified T> remoteCall(crossinline block: suspend () -> T): Result<T, DataError.Remote> = try {
+    Result.Success(block())
 } catch (e: CancellationException) {
     throw e
 } catch (e: ResponseException) {

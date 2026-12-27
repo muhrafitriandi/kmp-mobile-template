@@ -8,6 +8,15 @@
     <string name="settings_dynamic_color">Warna wallpaper</string>
     <string name="settings_language">Bahasa aplikasi</string>
     <string name="settings_language_follow_phone">Ikuti ponsel</string>
+    <string name="settings_privacy">Privasi</string>
+    <string name="settings_delete_data">Hapus data saya</string>
+    <string name="settings_delete_data_what">Semua yang disimpan aplikasi ini di perangkat ini</string>
+    <string name="settings_delete_data_title">Hapus data Anda?</string>
+    <string name="settings_delete_data_text">Pengaturan Anda dan semua yang tersimpan di aplikasi ini akan dihapus dari perangkat ini. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="settings_delete_data_confirm">Hapus</string>
+    <string name="settings_delete_data_cancel">Batal</string>
+    <string name="settings_delete_data_done">Data Anda telah dihapus</string>
+    <string name="settings_delete_data_failed">Sebagian data tidak dapat dihapus. Coba lagi.</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_version">Versi</string>
     <string name="settings_environment">Lingkungan</string>

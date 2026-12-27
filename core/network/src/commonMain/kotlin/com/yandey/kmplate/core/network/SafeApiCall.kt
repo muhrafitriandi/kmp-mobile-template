@@ -32,9 +32,13 @@ suspend inline fun <reified T> safeApiCall(crossinline request: suspend () -> Ht
     }
 
 /** Endpoints without the envelope (third-party APIs, or a backend without one). */
-@Suppress("TooGenericExceptionCaught", "SwallowedException") // the error boundary: every failure becomes a DataError, by design
-suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = try {
-    Result.Success(request().body<T>())
+suspend inline fun <reified T> safeRawApiCall(crossinline request: suspend () -> HttpResponse): Result<T, DataError.Remote> = remoteCall { request().body<T>() }
+
+/** The error boundary: every failure of [block] becomes a [DataError], by design. */
+@Suppress("TooGenericExceptionCaught", "SwallowedException")
+@PublishedApi
+internal suspend inline fun <reified T> remoteCall(crossinline block: suspend () -> T): Result<T, DataError.Remote> = try {
+    Result.Success(block())
 } catch (e: CancellationException) {
     throw e
 } catch (e: ResponseException) {

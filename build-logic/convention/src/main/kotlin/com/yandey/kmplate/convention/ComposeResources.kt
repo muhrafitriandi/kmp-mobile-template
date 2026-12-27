@@ -10,7 +10,7 @@ import org.jetbrains.compose.resources.ResourcesExtension
 
 /**
  * Compose resources match a locale's language code as the platform reports it, and Android still reports some languages
- * by their old code (Indonesian is `in` on Android, `id` on iOS). A module writes `values-id/` once; this serves the
+ * by their old code before version 17 (Indonesian is `in` there, `id` on iOS). A module writes `values-id/` once; this serves the
  * module's `commonMain` resources from a synced copy that adds `values-in/` from it, so no module keeps two copies.
  */
 internal fun Project.configureLegacyLocaleResources() {

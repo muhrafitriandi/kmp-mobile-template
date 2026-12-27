@@ -56,6 +56,25 @@ class KeyValueStoreIntegrationTest {
     }
 
     @Test
+    fun clearing_putsOpenStoresBackToTheirDefault_andDeletesTheOthers() = runTest {
+        val unopened = listOf("other_store.json", "crashed_write.json.tmp").map { directory / it }
+        val noStore = directory / "app.db"
+        (unopened + noStore).forEach { path -> FileSystem.SYSTEM.write(path) { writeUtf8("ada") } }
+        val factory = factory()
+        val store = factory.create(FILE_NAME, TestSettingsSerializer)
+        val preloaded = factory.createPreloaded("preloaded.json", TestSettingsSerializer)
+        listOf(store, preloaded).forEach { opened -> opened.update { it.copy(themeMode = "DARK") } }
+
+        factory.clear() shouldBe Result.Success(Unit)
+
+        store.current() shouldBe TestSettings()
+        preloaded.data.first { it == TestSettings() }
+        FileSystem.SYSTEM.read(file) { readUtf8() } shouldNotContain "DARK"
+        unopened.filter { FileSystem.SYSTEM.exists(it) } shouldBe emptyList()
+        FileSystem.SYSTEM.exists(noStore) shouldBe true
+    }
+
+    @Test
     fun aStoredFile_isTheFirstValue_neverTheDefault() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("""{"themeMode":"LIGHT","launchCount":3}""") }
 

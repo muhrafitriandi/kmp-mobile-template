@@ -53,7 +53,7 @@ import platform.Security.kSecValueData
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Single
-class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
+class SecureStoreImpl(private val service: String = KeychainConfig.SECURE_STORE) : SecureStore {
     override suspend fun get(key: String): Result<String?, DataError.Local> = memScoped {
         val result = alloc<CFTypeRefVar>()
         val status = withQuery(itemQuery(key) + (kSecReturnData to kCFBooleanTrue) + (kSecMatchLimit to kSecMatchLimitOne)) {
@@ -85,7 +85,10 @@ class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleId
 
     override suspend fun remove(key: String): EmptyResult<DataError.Local> = withQuery(itemQuery(key)) { SecItemDelete(it) }.toEmptyResult()
 
-    override suspend fun clear(): EmptyResult<DataError.Local> = withQuery(serviceQuery()) { SecItemDelete(it) }.toEmptyResult()
+    override suspend fun clear(): EmptyResult<DataError.Local> = removeAll()
+
+    /** [clear] for the first launch, which can't wait for a coroutine. */
+    internal fun removeAll(): EmptyResult<DataError.Local> = withQuery(serviceQuery()) { SecItemDelete(it) }.toEmptyResult()
 
     private fun serviceQuery(): List<Pair<CFStringRef?, Any?>> = listOf(kSecClass to kSecClassGenericPassword, kSecAttrService to service)
 
@@ -121,7 +124,14 @@ class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleId
 /** A Keychain call failed with [status], an `OSStatus` of the Security framework (`errSec…`). */
 class KeychainException internal constructor(status: Int) : Exception("Keychain status $status")
 
+/** The names this app's Keychain items are kept under. */
 internal object KeychainConfig {
-    /** Only used when there is no bundle (unit tests outside an app). */
-    const val FALLBACK_SERVICE = "com.yandey.kmplate.securestore"
+    /** The app's [SecureStore]. The bundle id is only missing in unit tests outside an app. */
+    val SECURE_STORE = NSBundle.mainBundle.bundleIdentifier ?: "com.yandey.kmplate.securestore"
+
+    /** [DataKeyStore]: apart from [SECURE_STORE], because clearing that one must keep the data readable. */
+    val DATA_KEYS = "$SECURE_STORE.datakeys"
+
+    /** Every name, for a first launch: a new one goes here too. */
+    val services = listOf(SECURE_STORE, DATA_KEYS)
 }

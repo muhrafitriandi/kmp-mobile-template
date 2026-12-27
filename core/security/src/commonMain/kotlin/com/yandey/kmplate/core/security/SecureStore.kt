@@ -18,6 +18,6 @@ interface SecureStore {
     /** Removes the value under [key]; removing a missing key succeeds. */
     suspend fun remove(key: String): EmptyResult<DataError.Local>
 
-    /** Removes every value of this app, e.g. on sign-out. */
+    /** Removes every value of this app. Signing out calls `UserData.removeAll()`, which includes this. */
     suspend fun clear(): EmptyResult<DataError.Local>
 }

@@ -20,6 +20,7 @@ import org.koin.core.annotation.Single
     "com.yandey.kmplate.image",
     "com.yandey.kmplate.integrity",
     "com.yandey.kmplate.startup",
+    "com.yandey.kmplate.userdata",
 )
 @Configuration
 class AppModule {

@@ -8,19 +8,18 @@ import com.yandey.kmplate.composeapp.generated.resources.Res
 import com.yandey.kmplate.composeapp.generated.resources.integrity_developer_title
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.locale.AppLanguage
+import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.designsystem.format.LocaleFormat
 import com.yandey.kmplate.core.network.header.AcceptLanguageHeaderProvider
 import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.di.startKoinGraph
-import com.yandey.kmplate.startup.LaunchGate
 import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -138,8 +137,9 @@ class AppLanguageTest {
             lateinit var setting: LanguageSetting
             InstrumentationRegistry.getInstrumentation().runOnMainSync { setting = koin.get() }
             language = setting
-            val gate = koin.get<LaunchGate>()
-            runBlocking { gate.isOpen.first { it } }
+            // Not LaunchGate: it opens after a second at the latest, and a slow emulator may read the file later than that.
+            val preloads = koin.getAll<Preload>()
+            runBlocking { preloads.forEach { it.await() } }
             stopKoin()
         }
 

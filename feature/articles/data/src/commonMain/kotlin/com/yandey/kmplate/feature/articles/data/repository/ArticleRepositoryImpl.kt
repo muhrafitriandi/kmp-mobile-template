@@ -1,6 +1,7 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
 import com.yandey.kmplate.core.common.cache.OfflineFirstItem
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.paging.Pager
 import com.yandey.kmplate.core.common.paging.map
@@ -67,6 +68,9 @@ internal class ArticleRepositoryImpl(
     }
 
     override suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError> = fetchPage(offset, query).mapError(::toArticlesError)
+
+    override suspend fun downloadPicture(imageUrl: String, onProgress: (Float) -> Unit): Result<LocalFile, ArticlesError> =
+        remote.downloadPicture(imageUrl, onProgress).mapError(::toArticlesError)
 
     /** One page that isn't stored: the online list's and the search's. */
     private suspend fun fetchPage(offset: Int, query: String? = null): Result<Page<Int, Article>, DataError.Remote> =

@@ -31,7 +31,9 @@ internal class BackgroundWorkImpl(
         windows.register()
         scope.launch {
             queue.recover().onFailure { logger.w { "queue not recovered ($it)" } }
-            scheduleDeclared(periodic, runner.value, scheduler, logger, crashReporter)
+            schedulePeriodic()
         }
     }
+
+    override suspend fun schedulePeriodic() = scheduleDeclared(periodic, runner.value, scheduler, logger, crashReporter)
 }

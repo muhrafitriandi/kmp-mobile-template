@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.data.repository
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -55,6 +56,11 @@ internal class FakeArticleRemoteDataSource(
         gate?.await()
         failWith?.let { return Result.Failure(it) }
         return if (id in 1..lastId) Result.Success(dto(id)) else Result.Failure(DataError.Network.NOT_FOUND)
+    }
+
+    override suspend fun downloadPicture(url: String, onProgress: (Float) -> Unit): Result<LocalFile, DataError> {
+        onProgress(1f)
+        return failWith?.let { Result.Failure(it) } ?: Result.Success(LocalFile("/downloads/1", url.substringAfterLast('/'), "image/jpeg", sizeBytes = 1))
     }
 }
 

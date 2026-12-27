@@ -12,6 +12,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.designsystem.component.TopBarDefaults
@@ -20,6 +21,9 @@ import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_cancel
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_confirm
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language_follow_phone
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
@@ -46,9 +50,9 @@ class SettingsHomeUiTest {
         val state = SettingsHomeUiState(themePreference = ThemePreference.SYSTEM, dynamicColor = true, canUseDynamicColor = true, appVersion = "2.0.1", environment = "qa")
         setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(state, onEvent = { events += it }) } }
 
-        onNodeWithText("2.0.1").assertIsDisplayed()
-        onNodeWithText("qa").assertIsDisplayed()
-        onNodeWithText(getString(Res.string.settings_theme_dark)).performClick()
+        onNodeWithText("2.0.1").performScrollTo().assertIsDisplayed()
+        onNodeWithText("qa").performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.settings_theme_dark)).performScrollTo().performClick()
         onNodeWithText(getString(Res.string.settings_dynamic_color)).performClick()
         onNodeWithContentDescription(getString(TopBarDefaults.backContentDescription)).performClick()
 
@@ -74,6 +78,21 @@ class SettingsHomeUiTest {
         onNode(hasText(getString(Res.string.settings_language_follow_phone)) and isSelectable()).performClick()
 
         events shouldBe listOf(SettingsHomeUiEvent.LanguageClicked, SettingsHomeUiEvent.LanguageSelected(AppLanguage.ENGLISH), SettingsHomeUiEvent.LanguageSelected(null))
+    }
+
+    @Test
+    fun deletingTheData_isConfirmedInADialog() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val events = mutableListOf<SettingsHomeUiEvent>()
+        var state by mutableStateOf(SettingsHomeUiState())
+        setContent { AppTheme(dynamicColor = false) { SettingsHomeScreen(state, onEvent = { events += it }) } }
+
+        onNodeWithText(getString(Res.string.settings_delete_data)).performScrollTo().performClick()
+        state = state.copy(confirmDeleteOpen = true)
+        onNodeWithText(getString(Res.string.settings_delete_data_cancel)).performClick()
+        onNodeWithText(getString(Res.string.settings_delete_data_confirm)).performClick()
+
+        events shouldBe listOf(SettingsHomeUiEvent.DeleteDataClicked, SettingsHomeUiEvent.DeleteDataDismissed, SettingsHomeUiEvent.DeleteDataConfirmed)
     }
 
     @Test
