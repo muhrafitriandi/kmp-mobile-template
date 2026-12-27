@@ -26,11 +26,13 @@ class KoinGraphTest : KoinGraphContractTest() {
     override val staysOnTheDevice = listOf(
         // Emptied, and still open: the app keeps running.
         Regex("/[a-z_]+\\.json$"),
-        Regex("/app\\.db(-wal|-shm|-journal)?$"),
-        // Room's lock while it opens the database, always empty.
-        Regex("/app\\.db\\.lck$"),
+        Regex("/[a-z_]+\\.db(-wal|-shm|-journal)?$"),
+        // Room's lock while it opens a database, always empty.
+        Regex("/[a-z_]+\\.db\\.lck$"),
         // Says only that the app was opened before (EarlierInstall).
         Regex("/\\.opened$"),
+        // Not the app's: without an installed app, a test shares this folder with the simulator's own programs.
+        Regex("""/Documents/(com\.apple\.[^/]+/|AMDSQLite\.db)"""),
     )
 
     /** Tests run on the main thread here: its run loop has to turn while [test] waits for it. */
