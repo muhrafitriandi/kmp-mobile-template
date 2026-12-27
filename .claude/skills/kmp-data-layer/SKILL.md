@@ -258,7 +258,7 @@ interface ArticleDao {
 
 ### Adding an entity (or a table to an existing feature)
 
-**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> [--table <name>] [--database <Name>Database]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` / `deleteAll`, its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. `--database` puts the table in another database (default `AppDatabase`). When that database doesn't exist yet, the table creates it at version 1 and `--reason "<why>"` is required ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)): the script writes the `@Database` class with the reason in its KDoc, its file name in `DatabaseFiles`, and its `@Single` binding in `CoreDatabaseModule`. Every later table in it migrates it like any other. By hand, the steps are:
+**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> --rows replaced|too-old|sent|user [--table <name>] [--database <Name>Database]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` and the delete query for `--rows` ([How rows go away](#how-rows-go-away)), its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. `--database` puts the table in another database (default `AppDatabase`). When that database doesn't exist yet, the table creates it at version 1 and `--reason "<why>"` is required ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)): the script writes the `@Database` class with the reason in its KDoc, its file name in `DatabaseFiles`, and its `@Single` binding in `CoreDatabaseModule`. Every later table in it migrates it like any other. By hand, the steps are:
 
 1. Entity and DAO in `core/database/src/commonMain/…/core/database/<feature>/`.
 2. Add the entity to `@Database(entities = …)` and an `abstract fun <noun>Dao()` to `AppDatabase`.
@@ -269,6 +269,26 @@ interface ArticleDao {
 
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.
 - **[Project]** Never edit an exported schema or reuse a version number; every schema change needs a migration and its test.
+
+### How rows go away
+
+**[Project]** Every entity says how its rows go away with `@RowsLiveUntil` (`core:database`), and `TableRowsTest` (`:architecture-test`) checks that a DAO has the query for it. A table without an answer only grows, and nobody notices on a new phone.
+
+```kotlin
+// core/database — articles/ArticleEntity.kt (live code, abridged)
+@RowsLiveUntil(RowEnd.REPLACED, RowEnd.TOO_OLD)
+@Entity(tableName = "articles")
+```
+
+| `RowEnd` | For | How |
+| --- | --- | --- |
+| `REPLACED` | a cached list, a table of one row | the load deletes and inserts in one `@Transaction` (`replaceAll`) |
+| `TOO_OLD` | a log; an item that no list replaces | `DELETE … WHERE <time> < :millis`, called whenever newer rows are written, with a named limit |
+| `SENT` | writes that wait for the server (`pending_writes`) | deleted once the server has them, never by age: the user would lose what they did |
+| `REMOVED_BY_USER` | what the user made and expects to find again | deleted when they ask |
+
+- **[Project] Look for the row that no query reaches.** An article opened from a deep link isn't in the list, so replacing the list never deleted it: `ArticleEntity` needs both answers.
+- **[Project] No general expiry for tables** (ADR 0044): every query would need the filter. A draft that is over after a while goes into a [temporary store](#temporary-stores).
 
 ### Encrypted columns
 

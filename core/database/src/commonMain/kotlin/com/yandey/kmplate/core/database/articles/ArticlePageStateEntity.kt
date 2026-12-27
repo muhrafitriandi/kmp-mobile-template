@@ -3,6 +3,8 @@ package com.yandey.kmplate.core.database.articles
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import com.yandey.kmplate.core.database.RowEnd
+import com.yandey.kmplate.core.database.RowsLiveUntil
 
 /**
  * Where the article list continues: one row ([id] is always [SINGLE_ROW_ID]), written in the same transaction as the items it
@@ -12,6 +14,7 @@ import androidx.room3.PrimaryKey
  * @property nextOffset The offset of the next page, or null at the end.
  * @property refreshedAtMillis When page 1 was last loaded, in epoch millis.
  */
+@RowsLiveUntil(RowEnd.REPLACED)
 @Entity(tableName = "article_page_state")
 data class ArticlePageStateEntity(
     @PrimaryKey val id: Int = SINGLE_ROW_ID,
