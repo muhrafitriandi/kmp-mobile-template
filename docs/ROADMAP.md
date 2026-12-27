@@ -2314,19 +2314,28 @@ Owner steps:
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise) | none | in progress |
-| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | |
+| 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise) | none | ✅ 2026-12-27 (owner steps open) |
+| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | in progress |
 | 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | |
 
-## Phase 64: The Android versions we promise
+## Phase 64: The Android versions we promise ✅
 
 Goal: the oldest and the newest supported Android version are tested, not assumed.
 
-- [ ] KMP-6401: the nightly emulator tests also run on `minSdk` (Android 8) and `targetSdk` (Android 17), next to Android 14
-- [ ] KMP-6402: what those runs find is fixed
-- [ ] KMP-64xx: close-out
+- [x] KMP-6401: the nightly emulator tests also run on `minSdk` (Android 8) and `targetSdk` (Android 17), next to Android 14
+- [x] KMP-6402: what those runs find is fixed
+- [x] KMP-64xx: close-out
 
 **Verify:** a manual run of every module is green on all three versions.
+
+Result (2026-12-27):
+- **Three versions every night (KMP-6401):** Android 8, 14 and 17. A PR with the `android-device` label still runs on 14 only. `AndroidVersionsTest` fails when `minSdk` or `targetSdk` changes without the workflow.
+- **What the first runs found (KMP-6402):** no bug in the app. Tests expected things only some versions have, or were too strict about time on a slow emulator.
+- **Not tested on Android 8:** pages that exchange messages with the app (its web view is too old; a test checks that the app shows its failure screen instead), and the test that a slow call on the main thread would be found (Android reports those since version 9).
+- **Verified:** [run 52056318733](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52056318733), every module green on all three versions.
+
+Owner steps:
+- [ ] Look at the first nightly on `main` after the merge
 
 ## Phase 65: Remove a user's data in one step
 
