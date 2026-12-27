@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.data.remote
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.feature.articles.data.remote.model.response.ArticleDto
@@ -15,4 +16,7 @@ internal interface ArticleRemoteDataSource {
 
     /** One article; `DataError.Network.NOT_FOUND` when the server has none with [id]. */
     suspend fun fetchArticle(id: Long): Result<ArticleDto, DataError.Remote>
+
+    /** The picture at [url], on any host, as a file. */
+    suspend fun downloadPicture(url: String, onProgress: (Float) -> Unit): Result<LocalFile, DataError>
 }
