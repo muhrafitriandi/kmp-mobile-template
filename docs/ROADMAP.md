@@ -2315,8 +2315,8 @@ Owner steps:
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise) | none | ✅ 2026-12-27 (owner steps open) |
-| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | in progress |
-| 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | |
+| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | ✅ 2026-12-27 (owner steps open) |
+| 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | in progress |
 
 ## Phase 64: The Android versions we promise ✅
 
@@ -2337,16 +2337,27 @@ Result (2026-12-27):
 Owner steps:
 - [ ] Look at the first nightly on `main` after the merge
 
-## Phase 65: Remove a user's data in one step
+## Phase 65: Remove a user's data in one step ✅
 
 Goal: signing out, or a request to delete everything, leaves nothing behind.
 
-- [ ] KMP-6501: on iOS, secure values of an earlier install are cleared at the first launch after a reinstall, and never after an update
-- [ ] KMP-6502: one call removes everything: preferences, database, secure storage, pictures, picked files, waiting background tasks; a code rule keeps new storage from being forgotten
-- [ ] KMP-6503: "Delete my data" in the settings sample, with a confirmation
-- [ ] KMP-65xx: close-out
+- [x] KMP-6501: on iOS, secure values of an earlier install are cleared at the first launch after a reinstall, and never after an update
+- [x] KMP-6502: one call removes everything: preferences, database, secure storage, pictures, picked files, waiting background tasks; a code rule keeps new storage from being forgotten
+- [x] KMP-6503: "Delete my data" in the settings sample, with a confirmation
+- [x] KMP-65xx: close-out
 
 **Verify:** a test fills every kind of storage, makes the call and finds nothing.
+
+Result (2026-12-27):
+- **Reinstall on iOS (KMP-6501):** the first launch after a reinstall clears the Keychain before anything reads it. An update never does.
+- **One call (KMP-6502, ADR 0042):** `UserData.removeAll()` cancels background work and empties the preferences, the databases, the secure storage, saved pictures, picked files, the chosen language, and the cookies and storage of web pages. Each place implements `UserDataStore` in its own module; `UserDataTest` fails when code stores something that no `UserDataStore` removes. Downloads joined in Phase 66.
+- **Example (KMP-6503):** "Delete my data" in the settings sample asks first and says whether it worked.
+- **A bug found on the way:** on iOS, cancelling background work failed in an app without background windows in `Info.plist`, so the call would always have failed there. Fixed, with a test.
+- **Verified:** one test fills the secrets, the preferences and the database of the real app graph, makes the call and finds nothing; the other places have a test each. Green on Android 8, 14 and 17 ([run 52059187745](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52059187745)) and on the iOS simulator ([run 52059518731](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52059518731)).
+
+Owner steps:
+- [ ] Accept ADR 0042
+- [ ] On an iPhone and an Android phone: change the theme and the language, then "Delete my data" in the settings; both are back to the default
 
 ## Phase 66: Receiving files
 
