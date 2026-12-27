@@ -64,4 +64,7 @@ internal enum class ArticleListMenuItem {
 
     /** The web pages sample: a website and a page that talks to the app (ADR 0035). */
     WEB_PAGES,
+
+    /** The reports sample: a flow of several screens over one draft (ADR 0044). */
+    REPORTS,
 }

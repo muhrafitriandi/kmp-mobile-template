@@ -438,16 +438,25 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 
 ### Temporary stores
 
-**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044). Everything else is persistent (`createPersistent`), or isn't stored at all.
+**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044, live: `ReportDraftStore`; which screen keeps what: **kmp-navigation** [A flow of several screens](../kmp-navigation/SKILL.md#a-flow-of-several-screens)). Everything else is persistent (`createPersistent`), or isn't stored at all.
 
 ```kotlin
-// illustrative: feature/checkout/data — local/CheckoutDraftStore.kt
+// feature/reports/data — local/ReportDraftStore.kt (live code, abridged: imports and KDoc)
 @Single
-internal class CheckoutDraftStore(factory: KeyValueStoreFactory) :
-    TemporaryKeyValueStore<CheckoutDraftPreferences> by factory.createTemporary(CheckoutFiles.DRAFT, CheckoutDraftSerializer, EXPIRES_AFTER, AT_MOST, encrypted = true) {
+internal class ReportDraftStore(factory: KeyValueStoreFactory) :
+    TemporaryKeyValueStore<ReportDraftPreferences> by factory.createTemporary(
+        ReportFiles.DRAFT,
+        ReportDraftSerializer,
+        expiresAfter = EXPIRES_AFTER,
+        atMost = AT_MOST,
+        encrypted = true, // the user may write anything into it
+    ) {
     private companion object {
-        val EXPIRES_AFTER = 1.days // since the last change
-        val AT_MOST = 7.days // since it was first saved
+        /** Since the last change: long enough to go on tomorrow morning. */
+        val EXPIRES_AFTER = 1.days
+
+        /** Since the first step, however often it is changed. */
+        val AT_MOST = 7.days
     }
 }
 ```

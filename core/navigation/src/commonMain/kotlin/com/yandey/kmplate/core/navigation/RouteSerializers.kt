@@ -3,6 +3,7 @@ import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
 import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
+import com.yandey.kmplate.core.navigation.route.ReportsRoute
 import com.yandey.kmplate.core.navigation.route.SettingsRoute
 import com.yandey.kmplate.core.navigation.route.WebpagesRoute
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -24,5 +25,6 @@ internal val routeSerializersModule = SerializersModule {
         subclassesOfSealed<PublishersRoute>() // sample:publishers
         subclassesOfSealed<WebpagesRoute>() // sample:webpages
         // shell:articles subclassesOfSealed<ShellRoute>()
+        subclassesOfSealed<ReportsRoute>() // sample:reports
     }
 }

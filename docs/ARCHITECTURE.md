@@ -77,6 +77,10 @@ graph TD
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
     feature_registration_testing[":feature:registration:testing"]
+    feature_reports_data[":feature:reports:data"]
+    feature_reports_domain[":feature:reports:domain"]
+    feature_reports_presentation[":feature:reports:presentation"]
+    feature_reports_testing[":feature:reports:testing"]
     feature_settings_data[":feature:settings:data"]
     feature_settings_domain[":feature:settings:domain"]
     feature_settings_presentation[":feature:settings:presentation"]
@@ -108,6 +112,9 @@ graph TD
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
+    composeApp --> feature_reports_data
+    composeApp --> feature_reports_domain
+    composeApp --> feature_reports_presentation
     composeApp --> feature_settings_data
     composeApp --> feature_settings_domain
     composeApp --> feature_settings_presentation
@@ -174,6 +181,15 @@ graph TD
     feature_registration_presentation --> core_presentation
     feature_registration_presentation --> feature_registration_domain
     feature_registration_testing --> feature_registration_domain
+    feature_reports_data --> core_datastore
+    feature_reports_data --> core_network
+    feature_reports_data --> feature_reports_domain
+    feature_reports_domain --> core_common
+    feature_reports_presentation --> core_designsystem
+    feature_reports_presentation --> core_navigation
+    feature_reports_presentation --> core_presentation
+    feature_reports_presentation --> feature_reports_domain
+    feature_reports_testing --> feature_reports_domain
     feature_settings_data --> core_datastore
     feature_settings_data --> feature_settings_domain
     feature_settings_domain --> core_common

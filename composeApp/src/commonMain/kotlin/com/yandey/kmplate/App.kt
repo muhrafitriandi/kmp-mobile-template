@@ -44,6 +44,7 @@ import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntri
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
 import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
+import com.yandey.kmplate.feature.reports.presentation.navigation.reportsEntries
 import com.yandey.kmplate.feature.settings.presentation.navigation.settingsEntries
 import com.yandey.kmplate.feature.webpages.presentation.navigation.webpagesEntries
 import com.yandey.kmplate.image.AppImages
@@ -84,6 +85,7 @@ internal val appEntries: EntryProviderScope<NavRoute>.(Navigator) -> Unit = {
     backgroundTasksEntries(navigator = it) // sample:backgroundtasks
     publishersEntries(navigator = it) // sample:publishers
     webpagesEntries(navigator = it) // sample:webpages
+    reportsEntries(navigator = it) // sample:reports
     // shell:articles shellEntries()
 }
 

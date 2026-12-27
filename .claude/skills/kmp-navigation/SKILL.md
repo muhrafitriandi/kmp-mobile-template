@@ -227,11 +227,28 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
 
 By default each entry gets its own ViewModel, cleared when the entry is popped (`rememberViewModelStoreNavEntryDecorator`). That is the right scope for almost everything.
 
-For a **multi-step flow** whose steps edit one draft (sign-up wizard, checkout):
-1. Prefer **no shared ViewModel**: the steps write to a flow-scoped repository or store in the feature's data layer, and each step's ViewModel reads it. Process death and testing stay simple.
-2. If the steps really need one ViewModel, create it with the `ViewModelStoreOwner` captured **outside** `NavDisplay` (in `App()`, around `NavigationHost`, passed down through a `CompositionLocal`; `koinViewModel(viewModelStoreOwner = …)`). It then lives as long as the app's root screen, so clear its state explicitly when the flow finishes or is abandoned.
+For a flow whose steps edit one draft, see [A flow of several screens](#a-flow-of-several-screens). Never use a global object as navigation or flow state.
 
-Never use a global object as navigation or flow state.
+### A flow of several screens
+
+**[Project]** Pick the first row that fits. Live: the `reports` sample (topic → details → review and send).
+
+| The next screen needs | Keep it in | Example |
+| --- | --- | --- |
+| something that is stored already | the route: an ID or another small value | `ArticlesRoute.Detail(articleId)` |
+| a choice, back on the screen that asked | a [screen result](#screen-results) | the country picker |
+| what several screens edit together | a [temporary store](../kmp-data-layer/SKILL.md#temporary-stores) in the feature's data layer | `ReportDraftStore` |
+
+What only one screen needs stays in its ViewModel, with `saveInHandle` for what the user typed. Never a one-time code or a password in a store or a saved state.
+
+- **Every step has its own ViewModel** and reads and changes the same draft through use cases. No step hands its input to the next, so a step that is skipped, reordered or restored after a restart just works.
+- **One step changes only its part:** `changeDraft { it.copy(topic = topic) }`.
+- **A text field starts from the store once** and is ahead of it from then on (`ReportDetailsViewModel`): written back into the field, an older value would move the cursor.
+- **The last step sends the stored draft,** read again by the repository at that moment, not the one on the screen. If it was over, the user starts again (`ReportsError.DraftOver`).
+- **Every way out empties it:** sending (`clear()` in the repository), and Back on the first step after "Discard changes?" (`UnsavedChangesGuard`). A user who never comes back is covered by the store's two limits.
+- **Leave the flow with `navigator.closeFrom(<its first route>)`:** it closes that screen and every one on top. Never count `goBack()` calls.
+
+A ViewModel shared by all steps is not used here: it doesn't survive a restart of the app, and it lives on after the flow unless someone clears it.
 
 ### Screen results
 

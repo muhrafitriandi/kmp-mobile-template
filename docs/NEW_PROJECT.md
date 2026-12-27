@@ -43,6 +43,7 @@ The template ships six reference features. `articles` is the start route; the ot
 - **`backgroundtasks`**: background work through `core:background` (one-time, unique, network, retry, failure, cancel, periodic, and a timer that saves each second it counts), each with a timeline in Room of what happened after a tap. `articles` also declares a real periodic refresh.
 - **`publishers`**: an offline-first list without paging (`OfflineFirstItem` with the whole list as one item): the shape for categories, countries and other lists the server sends in one response.
 - **`webpages`**: web pages inside the app through `core:webview`: a website of the allowed sites (add `kotlinlang.org` to `DEV_CORE_WEBVIEW_ALLOWED_SITES_STRING` to see it), and a page that ships with the app and exchanges typed messages with it. Only a `presentation` module, because it has no data of its own.
+- **`reports`**: a flow of three screens (topic, details, review and send) over one draft in an encrypted temporary store, so it survives a restart and never stays behind. The shape for any flow of several screens; it has no backend, so sending only checks the connection.
 
 Keep them while they help as examples, or remove them in one step. `scripts/rename-template.sh` asks; later, run it yourself on a clean tree:
 
