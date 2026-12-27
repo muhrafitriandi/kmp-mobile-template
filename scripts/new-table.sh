@@ -203,7 +203,7 @@ import org.koin.core.annotation.Single
 internal class ${Database}UserData(private val database: $Database) : UserDataStore {
     override val name = "$file_name"
 
-    override suspend fun clear(): EmptyResult<DataError.Local> = safeDbCall { database.clearAllTables() }
+    override suspend fun clear(): EmptyResult<DataError.Local> = database.removeEveryRow()
 }
 EOF
   insert_before_closing_brace "$files" <<EOF

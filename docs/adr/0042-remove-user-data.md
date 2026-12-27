@@ -24,8 +24,10 @@ Option 3.
 2. **A `UserDataStore`** is a class next to its storage, bound with `@Single`. Koin collects them as a list. The module that knows how the data is kept also removes it, and features have nothing to do: their preferences and tables are emptied by `core:datastore` and `core:database`.
 3. **`UserDataTest`** (`:architecture-test`) fails when a file uses a storage and nobody removes what it keeps, and for a database without a store.
 4. **The app keeps running.** Open preferences go back to their defaults and tables become empty, so the screens on top follow.
-5. **At the first launch after a reinstall on iOS,** `forgetEarlierInstall` removes the old Keychain items before anything else starts. The files folder being empty is the sign; after an update it never is.
-6. **On iOS the HTTP client keeps no answers on the disk.** `NSURLSession` does so by default, in a file that nothing here read.
+5. **A test on the device looks at what is left.** `KoinGraphContractTest` fills the real app with a text, removes everything, and searches the bytes of every file for it. It also fails for a file nobody named, so a library that writes on its own is found too. For every new library, its ADR says whether it keeps data (`docs/adr/README.md`).
+6. **Deleted rows leave the file.** SQLite keeps their text until the place is needed again. `removeEveryRow` ends with a checkpoint that cuts the log, after which neither file holds it.
+7. **At the first launch after a reinstall on iOS,** `forgetEarlierInstall` removes the old Keychain items before anything else starts. The files folder being empty is the sign; after an update it never is.
+8. **On iOS the HTTP client keeps no answers on the disk.** `NSURLSession` does so by default, in a file that nothing here read.
 
 The key of the encrypted storage stays. It says nothing about the user, everything it encrypted is gone, and a key replaced while files are open would make them unreadable.
 
@@ -35,4 +37,5 @@ The key of the encrypted storage stays. It says nothing about the user, everythi
 - Good: a feature's data is covered without code of its own.
 - Bad: everything means everything: the theme and the language too. An app whose users expect to keep those stores them again after the call.
 - Bad: what a screen already holds in memory stays until it is left. The caller navigates to a start screen after a sign-out.
-- Not covered: what the server has, and files the user saved outside the app.
+- Not covered: what the server has, files the user saved outside the app, and the input of finished background tasks, which may stay in the bytes of WorkManager's own database until it is written over. Give a task an ID, not personal data.
+- Not covered: a library that keeps data only after something the test doesn't do.

@@ -54,5 +54,6 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 2. Status starts as `Proposed`. Change it to `Accepted` once approved, or to `Superseded by NNNN` later.
 3. Never edit an accepted decision. Write a new ADR that supersedes it.
 4. Add it to the table above.
+5. For a new library, answer: does it keep data on the device? If it does, name the `UserDataStore` that removes it ([0042](0042-remove-user-data.md)).
 
 An ADR is required to add a library that isn't in the approved stack, to make an exception to a module dependency rule, or to disable a quality gate.

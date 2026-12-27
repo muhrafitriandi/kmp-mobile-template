@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is in progress: [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock).
 
 ---
 
@@ -2382,6 +2382,71 @@ Owner steps:
 - [ ] Accept ADR 0043
 - [ ] On an iPhone and an Android phone: download the picture of an article, open it in another app, share it, and save it from the share sheet
 - [ ] Delete the Cycle 11 branches once merged
+
+---
+
+## Cycle 12 (Phases 67–70): temporary data, notifications, unlock
+
+**Approved by the owner on 2026-12-27,** with the storage design discussed that day. The phases run in order, one at a time.
+
+**Order and why.**
+- **67 first:** what the later phases store then has a lifetime and is covered by the leftover test.
+- **69 before 70:** the first permission request comes with the feature that needs it.
+
+**Rules for every ticket:** as in Cycles 5–11 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 12 | 67 | [No data left behind](#phase-67-no-data-left-behind) | none | in progress |
+| 12 | 68 | [Small gaps from Cycle 11](#phase-68-small-gaps-from-cycle-11) | 67 | |
+| 12 | 69 | [Notifications on the phone](#phase-69-notifications-on-the-phone) | 68 | |
+| 12 | 70 | [Unlock with fingerprint or face](#phase-70-unlock-with-fingerprint-or-face) | 69 | |
+
+## Phase 67: No data left behind
+
+Goal: a developer can't leave data on the device by accident, neither when everything is removed nor when a flow is over.
+
+- [ ] KMP-6701: a test on the device finds whatever is left after `UserData.removeAll()`, also from a library; every ADR for a library says whether it keeps data
+- [ ] KMP-6702: a store is persistent or temporary. A temporary one has two required limits, since the last change and since it was first saved; expired data is never returned, and its file goes at the next start
+- [ ] KMP-6703: every table states how its rows go away, checked by a code rule and asked for by `new-table.sh`
+- [ ] KMP-6704: a small multi-step example, and a guide on where to keep what
+- [ ] KMP-67xx: close-out
+
+**Verify:** the leftover test is green on Android 8, 14 and 17 and on iOS, and an expired value is never read, at the exact moment and after a restart.
+
+Decided against: scopes for a session or a flow (data that ends with the app belongs in memory, and leaving a flow can't be recognized reliably), a background job for the cleanup (iOS rarely runs one for an app that is hardly used), and a general expiry for tables (each query would need its own filter).
+
+## Phase 68: Small gaps from Cycle 11
+
+Goal: two gaps found while closing Cycle 11.
+
+- [ ] KMP-6801: CI checks that the skills match the code
+- [ ] KMP-6802: a file picked on iOS with accents in its name is sent under the usual form of that name; confirm first that it isn't
+- [ ] KMP-68xx: close-out
+
+**Verify:** a skill example that differs from the code turns a PR red.
+
+## Phase 69: Notifications on the phone
+
+Goal: the app can remind the user of something, without an outside service.
+
+- [ ] KMP-6901: ask for the permission at the right moment, and handle a no
+- [ ] KMP-6902: show or schedule a notification, and open the right screen on tap
+- [ ] KMP-6903: a working example in a sample screen
+- [ ] KMP-69xx: close-out
+
+**Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.
+
+## Phase 70: Unlock with fingerprint or face
+
+Goal: a screen or a stored secret opens only for the phone's owner.
+
+- [ ] KMP-7001: the ADR for the Android library, decided by the owner before it is added
+- [ ] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
+- [ ] KMP-7003: a working example in a sample screen
+- [ ] KMP-70xx: close-out
+
+**Verify:** the sample stays closed after a refused check, on both platforms.
 
 ---
 

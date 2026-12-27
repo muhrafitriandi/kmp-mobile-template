@@ -44,6 +44,8 @@ import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.security.SecureStore
 import com.yandey.kmplate.core.security.integrity.DeviceIntegrity
 import com.yandey.kmplate.core.security.integrity.IntegrityConfig
+import com.yandey.kmplate.core.testing.storage.fileHolds
+import com.yandey.kmplate.core.testing.storage.filesIn
 import com.yandey.kmplate.core.webview.BundledPages
 import com.yandey.kmplate.core.webview.WebSites
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
@@ -52,10 +54,12 @@ import com.yandey.kmplate.feature.registration.domain.repository.ProfileReposito
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.client.HttpClient
@@ -89,6 +93,12 @@ abstract class KoinGraphContractTest {
 
     /** Runs [test] while the main thread is free for the platform calls that need it. */
     protected abstract fun runWithMainThread(test: suspend () -> Unit)
+
+    /** The folders that hold nothing but this app's files. */
+    protected abstract fun ownFolders(directories: AppDirectories): List<String>
+
+    /** What may still be in [ownFolders] once the user's data is removed, each with its reason. */
+    protected abstract val staysOnTheDevice: List<Regex>
 
     private lateinit var koin: Koin
 
@@ -219,19 +229,33 @@ abstract class KoinGraphContractTest {
     }
 
     @Test
-    fun removingTheUsersData_leavesNoSecretPreferenceOrRow() = runWithMainThread {
+    fun removingTheUsersData_leavesNoTraceOnTheDevice() = runWithMainThread {
         val secrets = koin.get<SecureStore>()
         val preferences = koin.get<KeyValueStoreFactory>().create("graph_test.json", TextSerializer)
         val rows = koin.get<PendingWriteDao>()
-        secrets.put("token", "ada")
-        preferences.update { "ada" }
-        rows.insert(PendingWriteEntity(kind = "graph.test", payload = "ada", requestKey = "graph.test"))
+        val folders = koin.get<AppDirectories>().let { ownFolders(it) + it.cache }
+        val filesWithTheText = { folders.flatMap(::filesIn).filter { fileHolds(it, USERS_TEXT) } }
+        secrets.put("token", USERS_TEXT)
+        preferences.update { USERS_TEXT }
+        rows.insert(PendingWriteEntity(kind = "graph.test", payload = USERS_TEXT, requestKey = "graph.test"))
+        filesWithTheText().shouldNotBeEmpty()
 
         koin.get<UserData>().removeAll() shouldBe Result.Success(Unit)
 
         secrets.get("token") shouldBe Result.Success(null)
         preferences.current() shouldBe ""
         rows.pending("graph.test").shouldBeEmpty()
+        filesWithTheText().shouldBeEmpty()
+    }
+
+    /** Finds what no search of the code can: files that a library writes on its own. */
+    @Test
+    fun removingTheUsersData_leavesOnlyKnownFiles() = runWithMainThread {
+        koin.get<UserData>().removeAll() shouldBe Result.Success(Unit)
+
+        withClue("Something new keeps files on the device. Give it a UserDataStore, or name it in staysOnTheDevice with the reason") {
+            ownFolders(koin.get()).flatMap(::filesIn).filterNot { path -> staysOnTheDevice.any { it.containsMatchIn(path) } }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -269,5 +293,8 @@ abstract class KoinGraphContractTest {
     private companion object {
         /** Accept-Language, X-Client-Id, X-Request-Id, X-Device-Info. */
         const val EXPECTED_HEADER_PROVIDERS = 4
+
+        /** Recognizable among the bytes of any file. */
+        const val USERS_TEXT = "ada.lovelace@example.com"
     }
 }

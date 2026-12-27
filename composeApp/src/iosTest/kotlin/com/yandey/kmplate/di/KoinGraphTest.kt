@@ -1,5 +1,6 @@
 package com.yandey.kmplate.di
 
+import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.testEnvironment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,17 @@ import platform.Foundation.runUntilDate
  */
 class KoinGraphTest : KoinGraphContractTest() {
     override fun startGraph(config: KoinAppDeclaration): Koin = startKoinGraph(testEnvironment, config)
+
+    /** The simulator shares its other folders with the system. */
+    override fun ownFolders(directories: AppDirectories): List<String> = listOf(directories.files)
+
+    override val staysOnTheDevice = listOf(
+        // Emptied, and still open: the app keeps running.
+        Regex("/[a-z_]+\\.json$"),
+        Regex("/app\\.db(-wal|-shm|-journal)?$"),
+        // Says only that the app was opened before (EarlierInstall).
+        Regex("/\\.opened$"),
+    )
 
     /** Tests run on the main thread here: its run loop has to turn while [test] waits for it. */
     override fun runWithMainThread(test: suspend () -> Unit) {
