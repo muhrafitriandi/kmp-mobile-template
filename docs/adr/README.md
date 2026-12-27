@@ -47,6 +47,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0041](0041-ios-checks-without-a-mac.md) | iOS checks when GitHub has no Mac: a neutral check, then a retry | Proposed |
 | [0042](0042-remove-user-data.md) | Removing a user's data | Proposed |
 | [0043](0043-receiving-files.md) | Receiving files | Proposed |
+| [0044](0044-temporary-stores.md) | Temporary stores | Proposed |
 
 ## Writing an ADR
 

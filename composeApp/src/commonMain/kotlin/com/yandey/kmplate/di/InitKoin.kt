@@ -1,12 +1,16 @@
 package com.yandey.kmplate.di
 
 import com.yandey.kmplate.core.background.BackgroundWork
+import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.environment.EnvironmentConfig
 import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.report.UnexpectedFailures
+import com.yandey.kmplate.core.datastore.TemporaryFiles
 import com.yandey.kmplate.core.observability.UncaughtExceptionReporter
 import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.startup.LaunchGate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
@@ -18,13 +22,17 @@ import org.koin.plugin.module.dsl.startKoin
  * (Swift: `InitKoin_iosKt.doInitKoin()`). Never from a composable or `MainViewController`, which can run more than once.
  * Then every uncaught exception is sent to `CrashReporter` before the app crashes, and so is every failure an error
  * boundary didn't expect ([UnexpectedFailures], ADR 0029), and background work starts
- * (WorkManager on Android, the BGTaskScheduler windows on iOS).
+ * (WorkManager on Android, the BGTaskScheduler windows on iOS). Temporary files that are over are deleted (ADR 0044).
  */
 fun initKoin(environment: EnvironmentConfig, config: KoinAppDeclaration? = null) {
     val koin = startKoinGraph(environment, config)
     koin.get<LanguageSetting>() // follows the app's activities from the first one on, and reads the user's language (ADR 0039)
-    koin.get<LaunchGate>() // starts reading what the first frame needs, while the platform still opens its window (ADR 0023)
+    val launchGate = koin.get<LaunchGate>() // starts reading what the first frame needs, while the platform still opens its window (ADR 0023)
     koin.get<BackgroundWork>().start()
+    koin.get<ApplicationScope>().launch {
+        launchGate.isOpen.first { it } // the first frame doesn't wait for a cleanup
+        koin.get<TemporaryFiles>().deleteExpired()
+    }
 }
 
 /** The graph and the crash reporting without background work, which leaves the process: app UI tests start this one. */

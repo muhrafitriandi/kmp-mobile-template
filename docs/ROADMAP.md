@@ -2407,7 +2407,7 @@ Owner steps:
 Goal: a developer can't leave data on the device by accident, neither when everything is removed nor when a flow is over.
 
 - [ ] KMP-6701: a test on the device finds whatever is left after `UserData.removeAll()`, also from a library; every ADR for a library says whether it keeps data
-- [ ] KMP-6702: a store is persistent or temporary. A temporary one has two required limits, since the last change and since it was first saved; expired data is never returned, and its file goes at the next start
+- [x] KMP-6702: a store is persistent or temporary. A temporary one has two required limits, since the last change and since it was first saved; expired data is never returned, and its file goes at the next start
 - [ ] KMP-6703: every table states how its rows go away, checked by a code rule and asked for by `new-table.sh`
 - [ ] KMP-6704: a small multi-step example, and a guide on where to keep what
 - [ ] KMP-67xx: close-out

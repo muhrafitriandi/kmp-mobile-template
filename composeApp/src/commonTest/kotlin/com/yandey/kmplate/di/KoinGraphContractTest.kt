@@ -80,6 +80,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
 /**
  * The app's Koin graph as it runs. The compiler plugin checks at build time that every parameter has a binding; whether
@@ -231,12 +233,14 @@ abstract class KoinGraphContractTest {
     @Test
     fun removingTheUsersData_leavesNoTraceOnTheDevice() = runWithMainThread {
         val secrets = koin.get<SecureStore>()
-        val preferences = koin.get<KeyValueStoreFactory>().create("graph_test.json", TextSerializer)
+        val preferences = koin.get<KeyValueStoreFactory>().createPersistent("graph_test.json", TextSerializer)
+        val draft = koin.get<KeyValueStoreFactory>().createTemporary("graph_test.json", TextSerializer, expiresAfter = 1.hours, atMost = 1.days)
         val rows = koin.get<PendingWriteDao>()
         val folders = koin.get<AppDirectories>().let { ownFolders(it) + it.cache }
         val filesWithTheText = { folders.flatMap(::filesIn).filter { fileHolds(it, USERS_TEXT) } }
         secrets.put("token", USERS_TEXT)
         preferences.update { USERS_TEXT }
+        draft.update { USERS_TEXT }
         rows.insert(PendingWriteEntity(kind = "graph.test", payload = USERS_TEXT, requestKey = "graph.test"))
         filesWithTheText().shouldNotBeEmpty()
 
@@ -244,6 +248,7 @@ abstract class KoinGraphContractTest {
 
         secrets.get("token") shouldBe Result.Success(null)
         preferences.current() shouldBe ""
+        draft.current() shouldBe ""
         rows.pending("graph.test").shouldBeEmpty()
         filesWithTheText().shouldBeEmpty()
     }

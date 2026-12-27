@@ -11,6 +11,7 @@ import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.security.FakeDataCipher
 import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
+import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.registration.data.local.PhotoServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfileFiles
 import com.yandey.kmplate.feature.registration.data.local.ProfileServiceLocalDataSource
@@ -52,6 +53,7 @@ class ProfileRepositoryIntegrationTest {
                     TestAppDispatchers(StandardTestDispatcher(testScheduler)),
                     ApplicationScope(backgroundScope),
                     FakeDataCipher(),
+                    TestClock(),
                 ),
             ),
             taken,

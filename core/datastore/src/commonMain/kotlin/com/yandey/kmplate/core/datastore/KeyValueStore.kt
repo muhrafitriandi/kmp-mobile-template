@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * One typed preferences file (kmp-data-layer, "DataStore"): a `@Serializable` data class with defaults, read and written
  * as a whole. Each file is its own class (`@Single internal class ProfileStore(factory: KeyValueStoreFactory) :
- * KeyValueStore<ProfilePreferences> by factory.create(…)`), injected by that class: Koin keys a binding by class without
+ * KeyValueStore<ProfilePreferences> by factory.createPersistent(…)`), injected by that class: Koin keys a binding by class without
  * type arguments, so two bindings of `KeyValueStore<…>` itself would replace each other. A file the first frame shows is
  * a [PreloadedKeyValueStore] instead.
  */

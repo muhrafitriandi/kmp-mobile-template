@@ -26,13 +26,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Single
+import kotlin.time.Clock
+import kotlin.time.Duration
 
 /**
  * Builds every [KeyValueStore] in the app's files directory, so a feature's store is common code only: no platform
- * source sets, no path. Each file is its own annotated class that calls [create] or [createPreloaded] once (`@Single
- * internal class ProfileStore(factory: KeyValueStoreFactory) : KeyValueStore<ProfilePreferences> by factory.create(…)`):
+ * source sets, no path. Each file is its own annotated class that calls one of these functions once (`@Single
+ * internal class ProfileStore(factory: KeyValueStoreFactory) : KeyValueStore<ProfilePreferences> by factory.createPersistent(…)`):
  * a second store on the same file throws on its first read. A unit test of such a class hands it a fake with
  * `FakeKeyValueStore.asFactory()` (`core:testing`).
  *
@@ -41,12 +44,27 @@ import org.koin.core.annotation.Single
  * device) the store starts from its default, so keep only what can be loaded or typed in again. Never for tokens: `SecureStore`.
  */
 interface KeyValueStoreFactory {
-    /** A store read when it is first collected or asked for. [fileName] follows `<feature>_<name>.json`. */
-    fun <T> create(
+    /**
+     * A store that keeps its value until the app changes it or the user's data is removed. It is read when it is first
+     * collected or asked for. [fileName] follows `<feature>_<name>.json`.
+     */
+    fun <T> createPersistent(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean = false,
     ): KeyValueStore<T>
+
+    /**
+     * A store whose value is over [expiresAfter] its last change, and in any case [atMost] after it was first saved (ADR 0044).
+     * Both are named constants next to the store class. Its file is in no backup.
+     */
+    fun <T> createTemporary(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        expiresAfter: Duration,
+        atMost: Duration,
+        encrypted: Boolean = false,
+    ): TemporaryKeyValueStore<T>
 
     /** A store read at once, in the app scope, that holds the first frame until it is read (ADR 0023). Its [Preload] name is [fileName]. */
     fun <T> createPreloaded(
@@ -66,10 +84,16 @@ class DataStoreKeyValueStoreFactory(
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
     private val cipher: DataCipher,
+    private val clock: Clock,
 ) : KeyValueStoreFactory,
+    TemporaryFiles,
     UserDataStore {
-    /** File name to the call that puts its default back. */
-    private val opened = MutableStateFlow(emptyMap<String, suspend () -> EmptyResult<DataError.Local>>())
+    private val folder = directories.files.toPath()
+    private val temporaryFolder = folder / DataStoreFiles.TEMPORARY_FOLDER
+
+    /** The files that have a store, each with the call that puts its default back. */
+    private val opened = MutableStateFlow(emptyMap<Path, suspend () -> EmptyResult<DataError.Local>>())
+    private val isCleaning = MutableStateFlow(false)
 
     override val name = "preferences"
 
@@ -81,35 +105,72 @@ class DataStoreKeyValueStoreFactory(
     }
 
     private fun deleteUnopened() {
-        val stores = systemFileSystem.listOrNull(directories.files.toPath()).orEmpty().filter { DataStoreFiles.EXTENSION in it.name }
-        // DataStore writes to `<name>.tmp` first, which a crash can leave behind.
-        stores.filterNot { it.name.removeSuffix(".tmp") in opened.value }.forEach { systemFileSystem.delete(it, mustExist = false) }
+        val stores = filesIn(folder).filter { DataStoreFiles.EXTENSION in it.name } + filesIn(temporaryFolder)
+        stores.filterNot(::isOpened).forEach { systemFileSystem.delete(it, mustExist = false) }
     }
 
-    private fun <T, S : KeyValueStore<T>> S.alsoTracked(fileName: String, default: T): S = also { store ->
-        opened.update { it + (fileName to { store.update { default } }) }
+    /** An open store looks at the time itself. One that is created meanwhile waits with its first write. */
+    override suspend fun deleteExpired() {
+        isCleaning.value = true
+        try {
+            withContext(dispatchers.io) {
+                safeDataStoreCall {
+                    val expired = filesIn(temporaryFolder).filter { !isOpened(it) && SavedTimes.isOver(it, clock) }
+                    expired.forEach { systemFileSystem.delete(it, mustExist = false) }
+                }
+            }
+        } finally {
+            isCleaning.value = false
+        }
     }
 
-    override fun <T> create(
+    private fun filesIn(folder: Path): List<Path> = systemFileSystem.listOrNull(folder).orEmpty()
+
+    /** DataStore writes to `<name>.tmp` first, which a crash can leave behind. */
+    private fun isOpened(file: Path): Boolean = file.toString().removeSuffix(".tmp").toPath() in opened.value
+
+    private fun <T, S : KeyValueStore<T>> S.alsoTracked(file: Path, default: T): S = also { store ->
+        opened.update { it + (file to { store.update { default } }) }
+    }
+
+    override fun <T> createPersistent(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
-    ): KeyValueStore<T> = DataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue)
-        .alsoTracked(fileName, serializer.defaultValue)
+    ): KeyValueStore<T> = DataStoreKeyValueStore(persistentFile(fileName, serializer, encrypted), serializer.defaultValue)
+        .alsoTracked(folder / fileName, serializer.defaultValue)
 
     override fun <T> createPreloaded(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
-    ): PreloadedKeyValueStore<T> = PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue, appScope, name = fileName)
-        .alsoTracked(fileName, serializer.defaultValue)
+    ): PreloadedKeyValueStore<T> = PreloadedDataStoreKeyValueStore(persistentFile(fileName, serializer, encrypted), serializer.defaultValue, appScope, name = fileName)
+        .alsoTracked(folder / fileName, serializer.defaultValue)
 
-    private fun <T> dataStore(
+    override fun <T> createTemporary(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        expiresAfter: Duration,
+        atMost: Duration,
+        encrypted: Boolean,
+    ): TemporaryKeyValueStore<T> {
+        requireFileName(fileName)
+        val file = temporaryFolder / fileName
+        val value = if (encrypted) EncryptedSerializer(serializer, EncryptedFile(fileName, cipher)) else serializer
+        val dataStore = createDataStore(TemporarySerializer(value), dispatchers, appScope.coroutineContext[Job]) {
+            keepOutOfBackups(temporaryFolder)
+            file.toString()
+        }
+        return DataStoreTemporaryKeyValueStore(dataStore, serializer.defaultValue, TemporaryLimits(expiresAfter, atMost), clock, isCleaning)
+            .alsoTracked(file, serializer.defaultValue)
+    }
+
+    private fun <T> persistentFile(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
     ): DataStore<T> {
-        require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
+        requireFileName(fileName)
         val path = directories.file(fileName)
         val parent = appScope.coroutineContext[Job]
         if (!encrypted) return createDataStore(serializer, dispatchers, parent) { path }
@@ -117,6 +178,10 @@ class DataStoreKeyValueStoreFactory(
         return createDataStore(EncryptedSerializer(serializer, file), dispatchers, parent, listOf(EncryptPlainFile(file, path.toPath()))) { path }
     }
 }
+
+/** A plain name, never a path: a store can't leave its folder. */
+private fun requireFileName(name: String) =
+    require(name.endsWith(DataStoreFiles.EXTENSION) && '/' !in name) { "A store file is a name that ends with ${DataStoreFiles.EXTENSION}: [$name]" }
 
 /**
  * The file as DataStore reads it: the first value of [data] is the file's, after one read on the IO dispatcher. A read

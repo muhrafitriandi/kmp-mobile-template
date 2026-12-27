@@ -53,6 +53,7 @@ class UserDataTest {
             "DataStoreFactory.kt" to "DataStoreKeyValueStoreFactory",
             "KeyValueStoreFactory.kt" to "DataStoreKeyValueStoreFactory",
             "EncryptedFile.kt" to "DataStoreKeyValueStoreFactory",
+            "TemporaryContent.kt" to "DataStoreKeyValueStoreFactory",
             "SecureStoreImpl.kt" to "SecretsUserData",
             "PickedCopies.kt" to "PickedFilesUserData",
             "FileDownloads.kt" to "FileDownloadsImpl",
@@ -71,6 +72,7 @@ class UserDataTest {
             "PlatformAppBindings.ios.kt",
             "SystemFileSystem.android.kt",
             "SystemFileSystem.ios.kt",
+            "TemporaryFiles.ios.kt",
             // Its folder belongs to PickedCopies and FileDownloads.
             "CachedFiles.kt",
             // Reads a file to send it.

@@ -6,6 +6,7 @@ import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.datastore.DataStoreKeyValueStoreFactory
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.security.FakeDataCipher
+import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.settings.data.local.AppSettingsStore
 import com.yandey.kmplate.feature.settings.data.local.SettingsFiles
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
@@ -41,6 +42,7 @@ class SettingsRepositoryIntegrationTest {
                 TestAppDispatchers(StandardTestDispatcher(testScheduler)),
                 ApplicationScope(backgroundScope),
                 FakeDataCipher(),
+                TestClock(),
             ),
         ),
     )

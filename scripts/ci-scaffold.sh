@@ -33,6 +33,7 @@ SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderTag
 grep -qF "AutoMigration(from = 2, to = 3)" "$app_database" || { echo "error: new-table.sh added no migration to version 3" >&2; exit 1; }
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders OrderFilters
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders Checkout --preload
+SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders CheckoutDraft --temporary
 # One format pass for everything above (the new package changes the import order), build-logic included.
 # --no-build-cache on both: a format task restored from the cache reports success without touching the files.
 # shellcheck disable=SC2086 # GRADLE may carry arguments
