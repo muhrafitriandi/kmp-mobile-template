@@ -1,5 +1,7 @@
 package com.yandey.kmplate.di
 
+import android.os.Build
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.withClue
@@ -32,6 +34,8 @@ class KoinGraphTest : KoinGraphContractTest() {
         withClue(slowCalls.found.joinToString("\n")) { slowCalls.found.shouldBeEmpty() }
     }
 
+    /** Android reports slow calls to a listener since version 9, so before that nothing can be found. */
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
     @Test
     fun aDiskReadOnTheMainThread_wouldBeFound() {
         val recorder = MainThreadSlowCalls()

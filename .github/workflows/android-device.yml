@@ -100,7 +100,8 @@ jobs:
         with:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
-          target: default
+          # The plain image of Android 8 has no web view.
+          target: ${{ matrix.api-level == '26' && 'google_apis' || 'default' }}
           # A real phone screen (411 dp wide, density 3.5, so dp sizes are whole pixels): the default AVD is narrower than any supported phone, and the
           # accessibility checks need room for 48 dp touch targets (a 7-day CalendarStrip needs 336 dp).
           profile: pixel_7_pro

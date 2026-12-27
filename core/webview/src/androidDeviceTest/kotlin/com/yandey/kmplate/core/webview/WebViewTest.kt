@@ -19,7 +19,7 @@ abstract class WebViewTest {
     protected lateinit var webView: WebView
 
     @AfterTest
-    fun destroy() = onMain { webView.destroy() }
+    fun destroy() = onMain { if (::webView.isInitialized) webView.destroy() }
 
     internal fun load(
         page: String?,
