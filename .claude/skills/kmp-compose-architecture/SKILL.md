@@ -258,7 +258,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 - **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
 - **Load after the answer,** not before: what was never read can't show for a moment.
 - **`NO_SCREEN_LOCK` isn't a yes.** Say that the phone needs a passcode, or don't offer the protection.
-- **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). The picture of the screen in the list of recent apps is made by the system and may still show it.
+- **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). Make its route a `SensitiveRoute` too, which keeps it out of screenshots (Android) and the list of recent apps (**kmp-navigation**).
 
 ### Notifications
 

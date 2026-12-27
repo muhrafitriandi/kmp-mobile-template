@@ -77,6 +77,15 @@ class ModuleBoundariesTest {
             .assertTrue { it.repoPath.startsWith("/core/unlock/src/") }
     }
 
+    @Test
+    fun aFeatureBehindTheUnlock_hasASensitiveRoute() {
+        // Else its content is in the list of recent apps, for anyone who holds the phone.
+        val routes = AppSources.production.filter { it.packagee?.name == ROUTE_PACKAGE }.associate { it.name.removeSuffix(ROUTE_SUFFIX).lowercase() to it.code() }
+        AppSources.production
+            .filter { file -> file.repoPath.startsWith("/feature/") && file.imports.any { it.name == ASKS_FOR_THE_OWNER } }
+            .assertTrue { file -> SENSITIVE_ROUTE.containsMatchIn(routes[file.repoPath.split('/')[2]].orEmpty()) }
+    }
+
     /** `articles` for `core.database.articles` and `core.database.articles.ArticleDao`; `null` for `core.database.safeDbCall` and plumbing packages. */
     private fun featurePackageOf(name: String, isPackage: Boolean = false): String? {
         val rest = name.removePrefix(DATABASE_PACKAGE).takeIf { it != name } ?: return null
@@ -103,6 +112,8 @@ class ModuleBoundariesTest {
         val BACKGROUND_PLATFORM_APIS = listOf("androidx.work.", "platform.BackgroundTasks.")
         val NOTIFICATION_APIS = listOf("android.app.Notification", "androidx.core.app.Notification", "platform.UserNotifications.")
         val UNLOCK_APIS = listOf("androidx.biometric.", "android.hardware.biometrics.", "platform.LocalAuthentication.")
+        const val ASKS_FOR_THE_OWNER = "com.yandey.kmplate.core.unlock.rememberUnlock"
+        val SENSITIVE_ROUTE = Regex(""":[^{\n]*\bSensitiveRoute\b""")
         val BACKGROUND_PLATFORM_SOURCE_SETS = listOf("/core/background/src/androidMain/", "/core/background/src/iosMain/")
     }
 }
