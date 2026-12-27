@@ -17,6 +17,7 @@ import com.yandey.kmplate.di.startKoinGraph
 import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.cancelAndJoin
@@ -38,16 +39,21 @@ import kotlin.time.Duration.Companion.seconds
  */
 class AppLanguageTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private lateinit var app: RunningApp
 
     /** Before the first screen, as in the app: it follows the process's activities from then on. */
     @BeforeTest
-    fun startTheApp() = runBlocking {
-        followThePhoneAgain()
-        app.awaitStored(null) // an earlier test's choice may still be on its way to the file
+    fun startTheApp() {
+        app = RunningApp()
     }
 
+    /** Ends the app first: a choice may still be on its way to the file, and the next test would find it there. */
     @AfterTest
-    fun followThePhoneAgain() = select(null)
+    fun followThePhoneAgain() = runBlocking<Unit> {
+        select(null)
+        app.end()
+        app.languageFile.delete()
+    }
 
     private fun select(language: AppLanguage?) = instrumentation.runOnMainSync { app.language.select(language) }
 
@@ -130,7 +136,9 @@ class AppLanguageTest {
     private class RunningApp {
         private val koin = startKoinGraph(testEnvironment) { androidContext(InstrumentationRegistry.getInstrumentation().targetContext) }
         private val scope = koin.get<ApplicationScope>()
-        private val directories = koin.get<AppDirectories>()
+
+        /** Where the app keeps the choice before Android 13. */
+        val languageFile = File(koin.get<AppDirectories>().file("platform_language.json"))
         val language: LanguageSetting
 
         init {
@@ -144,13 +152,9 @@ class AppLanguageTest {
         }
 
         /** Before Android 13 the app writes the choice in the background; from then on the system has it at once. */
-        suspend fun awaitStored(code: String?) {
+        suspend fun awaitStored(code: String) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-            val file = File(directories.file("platform_language.json"))
-            eventually(LIMIT) {
-                val stored = if (file.exists()) file.readText() else ""
-                AppLanguage.entries.map { it.code }.firstOrNull { "\"$it\"" in stored } shouldBe code
-            }
+            eventually(LIMIT) { languageFile.readText() shouldContain "\"$code\"" }
         }
 
         /** Closes the app's files: the next start opens them again. */
@@ -159,8 +163,5 @@ class AppLanguageTest {
 
     private companion object {
         val LIMIT = 10.seconds
-
-        /** One for all tests, as in the app, until a test starts it again. */
-        var app = RunningApp()
     }
 }
