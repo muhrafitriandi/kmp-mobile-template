@@ -87,11 +87,14 @@ class RemoteImageUiTest {
     @Test
     fun aQuickImage_showsNoShimmerBeforeIt() = runComposeUiTest {
         enablePlatformAccessibilityChecks()
+        // Only this test moves the time: a slow emulator would otherwise be past the wait before the shimmer.
+        mainClock.autoAdvance = false
         show()
         // The same color everywhere: no icon and no highlight that would flash before every picture.
         mainClock.advanceTimeBy(100)
         colors().single() shouldNotBe StillShimmer.color
 
+        mainClock.autoAdvance = true
         downloads.getValue(MOON).complete(Color.Red)
 
         waitUntil { center() == Color.Red }
