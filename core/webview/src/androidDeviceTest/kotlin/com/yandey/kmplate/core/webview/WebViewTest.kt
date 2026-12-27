@@ -22,7 +22,7 @@ abstract class WebViewTest {
     fun destroy() = onMain { if (::webView.isInitialized) webView.destroy() }
 
     internal fun load(
-        page: String?,
+        page: String,
         javaScript: Boolean = false,
         bridge: WebBridge<*, *>? = null,
         bridgeSites: WebSites = WebSites.parse("help.example.com"),
@@ -33,16 +33,18 @@ abstract class WebViewTest {
         webView.loadUrl(PAGE)
     }
 
-    /** Serves [page] at [PAGE] and a 404 without one. Records only what the real client let through. */
-    private inner class MemoryClient(private val page: String?) : WebPageClient(WebSites.parse("help.example.com"), state) {
+    internal fun load(url: String, client: WebPageClient) = onMain {
+        webView = createWebView(instrumentation.targetContext, javaScript = false)
+        webView.webViewClient = client
+        webView.loadUrl(url)
+    }
+
+    /** Serves [page] at [PAGE]. Records only what the real client let through. */
+    private inner class MemoryClient(private val page: String) : WebPageClient(WebSites.parse("help.example.com"), state) {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             super.shouldInterceptRequest(view, request)?.let { return it }
             requested += request.url.toString()
-            return if (page == null) {
-                WebResourceResponse("text/html", "utf-8", 404, "Not Found", emptyMap(), "".byteInputStream())
-            } else {
-                WebResourceResponse("text/html", "utf-8", page.byteInputStream())
-            }
+            return WebResourceResponse("text/html", "utf-8", page.byteInputStream())
         }
     }
 
