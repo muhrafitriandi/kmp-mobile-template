@@ -55,6 +55,7 @@ class UserDataTest {
             "EncryptedFile.kt" to "DataStoreKeyValueStoreFactory",
             "SecureStoreImpl.kt" to "SecretsUserData",
             "PickedCopies.kt" to "PickedFilesUserData",
+            "FileDownloads.kt" to "FileDownloadsImpl",
             "LanguageSettingImpl.kt" to "LanguageUserData",
             "PlatformWebView.android.kt" to "WebPagesUserData",
             "PlatformWebView.ios.kt" to "WebPagesUserData",
@@ -69,6 +70,8 @@ class UserDataTest {
             "PlatformAppBindings.ios.kt",
             "SystemFileSystem.android.kt",
             "SystemFileSystem.ios.kt",
+            // Its folder belongs to PickedCopies and FileDownloads.
+            "CachedFiles.kt",
             // Reads a file to send it.
             "FileBody.kt",
             // iOS's temporary copy of a picked file, deleted once PickedCopies has its own.

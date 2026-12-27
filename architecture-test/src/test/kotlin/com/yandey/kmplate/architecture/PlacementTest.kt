@@ -77,6 +77,7 @@ class PlacementTest {
             "kotlin.",
             "kotlinx.coroutines.",
             "kotlinx.datetime.",
+            "kotlinx.io.",
             "kotlinx.serialization.",
             "org.koin.core.annotation.",
             "com.yandey.kmplate.core.common.",

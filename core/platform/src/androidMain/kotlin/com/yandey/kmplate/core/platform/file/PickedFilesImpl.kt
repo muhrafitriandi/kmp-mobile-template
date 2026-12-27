@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.file.LocalFile
+import com.yandey.kmplate.core.common.file.UNKNOWN_MIME_TYPE
 import com.yandey.kmplate.core.common.result.Result
 import kotlinx.coroutines.withContext
 import kotlinx.io.asSource
@@ -25,7 +26,7 @@ internal class PickedFilesImpl(
         val uri = Uri.parse(picked.uri)
         try {
             val stream = resolver.openInputStream(uri) ?: return@withContext Result.Failure(PickedFileError.Unreadable)
-            copies.add(stream.asSource(), name = nameOf(uri), mimeType = resolver.getType(uri) ?: UNKNOWN_TYPE, maxSizeBytes = maxSizeBytes)
+            copies.add(stream.asSource(), name = nameOf(uri), mimeType = resolver.getType(uri) ?: UNKNOWN_MIME_TYPE, maxSizeBytes = maxSizeBytes)
         } catch (_: IOException) {
             Result.Failure(PickedFileError.Unreadable)
         } catch (_: SecurityException) {
