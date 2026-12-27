@@ -140,7 +140,10 @@ internal class ArticleRepositoryImpl(
 }
 
 @Factory
-internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource {
+internal class ArticleRemoteDataSourceImpl(
+    private val client: HttpClient,
+    private val downloads: FileDownloads,
+) : ArticleRemoteDataSource {
     // …
 }
 

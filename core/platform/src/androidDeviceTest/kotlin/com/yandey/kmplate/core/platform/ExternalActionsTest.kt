@@ -6,8 +6,14 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.platform.file.HandedFileProvider
+import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
@@ -18,7 +24,7 @@ import kotlin.test.Test
 class ExternalActionsTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val actions = ExternalActionsImpl(context)
+    private val actions = ExternalActionsImpl(context, TestAppDispatchers(Dispatchers.Default))
     private val monitors = mutableListOf<Instrumentation.ActivityMonitor>()
 
     @AfterTest
@@ -69,6 +75,51 @@ class ExternalActionsTest {
         val settings = ExternalIntents.appSettings(context.packageName)
         settings.action shouldBe Settings.ACTION_APPLICATION_DETAILS_SETTINGS
         settings.data shouldBe Uri.fromParts("package", context.packageName, null)
+    }
+
+    /** A file as a download leaves it: its name isn't in its path. */
+    private fun downloaded(name: String): LocalFile {
+        val file = File(context.cacheDir, "downloads/1_a").apply {
+            parentFile?.mkdirs()
+            writeText("hello")
+        }
+        return LocalFile(file.path, name, "application/pdf", sizeBytes = 5)
+    }
+
+    @Test
+    fun aFile_isOpenedByItsType_andOnlyTheChosenAppMayReadIt() = runTest {
+        val monitor = instrumentation.addMonitor(IntentFilter(Intent.ACTION_VIEW, "application/pdf").apply { addDataScheme("content") }, null, true).also { monitors += it }
+
+        actions.openFile(downloaded("report.pdf")) shouldBe Result.Success(Unit)
+
+        monitor.hits shouldBe 1
+        val view = ExternalIntents.viewFile(HandedFileProvider.addressOf(context, downloaded("report.pdf")), "application/pdf")
+        (view.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) shouldBe Intent.FLAG_GRANT_READ_URI_PERMISSION
+        (view.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION) shouldBe 0
+    }
+
+    @Test
+    fun aSharedFile_reachesTheChooser_withThePermissionToReadIt() {
+        val address = HandedFileProvider.addressOf(context, downloaded("report.pdf"))
+
+        val chooser = ExternalIntents.shareFile(address, "application/pdf")
+
+        chooser.action shouldBe Intent.ACTION_CHOOSER
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        send.type shouldBe "application/pdf"
+        @Suppress("DEPRECATION")
+        send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) shouldBe address
+        send.clipData?.getItemAt(0)?.uri shouldBe address
+        (send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) shouldBe Intent.FLAG_GRANT_READ_URI_PERMISSION
+    }
+
+    @Test
+    fun aFileThatIsGone_isATypedError() = runTest {
+        val gone = LocalFile("${context.cacheDir}/downloads/gone", "report.pdf", "application/pdf", sizeBytes = 5)
+
+        actions.openFile(gone) shouldBe Result.Failure(ExternalActionError.FileGone)
+        actions.shareFile(gone) shouldBe Result.Failure(ExternalActionError.FileGone)
     }
 
     @Test

@@ -7,7 +7,9 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
+import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.core.testing.platform.FakeLanguageSetting
+import com.yandey.kmplate.core.testing.storage.FakeUserData
 import com.yandey.kmplate.core.testing.viewmodel.runViewModelTest
 import com.yandey.kmplate.core.testing.viewmodel.test
 import com.yandey.kmplate.feature.settings.domain.model.AppSettings
@@ -16,6 +18,9 @@ import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_done
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_failed
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import com.yandey.kmplate.feature.settings.testing.FakeSettingsRepository
 import io.kotest.matchers.shouldBe
@@ -37,6 +42,8 @@ class SettingsHomeViewModelTest {
     private val messages = UserMessageController()
     private val language = FakeLanguageSetting(selected = AppLanguage.INDONESIAN)
 
+    private val userData = FakeUserData()
+
     private fun viewModel() = SettingsHomeViewModel(
         observeSettings = ObserveAppSettingsUseCase(repository),
         setThemePreference = SetThemePreferenceUseCase(repository),
@@ -44,6 +51,7 @@ class SettingsHomeViewModelTest {
         appInfo = AppInfo(version = "2.0.1", environment = "qa"),
         messages = messages,
         languageSetting = language,
+        userData = userData,
     )
 
     @Test
@@ -99,6 +107,43 @@ class SettingsHomeViewModelTest {
         language.selected.value = AppLanguage.ENGLISH
 
         vm.state.value.language shouldBe AppLanguage.ENGLISH
+    }
+
+    @Test
+    fun deletingTheData_asksFirst_andThenSaysItIsDone() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.onEvent(SettingsHomeUiEvent.DeleteDataClicked)
+        vm.state.value.confirmDeleteOpen shouldBe true
+        userData.removals shouldBe 0
+        vm.onEvent(SettingsHomeUiEvent.DeleteDataConfirmed)
+
+        userData.removals shouldBe 1
+        vm.state.value.confirmDeleteOpen shouldBe false
+        vm.state.value.isDeleting shouldBe false
+        messages.current.first() shouldBe UserMessage(UiText.Resource(Res.string.settings_delete_data_done))
+    }
+
+    @Test
+    fun changingOnesMind_deletesNothing() = runViewModelTest {
+        val vm = viewModel()
+
+        vm.onEvent(SettingsHomeUiEvent.DeleteDataClicked)
+        vm.onEvent(SettingsHomeUiEvent.DeleteDataDismissed)
+
+        vm.state.value.confirmDeleteOpen shouldBe false
+        userData.removals shouldBe 0
+    }
+
+    @Test
+    fun whenSomethingCouldNotBeDeleted_theUserIsTold() = runViewModelTest {
+        userData.failure = DataError.Local.UNKNOWN
+        val vm = viewModel()
+
+        vm.onEvent(SettingsHomeUiEvent.DeleteDataConfirmed)
+
+        messages.current.first() shouldBe UserMessage(UiText.Resource(Res.string.settings_delete_data_failed))
+        vm.state.value.isDeleting shouldBe false
     }
 
     @Test

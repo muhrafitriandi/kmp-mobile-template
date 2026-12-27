@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.testing.platform
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.platform.ExternalActionError
@@ -8,7 +9,7 @@ import com.yandey.kmplate.core.platform.ExternalUrls
 import com.yandey.kmplate.core.platform.SystemSettingsPage
 
 /**
- * Records every call in [calls] ("openUrl https://…", "shareText … | subject", "openAppSettings", "openSystemSettings …") and answers with
+ * Records every call in [calls] ("openUrl https://…", "shareText … | subject", "openFile …", "shareFile …", "openAppSettings", "openSystemSettings …") and answers with
  * [nextResult]. [openUrl] checks the URL as the real one does, so an unsupported URL fails here too.
  */
 class FakeExternalActions : ExternalActions {
@@ -28,6 +29,16 @@ class FakeExternalActions : ExternalActions {
 
     override fun shareText(text: String, subject: String?): EmptyResult<ExternalActionError> {
         calls += if (subject == null) "shareText $text" else "shareText $text | $subject"
+        return nextResult
+    }
+
+    override suspend fun openFile(file: LocalFile): EmptyResult<ExternalActionError> {
+        calls += "openFile ${file.name}"
+        return nextResult
+    }
+
+    override suspend fun shareFile(file: LocalFile): EmptyResult<ExternalActionError> {
+        calls += "shareFile ${file.name}"
         return nextResult
     }
 
