@@ -25,13 +25,16 @@ const decode = (text) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replac
 // GitHub annotations: one line, with %, CR and LF escaped.
 const escape = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 
+// The start of the stack trace, and every cause further down: Koin's own exception, for one, never says what went wrong.
+const shortened = (text) => text.trim().split("\n").filter((line, index) => index < 40 || line.startsWith("Caused by:")).join("\n");
+
 const failures = [];
 for (const file of reports(".")) {
   const xml = readFileSync(file, "utf8");
   // Host runs put the text in message="…"; device runs (AGP) leave it out and write the stack trace as the body.
   for (const match of xml.matchAll(/<testcase name="([^"]*)" classname="([^"]*)"[^>]*>\s*<(failure|error)(?: message="([^"]*)")?[^>]*>([^<]*)/g)) {
     const text = match[4] ?? match[5];
-    failures.push({ test: `${match[2]}.${match[1]}`, message: decode(text).trim().split("\n").slice(0, 40).join("\n") });
+    failures.push({ test: `${match[2]}.${match[1]}`, message: shortened(decode(text)) });
   }
 }
 
