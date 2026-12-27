@@ -18,7 +18,7 @@ A Kotlin Multiplatform (Android + iOS) app with a shared Compose Multiplatform U
 - When you finish, list every file you created, modified or deleted, and why.
 - Every library must support KMP (Android + iOS) and be in the approved stack. Anything else needs an ADR (`docs/adr/`).
 - If code contradicts a skill, fix the code or propose an ADR. Don't quietly diverge.
-- After changing a skill: `node scripts/check-skills.mjs`.
+- After changing a skill, or code that a skill quotes: `node scripts/check-skills.mjs` (CI runs it too).
 
 ## Current state
 

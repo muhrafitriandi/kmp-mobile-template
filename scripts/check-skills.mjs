@@ -52,8 +52,19 @@ const basePackage = /^project-namespace\s*=\s*"([^"]+)"/m.exec(catalog)?.[1] ?? 
 const applicationFile = walk(path.join(root, 'androidApp', 'src', 'main'), (n) => n.endsWith('Application.kt'))[0] ?? fail('no <AppName>Application.kt in androidApp');
 const appName = path.basename(applicationFile).replace(/Application\.kt$/, '');
 const banned = new RegExp([basePackage, basePackage.replaceAll('.', '/'), appName].map((s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|'), 'i');
+// Only the template keeps its name out of the skills. A new app may be named after a word they use, like "Checkout".
+const isTemplate = fs.existsSync(path.join(root, 'scripts', 'rename-template.sh'));
 // Once a project deletes a reference feature, excerpts quoting it can't be verified any more and are skipped.
-const referenceFeatures = { articles: /article/i, settings: /setting|ThemePreference/i, registration: /registration|CreateProfile|ProfileRule/ };
+// Every sample of scripts/remove-samples.sh is listed; the scaffold check runs this script on an app without them.
+const referenceFeatures = {
+  articles: /article/i,
+  backgroundtasks: /backgroundtasks|BackgroundTasks/,
+  publishers: /publisher/i,
+  registration: /registration|CreateProfile|ProfileRule/,
+  reports: /feature\/reports|ReportDraft/,
+  settings: /setting|ThemePreference/i,
+  webpages: /webpages/i,
+};
 const goneReferences = Object.entries(referenceFeatures).filter(([name]) => !fs.existsSync(path.join(root, 'feature', name))).map(([, quotes]) => quotes);
 
 function fail(message) {
@@ -92,15 +103,15 @@ for (const dir of fs.readdirSync(skillsDir, { withFileTypes: true }).filter((e) 
 const anchorCache = new Map();
 const anchorsOf = (f) => anchorCache.get(f) ?? anchorCache.set(f, anchors(f)).get(f);
 for (const file of mdFiles) {
-  const isTemplate = path.basename(file) === '_TEMPLATE.md';
+  const isSkillTemplate = path.basename(file) === '_TEMPLATE.md';
   let fence = false;
   fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-    if (banned.test(line)) report(file, i + 1, `project identity in a skill: write <base package> / <AppName> instead`);
+    if (isTemplate && banned.test(line)) report(file, i + 1, `project identity in a skill: write <base package> / <AppName> instead`);
     if (/^\s*```/.test(line)) { fence = !fence; return; }
     if (fence) return;
     const prose = line.replace(/`[^`]*`/g, '');
     if (prose.includes('§')) report(file, i + 1, 'use a Markdown link instead of §');
-    if (isTemplate) return;
+    if (isSkillTemplate) return;
     for (const m of prose.matchAll(/\]\(([^)\s]*?)(?:#([^)\s]+))?\)/g)) {
       const [, target, anchor] = m;
       if (/^[a-z]+:/i.test(target)) continue;

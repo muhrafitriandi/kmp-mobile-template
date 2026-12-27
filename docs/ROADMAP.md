@@ -2420,7 +2420,7 @@ Decided against: scopes for a session or a flow (data that ends with the app bel
 
 Goal: two gaps found while closing Cycle 11.
 
-- [ ] KMP-6801: CI checks that the skills match the code
+- [x] KMP-6801: CI checks that the skills match the code, also in a project made from the template
 - [ ] KMP-6802: a file picked on iOS with accents in its name is sent under the usual form of that name; confirm first that it isn't
 - [ ] KMP-68xx: close-out
 
