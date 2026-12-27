@@ -61,6 +61,7 @@ graph TD
     core_presentation[":core:presentation"]
     core_security[":core:security"]
     core_testing[":core:testing"]
+    core_unlock[":core:unlock"]
     core_webview[":core:webview"]
     feature_articles_data[":feature:articles:data"]
     feature_articles_domain[":feature:articles:domain"]
@@ -102,6 +103,7 @@ graph TD
     composeApp --> core_platform
     composeApp --> core_presentation
     composeApp --> core_security
+    composeApp --> core_unlock
     composeApp --> core_webview
     composeApp --> feature_articles_data
     composeApp --> feature_articles_domain
@@ -252,6 +254,7 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
 | Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; `rememberFilePicker` and `PickedFiles` let the user pick a file without a permission (ADR 0038); `LanguageSetting` holds the language the user picked for the app, and every layer reads the current one from `CurrentLanguage` in `core:common` (ADR 0039); the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
 | Notifications | `core:notification`: `Notifications` shows or schedules one without a server, `rememberNotificationPermission` asks the user, and a tap opens a deep link (ADR 0045) | `kmp-compose-architecture` |
+| The phone's owner | `core:unlock`: `rememberUnlock` asks for the fingerprint, the face or the phone's passcode (ADR 0046) |
 | Web pages | `core:webview`: `WebPage` shows only a `WebAddress`, which `WebSites` makes for the environment's allowed sites; scripts off by default, device files never readable (ADR 0035) | `kmp-compose-architecture` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |

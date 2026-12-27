@@ -61,6 +61,7 @@ It removes the samples' modules, routes, entries, Room tables and schemas, strin
 - Without `settings`, nothing binds an `AppearanceSource`, so the app follows the system theme.
 - `core:platform` stays (`ExternalActions`, with no caller left, and `LanguageSetting`, which the shell applies: only the list to pick from goes with the settings sample).
 - `core:notification` stays, with no caller left. Put your own icon in its `core_notification_icon.xml` (Android draws only the shape), or delete the module and with it the permission.
+- `core:unlock` stays, with no caller left. Without it, delete the module, `NSFaceIDUsageDescription` in `iosApp/iosApp/Info.plist` and `InfoPlist.xcstrings`; with it, write that text for your app.
 - `core:webview` stays, with no caller left. Name your sites in `<ENV>_CORE_WEBVIEW_ALLOWED_SITES_STRING`, or leave `none`.
 - `core:background` stays, with no task declared: `BackgroundWork.start()` then schedules nothing. See [Background work on iOS](#background-work-on-ios) for the `Info.plist` keys.
 - The shell's own tests keep running on a fake feature in `core:testing` (`AppShellUiTest`, `NavigationHostUiTest`, `ProcessDeathUiTest`).

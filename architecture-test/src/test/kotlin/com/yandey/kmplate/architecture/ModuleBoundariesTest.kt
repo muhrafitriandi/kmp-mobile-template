@@ -69,6 +69,14 @@ class ModuleBoundariesTest {
             .assertTrue { it.repoPath.startsWith("/core/notification/src/") }
     }
 
+    @Test
+    fun thePhonesOwner_isAskedForOnlyByCoreUnlock() {
+        // ADR 0046: a feature uses rememberUnlock, which knows a phone without a passcode and always offers it as the way in.
+        AppSources.production
+            .filter { file -> file.imports.any { import -> UNLOCK_APIS.any { import.name.startsWith(it) } } }
+            .assertTrue { it.repoPath.startsWith("/core/unlock/src/") }
+    }
+
     /** `articles` for `core.database.articles` and `core.database.articles.ArticleDao`; `null` for `core.database.safeDbCall` and plumbing packages. */
     private fun featurePackageOf(name: String, isPackage: Boolean = false): String? {
         val rest = name.removePrefix(DATABASE_PACKAGE).takeIf { it != name } ?: return null
@@ -94,6 +102,7 @@ class ModuleBoundariesTest {
 
         val BACKGROUND_PLATFORM_APIS = listOf("androidx.work.", "platform.BackgroundTasks.")
         val NOTIFICATION_APIS = listOf("android.app.Notification", "androidx.core.app.Notification", "platform.UserNotifications.")
+        val UNLOCK_APIS = listOf("androidx.biometric.", "android.hardware.biometrics.", "platform.LocalAuthentication.")
         val BACKGROUND_PLATFORM_SOURCE_SETS = listOf("/core/background/src/androidMain/", "/core/background/src/iosMain/")
     }
 }

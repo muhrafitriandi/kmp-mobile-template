@@ -2442,7 +2442,7 @@ Goal: the app can remind the user of something, without an outside service.
 Goal: a screen or a stored secret opens only for the phone's owner.
 
 - [x] KMP-7001: the ADR for the Android library, decided by the owner before it is added
-- [ ] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
+- [x] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
 - [ ] KMP-7003: a working example in a sample screen
 - [ ] KMP-70xx: close-out
 

@@ -52,6 +52,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's logging implementation, Analytics (no vendor SDKs yet), the one AppInfo binding
 :core:platform                 the app's language (ADR 0039): LanguageSetting, and the implementation of core:common's CurrentLanguage; hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open or share a file, open app settings, open a system settings page); picking files (ADR 0038): rememberFilePicker, PickedFiles
 :core:notification             notifications without a server (ADR 0045): rememberNotificationPermission (the question), Notifications (show, schedule, cancel), a deep link for the tap; its Android permission comes with the module
+:core:unlock                   fingerprint, face or the phone's passcode (ADR 0046): rememberUnlock, UnlockResult; androidx.biometric stays inside it
 :core:webview                  web pages inside the app (ADR 0035): WebPage, WebSites (the environment's allowed sites), WebAddress, WebBridge (typed messages with the page); the platforms' web views stay inside it
 :core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
@@ -95,6 +96,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
 | `core:platform` | `cmp.library` (the file picker is a composable) + `koin` + `android.device.test` (the intent contract) |
 | `core:notification` | `cmp.library` (the permission's question is a composable) + `serialization` + `koin` + `compose.ui.test` |
+| `core:unlock` | `cmp.library` (the question is a composable) + `compose.ui.test` |
 | `core:webview` | `cmp.library` + `serialization` + `koin` + `environment` (the allowed sites) + `compose.ui.test` (a real WebView) |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
@@ -117,7 +119,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | --- | --- | --- |
 | `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, any other core, Ktor, Room, DataStore, Compose, Android/iOS APIs |
 | `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` | any presentation module, the UI cores, other features' modules, Compose |
-| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability`, `core:platform`, `core:webview`, `core:notification` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
+| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability`, `core:platform`, `core:webview`, `core:notification`, `core:unlock` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
 | `feature:x:testing` | `feature:x:domain`, `core:common`, `core:testing` | anything else |
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
 | `data:x` | `domain:x`, other shared `data:*`, the same `core:*` set as `feature:x:data` | presentation, features, the UI cores |

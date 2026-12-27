@@ -83,6 +83,7 @@ object CoreModules {
     const val PRESENTATION = "presentation"
     const val DESIGNSYSTEM = "designsystem"
     const val NOTIFICATION = "notification"
+    const val UNLOCK = "unlock"
     const val WEBVIEW = "webview"
     const val PLATFORM = "platform"
     const val BACKGROUND = "background"
@@ -97,7 +98,7 @@ object CoreModules {
     val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY, BACKGROUND)
 
     /** What a feature `presentation` module may use. */
-    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY, PLATFORM, WEBVIEW, NOTIFICATION)
+    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY, PLATFORM, WEBVIEW, NOTIFICATION, UNLOCK)
 
     /**
      * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27),

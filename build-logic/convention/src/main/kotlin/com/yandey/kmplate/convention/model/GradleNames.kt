@@ -239,6 +239,8 @@ object CoverageConfig {
         "com.yandey.kmplate.core.notification.NotificationTray",
         "com.yandey.kmplate.core.notification.NotificationsUserData",
         "com.yandey.kmplate.core.notification.NotificationPermission_androidKt*",
+        // The system's question for the phone's owner: UnlockUiTest on a device.
+        "com.yandey.kmplate.core.unlock.Unlock_androidKt*",
     )
 
     /**

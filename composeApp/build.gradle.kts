@@ -41,6 +41,7 @@ kotlin {
 
             implementation(projects.core.designsystem)
             implementation(projects.core.notification)
+            implementation(projects.core.unlock)
             implementation(projects.core.webview)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)
