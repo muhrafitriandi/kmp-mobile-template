@@ -1,9 +1,13 @@
 package com.yandey.kmplate.core.webview
 
+import android.os.Build
+import androidx.test.filters.SdkSuppress
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
+/** A phone updates its web view, an emulator keeps the one of its Android: that of Android 8 is too old for a bridge (2021). */
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
 class WebBridgeConnectionTest : WebViewTest() {
     @Test
     fun aMessage_goesBothWays() {

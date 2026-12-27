@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.platform
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Error
 
@@ -17,6 +18,15 @@ interface ExternalActions {
 
     /** Shows the system share sheet for [text]. [subject] is the title some targets (mail) use. */
     fun shareText(text: String, subject: String? = null): EmptyResult<ExternalActionError>
+
+    /**
+     * Shows [file] (a downloaded or picked one, ADR 0043) in an app that reads its type. iOS shows it in a preview over this
+     * app, whose share button leads to the others. Only that app can read the file, and only this one.
+     */
+    suspend fun openFile(file: LocalFile): EmptyResult<ExternalActionError>
+
+    /** Shows the system share sheet for [file], where the user can also save it. */
+    suspend fun shareFile(file: LocalFile): EmptyResult<ExternalActionError>
 
     /** Opens this app's page in the system settings: permissions, notifications, background refresh. */
     fun openAppSettings(): EmptyResult<ExternalActionError>
@@ -38,6 +48,9 @@ enum class SystemSettingsPage {
 sealed interface ExternalActionError : Error {
     /** The URL is malformed or its scheme isn't allowed (`file:`, `intent:`, a custom scheme). */
     data object UnsupportedUrl : ExternalActionError
+
+    /** The file isn't there any more: the system emptied the cache, or it was kept for its day. */
+    data object FileGone : ExternalActionError
 
     /** No installed app can handle it, or the system refused it. */
     data object NoHandler : ExternalActionError

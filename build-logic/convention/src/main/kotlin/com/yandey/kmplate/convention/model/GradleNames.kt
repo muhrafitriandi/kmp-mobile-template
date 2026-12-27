@@ -152,6 +152,7 @@ object CoverageConfig {
             listOf(
                 """com\.yandey\.kmplate\.feature\.[^.]+\.data(\..*)?""",
                 """com\.yandey\.kmplate\.data(\..*)?""",
+                """com\.yandey\.kmplate\.userdata(\..*)?""",
                 """com\.yandey\.kmplate\.core\.(network|database|datastore|security)(\..*)?""",
             ),
         ),
@@ -215,12 +216,14 @@ object CoverageConfig {
         // WorkManager's database and executors: BackgroundSchedulerImplTest on a device (work-testing).
         "com.yandey.kmplate.core.background.BackgroundSchedulerImpl*",
         "com.yandey.kmplate.core.background.work.AppWorkManager*",
+        "com.yandey.kmplate.core.background.work.FinishedWorkUserData*",
         "com.yandey.kmplate.core.background.work.TaskWorker",
         "com.yandey.kmplate.core.background.work.TaskWorker$*",
         "com.yandey.kmplate.core.background.work.TaskWorkerFactory*",
         // Intents and UIKit: ExternalActionsTest on a device, ExternalActionsSimulatorTest on iOS.
         "com.yandey.kmplate.core.platform.ExternalActionsImpl*",
         "com.yandey.kmplate.core.platform.ExternalIntents*",
+        "com.yandey.kmplate.core.platform.file.HandedFileProvider*",
         // LocaleManager, activities and Resources: AppLanguageTest on a device.
         "com.yandey.kmplate.core.platform.language.*",
         // The ContentResolver (PickedFilesTest on a device) and the system's picker.
@@ -231,6 +234,7 @@ object CoverageConfig {
         "com.yandey.kmplate.core.webview.WebPageClient*",
         "com.yandey.kmplate.core.webview.WebPageKt*",
         "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
+        "com.yandey.kmplate.core.webview.WebPagesUserData*",
     )
 
     /**

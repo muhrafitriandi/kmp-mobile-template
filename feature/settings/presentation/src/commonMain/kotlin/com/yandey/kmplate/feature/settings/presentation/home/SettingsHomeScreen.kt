@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.designsystem.component.BottomSheet
+import com.yandey.kmplate.core.designsystem.component.ConfirmDialog
 import com.yandey.kmplate.core.designsystem.component.LabeledRadioButton
 import com.yandey.kmplate.core.designsystem.component.LabeledSwitch
 import com.yandey.kmplate.core.designsystem.component.ListRow
@@ -30,11 +31,18 @@ import com.yandey.kmplate.feature.settings.domain.model.ThemePreference
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_about
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_appearance
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_cancel
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_confirm
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_text
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_title
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_what
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_dynamic_color
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_environment
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_home_title
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_language_follow_phone
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_privacy
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_dark
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_light
 import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_theme_system
@@ -79,6 +87,13 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
                 supportingText = languageName(state.language),
                 onClick = { onEvent(SettingsHomeUiEvent.LanguageClicked) },
             )
+            SectionHeader(title = stringResource(Res.string.settings_privacy))
+            ListRow(
+                headline = stringResource(Res.string.settings_delete_data),
+                supportingText = stringResource(Res.string.settings_delete_data_what),
+                onClick = { onEvent(SettingsHomeUiEvent.DeleteDataClicked) },
+                enabled = !state.isDeleting,
+            )
             SectionHeader(title = stringResource(Res.string.settings_about))
             ListRow(headline = stringResource(Res.string.settings_version), supportingText = state.appVersion)
             ListRow(headline = stringResource(Res.string.settings_environment), supportingText = state.environment)
@@ -89,6 +104,20 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
             Languages(selected = state.language, onSelect = { onEvent(SettingsHomeUiEvent.LanguageSelected(it)) })
         }
     }
+    if (state.confirmDeleteOpen) ConfirmDelete(onEvent)
+}
+
+@Composable
+private fun ConfirmDelete(onEvent: (SettingsHomeUiEvent) -> Unit) {
+    ConfirmDialog(
+        title = stringResource(Res.string.settings_delete_data_title),
+        text = stringResource(Res.string.settings_delete_data_text),
+        confirmText = stringResource(Res.string.settings_delete_data_confirm),
+        dismissText = stringResource(Res.string.settings_delete_data_cancel),
+        destructive = true,
+        onConfirm = { onEvent(SettingsHomeUiEvent.DeleteDataConfirmed) },
+        onDismiss = { onEvent(SettingsHomeUiEvent.DeleteDataDismissed) },
+    )
 }
 
 /** The phone's language, then every language the app ships: a new one shows up by itself (`AppLanguage`). */

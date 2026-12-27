@@ -221,10 +221,14 @@ fun version1To2_keepsTheArticles_andAddsAnEmptyPageState() = runTest {
 
 ```kotlin
 // feature/articles/data — commonTest/.../remote/ArticleRemoteDataSourceImplTest.kt (live code, abridged)
+private val downloads = FakeFileDownloads()
+
+private fun TestScope.source(server: TestServer) = ArticleRemoteDataSourceImpl(testHttpClient(server, this), downloads)
+
 @Test
 fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
     val server = TestServer({ respondJson(PAGE) })
-    val source = ArticleRemoteDataSourceImpl(testHttpClient(server, this))
+    val source = source(server)
 
     val page = source.fetchPage(offset = 40, limit = 20)
 
@@ -237,14 +241,14 @@ fun aPage_isRequestedWithLimitAndOffset_andParsed() = runTest {
 
 @Test
 fun aServerError_becomesANetworkError() = runTest {
-    val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }), this))
+    val source = source(TestServer({ respondJson("{}", HttpStatusCode.InternalServerError) }))
 
     source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERVER_ERROR)
 }
 
 @Test
 fun aBodyThatIsNotThePage_becomesASerializationError() = runTest {
-    val source = ArticleRemoteDataSourceImpl(testHttpClient(TestServer({ respondJson("<html>maintenance</html>") }), this))
+    val source = source(TestServer({ respondJson("<html>maintenance</html>") }))
 
     source.fetchPage(0, 20) shouldBe Result.Failure(DataError.Network.SERIALIZATION)
 }
@@ -318,7 +322,7 @@ class ArticleRepositoryIntegrationTest {
         val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
             val repository = ArticleRepositoryImpl(
-                remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this)),
+                remote = ArticleRemoteDataSourceImpl(testHttpClient(server, this), FakeFileDownloads()),
                 local = ArticleLocalDataSourceImpl(db.articleDao()),
                 clock = TestClock(),
             )
@@ -502,7 +506,7 @@ Room on the Android target needs a real `Context`, so Room-touching tests cannot
 
 Run one class on a device: `./gradlew :<module>:connectedAndroidDeviceTest "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*ArticleDaoIntegrationTest.*"` (Gradle's `--tests` doesn't work on device tests).
 
-**[Project]** CI (`.github/workflows/ci.yml`) and the pre-push `./gradlew check` run only the host tests. The `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) runs the iOS simulator tests (jobs that get no Mac from GitHub start again every 3 hours, and until then a PR shows a neutral check that says what isn't tested yet, [ADR 0041](../../../docs/adr/0041-ios-checks-without-a-mac.md)), and the `Android device` workflow (`.github/workflows/android-device.yml`: an emulator, nightly, by hand, PRs labelled `android-device`) runs `connectedAndroidDeviceTest`. On a PR, both test only the modules the change can break, its module and every dependent (**kmp-build-logic**, "Affected modules"). An integration test is done when it is green on the iOS simulator **and** on an Android device/emulator. Kover counts host tests only, so `*IntegrationTest` classes don't add coverage; keep the logic they exercise covered by unit tests too.
+**[Project]** CI (`.github/workflows/ci.yml`) and the pre-push `./gradlew check` run only the host tests. The `iOS` workflow (`.github/workflows/ios.yml`: nightly, by hand, PRs labelled `ios`) runs the iOS simulator tests (jobs that get no Mac from GitHub start again every 3 hours, and until then a PR shows a neutral check that says what isn't tested yet, [ADR 0041](../../../docs/adr/0041-ios-checks-without-a-mac.md)), and the `Android device` workflow (`.github/workflows/android-device.yml`: an emulator, nightly, by hand, PRs labelled `android-device`; nightly and by hand on `minSdk`, Android 14 and `targetSdk`) runs `connectedAndroidDeviceTest`. On a PR, both test only the modules the change can break, its module and every dependent (**kmp-build-logic**, "Affected modules"). An integration test is done when it is green on the iOS simulator **and** on an Android device/emulator. Kover counts host tests only, so `*IntegrationTest` classes don't add coverage; keep the logic they exercise covered by unit tests too.
 
 Test names have no spaces or backticks (`replaceAll_dropsTheOldCache_andStoresThePageState`): they run as Android device tests, and this project names all tests `thing_doesSomething_whenCondition`.
 

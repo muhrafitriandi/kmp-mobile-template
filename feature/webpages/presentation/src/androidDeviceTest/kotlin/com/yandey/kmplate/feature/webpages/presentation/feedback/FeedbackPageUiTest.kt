@@ -1,9 +1,11 @@
 package com.yandey.kmplate.feature.webpages.presentation.feedback
 
+import android.os.Build
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.test.filters.SdkSuppress
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.core.webview.WebPage
 import com.yandey.kmplate.core.webview.bundledPage
@@ -15,6 +17,8 @@ import kotlin.test.Test
 /** The shipped `feedback.html` in a real web view: its script runs and its messages are the ones the app reads. Android only (ADR 0035). */
 @OptIn(ExperimentalTestApi::class)
 class FeedbackPageUiTest {
+    /** Not on Android 8: the web view of its emulator is too old for a bridge (`WebPageUiTest` in `core:webview`). */
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
     @Test
     fun thePage_saysItIsReady_andATapOnAStar_isARating() = runComposeUiTest {
         enablePlatformAccessibilityChecks()

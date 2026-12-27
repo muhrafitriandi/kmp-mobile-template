@@ -6,7 +6,7 @@
 #   <Model>         the row's class prefix: Order -> OrderEntity, OrderDao, orderDao()
 #   --table order   the table name (default: <Model> in snake_case, OrderLine -> order_line)
 #   --database CacheDatabase  another database (ADR 0026). Its first table creates it: the @Database class at version 1,
-#                   its file (DatabaseFiles.CACHE_DATABASE = "cache.db") and its binding through DatabaseFactory. Creating
+#                   its file (DatabaseFiles.CACHE_DATABASE = "cache.db"), its binding through DatabaseFactory and its UserDataStore. Creating
 #                   one needs --reason, the ADR 0026 reason it isn't AppDatabase, written into its KDoc.
 # The first table of the empty shell (after remove-samples.sh) takes the placeholder's place, and the version stays 1:
 # nothing has shipped yet. Every later table bumps the database's version with an auto-migration and gets a migration
@@ -187,6 +187,23 @@ abstract class $Database : RoomDatabase() {
 expect object ${Database}Constructor : RoomDatabaseConstructor<$Database> {
     /** Creates the database instance; Room generates the body. */
     override fun initialize(): $Database
+}
+EOF
+
+  write "$(dirname "$database")/${Database}UserData.kt" <<EOF
+package $db
+
+import $base.core.common.result.DataError
+import $base.core.common.result.EmptyResult
+import $base.core.common.storage.UserDataStore
+import org.koin.core.annotation.Single
+
+/** Every row of every table of [$Database], when the user's data is removed (ADR 0042). */
+@Single
+internal class ${Database}UserData(private val database: $Database) : UserDataStore {
+    override val name = "$file_name"
+
+    override suspend fun clear(): EmptyResult<DataError.Local> = safeDbCall { database.clearAllTables() }
 }
 EOF
   insert_before_closing_brace "$files" <<EOF
