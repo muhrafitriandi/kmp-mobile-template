@@ -3,6 +3,7 @@ package com.yandey.kmplate.feature.articles.data.repository
 import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.common.result.getOrNull
 import com.yandey.kmplate.core.testing.time.TestClock
 import com.yandey.kmplate.feature.articles.data.mapper.toEntity
 import com.yandey.kmplate.feature.articles.domain.model.Article
@@ -228,5 +229,13 @@ class ArticleRepositoryImplTest {
         local.articles.value.shouldBeEmpty()
         local.state.value shouldBe null
         repository.onlineArticles().data.first().items.shouldBeEmpty() // another screen starts on its own
+    }
+
+    @Test
+    fun aPicture_isAFile_andItsFailureIsTheFeaturesError() = runTest {
+        repository.downloadPicture("https://example.com/a.jpg") {}.getOrNull()?.name shouldBe "a.jpg"
+        remote.failWith = DataError.Network.NOT_FOUND
+
+        repository.downloadPicture("https://example.com/a.jpg") {} shouldBe Result.Failure(ArticlesError.Data(DataError.Network.NOT_FOUND))
     }
 }

@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.testing
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.paging.PagedData
 import com.yandey.kmplate.core.common.paging.Pager
@@ -7,6 +8,7 @@ import com.yandey.kmplate.core.common.paging.mapError
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.common.result.map
 import com.yandey.kmplate.feature.articles.domain.model.Article
 import com.yandey.kmplate.feature.articles.domain.model.ArticlesError
 import com.yandey.kmplate.feature.articles.domain.repository.ArticleRepository
@@ -48,6 +50,9 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
     val server = mutableListOf<Article>()
     var searchPageSize = 20
     var onlineFailure: DataError.Remote? = null
+
+    /** What a download reports before it ends. */
+    var pictureProgress = listOf(0.5f)
     private val fetched = MutableStateFlow<List<Article>>(emptyList())
 
     private val pager = object : Pager<Article, ArticlesError> {
@@ -91,6 +96,12 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         return Result.Success(matching.page(offset))
     }
 
+    override suspend fun downloadPicture(imageUrl: String, onProgress: (Float) -> Unit): Result<LocalFile, ArticlesError> {
+        pictureProgress.forEach(onProgress)
+        val file = LocalFile("/downloads/1", imageUrl.substringAfterLast('/'), "image/jpeg", sizeBytes = 1_800_000)
+        return command("$DOWNLOAD_PICTURE $imageUrl").map { file }
+    }
+
     private fun List<Article>.page(offset: Int): Page<Int, Article> = Page(drop(offset).take(searchPageSize), nextKey = (offset + searchPageSize).takeIf { it < size })
 
     private suspend fun command(name: String): EmptyResult<ArticlesError> {
@@ -111,5 +122,6 @@ class FakeArticleRepository(initial: List<Article> = emptyList()) : ArticleRepos
         const val LOAD_ONLINE_PAGE = "loadOnlinePage"
         const val REFRESH_ARTICLE_IF_STALE = "refreshArticleIfStale"
         const val SEARCH_ARTICLES = "searchArticles"
+        const val DOWNLOAD_PICTURE = "downloadPicture"
     }
 }

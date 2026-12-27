@@ -13,6 +13,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.yandey.kmplate.core.background.work.AppWorkManager
+import com.yandey.kmplate.core.background.work.FinishedWorkUserData
 import com.yandey.kmplate.core.background.work.TaskWorker
 import com.yandey.kmplate.core.background.work.TaskWorkerFactory
 import com.yandey.kmplate.core.common.result.Result
@@ -122,11 +123,16 @@ class BackgroundSchedulerImplTest {
     }
 
     @Test
-    fun cancelStopsThePendingTask() = runTest {
+    fun cancelStopsThePendingTask_andRemovingTheUsersDataForgetsItLikeAFinishedOne() = runTest {
+        scheduler.enqueue(OneTimeTask(item, ItemPayload("done"), uniqueKey = "done"))
         scheduler.enqueue(OneTimeTask(refresh, NoPayload, initialDelay = 1.hours))
         scheduler.cancel(refresh.type) shouldBe Result.Success(Unit)
-
         scheduler.observe(refresh.type).first() shouldBe TaskStatus.Cancelled
+
+        FinishedWorkUserData(scheduler).clear() shouldBe Result.Success(Unit)
+
+        scheduler.observe(refresh.type).first() shouldBe TaskStatus.NotScheduled
+        scheduler.observe(item.type, "done").first() shouldBe TaskStatus.NotScheduled
     }
 
     @Test

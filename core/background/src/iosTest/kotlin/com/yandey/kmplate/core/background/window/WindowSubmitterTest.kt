@@ -2,6 +2,8 @@ package com.yandey.kmplate.core.background.window
 
 import com.yandey.kmplate.core.background.ScheduleError
 import com.yandey.kmplate.core.background.queue.Window
+import com.yandey.kmplate.core.background.queue.WindowRequest
+import com.yandey.kmplate.core.common.result.Result
 import io.kotest.matchers.shouldBe
 import platform.BackgroundTasks.BGTaskSchedulerErrorCodeNotPermitted
 import platform.BackgroundTasks.BGTaskSchedulerErrorCodeTooManyPendingTaskRequests
@@ -25,6 +27,18 @@ class WindowSubmitterTest {
         WindowIdentifiers.permitted(both.take(1), bundleId = "com.example.app") shouldBe setOf(Window.Refresh)
         WindowIdentifiers.permitted(both, bundleId = "com.other.app") shouldBe emptySet()
         WindowIdentifiers.permitted(null, bundleId = "com.example.app") shouldBe emptySet()
+    }
+
+    @Test
+    fun withoutPermittedWindows_aRequestFails_butWithdrawingOneDoesNot() {
+        // The test bundle lists no windows, like an app without background work.
+        val submitter = WindowSubmitterImpl()
+        val request = WindowRequest(earliestMillis = 0, network = false, charging = false)
+
+        Window.entries.forEach { window ->
+            submitter.submit(window, request) shouldBe Result.Failure(ScheduleError.NotPermitted)
+            submitter.submit(window, null) shouldBe Result.Success(Unit)
+        }
     }
 
     @Test

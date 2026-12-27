@@ -14,12 +14,20 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.Options
 import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
+import com.yandey.kmplate.core.common.coroutines.AppDispatchers
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
+import com.yandey.kmplate.core.common.storage.UserDataStore
 import com.yandey.kmplate.core.network.MediaHttpClient
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.withContext
+import okio.IOException
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Single
+import kotlin.concurrent.Volatile
 
 /**
  * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's engine and log and
@@ -31,7 +39,29 @@ import org.koin.core.annotation.Single
 class AppImages(
     private val directories: AppDirectories,
     private val http: Lazy<MediaHttpClient>,
-) {
+    private val dispatchers: AppDispatchers,
+) : UserDataStore {
+    /** Opened with the first image, or to empty it. */
+    private val disk by lazy { DiskCache.Builder().directory("${directories.cache}/$DISK_FOLDER".toPath()).maxSizeBytes(DISK_BYTES).build() }
+
+    /** Null until the first image. */
+    @Volatile
+    private var memory: MemoryCache? = null
+
+    override val name = "pictures"
+
+    override suspend fun clear(): EmptyResult<DataError.Local> {
+        memory?.clear()
+        return withContext(dispatchers.io) {
+            try {
+                disk.clear()
+                Result.Success(Unit)
+            } catch (_: IOException) {
+                Result.Failure(DataError.Local.UNKNOWN)
+            }
+        }
+    }
+
     /** Coil calls it once, for the first image. The client is made with the first download, off the main thread. */
     fun createLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         // Only what is added here: Coil would otherwise find its own network client on its own.
@@ -46,8 +76,8 @@ class AppImages(
                 ),
             )
         }
-        .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build() }
-        .diskCache { DiskCache.Builder().directory("${directories.cache}/$DISK_FOLDER".toPath()).maxSizeBytes(DISK_BYTES).build() }
+        .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build().also { memory = it } }
+        .diskCache { disk }
         .crossfade(true)
         .build()
 

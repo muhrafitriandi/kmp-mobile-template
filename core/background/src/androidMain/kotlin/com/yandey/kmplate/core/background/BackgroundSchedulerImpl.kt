@@ -45,6 +45,9 @@ internal class BackgroundSchedulerImpl(private val workManager: AppWorkManager) 
 
     override suspend fun cancelAll(): EmptyResult<ScheduleError> = platformCall { workManager.instance.cancelAllWorkByTag(WorkNames.APP_TAG) }
 
+    /** Removes finished and cancelled work, with its input and its status. */
+    suspend fun forgetFinished(): EmptyResult<ScheduleError> = platformCall { workManager.instance.pruneWork() }
+
     override fun observe(type: TaskType, uniqueKey: String?): Flow<TaskStatus> = workManager.instance
         .getWorkInfosForUniqueWorkFlow(WorkNames.unique(type, uniqueKey))
         .map { it.toTaskStatus() }

@@ -42,6 +42,8 @@ class PickedCopiesTest {
         maxSizeBytes: Long = MB,
     ) = copies.add(source, name, "image/jpeg", maxSizeBytes)
 
+    private suspend fun nameOf(name: String) = add(Buffer().apply { writeString("hello") }, name).getOrNull()?.name.orEmpty()
+
     private fun leftBehind() = Path(cache, "picked").let { if (SystemFileSystem.exists(it)) SystemFileSystem.list(it).toList() else emptyList() }
 
     @Test
@@ -72,6 +74,16 @@ class PickedCopiesTest {
         add(huge) shouldBe Result.Failure(PickedFileError.TooLarge(MB))
 
         (huge.sent < 2 * MB) shouldBe true
+    }
+
+    @Test
+    fun deletingAll_leavesNoCopy_andIsFineWithoutAny() = runTest {
+        copies.deleteAll() shouldBe Result.Success(Unit)
+        add(EndlessSource(MB))
+
+        copies.deleteAll() shouldBe Result.Success(Unit)
+
+        leftBehind().shouldBeEmpty()
     }
 
     @Test
@@ -125,10 +137,10 @@ class PickedCopiesTest {
 
         file.name shouldBe "50% #1?.jpg"
         file.path.substringAfter("$cache/picked/").all { it.isLetterOrDigit() || it == '_' } shouldBe true
-        shownName("C:\\photos\\ada.jpg") shouldBe "ada.jpg"
-        shownName(" \n") shouldBe "file"
-        shownName("файл 📷.jpg") shouldBe "файл 📷.jpg"
-        shownName("a".repeat(500) + ".jpg").endsWith("a.jpg") shouldBe true
+        nameOf("C:\\photos\\ada.jpg") shouldBe "ada.jpg"
+        nameOf(" \n") shouldBe "file"
+        nameOf("файл 📷.jpg") shouldBe "файл 📷.jpg"
+        nameOf("a".repeat(500) + ".jpg").endsWith("a.jpg") shouldBe true
     }
 
     private fun deleteAll(path: Path) {

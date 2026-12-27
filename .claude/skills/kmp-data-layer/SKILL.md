@@ -136,7 +136,7 @@ Pick the boundary by the endpoint's response shape:
 - `safeRawApiCall<T>`: no envelope (third-party or public APIs). Returns the body as `T`.
 
 ```kotlin
-// articles — remote/ArticleRemoteDataSource.kt + ArticleRemoteDataSourceImpl.kt: a public API without an envelope
+// articles — remote/ArticleRemoteDataSource.kt + ArticleRemoteDataSourceImpl.kt (abridged): a public API without an envelope
 internal interface ArticleRemoteDataSource {
     suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageResponse, DataError.Remote>
 }
@@ -692,7 +692,7 @@ interface SecureStore {
     suspend fun get(key: String): Result<String?, DataError.Local>
     suspend fun put(key: String, value: String): EmptyResult<DataError.Local>
     suspend fun remove(key: String): EmptyResult<DataError.Local>
-    /** Removes every value of this app, e.g. on sign-out. */
+    /** Removes every value of this app. Signing out calls `UserData.removeAll()`, which includes this. */
     suspend fun clear(): EmptyResult<DataError.Local>
 }
 ```
@@ -702,6 +702,14 @@ interface SecureStore {
 - **[Project]** Key names are constants in the auth data module. Tokens never go in DataStore, Room, logs or build config.
 
 ---
+
+## Removing a user's data
+
+**[Project]** Signing out, or "delete my data", is one injected call: `UserData.removeAll()` (`core:common`, [ADR 0042](../../../docs/adr/0042-remove-user-data.md)). It cancels the background tasks, empties every `UserDataStore` and schedules the periodic tasks again; the app keeps running and its screens follow. Navigate to a start screen after it: a ViewModel still holds what it had.
+
+- A feature's preferences (`KeyValueStoreFactory`) and tables (`AppDatabase`) are covered without code of its own, and so is a downloaded file (`FileDownloads`).
+- New storage (a file, a second database, an SDK that keeps something) gets a `@Single internal class … : UserDataStore` next to it. `UserDataTest` (`:architecture-test`) fails until it is named there.
+- Tests use `FakeUserData` (`core:testing`).
 
 ## Wiring a data module
 

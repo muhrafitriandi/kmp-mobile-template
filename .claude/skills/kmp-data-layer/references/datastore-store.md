@@ -67,18 +67,23 @@ class DataStoreKeyValueStoreFactory(
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
     private val cipher: DataCipher,
-) : KeyValueStoreFactory {
+) : KeyValueStoreFactory,
+    UserDataStore {
+    // name, clear(): every open store back to its default, every other file deleted (ADR 0042)
+
     override fun <T> create(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
     ): KeyValueStore<T> = DataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue)
+        .alsoTracked(fileName, serializer.defaultValue)
 
     override fun <T> createPreloaded(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
     ): PreloadedKeyValueStore<T> = PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue, appScope, name = fileName)
+        .alsoTracked(fileName, serializer.defaultValue)
 
     private fun <T> dataStore(
         fileName: String,
