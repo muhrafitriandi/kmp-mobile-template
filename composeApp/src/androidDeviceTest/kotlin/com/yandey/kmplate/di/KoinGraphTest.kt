@@ -40,6 +40,10 @@ class KoinGraphTest : KoinGraphContractTest() {
         // Emptied, and still open: the app keeps running.
         Regex("/files/[a-z_]+\\.json$"),
         Regex("/databases/app\\.db(-wal|-shm|-journal)?$"),
+        // Room's lock while it opens the database, always empty.
+        Regex("/databases/app\\.db\\.lck$"),
+        // Coil's list of its pictures, still open too: hashes of the ones it removed, no address and no picture.
+        Regex("/cache/images/journal$"),
         // The key of the encrypted storage says nothing about the user, and an empty list of secrets.
         Regex("/shared_prefs/kmplate_(secure_store|data_keys)\\.xml$"),
         // WorkManager's list of tasks, with the app's own periodic ones.

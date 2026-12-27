@@ -27,6 +27,8 @@ class KoinGraphTest : KoinGraphContractTest() {
         // Emptied, and still open: the app keeps running.
         Regex("/[a-z_]+\\.json$"),
         Regex("/app\\.db(-wal|-shm|-journal)?$"),
+        // Room's lock while it opens the database, always empty.
+        Regex("/app\\.db\\.lck$"),
         // Says only that the app was opened before (EarlierInstall).
         Regex("/\\.opened$"),
     )

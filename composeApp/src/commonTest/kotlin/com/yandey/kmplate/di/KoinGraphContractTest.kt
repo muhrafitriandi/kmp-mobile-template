@@ -253,8 +253,9 @@ abstract class KoinGraphContractTest {
     fun removingTheUsersData_leavesOnlyKnownFiles() = runWithMainThread {
         koin.get<UserData>().removeAll() shouldBe Result.Success(Unit)
 
-        withClue("Something new keeps files on the device. Give it a UserDataStore, or name it in staysOnTheDevice with the reason") {
-            ownFolders(koin.get()).flatMap(::filesIn).filterNot { path -> staysOnTheDevice.any { it.containsMatchIn(path) } }.shouldBeEmpty()
+        val unknown = ownFolders(koin.get()).flatMap(::filesIn).filterNot { path -> staysOnTheDevice.any { it.containsMatchIn(path) } }
+        withClue("Give these files a UserDataStore, or name them in staysOnTheDevice with the reason:\n${unknown.joinToString("\n")}") {
+            unknown.shouldBeEmpty()
         }
     }
 
