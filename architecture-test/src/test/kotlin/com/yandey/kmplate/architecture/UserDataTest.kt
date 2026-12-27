@@ -56,6 +56,7 @@ class UserDataTest {
             "SecureStoreImpl.kt" to "SecretsUserData",
             "PickedCopies.kt" to "PickedFilesUserData",
             "FileDownloads.kt" to "FileDownloadsImpl",
+            "HandedFiles.kt" to "HandedFiles",
             "LanguageSettingImpl.kt" to "LanguageUserData",
             "PlatformWebView.android.kt" to "WebPagesUserData",
             "PlatformWebView.ios.kt" to "WebPagesUserData",

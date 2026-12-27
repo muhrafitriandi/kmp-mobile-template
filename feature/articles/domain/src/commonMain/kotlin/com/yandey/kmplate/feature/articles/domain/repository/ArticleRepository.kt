@@ -1,5 +1,6 @@
 package com.yandey.kmplate.feature.articles.domain.repository
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.paging.Page
 import com.yandey.kmplate.core.common.paging.Pager
 import com.yandey.kmplate.core.common.result.EmptyResult
@@ -30,4 +31,7 @@ interface ArticleRepository {
      * `nextKey` is the next page's offset, null on the last one.
      */
     suspend fun searchArticles(query: String, offset: Int): Result<Page<Int, Article>, ArticlesError>
+
+    /** Downloads an article's picture, wherever it is hosted. Progress goes from 0 to 1; none when its size isn't known. */
+    suspend fun downloadPicture(imageUrl: String, onProgress: (Float) -> Unit): Result<LocalFile, ArticlesError>
 }

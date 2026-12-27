@@ -245,7 +245,7 @@ suspend fun downloadInvoice(id: Long, onProgress: (Float) -> Unit): Result<Local
 - **[Project]** Always mark the request with `fileDownload`: without it the request times out as a whole, and a log level with bodies reads the file into memory. A public file on another host goes through `downloads.savePublicFile(url, …)`, which sends no token.
 - **[Project]** Cancel a download by cancelling its coroutine; nothing of it stays. It starts again from the beginning.
 - **[Project]** `onProgress` isn't called while the server doesn't say how large the file is: show an indeterminate bar until the first call.
-- **[Project]** The file is deleted after a day. Hand it to the user with `ExternalActions`, or copy what the app must keep.
+- **[Project]** The file is deleted after a day. Hand it to the user with `ExternalActions.openFile` or `shareFile`, or copy what the app must keep.
 
 ### Images and other public files
 

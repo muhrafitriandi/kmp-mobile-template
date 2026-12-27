@@ -35,7 +35,9 @@ class PlacementTest {
         // A web view of its own, or its own list, would skip the check of where a page may go (ADR 0035).
         AppSources.production
             .filterNot { it.repoPath.startsWith(CORE_WEBVIEW) }
-            .assertFalse { file -> file.imports.any { import -> WEB_VIEW_IMPORTS.any { import.name.startsWith(it) } } || "WebSites.parse(" in file.text }
+            .assertFalse { file ->
+                file.imports.any { import -> import.name != MIME_TYPES && WEB_VIEW_IMPORTS.any { import.name.startsWith(it) } } || "WebSites.parse(" in file.text
+            }
     }
 
     @Test
@@ -69,6 +71,9 @@ class PlacementTest {
         val IMAGE_OWNERS = listOf("/composeApp/", "/core/presentation/")
         const val CORE_WEBVIEW = "/core/webview/"
         val WEB_VIEW_IMPORTS = listOf("android.webkit.", "androidx.webkit.", "platform.WebKit.", "platform.SafariServices.")
+
+        /** In the web view's package, but only a list of file types. */
+        const val MIME_TYPES = "android.webkit.MimeTypeMap"
 
         const val CORE_COMMON = "/core/common/"
         const val CORE_DESIGNSYSTEM = "/core/designsystem/"
