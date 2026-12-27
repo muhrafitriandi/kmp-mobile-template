@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is in progress: [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files).
 
 ---
 
@@ -2316,7 +2316,7 @@ Owner steps:
 | --- | --- | --- | --- | --- |
 | 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise) | none | ✅ 2026-12-27 (owner steps open) |
 | 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | ✅ 2026-12-27 (owner steps open) |
-| 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | in progress |
+| 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | ✅ 2026-12-27 (owner steps open) |
 
 ## Phase 64: The Android versions we promise ✅
 
@@ -2359,16 +2359,29 @@ Owner steps:
 - [ ] Accept ADR 0042
 - [ ] On an iPhone and an Android phone: change the theme and the language, then "Delete my data" in the settings; both are back to the default
 
-## Phase 66: Receiving files
+## Phase 66: Receiving files ✅
 
 Goal: the other direction of Phase 62.
 
-- [ ] KMP-6601: download a file with progress and a way to cancel
-- [ ] KMP-6602: open the downloaded file in another app, or share it
-- [ ] KMP-6603: a working example in a sample screen
-- [ ] KMP-66xx: close-out
+- [x] KMP-6601: download a file with progress and a way to cancel
+- [x] KMP-6602: open the downloaded file in another app, or share it
+- [x] KMP-6603: a working example in a sample screen
+- [x] KMP-66xx: close-out
 
 **Verify:** a file downloaded in the sample opens in another app on both platforms.
+
+Result (2026-12-27):
+- **Download (KMP-6601, ADR 0043):** `FileDownloads` (`core:network`) writes a file into the cache in small pieces, with progress, a size limit and typed errors. Cancelling leaves nothing behind. `savePublicFile` never sends the user's token to another host.
+- **Open and share (KMP-6602, ADR 0043):** `ExternalActions.openFile` and `shareFile`. On Android the chosen app may read that one file and nothing else; on iOS there is a preview or the share sheet.
+- **Example (KMP-6603):** the article page downloads its picture, shows the progress, can be cancelled, and opens or shares the result.
+- **A bug the emulators found:** on Android, the first tap on open or share would have crashed the app, because the list of shared folders was missing in the manifest. Fixed; the tests that found it pass.
+- **Verified:** the hand-over to the system, and the name, type and content another app gets. Green on Android 8, 14 and 17 ([run 52059187745](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52059187745)) and on the iOS simulator, with a generated app ([run 52059518731](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52059518731)).
+- **Not tested:** a real other app that opens the file. That is the phone check below.
+
+Owner steps:
+- [ ] Accept ADR 0043
+- [ ] On an iPhone and an Android phone: download the picture of an article, open it in another app, share it, and save it from the share sheet
+- [ ] Delete the Cycle 11 branches once merged
 
 ---
 
