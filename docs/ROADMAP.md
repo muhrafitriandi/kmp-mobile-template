@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is in progress: [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files).
 
 ---
 
@@ -2299,6 +2299,56 @@ Owner steps:
 - [ ] Accept ADR 0039
 - [ ] On an iPhone and an Android phone, best also one with Android 8 to 12: pick Indonesian in the app's settings, look at the article dates, close the app and open it again. On the iPhone, also open the photo picker in the registration form
 - [ ] Delete the Phase 63 branches once merged (`KMP-6301-app-language`, and this close-out)
+
+---
+
+## Cycle 11 (Phases 64–66): Android versions, removing data, receiving files
+
+**Approved by the owner on 2026-12-27.** The phases run in order, one at a time.
+
+**Order and why.**
+- **64 first:** what the next phases add is then tested on old and new Android versions too.
+- **65 before 66:** downloaded files then join the call that removes everything.
+
+**Rules for every ticket:** as in Cycles 5–10 (own branch and PR, full local gate, scaffold check, skills and generators in the same PR, an ADR for every new library or architecture decision).
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise) | none | in progress |
+| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | |
+| 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | |
+
+## Phase 64: The Android versions we promise
+
+Goal: the oldest and the newest supported Android version are tested, not assumed.
+
+- [ ] KMP-6401: the nightly emulator tests also run on `minSdk` (Android 8) and `targetSdk` (Android 17), next to Android 14
+- [ ] KMP-6402: what those runs find is fixed
+- [ ] KMP-64xx: close-out
+
+**Verify:** a manual run of every module is green on all three versions.
+
+## Phase 65: Remove a user's data in one step
+
+Goal: signing out, or a request to delete everything, leaves nothing behind.
+
+- [ ] KMP-6501: on iOS, secure values of an earlier install are cleared at the first launch after a reinstall, and never after an update
+- [ ] KMP-6502: one call removes everything: preferences, database, secure storage, pictures, picked files, waiting background tasks; a code rule keeps new storage from being forgotten
+- [ ] KMP-6503: "Delete my data" in the settings sample, with a confirmation
+- [ ] KMP-65xx: close-out
+
+**Verify:** a test fills every kind of storage, makes the call and finds nothing.
+
+## Phase 66: Receiving files
+
+Goal: the other direction of Phase 62.
+
+- [ ] KMP-6601: download a file with progress and a way to cancel
+- [ ] KMP-6602: open the downloaded file in another app, or share it
+- [ ] KMP-6603: a working example in a sample screen
+- [ ] KMP-66xx: close-out
+
+**Verify:** a file downloaded in the sample opens in another app on both platforms.
 
 ---
 
