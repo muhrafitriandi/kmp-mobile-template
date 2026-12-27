@@ -6,9 +6,11 @@ import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.report.UnexpectedFailures
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.result.asEmptyResult
 import com.yandey.kmplate.core.common.security.DataCipher
 import com.yandey.kmplate.core.common.storage.AppDirectories
+import com.yandey.kmplate.core.common.storage.UserDataStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,7 +22,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.IOException
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Single
@@ -52,25 +56,53 @@ interface KeyValueStoreFactory {
     ): PreloadedKeyValueStore<T>
 }
 
-/** The app's [KeyValueStoreFactory]: DataStore files in [AppDirectories], read and written in the [ApplicationScope]. */
+/**
+ * The app's [KeyValueStoreFactory]: DataStore files in [AppDirectories], read and written in the [ApplicationScope]. It
+ * makes every store, so it is also the one that can empty them all.
+ */
 @Single
 class DataStoreKeyValueStoreFactory(
     private val directories: AppDirectories,
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
     private val cipher: DataCipher,
-) : KeyValueStoreFactory {
+) : KeyValueStoreFactory,
+    UserDataStore {
+    /** File name to the call that puts its default back. */
+    private val opened = MutableStateFlow(emptyMap<String, suspend () -> EmptyResult<DataError.Local>>())
+
+    override val name = "preferences"
+
+    /** An open store goes back to its default, so its collectors see it. The file of any other one is deleted. */
+    override suspend fun clear(): EmptyResult<DataError.Local> {
+        val deleted = withContext(dispatchers.io) { safeDataStoreCall { deleteUnopened() } }
+        // Read after the deletion: a store that was opened meanwhile is among them.
+        return (opened.value.values.map { putDefaultBack -> putDefaultBack() } + deleted).firstOrNull { it is Result.Failure } ?: deleted
+    }
+
+    private fun deleteUnopened() {
+        val stores = systemFileSystem.listOrNull(directories.files.toPath()).orEmpty().filter { DataStoreFiles.EXTENSION in it.name }
+        // DataStore writes to `<name>.tmp` first, which a crash can leave behind.
+        stores.filterNot { it.name.removeSuffix(".tmp") in opened.value }.forEach { systemFileSystem.delete(it, mustExist = false) }
+    }
+
+    private fun <T, S : KeyValueStore<T>> S.alsoTracked(fileName: String, default: T): S = also { store ->
+        opened.update { it + (fileName to { store.update { default } }) }
+    }
+
     override fun <T> create(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
     ): KeyValueStore<T> = DataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue)
+        .alsoTracked(fileName, serializer.defaultValue)
 
     override fun <T> createPreloaded(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean,
     ): PreloadedKeyValueStore<T> = PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue, appScope, name = fileName)
+        .alsoTracked(fileName, serializer.defaultValue)
 
     private fun <T> dataStore(
         fileName: String,

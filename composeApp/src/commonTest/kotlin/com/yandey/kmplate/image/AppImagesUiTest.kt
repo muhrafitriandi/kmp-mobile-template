@@ -13,7 +13,9 @@ import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.network.createMediaHttpClient
+import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
 import com.yandey.kmplate.core.testing.network.testNetworkConfig
 import com.yandey.kmplate.core.testing.storage.testAppDirectories
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
@@ -23,6 +25,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -54,6 +57,20 @@ class AppImagesUiTest {
         first.shouldBeInstanceOf<SuccessResult>().dataSource shouldBe DataSource.NETWORK
         second.shouldBeInstanceOf<SuccessResult>().dataSource shouldBe DataSource.DISK
         server.requestHistory.size shouldBe 1
+    }
+
+    @Test
+    fun removingTheUsersData_removesThePictures() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val server = MockEngine { respond(Png) }
+        val context = platformContext()
+        val images = images(server)
+        val loader = images.createLoader(context)
+        loader.load(context)
+
+        images.clear() shouldBe Result.Success(Unit)
+
+        loader.load(context).shouldBeInstanceOf<SuccessResult>().dataSource shouldBe DataSource.NETWORK
     }
 
     @Test
@@ -95,8 +112,9 @@ class AppImagesUiTest {
     }
 
     /** What a new process has: the same [directories], and nothing in memory. */
-    private fun loader(server: MockEngine, context: PlatformContext): ImageLoader =
-        AppImages(directories, lazy { createMediaHttpClient(server, testNetworkConfig(), Logger) }).createLoader(context)
+    private fun loader(server: MockEngine, context: PlatformContext): ImageLoader = images(server).createLoader(context)
+
+    private fun images(server: MockEngine) = AppImages(directories, lazy { createMediaHttpClient(server, testNetworkConfig(), Logger) }, TestAppDispatchers(Dispatchers.Default))
 
     private suspend fun ImageLoader.load(context: PlatformContext): ImageResult = execute(ImageRequest.Builder(context).data(URL).build())
 }

@@ -11,6 +11,8 @@ internal data class SettingsHomeUiState(
     /** Null while the app follows the phone. */
     val language: AppLanguage? = null,
     val languagesOpen: Boolean = false,
+    val confirmDeleteOpen: Boolean = false,
+    val isDeleting: Boolean = false,
     val appVersion: String = "",
     val environment: String = "",
 )
@@ -28,6 +30,12 @@ internal sealed interface SettingsHomeUiEvent {
 
     /** Null follows the phone. */
     data class LanguageSelected(val language: AppLanguage?) : SettingsHomeUiEvent
+
+    data object DeleteDataClicked : SettingsHomeUiEvent
+
+    data object DeleteDataDismissed : SettingsHomeUiEvent
+
+    data object DeleteDataConfirmed : SettingsHomeUiEvent
 }
 
 internal sealed interface SettingsHomeUiEffect {

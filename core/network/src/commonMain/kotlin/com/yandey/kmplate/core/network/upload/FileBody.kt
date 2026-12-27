@@ -1,7 +1,8 @@
 package com.yandey.kmplate.core.network.upload
 
 import com.yandey.kmplate.core.common.file.LocalFile
-import io.ktor.client.content.ProgressListener
+import com.yandey.kmplate.core.network.oncePerPercent
+import com.yandey.kmplate.core.network.withoutBodyLog
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.onUpload
 import io.ktor.client.plugins.timeout
@@ -45,21 +46,7 @@ fun HttpRequestBuilder.fileBody(
             },
         ),
     )
+    withoutBodyLog()
     timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
     onUpload(oncePerPercent(onProgress))
 }
-
-/** Ktor reports every few kilobytes; a screen needs a hundred steps at most. */
-private fun oncePerPercent(onProgress: (Float) -> Unit): ProgressListener {
-    var last = -1
-    return ProgressListener { sent, total ->
-        val percent = if (total == null || total <= 0) return@ProgressListener else (sent * PERCENT / total).toInt()
-        // Lower than before: the request is being sent again.
-        if (percent != last) {
-            last = percent
-            onProgress(percent.toFloat() / PERCENT)
-        }
-    }
-}
-
-private const val PERCENT = 100

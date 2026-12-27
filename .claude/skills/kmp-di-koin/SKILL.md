@@ -140,7 +140,10 @@ internal class ArticleRepositoryImpl(
 }
 
 @Factory
-internal class ArticleRemoteDataSourceImpl(private val client: HttpClient) : ArticleRemoteDataSource {
+internal class ArticleRemoteDataSourceImpl(
+    private val client: HttpClient,
+    private val downloads: FileDownloads,
+) : ArticleRemoteDataSource {
     // …
 }
 
@@ -235,7 +238,7 @@ class SecureStoreImpl(
 // core/security — iosMain/.../SecureStoreImpl.kt (live code, abridged)
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Single
-class SecureStoreImpl(private val service: String = NSBundle.mainBundle.bundleIdentifier ?: KeychainConfig.FALLBACK_SERVICE) : SecureStore {
+class SecureStoreImpl(private val service: String = KeychainConfig.SECURE_STORE) : SecureStore {
     // …
 }
 ```

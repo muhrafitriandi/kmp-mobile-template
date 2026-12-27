@@ -9,9 +9,12 @@ import com.yandey.kmplate.core.common.coroutines.AppDispatchers
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
 import com.yandey.kmplate.core.common.locale.CurrentLanguage
 import com.yandey.kmplate.core.common.report.CrashReporter
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.security.DataCipher
 import com.yandey.kmplate.core.common.startup.Preload
 import com.yandey.kmplate.core.common.storage.AppDirectories
+import com.yandey.kmplate.core.common.storage.UserData
+import com.yandey.kmplate.core.common.storage.UserDataStore
 import com.yandey.kmplate.core.common.sync.PendingWriteStore
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.articles.ArticleDao
@@ -19,6 +22,8 @@ import com.yandey.kmplate.core.database.backgroundtasks.TaskEventDao
 import com.yandey.kmplate.core.database.backgroundtasks.TimerRunDao
 import com.yandey.kmplate.core.database.publishers.PublisherDao
 import com.yandey.kmplate.core.database.sync.PendingWriteDao
+import com.yandey.kmplate.core.database.sync.PendingWriteEntity
+import com.yandey.kmplate.core.datastore.JsonDataStoreSerializer
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.network.MediaHttpClient
@@ -47,6 +52,7 @@ import com.yandey.kmplate.feature.registration.domain.repository.ProfileReposito
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -60,6 +66,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.builtins.serializer
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.KoinAppDeclaration
@@ -79,6 +86,9 @@ import kotlin.time.Clock
 abstract class KoinGraphContractTest {
     /** Starts the app's graph on this platform, with [config] on top, and returns it. */
     protected abstract fun startGraph(config: KoinAppDeclaration = {}): Koin
+
+    /** Runs [test] while the main thread is free for the platform calls that need it. */
+    protected abstract fun runWithMainThread(test: suspend () -> Unit)
 
     private lateinit var koin: Koin
 
@@ -209,6 +219,28 @@ abstract class KoinGraphContractTest {
     }
 
     @Test
+    fun removingTheUsersData_leavesNoSecretPreferenceOrRow() = runWithMainThread {
+        val secrets = koin.get<SecureStore>()
+        val preferences = koin.get<KeyValueStoreFactory>().create("graph_test.json", TextSerializer)
+        val rows = koin.get<PendingWriteDao>()
+        secrets.put("token", "ada")
+        preferences.update { "ada" }
+        rows.insert(PendingWriteEntity(kind = "graph.test", payload = "ada", requestKey = "graph.test"))
+
+        koin.get<UserData>().removeAll() shouldBe Result.Success(Unit)
+
+        secrets.get("token") shouldBe Result.Success(null)
+        preferences.current() shouldBe ""
+        rows.pending("graph.test").shouldBeEmpty()
+    }
+
+    @Test
+    fun everyPlaceThatKeepsUserData_isCollected() {
+        koin.getAll<UserDataStore>().map { it.name } shouldContainAll
+            listOf("secrets", "preferences", "database", "pictures", "picked files", "downloads", "language", "web pages")
+    }
+
+    @Test
     fun singletons_areShared() {
         koin.get<HttpClient>() shouldBeSameInstanceAs koin.get<HttpClient>()
         koin.get<SecureStore>() shouldBeSameInstanceAs koin.get<SecureStore>()
@@ -216,6 +248,8 @@ abstract class KoinGraphContractTest {
         koin.get<BackgroundScheduler>() shouldBeSameInstanceAs koin.get<BackgroundScheduler>()
         koin.get<AppDatabase>() shouldBeSameInstanceAs koin.get<AppDatabase>()
     }
+
+    private object TextSerializer : JsonDataStoreSerializer<String>("", String.serializer())
 
     /** A preload with no Koin name, like a preloaded store, that records when the gate awaits it. Each is a class of its own: Koin keys a binding by its type. */
     private abstract class RecordingPreload(

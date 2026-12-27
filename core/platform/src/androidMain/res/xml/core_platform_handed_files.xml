@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the folders whose files the user can hand to another app: never the whole cache, and never the app's own files. -->
+<paths>
+    <cache-path
+        name="downloads"
+        path="downloads/" />
+    <cache-path
+        name="picked"
+        path="picked/" />
+</paths>

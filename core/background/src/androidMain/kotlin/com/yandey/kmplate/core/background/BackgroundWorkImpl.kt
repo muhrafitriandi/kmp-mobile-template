@@ -23,6 +23,8 @@ internal class BackgroundWorkImpl(
 
     override fun start() {
         workManager.instance
-        scope.launch { scheduleDeclared(periodic, runner.value, scheduler, logger, crashReporter) }
+        scope.launch { schedulePeriodic() }
     }
+
+    override suspend fun schedulePeriodic() = scheduleDeclared(periodic, runner.value, scheduler, logger, crashReporter)
 }
