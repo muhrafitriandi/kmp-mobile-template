@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.testing.time.TestClock
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -12,11 +13,15 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readString
 import kotlinx.io.writeString
+import platform.Foundation.NSString
+import platform.Foundation.create
+import platform.Foundation.precomposedStringWithCanonicalMapping
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
 
+@OptIn(BetaInteropApi::class)
 class HandedFilesSimulatorTest {
     private val clock = TestClock()
     private val handed = HandedFiles(clock)
@@ -40,7 +45,8 @@ class HandedFilesSimulatorTest {
         repeat(2) {
             val url = handed.add(file).shouldNotBeNull()
 
-            url.lastPathComponent shouldBe "Báo cáo 7.pdf"
+            // iOS writes "á" in an address as two characters, a letter and its accent: the same name to every app.
+            NSString.create(string = url.lastPathComponent!!).precomposedStringWithCanonicalMapping shouldBe "Báo cáo 7.pdf"
             SystemFileSystem.source(Path(url.path!!)).buffered().use { it.readString() } shouldBe "hello"
         }
     }
