@@ -3,15 +3,21 @@ package com.yandey.kmplate.feature.settings.presentation.home
 import com.yandey.kmplate.core.common.app.AppInfo
 import com.yandey.kmplate.core.common.locale.AppLanguage
 import com.yandey.kmplate.core.common.result.EmptyResult
+import com.yandey.kmplate.core.common.result.fold
 import com.yandey.kmplate.core.common.result.onFailure
+import com.yandey.kmplate.core.common.storage.UserData
 import com.yandey.kmplate.core.designsystem.theme.isDynamicColorAvailable
 import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.mvi.MviViewModel
+import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.settings.domain.model.SettingsError
 import com.yandey.kmplate.feature.settings.domain.usecase.ObserveAppSettingsUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetDynamicColorUseCase
 import com.yandey.kmplate.feature.settings.domain.usecase.SetThemePreferenceUseCase
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.Res
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_done
+import com.yandey.kmplate.feature.settings.presentation.generated.resources.settings_delete_data_failed
 import com.yandey.kmplate.feature.settings.presentation.mapper.toMessage
 import org.koin.core.annotation.KoinViewModel
 
@@ -24,6 +30,7 @@ internal class SettingsHomeViewModel(
     appInfo: AppInfo,
     private val messages: UserMessageController,
     private val languageSetting: LanguageSetting,
+    private val userData: UserData,
 ) : MviViewModel<SettingsHomeUiState, SettingsHomeUiEvent, SettingsHomeUiEffect>(
     SettingsHomeUiState(
         canUseDynamicColor = isDynamicColorAvailable,
@@ -44,11 +51,22 @@ internal class SettingsHomeViewModel(
         SettingsHomeUiEvent.LanguageClicked -> updateState { copy(languagesOpen = true) }
         SettingsHomeUiEvent.LanguagesDismissed -> updateState { copy(languagesOpen = false) }
         is SettingsHomeUiEvent.LanguageSelected -> selectLanguage(event.language)
+        SettingsHomeUiEvent.DeleteDataClicked -> updateState { copy(confirmDeleteOpen = true) }
+        SettingsHomeUiEvent.DeleteDataDismissed -> updateState { copy(confirmDeleteOpen = false) }
+        SettingsHomeUiEvent.DeleteDataConfirmed -> deleteData()
     }
 
     private fun selectLanguage(language: AppLanguage?) {
         updateState { copy(languagesOpen = false) }
         languageSetting.select(language)
+    }
+
+    private fun deleteData() {
+        updateState { copy(confirmDeleteOpen = false) }
+        launchSingle(SettingsHomeUiEvent.DeleteDataConfirmed, busy = { copy(isDeleting = it) }) {
+            val message = userData.removeAll().fold(onSuccess = { Res.string.settings_delete_data_done }, onFailure = { Res.string.settings_delete_data_failed })
+            messages.post(UiText.Resource(message))
+        }
     }
 
     // Only the newest value of a setting matters: a tap while the previous one is saving replaces it (launchLatest).
