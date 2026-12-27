@@ -51,6 +51,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:security                 SecureStore (Keychain / Keystore), data encryption, device integrity
 :core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's logging implementation, Analytics (no vendor SDKs yet), the one AppInfo binding
 :core:platform                 the app's language (ADR 0039): LanguageSetting, and the implementation of core:common's CurrentLanguage; hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open or share a file, open app settings, open a system settings page); picking files (ADR 0038): rememberFilePicker, PickedFiles
+:core:notification             notifications without a server (ADR 0045): rememberNotificationPermission (the question), Notifications (show, schedule, cancel), a deep link for the tap; its Android permission comes with the module
 :core:webview                  web pages inside the app (ADR 0035): WebPage, WebSites (the environment's allowed sites), WebAddress, WebBridge (typed messages with the page); the platforms' web views stay inside it
 :core:background               background work (ADR 0017): TaskDefinition, BackgroundTaskHandler, BackgroundScheduler, TaskRunner; WorkManager in androidMain, BGTaskScheduler in iosMain (kmp-background-work)
 :core:navigation               NavRoute, every route (route/, one sealed group per feature), RouteSerializers, Navigator, NavigationHost (back stack, restoration)
@@ -93,6 +94,7 @@ The real graph (main dependencies only) is generated into `docs/ARCHITECTURE.md`
 | `core:observability` | `kmp.library` + `koin` + `environment` |
 | `core:background` | `kmp.library` + `serialization` + `koin` + `android.device.test` (the WorkManager contract on `work-testing`) |
 | `core:platform` | `cmp.library` (the file picker is a composable) + `koin` + `android.device.test` (the intent contract) |
+| `core:notification` | `cmp.library` (the permission's question is a composable) + `serialization` + `koin` + `compose.ui.test` |
 | `core:webview` | `cmp.library` + `serialization` + `koin` + `environment` (the allowed sites) + `compose.ui.test` (a real WebView) |
 | `core:navigation` | `cmp.library` + `serialization` |
 | `core:presentation` | `cmp.library` |
@@ -115,7 +117,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | --- | --- | --- |
 | `feature:x:domain` | `core:common`, shared `domain:*` | any data or presentation module, any other core, Ktor, Room, DataStore, Compose, Android/iOS APIs |
 | `feature:x:data` | `feature:x:domain`, shared `domain:*` / `data:*`, `core:common`, `core:network`, `core:database`, `core:datastore`, `core:security`, `core:observability`, `core:background` | any presentation module, the UI cores, other features' modules, Compose |
-| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability`, `core:platform`, `core:webview` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
+| `feature:x:presentation` | `feature:x:domain`, shared `domain:*`, `core:common`, `core:navigation`, `core:presentation`, `core:designsystem`, `core:observability`, `core:platform`, `core:webview`, `core:notification` | any `data` module (feature or shared), `core:network`, `core:database`, `core:datastore`, `core:security`, other features' modules |
 | `feature:x:testing` | `feature:x:domain`, `core:common`, `core:testing` | anything else |
 | `domain:x` | `core:common`, other shared `domain:*` | everything else |
 | `data:x` | `domain:x`, other shared `data:*`, the same `core:*` set as `feature:x:data` | presentation, features, the UI cores |
@@ -123,6 +125,7 @@ A shared `domain:<name>` / `data:<name>` module applies the same plugins as a fe
 | `core:presentation` | `core:common`, `core:designsystem` (it binds screen state to components) | `core:navigation`, every other core, features, `domain:*`, `data:*` |
 | `core:designsystem` | `core:common` | `core:presentation`, `core:navigation` (components never see screen state or routes), every other core, features |
 | `core:platform` | `core:common`, `core:datastore` (the app's language before Android 13): the other exception ([ADR 0040](../../../docs/adr/0040-core-platform-dependencies.md)) | every other core, feature modules |
+| `core:notification` | `core:common`, `core:background` (Android keeps a scheduled notification as a task; [ADR 0045](../../../docs/adr/0045-core-notification.md)) | every other core, feature modules |
 | `core:background` | `core:common`, `core:observability` (its log tag and crash reports), `core:datastore` (the iOS task queue): one of two core-to-core exceptions ([ADR 0021](../../../docs/adr/0021-core-background-dependencies.md)) | every other core, features, `domain:*`, `data:*` |
 | other `core:*` (including `core:navigation`) | `core:common` only | every other core (so `core:network` can't use `core:observability`), features, `domain:*`, `data:*` |
 | `core:testing` | `core:common`, `core:network`, `core:database` (its MockEngine and Room helpers; owner decision 2026-12-02), `core:datastore` (`FakeKeyValueStore`, Phase 27), `core:presentation` (ViewModel and form harnesses, Phase 25), `core:navigation` (the fake feature the shell's tests run on, Phase 30), `core:background` (`FakeBackgroundScheduler`, Phase 34), `core:platform` (`FakeExternalActions`, Phase 35) | everything else |

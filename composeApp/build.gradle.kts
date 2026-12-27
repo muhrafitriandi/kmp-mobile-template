@@ -39,6 +39,7 @@ kotlin {
             implementation(projects.feature.reports.presentation)
 
             implementation(projects.core.designsystem)
+            implementation(projects.core.notification)
             implementation(projects.core.webview)
             implementation(projects.core.background)
             implementation(libs.bundles.compose.ui)

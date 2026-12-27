@@ -170,4 +170,13 @@ class DependencyRulesTest {
         assertAllowed(":core:webview", ":core:common")
         assertForbidden(":core:webview", ":core:network")
     }
+
+    @Test
+    fun `core notification is a presentation capability`() {
+        assertAllowed(":feature:auth:presentation", ":core:notification")
+        assertForbidden(":feature:auth:data", ":core:notification")
+        assertAllowed(":core:notification", ":core:common", ":core:background")
+        assertAllowed(":core:testing", ":core:notification")
+        assertForbidden(":core:notification", ":core:network")
+    }
 }

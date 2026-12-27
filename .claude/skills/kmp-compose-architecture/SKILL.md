@@ -240,8 +240,16 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 1. **`ExternalActions` from `core:platform`** to hand the user to another app: open a URL (only `https`, `http`, `mailto`, `tel`), share text, open or share a file (`openFile`, `shareFile`, [ADR 0043](../../../docs/adr/0043-receiving-files.md)), open the app's settings or a page of the system's (`openSystemSettings`). The ViewModel gets it by injection and calls it from the event handler, so a ViewModel test checks the call with `FakeExternalActions` (live: `ArticleDetailViewModel` opens the article on its site and shares it, [ADR 0022](../../../docs/adr/0022-core-platform.md)). Don't open links with `LocalUriHandler`: it accepts any scheme and can't be tested from the ViewModel.
 2. **A common Compose local** for what stays inside the screen, read in the Entry and used when the matching effect arrives: `LocalClipboard`, `LocalHapticFeedback`, `LocalFocusManager`, `LocalSoftwareKeyboardController`.
-3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): permissions, biometric prompt. The ViewModel calls it, or a use case when it returns data.
+3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): biometric prompt. The ViewModel calls it, or a use case when it returns data.
 4. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
+
+### Asking for a permission
+
+**[Project]** First look for a way without one: the system's pickers need none. `core:notification` has the only one so far ([ADR 0045](../../../docs/adr/0045-core-notification.md)); a new one is asked for the same way.
+
+- **Ask at the moment it is needed:** the user tapped "Remind me", so the question explains itself. Never at the first start: a no is hard to take back, because the system soon stops asking.
+- **The Entry holds the question** and asks from an effect: `val permission = rememberNotificationPermission { viewModel.onEvent(NotificationsAnswered(it)) }`, then `permission.request()`. When the user has allowed it before, the answer comes at once.
+- **After a no:** a message says what won't work, with "Settings" as its action (`ExternalActions.openAppSettings`). The rest of the screen keeps working, and the next tap asks again: nothing about the answer is stored, because the user can change it in the settings at any time.
 
 ### Web pages in the app
 

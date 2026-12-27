@@ -82,6 +82,7 @@ object CoreModules {
     const val NAVIGATION = "navigation"
     const val PRESENTATION = "presentation"
     const val DESIGNSYSTEM = "designsystem"
+    const val NOTIFICATION = "notification"
     const val WEBVIEW = "webview"
     const val PLATFORM = "platform"
     const val BACKGROUND = "background"
@@ -96,14 +97,14 @@ object CoreModules {
     val FOR_DATA = setOf(COMMON, NETWORK, DATABASE, DATASTORE, SECURITY, OBSERVABILITY, BACKGROUND)
 
     /** What a feature `presentation` module may use. */
-    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY, PLATFORM, WEBVIEW)
+    val FOR_PRESENTATION = setOf(COMMON, NAVIGATION, PRESENTATION, DESIGNSYSTEM, OBSERVABILITY, PLATFORM, WEBVIEW, NOTIFICATION)
 
     /**
      * `core:testing` wraps the network and storage boundaries (owner decision 2026-12-02; DataStore since Phase 27),
      * the screen-state harnesses of `core:presentation` (Phase 25) and the fake feature the app shell's navigation
-     * tests run on (Phase 30), and `FakeExternalActions` (Phase 35).
+     * tests run on (Phase 30), `FakeExternalActions` (Phase 35) and `FakeNotifications` (Phase 69).
      */
-    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION, BACKGROUND, PLATFORM)
+    val FOR_TESTING = setOf(COMMON, NETWORK, DATABASE, DATASTORE, PRESENTATION, NAVIGATION, BACKGROUND, PLATFORM, NOTIFICATION)
 
     /**
      * The core module that uses two others (ADR 0021): `core:observability` for the runner's log tag and crash
@@ -113,4 +114,7 @@ object CoreModules {
 
     /** `core:datastore` keeps the user's language where the system doesn't, before Android 13 (ADR 0040). */
     val FOR_PLATFORM = setOf(COMMON, DATASTORE)
+
+    /** `core:background` keeps a scheduled notification on Android; iOS does that itself (ADR 0045). */
+    val FOR_NOTIFICATION = setOf(COMMON, BACKGROUND)
 }

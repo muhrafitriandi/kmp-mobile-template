@@ -18,6 +18,7 @@ dependencies {
     kover(projects.core.background)
     kover(projects.core.platform)
     kover(projects.core.webview)
+    kover(projects.core.notification)
     kover(projects.feature.articles.domain)
     kover(projects.feature.articles.data)
     kover(projects.feature.articles.presentation)

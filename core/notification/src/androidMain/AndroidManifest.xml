@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 13+ asks the user (NotificationPermission). An app without this module has no such permission. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>

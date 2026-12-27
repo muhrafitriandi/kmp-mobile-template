@@ -1,0 +1,38 @@
+# 0045. `core:notification`: notifications without a server
+
+- Status: Proposed
+- Date: 2026-12-27
+- Builds on: [ADR 0022](0022-core-platform.md) (which left permissions to the first feature that needs one), [ADR 0017](0017-background-work.md) (background work)
+
+## Context and problem statement
+
+An app wants to remind its user of something, now or later, and open the right screen on a tap. This is the first feature of the template that has to ask for a permission.
+
+## Considered options
+
+Where it lives:
+
+1. **A package in `core:platform`.** One module less, but every app would then ask for Android's notification permission in its manifest, also one that never shows any.
+2. **A module of its own.** An app that doesn't need it deletes one module.
+
+How Android waits for the time (iOS keeps a scheduled notification itself):
+
+1. **`AlarmManager`.** On time within minutes, also while the phone rests. Android forgets every alarm when the phone restarts, so it needs a receiver for the restart and a file with everything that is scheduled. To the minute it needs one more permission, which Google Play allows only alarm clocks and calendars.
+2. **WorkManager through `core:background`.** Survives a restart and an update of the app, without a receiver, a file or a library that isn't here already. It can be late, by hours while the phone lies unused.
+
+## Decision
+
+- **A module of its own, `core:notification`,** for `presentation`. A `data` module that has to notify may get it later, once one needs to.
+- **It may use `core:background`** in its `androidMain`, and no other core but `core:common` (`CoreModules.FOR_NOTIFICATION`). The reminder is an ordinary background task (option 2). An alarm clock is not what it is for, and `Notifications.schedule` says so.
+- **The permission is a question, not a state.** `rememberNotificationPermission` asks and reports one answer: allowed or not. Whether the system really showed its question doesn't matter to a feature: after a no it does the same, say what won't work and offer the settings. It asks right after the user chose something that needs a notification, never at the first start.
+- **No controller for permissions in general.** Each one is asked for in its own way, and the camera or the location has no user here.
+- **A tap opens a deep link,** so a notification needs no way in of its own.
+
+## Consequences
+
+- Good: no server, no new library. An app without the module has no permission.
+- Good: one way to open a screen from outside, already tested.
+- Bad: on Android a reminder can be late. An app that must be on time needs option 1.
+- Bad: another exception to "a core depends on `core:common` only".
+- The texts wait in WorkManager's own database, which isn't encrypted, and show on the lock screen: never a secret. They go with the user's data (ADR 0042).
+- Messages from a server (Firebase, APNs) need an account and a library: another ADR.

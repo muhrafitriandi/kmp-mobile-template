@@ -48,6 +48,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0042](0042-remove-user-data.md) | Removing a user's data | Proposed |
 | [0043](0043-receiving-files.md) | Receiving files | Proposed |
 | [0044](0044-temporary-stores.md) | Temporary stores | Proposed |
+| [0045](0045-core-notification.md) | `core:notification`: notifications without a server | Proposed |
 
 ## Writing an ADR
 

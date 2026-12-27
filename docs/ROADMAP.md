@@ -2430,7 +2430,7 @@ Goal: two gaps found while closing Cycle 11.
 
 Goal: the app can remind the user of something, without an outside service.
 
-- [ ] KMP-6901: ask for the permission at the right moment, and handle a no
+- [x] KMP-6901: ask for the permission at the right moment, and handle a no
 - [ ] KMP-6902: show or schedule a notification, and open the right screen on tap
 - [ ] KMP-6903: a working example in a sample screen
 - [ ] KMP-69xx: close-out
