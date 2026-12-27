@@ -42,6 +42,7 @@ import com.yandey.kmplate.core.presentation.sheet.SheetHost
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
+import com.yandey.kmplate.feature.privatenote.presentation.navigation.privateNoteEntries
 import com.yandey.kmplate.feature.publishers.presentation.navigation.publishersEntries
 import com.yandey.kmplate.feature.registration.presentation.navigation.registrationEntries
 import com.yandey.kmplate.feature.reminders.presentation.navigation.remindersDeepLinks
@@ -91,6 +92,7 @@ internal val appEntries: EntryProviderScope<NavRoute>.(Navigator) -> Unit = {
     webpagesEntries(navigator = it) // sample:webpages
     reportsEntries(navigator = it) // sample:reports
     remindersEntries(navigator = it) // sample:reminders
+    privateNoteEntries(navigator = it) // sample:privatenote
     // shell:articles shellEntries()
 }
 

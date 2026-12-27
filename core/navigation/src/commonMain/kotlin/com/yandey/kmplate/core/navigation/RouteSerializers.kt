@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.navigation
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
+import com.yandey.kmplate.core.navigation.route.PrivateNoteRoute
 import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.RemindersRoute
@@ -28,5 +29,6 @@ internal val routeSerializersModule = SerializersModule {
         // shell:articles subclassesOfSealed<ShellRoute>()
         subclassesOfSealed<ReportsRoute>() // sample:reports
         subclassesOfSealed<RemindersRoute>() // sample:reminders
+        subclassesOfSealed<PrivateNoteRoute>() // sample:privatenote
     }
 }

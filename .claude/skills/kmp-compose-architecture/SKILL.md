@@ -253,7 +253,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 ### Asking for the phone's owner
 
-**[Project]** `rememberUnlock` from `core:unlock` asks for the fingerprint, the face or the phone's passcode ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event.
+**[Project]** `rememberUnlock` from `core:unlock` asks for the fingerprint, the face or the phone's passcode ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event. Live: `PrivateNoteHomeEntry` and its ViewModel.
 
 - **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
 - **Load after the answer,** not before: what was never read can't show for a moment.

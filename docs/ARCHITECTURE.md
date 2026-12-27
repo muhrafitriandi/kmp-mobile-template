@@ -71,6 +71,7 @@ graph TD
     feature_backgroundtasks_domain[":feature:backgroundtasks:domain"]
     feature_backgroundtasks_presentation[":feature:backgroundtasks:presentation"]
     feature_backgroundtasks_testing[":feature:backgroundtasks:testing"]
+    feature_privatenote_presentation[":feature:privatenote:presentation"]
     feature_publishers_data[":feature:publishers:data"]
     feature_publishers_domain[":feature:publishers:domain"]
     feature_publishers_presentation[":feature:publishers:presentation"]
@@ -111,6 +112,7 @@ graph TD
     composeApp --> feature_backgroundtasks_data
     composeApp --> feature_backgroundtasks_domain
     composeApp --> feature_backgroundtasks_presentation
+    composeApp --> feature_privatenote_presentation
     composeApp --> feature_publishers_data
     composeApp --> feature_publishers_domain
     composeApp --> feature_publishers_presentation
@@ -170,6 +172,10 @@ graph TD
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
+    feature_privatenote_presentation --> core_designsystem
+    feature_privatenote_presentation --> core_navigation
+    feature_privatenote_presentation --> core_presentation
+    feature_privatenote_presentation --> core_unlock
     feature_publishers_data --> core_database
     feature_publishers_data --> core_network
     feature_publishers_data --> feature_publishers_domain

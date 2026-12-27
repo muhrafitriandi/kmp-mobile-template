@@ -2443,7 +2443,7 @@ Goal: a screen or a stored secret opens only for the phone's owner.
 
 - [x] KMP-7001: the ADR for the Android library, decided by the owner before it is added
 - [x] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
-- [ ] KMP-7003: a working example in a sample screen
+- [x] KMP-7003: a working example in a sample screen
 - [ ] KMP-70xx: close-out
 
 **Verify:** the sample stays closed after a refused check, on both platforms.
