@@ -37,7 +37,7 @@ class MissingPageTest : WebViewTest() {
 
     private companion object {
         const val LOOPBACK = "127.0.0.1"
-        const val NOT_FOUND = "HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: 4\r\nConnection: close\r\n\r\nGone"
+        val NOT_FOUND = listOf("HTTP/1.1 404 Not Found", "Content-Type: text/html", "Content-Length: 4", "Connection: close", "", "Gone").joinToString("\r\n")
 
         /** Until the test closes the [server]. Reads the request first, or the answer can be lost with the connection. */
         fun answerNotFound(server: ServerSocket) {
