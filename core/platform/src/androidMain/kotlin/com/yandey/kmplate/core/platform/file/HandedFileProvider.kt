@@ -5,14 +5,13 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.yandey.kmplate.core.common.file.LocalFile
-import com.yandey.kmplate.core.platform.R
 import java.io.File
 
 /**
  * Gives another app a file of this one's cache, under the name the user knows. Its path says nothing about the type, so the
  * type comes from that name.
  */
-internal class HandedFileProvider : FileProvider(R.xml.core_platform_handed_files) {
+internal class HandedFileProvider : FileProvider() {
     override fun getType(uri: Uri): String? = uri.getQueryParameter(NAME)?.let(::typeOf) ?: super.getType(uri)
 
     private fun typeOf(name: String): String? = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', missingDelimiterValue = "").lowercase())

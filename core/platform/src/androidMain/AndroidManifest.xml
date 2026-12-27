@@ -6,6 +6,11 @@
             android:name="com.yandey.kmplate.core.platform.file.HandedFileProvider"
             android:authorities="${applicationId}.files"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true">
+            <!-- Here and not only in the class: the first address of a file is made without an instance of it. -->
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/core_platform_handed_files" />
+        </provider>
     </application>
 </manifest>
