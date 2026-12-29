@@ -76,7 +76,7 @@ class RemindersHomeViewModelTest {
     }
 
     @Test
-    fun theTypedText_survivesTheEndOfTheProcess() = runViewModelTest {
+    fun theTypedText_isRestoredFromTheHandle() = runViewModelTest {
         val handle = SavedStateHandle()
         viewModel(handle).onEvent(RemindersHomeUiEvent.TextChanged("Call the garage"))
 

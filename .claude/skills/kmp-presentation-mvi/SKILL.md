@@ -527,10 +527,10 @@ if (result == SheetResult.Primary) sendEffect(OpenStore)
 
 ## Process death
 
-After process death (on Android, also what "don't keep activities" causes), **only saved state survives**: the back stack, `rememberSaveable` values and `SavedStateHandle`. Every ViewModel is built again.
+After process death **on Android** (also what "don't keep activities" causes), **only saved state survives**: the back stack, `rememberSaveable` values and `SavedStateHandle`. Every ViewModel is built again. **On iOS nothing of it survives:** Compose keeps the saved state in memory there, and the app starts at its first screen. Which event ends what, and where to keep a value: **kmp-data-layer** [What survives when the user leaves](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves).
 
 - **[Project] The route is the screen's saved argument.** `NavigationHost` saves and restores the back stack, so a ViewModel that takes its argument from the route (`@InjectedParam articleId` from `ArticlesRoute.Detail`) comes back with nothing in `SavedStateHandle`. Never copy a route argument into the handle.
-- Save only critical user input (half-filled forms) in `SavedStateHandle`. Everything else gets reloaded from the repositories.
+- Save only short user input in `SavedStateHandle`. A long form goes to a temporary store, because iOS loses the handle. Everything else gets reloaded from the repositories.
 - `ProcessDeathUiTest` (`core:navigation`) proves the mechanics once for every feature. It uses `StateRestorationTester` with a `ViewModelStoreOwner` inside the restored content, so the ViewModels are thrown away like in a real process death. A feature needs its own restoration test only for what it puts in the handle.
 
 ```kotlin
@@ -558,7 +558,6 @@ class EditProfileViewModel(savedState: SavedStateHandle, /* use cases */) :
 - **[KMP]** Store only what both platforms can save: primitives, `String`, lists/arrays of those, or a kotlinx-serialized `String` for structured values. Never use `Parcelable`.
 - **[Project]** Keys are constants, not repeated literals.
 - Koin passes the handle in; no module binds it (`kmp-di-koin` [Injecting into the UI](../kmp-di-koin/SKILL.md#injecting-into-the-ui)).
-- **[KMP]** Android restores the handle after process death. **iOS restores nothing after the app is killed**: there the handle lives only as long as its back-stack entry. Anything that must survive an iOS kill is persisted in DataStore or Room.
 - Test what a ViewModel puts in the handle by building it with a pre-filled `SavedStateHandle(mapOf(...))` (`kmp-unit-testing` [SavedStateHandle in tests](../kmp-unit-testing/SKILL.md#savedstatehandle-in-tests)).
 
 ---

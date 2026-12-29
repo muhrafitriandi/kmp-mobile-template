@@ -134,7 +134,8 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 | State | Owner | How |
 | --- | --- | --- |
 | Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
-| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Short input that should survive process death on Android (iOS loses it) | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Input that must survive it on both | a store in the data layer | `createTemporary` (**kmp-data-layer** [What survives](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves)) |
 | Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
 | `SnackbarHostState` | `UserMessageHost` at the app root | its own `remember { SnackbarHostState() }`; screens own none (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)) |
 | Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** [No Local State](../kmp-compose-components/SKILL.md#no-local-state) |
