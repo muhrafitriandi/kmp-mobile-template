@@ -58,6 +58,7 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.cancelAndJoin
@@ -104,6 +105,13 @@ abstract class KoinGraphContractTest {
     private suspend fun stopGraph() {
         koin.get<ApplicationScope>().coroutineContext.job.cancelAndJoin()
         stopKoin()
+    }
+
+    @Test
+    fun images_haveAnEngineOfTheirOwn() {
+        // The API's engine carries the debug inspector (Chucker), and a list of images would bury the API calls there.
+        koin.get<HttpClient>().engine shouldBeSameInstanceAs koin.get<HttpClientEngine>()
+        koin.get<MediaHttpClient>().client.engine shouldNotBeSameInstanceAs koin.get<HttpClientEngine>()
     }
 
     @Test

@@ -15,7 +15,7 @@ class MediaHttpClient(
 )
 
 /**
- * The API client's engine and log, and nothing that says who asks. The log never holds a file's bytes. It gives up on a
+ * The API client's log, and nothing that says who asks. The log never holds a file's bytes. It gives up on a
  * silent host sooner than the API's client: one that doesn't answer holds up the other pictures from there, and the user
  * can do without a picture.
  */

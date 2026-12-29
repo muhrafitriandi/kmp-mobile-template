@@ -20,12 +20,10 @@ import com.yandey.kmplate.core.testing.network.testNetworkConfig
 import com.yandey.kmplate.core.testing.storage.testAppDirectories
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -104,18 +102,6 @@ class AppImagesUiTest {
 
         results.forEach { it.shouldBeInstanceOf<SuccessResult>() }
         server.requestHistory.size shouldBe 1
-    }
-
-    @Test
-    fun aRequest_saysThatItWantsAnImage() = runComposeUiTest {
-        enablePlatformAccessibilityChecks()
-        val server = MockEngine { respond(Png) }
-        val context = platformContext()
-
-        loader(server, context).load(context)
-
-        // What keeps images out of Chucker in debug builds (`SkipImages` in :androidApp).
-        server.requestHistory.single().headers[HttpHeaders.Accept].orEmpty() shouldStartWith "image/"
     }
 
     private fun ComposeUiTest.platformContext(): PlatformContext {

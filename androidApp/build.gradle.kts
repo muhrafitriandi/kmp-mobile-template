@@ -10,8 +10,6 @@ dependencies {
     implementation(libs.koin.android)
     // Debug only, so release ships no Chucker classes (src/release has an empty NetworkInspectionModule).
     debugImplementation(libs.chucker)
-    testImplementation(libs.kotlin.test.junit)
-    testImplementation(libs.kotest.assertions.core)
     // Debug only: shows what holds a screen, a ViewModel or an Activity that should be gone (ADR 0036).
     debugImplementation(libs.leakcanary)
     // Android shell only (ADR 0006): the start-up theme in res/values/themes.xml.

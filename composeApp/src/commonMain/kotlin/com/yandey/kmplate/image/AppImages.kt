@@ -1,6 +1,5 @@
 package com.yandey.kmplate.image
 
-import coil3.Extras
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.annotation.ExperimentalCoilApi
@@ -9,10 +8,8 @@ import coil3.memory.MemoryCache
 import coil3.network.CacheStrategy
 import coil3.network.CacheStrategy.WriteResult
 import coil3.network.DeDupeConcurrentRequestStrategy
-import coil3.network.NetworkHeaders
 import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
-import coil3.network.httpHeaders
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.Options
 import coil3.request.crossfade
@@ -24,7 +21,6 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.common.storage.UserDataStore
 import com.yandey.kmplate.core.network.MediaHttpClient
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.withContext
@@ -34,7 +30,7 @@ import org.koin.core.annotation.Single
 import kotlin.concurrent.Volatile
 
 /**
- * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's engine and log and
+ * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's limits and log and
  * without the user's token, and kept in memory and on disk within fixed limits. `AppShell` hands it to Coil, and
  * `RemoteImage` (`core:presentation`) draws what it loads.
  */
@@ -83,7 +79,6 @@ class AppImages(
         .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build().also { memory = it } }
         .diskCache { disk }
         .crossfade(true)
-        .apply { extras[Extras.Key.httpHeaders] = NetworkHeaders.Builder().set(HttpHeaders.Accept, ACCEPT_IMAGES).build() }
         .build()
 
     companion object {
@@ -93,9 +88,6 @@ class AppImages(
         /** Some hundreds of pictures. The least recently used one goes first. */
         const val DISK_BYTES: Long = 100L * 1024 * 1024
         private const val DISK_FOLDER = "images"
-
-        /** As browsers ask for one. Debug builds know an image by it and leave it out of Chucker (`SkipImages`). */
-        private const val ACCEPT_IMAGES = "image/*,*/*;q=0.8"
     }
 }
 
