@@ -74,7 +74,7 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
 | | Android (debug builds) | iOS |
 | --- | --- | --- |
-| In the app | **Chucker**: tap its notification to see every call with headers and bodies (`Authorization`, `X-Client-Id` and cookies redacted) | none |
+| In the app | **Chucker**: tap its notification to see every call but the images, with headers and bodies (`Authorization`, `X-Client-Id` and cookies redacted) | none |
 | Proxy (Proxyman, Charles) | Install the proxy's CA on the device (Settings → Security → *Install a certificate* → *CA certificate*), set the Wi-Fi proxy. Debug builds trust user CAs (`androidApp/src/debug/res/xml/network_security_config.xml`) | Simulator: Proxyman's *Certificate → Install for iOS → Simulators* (Charles: *Help → SSL Proxying → Install Charles Root Certificate in iOS Simulators*); the simulator uses the Mac's proxy settings |
 | Log | Logcat, tag `Network` | Xcode console (OSLog), tag `Network` |
 

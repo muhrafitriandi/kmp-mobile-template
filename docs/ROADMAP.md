@@ -2227,6 +2227,7 @@ Goal: every image in the app loads by the app's own rules, and a feature writes 
 
 - [x] KMP-6101: one image setup with an ADR: the app's network rules, memory and disk limits
 - [x] KMP-6102: one shared image component with a loading and a failure look, and a Konsist rule that features use it
+- [x] KMP-6103: images stay out of Chucker's history in debug builds (asked for by the owner on 2026-12-29)
 - [x] KMP-61xx: close-out
 
 **Verify:** tests for a slow, a missing and a failed image; the scrolling benchmark doesn't get worse.
