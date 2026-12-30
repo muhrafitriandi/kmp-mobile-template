@@ -384,7 +384,7 @@ internal fun ArticleDetailEntry(route: ArticlesRoute.Detail, navigator: Navigato
 ```
 
 - **[Project]** Never pass a ViewModel down the tree, and never call `koinInject()` in a stateless `Screen` or a design-system component. The one composable that injects a non-ViewModel dependency is `App()` at the root (`koinInject<Logger>()` for refused routes, `kmp-navigation`).
-- **[Project]** A `SavedStateHandle` constructor parameter (process death, `kmp-presentation-mvi`) is not bound by any module: Koin supplies the handle of the ViewModel's back-stack entry when `koinViewModel()` creates it, on both platforms. No ViewModel in this project uses one yet, so the first one that does confirms it with the graph check (`./gradlew :androidApp:assembleDebug`) and a run on each platform.
+- **[Project]** A `SavedStateHandle` constructor parameter (process death, `kmp-presentation-mvi`) is not bound by any module: Koin supplies the handle of the ViewModel's back-stack entry when `koinViewModel()` creates it, on both platforms. Live: `RemindersHomeViewModel`.
 
 ---
 
