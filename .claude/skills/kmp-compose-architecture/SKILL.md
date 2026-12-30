@@ -134,7 +134,8 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 | State | Owner | How |
 | --- | --- | --- |
 | Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
-| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Short input that should survive process death on Android (iOS loses it) | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Input that must survive it on both | a store in the data layer | `createTemporary` (**kmp-data-layer** [What survives](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves)) |
 | Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
 | `SnackbarHostState` | `UserMessageHost` at the app root | its own `remember { SnackbarHostState() }`; screens own none (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)) |
 | Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** [No Local State](../kmp-compose-components/SKILL.md#no-local-state) |
@@ -253,12 +254,12 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 ### Asking for the phone's owner
 
-**[Project]** `rememberUnlock` from `core:unlock` asks for the fingerprint, the face or the phone's passcode ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event.
+**[Project]** `rememberUnlock` from `core:unlock` asks for the fingerprint, the face or the phone's passcode ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event. Live: `PrivateNoteHomeEntry` and its ViewModel.
 
 - **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
 - **Load after the answer,** not before: what was never read can't show for a moment.
 - **`NO_SCREEN_LOCK` isn't a yes.** Say that the phone needs a passcode, or don't offer the protection.
-- **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). The picture of the screen in the list of recent apps is made by the system and may still show it.
+- **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). Make its route a `SensitiveRoute` too, which keeps it out of screenshots (Android) and the list of recent apps (**kmp-navigation**).
 
 ### Notifications
 

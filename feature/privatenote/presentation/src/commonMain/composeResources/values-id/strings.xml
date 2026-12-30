@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privatenote_title">Catatan pribadi</string>
+    <string name="privatenote_closed">Catatan ini bersifat pribadi</string>
+    <string name="privatenote_closed_body">Hanya pemilik ponsel ini yang dapat membukanya.</string>
+    <string name="privatenote_open">Buka catatan</string>
+    <string name="privatenote_reason">Buka catatan pribadi Anda</string>
+    <string name="privatenote_no_screen_lock">Atur kode sandi di ponsel Anda terlebih dahulu, lalu Anda dapat membuka catatan ini.</string>
+    <string name="privatenote_note">Kunci cadangan ada di bawah pot bunga biru.</string>
+</resources>

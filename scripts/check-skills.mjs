@@ -61,6 +61,7 @@ const referenceFeatures = {
   backgroundtasks: /backgroundtasks|BackgroundTasks/,
   publishers: /publisher/i,
   registration: /registration|CreateProfile|ProfileRule/,
+  privatenote: /[Pp]rivateNote|privatenote/,
   reminders: /[Rr]eminder/,
   reports: /feature\/reports|ReportDraft/,
   settings: /setting|ThemePreference/i,

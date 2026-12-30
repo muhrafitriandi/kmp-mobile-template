@@ -8,6 +8,7 @@ import com.yandey.kmplate.core.navigation.NavRoute
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
 import com.yandey.kmplate.core.navigation.route.BackgroundTasksRoute
+import com.yandey.kmplate.core.navigation.route.PrivateNoteRoute
 import com.yandey.kmplate.core.navigation.route.PublishersRoute
 import com.yandey.kmplate.core.navigation.route.RegistrationRoute
 import com.yandey.kmplate.core.navigation.route.RemindersRoute
@@ -51,4 +52,5 @@ private fun ArticleListMenuItem.route(): NavRoute = when (this) {
     ArticleListMenuItem.WEB_PAGES -> WebpagesRoute.Home
     ArticleListMenuItem.REPORTS -> ReportsRoute.Topic
     ArticleListMenuItem.REMINDERS -> RemindersRoute.Home
+    ArticleListMenuItem.PRIVATE_NOTE -> PrivateNoteRoute.Home
 }

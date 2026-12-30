@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privatenote_title">Private note</string>
+    <string name="privatenote_closed">This note is private</string>
+    <string name="privatenote_closed_body">Only the owner of this phone can open it.</string>
+    <string name="privatenote_open">Open the note</string>
+    <string name="privatenote_reason">Open your private note</string>
+    <string name="privatenote_no_screen_lock">Set a passcode on your phone first, then you can open the note.</string>
+    <string name="privatenote_note">The spare key is under the blue flowerpot.</string>
+</resources>
