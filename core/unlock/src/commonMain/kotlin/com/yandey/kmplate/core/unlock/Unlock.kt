@@ -13,11 +13,17 @@ enum class UnlockResult {
     /** It is the phone's owner. */
     UNLOCKED,
 
-    /** The user closed the question, or didn't pass it. Stay closed, and let them try again. */
+    /** The user closed the question, or didn't pass it. They know why: stay closed, and let them try again. */
     REFUSED,
 
-    /** The phone has no passcode, so there is nothing to ask for. Say so: only the phone's settings change it. */
+    /** The phone has no passcode, so there is nothing to ask for. Say so, and offer `SystemSettingsPage.ScreenLock`. */
     NO_SCREEN_LOCK,
+
+    /**
+     * The phone couldn't check now: the sensor is busy or broken, the question waited too long, or the phone takes no
+     * passcode here (Android's Identity Check). Say so, and let them try again.
+     */
+    UNAVAILABLE,
 }
 
 /**

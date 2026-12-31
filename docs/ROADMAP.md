@@ -2473,6 +2473,7 @@ Goal: a screen or a stored secret opens only for the phone's owner.
 - [x] KMP-7001: the ADR for the Android library, decided by the owner before it is added
 - [x] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
 - [x] KMP-7003: a working example in a sample screen
+- [ ] KMP-7005: a phone without a screen lock is led to its settings, a check that couldn't run says so, and only the strongest class counts (Android 11+)
 - [x] KMP-70xx: close-out
 
 **Verify:** the sample stays closed after a refused check, on both platforms.
@@ -2487,6 +2488,7 @@ Result (2026-12-27):
 Owner steps:
 - [ ] Accept ADR 0046
 - [ ] On an iPhone and an Android phone: "Private note" opens with a finger, a face or the passcode, and stays closed after "Cancel"
+- [ ] On both, with the screen lock removed: "Private note" explains it, "Open settings" opens the settings, and the note opens once a lock is set
 - [ ] Delete the Cycle 12 branches once merged
 
 ---

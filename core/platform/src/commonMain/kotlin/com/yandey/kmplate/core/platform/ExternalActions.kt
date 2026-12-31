@@ -42,6 +42,9 @@ enum class SystemSettingsPage {
 
     /** The list of installed apps, where one can be removed. */
     InstalledApps,
+
+    /** Where a PIN, pattern or password is set, and with it a fingerprint or face. */
+    ScreenLock,
 }
 
 /** Why an external action didn't start. */

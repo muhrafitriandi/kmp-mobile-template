@@ -258,7 +258,9 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 - **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
 - **Load after the answer,** not before: what was never read can't show for a moment.
-- **`NO_SCREEN_LOCK` isn't a yes.** Say that the phone needs a passcode, or don't offer the protection.
+- **`NO_SCREEN_LOCK` isn't a yes.** It is a state of the screen, not a message that disappears: say that the phone needs a screen lock, with a button to `SystemSettingsPage.ScreenLock` (iOS opens no such page, so `openAppSettings` is the fallback). Leaving the screen resets it, so the user can try again when they come back.
+- **`UNAVAILABLE` gets a message** and another try. After `REFUSED` say nothing.
+- **Don't ask for the kind** (fingerprint or face), and don't ask the user to enroll one: the passcode is enough, and the system picks the strongest.
 - **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). Make its route a `SensitiveRoute` too, which keeps it out of screenshots (Android) and the list of recent apps (**kmp-navigation**).
 
 ### Notifications

@@ -6,7 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import platform.Foundation.NSError
 import platform.LocalAuthentication.LAContext
+import platform.LocalAuthentication.LAErrorAppCancel
+import platform.LocalAuthentication.LAErrorAuthenticationFailed
 import platform.LocalAuthentication.LAErrorPasscodeNotSet
+import platform.LocalAuthentication.LAErrorSystemCancel
+import platform.LocalAuthentication.LAErrorUserCancel
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
@@ -25,8 +29,12 @@ actual fun rememberUnlock(onResult: (UnlockResult) -> Unit): Unlock {
     }
 }
 
-internal fun unlockResult(isOwner: Boolean, error: NSError?): UnlockResult = when {
-    isOwner -> UnlockResult.UNLOCKED
-    error?.code == LAErrorPasscodeNotSet -> UnlockResult.NO_SCREEN_LOCK
-    else -> UnlockResult.REFUSED
+internal fun unlockResult(isOwner: Boolean, error: NSError?): UnlockResult = if (isOwner) {
+    UnlockResult.UNLOCKED
+} else {
+    when (error?.code) {
+        null, LAErrorUserCancel, LAErrorSystemCancel, LAErrorAppCancel, LAErrorAuthenticationFailed -> UnlockResult.REFUSED
+        LAErrorPasscodeNotSet -> UnlockResult.NO_SCREEN_LOCK
+        else -> UnlockResult.UNAVAILABLE
+    }
 }

@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.platform
 
+import android.app.admin.DevicePolicyManager
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -30,6 +31,7 @@ internal object ExternalIntents {
         when (page) {
             SystemSettingsPage.DeveloperOptions -> Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
             SystemSettingsPage.InstalledApps -> Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS
+            SystemSettingsPage.ScreenLock -> DevicePolicyManager.ACTION_SET_NEW_PASSWORD
         },
     ).newTask()
 

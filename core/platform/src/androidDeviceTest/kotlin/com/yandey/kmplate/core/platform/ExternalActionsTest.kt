@@ -4,12 +4,14 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.core.common.file.LocalFile
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.platform.file.HandedFileProvider
 import com.yandey.kmplate.core.testing.coroutines.TestAppDispatchers
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -129,5 +131,14 @@ class ExternalActionsTest {
         actions.openAppSettings() shouldBe Result.Success(Unit)
 
         monitor.hits shouldBe 1
+    }
+
+    /** Asked through the shell: an app isn't told about every other app. */
+    @Test
+    fun everySettingsPage_existsOnThisAndroidVersion() = SystemSettingsPage.entries.forEach { page ->
+        val command = "cmd package resolve-activity --brief -a ${ExternalIntents.systemSettings(page).action}"
+        val answer = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.reader().readText() }
+
+        withClue("$page: $answer") { answer.contains("com.android.settings/") shouldBe true }
     }
 }

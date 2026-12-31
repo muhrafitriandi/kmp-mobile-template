@@ -5,6 +5,9 @@
     <string name="privatenote_closed_body">Only the owner of this phone can open it.</string>
     <string name="privatenote_open">Open the note</string>
     <string name="privatenote_reason">Open your private note</string>
-    <string name="privatenote_no_screen_lock">Set a passcode on your phone first, then you can open the note.</string>
+    <string name="privatenote_no_lock">Set up a screen lock first</string>
+    <string name="privatenote_no_lock_body">Your phone has no PIN, pattern or passcode, so it can’t check that it’s you. Set one in the phone’s settings (on an iPhone: Face ID or Touch ID &amp; Passcode), then come back.</string>
+    <string name="privatenote_settings">Open settings</string>
+    <string name="privatenote_unavailable">Your phone couldn’t check that it’s you. Try again in a moment.</string>
     <string name="privatenote_note">The spare key is under the blue flowerpot.</string>
 </resources>

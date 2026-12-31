@@ -174,6 +174,7 @@ graph TD
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
     feature_privatenote_presentation --> core_designsystem
     feature_privatenote_presentation --> core_navigation
+    feature_privatenote_presentation --> core_platform
     feature_privatenote_presentation --> core_presentation
     feature_privatenote_presentation --> core_unlock
     feature_publishers_data --> core_database
