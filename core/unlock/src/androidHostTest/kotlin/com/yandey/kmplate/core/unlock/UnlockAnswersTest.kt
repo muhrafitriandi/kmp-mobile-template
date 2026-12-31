@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.unlock
 
 import androidx.biometric.AuthenticationRequest.Biometric.Strength
+import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -18,8 +19,18 @@ class UnlockAnswersTest {
     }
 
     @Test
-    fun aPhoneWithoutPasscode_isToldApart() {
-        unlockResult(BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) shouldBe UnlockResult.NO_SCREEN_LOCK
+    fun aPhoneWithNothingSetUp_isToldApart() {
+        unlockResult(BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) shouldBe UnlockResult.NOT_SET_UP
+        unlockResult(BiometricPrompt.ERROR_NO_BIOMETRICS) shouldBe UnlockResult.NOT_SET_UP
+    }
+
+    @Test
+    fun onlyBiometrics_areOfferedOnlyWhenThePhoneIsSure() {
+        biometricObstacle(BiometricManager.BIOMETRIC_SUCCESS) shouldBe null
+        biometricObstacle(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) shouldBe UnlockResult.NOT_SET_UP
+        biometricObstacle(BiometricManager.BIOMETRIC_STATUS_UNKNOWN) shouldBe UnlockResult.NOT_SET_UP
+        listOf(BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE, BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE, BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED, 999)
+            .map(::biometricObstacle).distinct() shouldBe listOf(UnlockResult.UNAVAILABLE)
     }
 
     @Test
@@ -32,7 +43,7 @@ class UnlockAnswersTest {
     /** Android 9 and 10 refuse class 3 together with the passcode. */
     @Test
     fun theStrongestClass_isAskedFor_fromAndroid11() {
-        listOf(26, 28, 29).forEach { minStrength(it) shouldBe Strength.Class2 }
-        listOf(30, 37).forEach { (minStrength(it) is Strength.Class3) shouldBe true }
+        listOf(26, 28, 29).forEach { minStrengthWithScreenLock(it) shouldBe Strength.Class2 }
+        listOf(30, 37).forEach { (minStrengthWithScreenLock(it) is Strength.Class3) shouldBe true }
     }
 }

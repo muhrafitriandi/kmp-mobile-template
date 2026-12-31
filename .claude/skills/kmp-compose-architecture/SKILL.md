@@ -254,13 +254,14 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 ### Asking for the phone's owner
 
-**[Project]** `rememberUnlock` from `core:unlock` asks for the fingerprint, the face or the phone's passcode ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event. Live: `PrivateNoteHomeEntry` and its ViewModel.
+**[Project]** `rememberUnlock` from `core:unlock` asks for the phone's owner in the way the feature's `UnlockPolicy` allows: `BIOMETRIC_OR_SCREEN_LOCK` (fingerprint, face or the phone's passcode) or `BIOMETRIC_ONLY` ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event. Live: `PrivateNoteHomeEntry` and its ViewModel.
 
 - **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
 - **Load after the answer,** not before: what was never read can't show for a moment.
-- **`NO_SCREEN_LOCK` isn't a yes.** It is a state of the screen, not a message that disappears: say that the phone needs a screen lock, with a button to `SystemSettingsPage.ScreenLock` (iOS opens no such page, so `openAppSettings` is the fallback). Leaving the screen resets it, so the user can try again when they come back.
+- **`BIOMETRIC_ONLY` needs another way in** (the account's password). Show its button only while `unlock.isReady()`, read again in `LifecycleStartEffect`. It isn't a login by itself: that also needs a token only the fingerprint or face releases (ADR 0046).
+- **`NOT_SET_UP` isn't a yes.** With `BIOMETRIC_OR_SCREEN_LOCK` it is a state of the screen, not a message that disappears: say that the phone needs a screen lock, with a button to `SystemSettingsPage.ScreenLock` (iOS opens no such page, so `openAppSettings` is the fallback). Leaving the screen resets it, so the user can try again when they come back.
 - **`UNAVAILABLE` gets a message** and another try. After `REFUSED` say nothing.
-- **Don't ask for the kind** (fingerprint or face), and don't ask the user to enroll one: the passcode is enough, and the system picks the strongest.
+- **Don't ask for the kind** (fingerprint or face), and don't make enrolling one a condition: the passcode or the other way in is enough, and the system picks the sensor.
 - **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). Make its route a `SensitiveRoute` too, which keeps it out of screenshots (Android) and the list of recent apps (**kmp-navigation**).
 
 ### Notifications

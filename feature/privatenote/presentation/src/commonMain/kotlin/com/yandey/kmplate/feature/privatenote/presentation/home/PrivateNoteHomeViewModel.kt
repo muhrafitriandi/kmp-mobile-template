@@ -30,7 +30,7 @@ internal class PrivateNoteHomeViewModel(
         // The system has already told the user why. The button stays for another try.
         UnlockResult.REFUSED -> Unit
 
-        UnlockResult.NO_SCREEN_LOCK -> updateState { copy(access = NoteAccess.NEEDS_SCREEN_LOCK) }
+        UnlockResult.NOT_SET_UP -> updateState { copy(access = NoteAccess.NEEDS_SCREEN_LOCK) }
 
         UnlockResult.UNAVAILABLE -> messages.post(UiText.Resource(Res.string.privatenote_unavailable))
     }

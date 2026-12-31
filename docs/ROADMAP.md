@@ -2474,6 +2474,7 @@ Goal: a screen or a stored secret opens only for the phone's owner.
 - [x] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
 - [x] KMP-7003: a working example in a sample screen
 - [x] KMP-7005: a phone without a screen lock is led to its settings, a check that couldn't run says so, and only the strongest class counts (Android 11+)
+- [ ] KMP-7006: each feature chooses what it accepts (`UnlockPolicy`): fingerprint, face or passcode, or only a fingerprint or face
 - [x] KMP-70xx: close-out
 
 **Verify:** the sample stays closed after a refused check, on both platforms.
