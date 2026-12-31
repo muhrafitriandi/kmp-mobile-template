@@ -2473,7 +2473,7 @@ Goal: a screen or a stored secret opens only for the phone's owner.
 - [x] KMP-7001: the ADR for the Android library, decided by the owner before it is added
 - [x] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
 - [x] KMP-7003: a working example in a sample screen
-- [ ] KMP-7005: a phone without a screen lock is led to its settings, a check that couldn't run says so, and only the strongest class counts (Android 11+)
+- [x] KMP-7005: a phone without a screen lock is led to its settings, a check that couldn't run says so, and only the strongest class counts (Android 11+)
 - [x] KMP-70xx: close-out
 
 **Verify:** the sample stays closed after a refused check, on both platforms.
@@ -2483,6 +2483,7 @@ Result (2026-12-27):
 - **Asking (KMP-7002):** `rememberUnlock` in `core:unlock`: fingerprint, face, or the phone's passcode. The answer is yes, no, or "this phone has no passcode".
 - **Example (KMP-7003):** "Private note" in the menu of the articles list. It closes again when the app goes to the background, and its route is a `SensitiveRoute`, so neither a screenshot (Android) nor the list of recent apps shows it. `ModuleBoundariesTest` asks this of every feature that uses `rememberUnlock`.
 - **Verified by tests:** the note stays closed after a no and on a phone without a passcode. Android 8, 14 and 17 ([run 52093904623](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52093904623)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
+- **Better guidance (KMP-7005, 2026-12-31):** the private note leads a phone without a screen lock to its settings, and says so when the check couldn't run (`UNAVAILABLE`). From Android 11 on only class 3 fingerprints and faces count. Android 8, 14 and 17 ([run 52902970210](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902970210)), iOS ([run 52902972719](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902972719), one part run again because GitHub had no Mac).
 - **Not tested:** a real finger or face. That is the phone check below.
 
 Owner steps:
