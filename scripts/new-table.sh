@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # Adds a Room table to a database (AppDatabase by default): the entity, its DAO, the database entries, the Koin binding and
 # the tests.
-# Usage: scripts/new-table.sh <feature> <Model> --rows <end> [--parent <Model>] [--table <name>] [--database <Name>Database [--reason "<why>"]]
+# Usage: scripts/new-table.sh <feature> <Model> (--rows <ends> [--keep-days <n>] | --parent <Model>) [--table <name>]
+#                             [--database <Name>Database [--reason "<why>"]]
 #   <feature>       one lowercase word, the package under core.database: orders -> core/database/.../orders/
 #   <Model>         the row's class prefix: Order -> OrderEntity, OrderDao, orderDao()
-#   --rows replaced|too-old|sent|user|parent   how a row goes away (@RowsLiveUntil): the next load replaces it, it is deleted
-#                   after a limit, the server has it, the user deletes it, or it goes with the row it belongs to. Writes the
-#                   DAO's function for it, which TableRowsTest wants called as soon as a feature uses the DAO.
-#   --parent Order  for --rows parent: the table it belongs to, in the same database, with a Long id (OrderEntity)
+#   --rows          how a row goes away (@RowsLiveUntil); writes the DAO's function for it, which TableRowsTest wants called
+#                   as soon as a feature uses the DAO
+#       replaced       the next load replaces it
+#       too-old        it is deleted once it is older than --keep-days
+#       user           the user deletes it, nothing else does
+#       sent,too-old   the server needs it first; it is deleted --keep-days after it was sent, and never before
+#       sent,user      the server needs it first; after that the user deletes it
+#                      (only a queue of writes to send? That is the outbox: PendingWriteStore, kmp-data-layer "Offline writes")
+#   --keep-days 30  how long too-old rows stay: there is no default, it depends on the data
+#   --parent Order  instead of --rows: the rows belong to a row of OrderEntity (same database, a Long id) and go with it
 #   --table order   the table name (default: <Model> in snake_case, OrderLine -> order_line)
 #   --database CacheDatabase  another database (ADR 0026). Its first table creates it: the @Database class at version 1,
 #                   its file (DatabaseFiles.CACHE_DATABASE = "cache.db"), its binding through DatabaseFactory and its UserDataStore. Creating
@@ -19,7 +26,7 @@
 # remove the samples. Then ./gradlew check. Guide: kmp-data-layer "Adding an entity".
 set -euo pipefail
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/scaffold.sh
 . "$root/scripts/lib/scaffold.sh"
@@ -27,10 +34,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 2 ] || usage
 feature="$1" model="$2"
 shift 2
-table="" rows="" parent="" Database="AppDatabase" reason=""
+table="" rows="" keep_days="" parent="" Database="AppDatabase" reason=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --rows) [ $# -ge 2 ] || usage; rows="$2"; shift 2 ;;
+    --keep-days) [ $# -ge 2 ] || usage; keep_days="$2"; shift 2 ;;
     --parent) [ $# -ge 2 ] || usage; parent="$2"; shift 2 ;;
     --table) [ $# -ge 2 ] || usage; table="$2"; shift 2 ;;
     --database) [ $# -ge 2 ] || usage; Database="$2"; shift 2 ;;
@@ -40,20 +48,27 @@ while [ $# -gt 0 ]; do
 done
 [[ "$feature" =~ ^[a-z][a-z0-9]*$ ]] || fail "<feature> must be one lowercase word (letters and digits), e.g. orders"
 [[ "$model" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "<Model> must be a class name such as Order"
-case "$rows" in
-  replaced) end=REPLACED ;;
-  too-old) end=TOO_OLD ;;
-  sent) end=SENT ;;
-  user) end=REMOVED_BY_USER ;;
-  parent) end=WITH_PARENT ;;
-  *) fail "how does a row of $model go away? --rows replaced | too-old | sent | user | parent (kmp-data-layer \"How rows go away\")" ;;
-esac
-if [ "$rows" = parent ]; then
-  [[ "$parent" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "--rows parent needs --parent <Model>, the table its rows belong to, e.g. --parent Order"
+how="--rows replaced | too-old | user | sent,too-old | sent,user, or --parent <Model> (kmp-data-layer \"How rows go away\")"
+if [ -n "$parent" ]; then
+  [ -z "$rows" ] || fail "--parent says it already: a row goes when its $parent goes. Leave --rows out"
+  [[ "$parent" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "--parent must be a class name such as Order"
   [ "$parent" != "$model" ] || fail "a row of $model can't go with its own table: the first one has no parent"
-else
-  [ -z "$parent" ] || fail "--parent is only for --rows parent"
+  rows=parent
 fi
+case "$rows" in
+  replaced) ends="RowEnd.REPLACED" ;;
+  too-old) ends="RowEnd.TOO_OLD" ;;
+  user) ends="RowEnd.REMOVED_BY_USER" ;;
+  sent,too-old) ends="RowEnd.SENT, RowEnd.TOO_OLD" ;;
+  sent,user) ends="RowEnd.SENT, RowEnd.REMOVED_BY_USER" ;;
+  parent) ends="" ;; # the parent's, read below
+  sent) fail "when may a sent row go? --rows sent,too-old --keep-days <n>, or --rows sent,user" ;;
+  *) fail "how does a row of $model go away? $how" ;;
+esac
+case "$rows" in
+  *too-old) [[ "$keep_days" =~ ^[1-9][0-9]*$ ]] || fail "how long does a row of $model stay? --keep-days <n>" ;;
+  *) [ -z "$keep_days" ] || fail "--keep-days is only for too-old rows" ;;
+esac
 [ -n "$table" ] || table="$(printf '%s' "$model" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')"
 [[ "$table" =~ ^[a-z][a-z0-9_]*$ ]] || fail "--table must be lowercase snake_case, e.g. order_line"
 [[ "$Database" =~ ^[A-Z][A-Za-z0-9]*Database$ ]] || fail "--database must be a class name ending in Database, e.g. CacheDatabase"
@@ -115,6 +130,8 @@ if [ -n "$parent" ]; then
   grep -qE '@PrimaryKey(\([^)]*\))? val id: Long' "$parent_file" || fail "$Parent needs '@PrimaryKey val id: Long' for --parent"
   parent_table="$(sed -nE 's/.*tableName = "([a-z0-9_]+)".*/\1/p' "$parent_file" | head -n 1)"
   [ -n "$parent_table" ] || fail "$Parent has no tableName"
+  ends="$(grep -vE '^[[:space:]]*(//|\*)' "$parent_file" | sed -nE 's/^@RowsLiveUntil\((.*)\)$/\1/p')"
+  [ -n "$ends" ] || fail "$Parent doesn't say how its rows go away (@RowsLiveUntil)"
   parent_package="$(sed -n 's/^package //p' "$parent_file")"
   parent_id="$(printf '%s' "${parent:0:1}" | tr '[:upper:]' '[:lower:]')${parent:1}Id" # Order -> orderId
   parent_column="$(printf '%s' "$parent" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')_id" # order_id
@@ -140,7 +157,7 @@ append_to_list() {
 }
 
 # 1. Entity and DAO. What the entity of a child table has on top of the others.
-parent_imports="" parent_doc="" parent_property="" entity_annotation="@Entity(tableName = \"$table\")"
+parent_imports="" parent_doc="" parent_property="" sent_doc="" sent_property="" entity_annotation="@Entity(tableName = \"$table\")"
 if [ -n "$parent" ]; then
   parent_imports="
 import androidx.room3.ForeignKey
@@ -157,6 +174,13 @@ import $parent_package.$Parent"
     indices = [Index(\"$parent_column\")],
 )"
 fi
+case "$rows" in
+  sent,*)
+    sent_doc="
+ * @property sentAtMillis When the server had it, in epoch millis; null until then."
+    sent_property="
+    @ColumnInfo(name = \"sent_at_millis\") val sentAtMillis: Long? = null," ;;
+esac
 write "$entity_file" <<EOF
 package $db.$feature
 
@@ -171,22 +195,41 @@ import $db.RowsLiveUntil
  *
  * @property id The row id, from the source that owns the data.$parent_doc
  * @property title What the row shows.
- * @property updatedAtMillis When the row was last written, in epoch millis.
+ * @property updatedAtMillis When the row was last written, in epoch millis.$sent_doc
  */
-@RowsLiveUntil(RowEnd.$end)
+@RowsLiveUntil($ends)
 $entity_annotation
 data class $Entity(
     @PrimaryKey val id: Long,$parent_property
     val title: String,
-    @ColumnInfo(name = "updated_at_millis") val updatedAtMillis: Long,
+    @ColumnInfo(name = "updated_at_millis") val updatedAtMillis: Long,$sent_property
 )
 EOF
 
-dao_imports="" test_imports="" parent_row="" parent_argument=""
+dao_imports="" test_imports="" parent_row="" parent_argument="" delete="" delete_test=""
+mark_sent="    /** The server has row [id] since [millis]. This deletes nothing. */
+    @Query(\"UPDATE \`$table\` SET sent_at_millis = :millis WHERE id = :id\")
+    suspend fun markSent(id: Long, millis: Long)"
+limit="
+    /** The limit of [store]. */
+    companion object {
+        /** How long a row is kept. */
+        val KEPT_FOR: Duration = $keep_days.days
+    }"
+case "$rows" in
+  *too-old)
+    dao_imports="
+import androidx.room3.Transaction
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days" ;;
+esac
 case "$rows" in
   replaced)
     dao_imports="
 import androidx.room3.Transaction"
+    test_imports="
+import androidx.room3.useWriterConnection
+import kotlin.test.assertFails"
     delete="    /** The table becomes exactly [rows], in one transaction: a row the source no longer has goes away. */
     @Transaction
     suspend fun replaceAll(rows: List<$Entity>) {
@@ -204,12 +247,20 @@ import androidx.room3.Transaction"
         dao.replaceAll(listOf(row(2, title = \"Changed\"), row(3)))
 
         dao.observeAll().first() shouldBe listOf(row(2, title = \"Changed\"), row(3))
+    }
+
+    @Test
+    fun aReplaceThatFails_keepsTheOldRows() = withDatabase { db ->
+        db.$dao().replaceAll(listOf(row(1)))
+        db.useWriterConnection { connection ->
+            connection.usePrepared(\"CREATE TRIGGER refuse BEFORE INSERT ON \`$table\` WHEN NEW.id = 3 BEGIN SELECT RAISE(ABORT, 'refused'); END\") { it.step() }
+        }
+
+        assertFails { db.$dao().replaceAll(listOf(row(2), row(3))) }
+
+        db.$dao().observeAll().first() shouldBe listOf(row(1))
     }" ;;
   too-old)
-    dao_imports="
-import androidx.room3.Transaction
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days"
     delete="    /** Writes [rows], and deletes the ones last written more than [KEPT_FOR] before [nowMillis]. */
     @Transaction
     suspend fun store(rows: List<$Entity>, nowMillis: Long) {
@@ -220,12 +271,7 @@ import kotlin.time.Duration.Companion.days"
     /** Deletes the rows written before [millis]. Only [store] calls it. */
     @Query(\"DELETE FROM \`$table\` WHERE updated_at_millis < :millis\")
     suspend fun deleteOlderThan(millis: Long)
-
-    /** The limit of [store]. */
-    companion object {
-        /** How long a row is kept. Choose what fits the data. */
-        val KEPT_FOR: Duration = 30.days
-    }"
+$limit"
     delete_test="    @Test
     fun store_deletesTheRowsOlderThanTheLimit_andKeepsTheOneExactlyAtIt() = withDao { dao ->
         val limit = $Dao.KEPT_FOR.inWholeMilliseconds
@@ -237,31 +283,75 @@ import kotlin.time.Duration.Companion.days"
         dao.store(emptyList(), nowMillis = 1_001 + limit)
         dao.observeAll().first() shouldBe emptyList()
     }" ;;
+  sent,too-old)
+    delete="    /** Writes [rows], and deletes the ones sent more than [KEPT_FOR] before [nowMillis]. One that isn't sent stays. */
+    @Transaction
+    suspend fun store(rows: List<$Entity>, nowMillis: Long) {
+        deleteSentBefore(nowMillis - KEPT_FOR.inWholeMilliseconds)
+        upsert(rows)
+    }
+
+$mark_sent
+
+    /** Deletes the rows sent before [millis]. Only [store] calls it. */
+    @Query(\"DELETE FROM \`$table\` WHERE sent_at_millis < :millis\")
+    suspend fun deleteSentBefore(millis: Long)
+$limit"
+    delete_test="    @Test
+    fun aSentRow_staysUntilTheLimit_andOneThatIsntSentStaysForever() = withDao { dao ->
+        val limit = $Dao.KEPT_FOR.inWholeMilliseconds
+        dao.store(listOf(row(1), row(2)), nowMillis = 1_000)
+
+        dao.markSent(1, millis = 1_000)
+        dao.store(emptyList(), nowMillis = 1_000 + limit)
+        dao.observeAll().first() shouldBe listOf(row(1).copy(sentAtMillis = 1_000), row(2))
+
+        dao.store(emptyList(), nowMillis = 1_001 + limit)
+        dao.observeAll().first() shouldBe listOf(row(2))
+    }" ;;
   parent)
-    delete=""
     test_imports="
-import androidx.room3.useWriterConnection"
+import androidx.room3.useWriterConnection
+import $base.core.common.result.Result
+import $db.removeEveryRow
+import kotlin.test.assertFails"
     [ "$parent_package" = "$db.$feature" ] || test_imports="$test_imports
 import $parent_package.$Parent"
     parent_row="
-            db.$parent_dao().upsert(listOf($Parent(id = 1, title = \"Parent\", updatedAtMillis = 1_000)))"
+            db.$parent_dao().upsert(listOf(parent()))"
     parent_argument="$parent_id = 1, "
-    delete_test="    @Test
-    fun aRow_goesWithTheRowItBelongsTo() = runTest {
-        val db = inMemoryDatabaseBuilder<$Database>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
-        try {
-            db.$parent_dao().upsert(listOf($Parent(id = 1, title = \"Parent\", updatedAtMillis = 1_000)))
-            db.$dao().upsert(listOf(row(1), row(2)))
+    delete_test="    private fun parent(title: String = \"Parent\") = $Parent(id = 1, title = title, updatedAtMillis = 1_000)
 
-            db.useWriterConnection { connection -> connection.usePrepared(\"DELETE FROM \`$parent_table\` WHERE id = 1\") { it.step() } }
+    @Test
+    fun aRow_goesWithTheRowItBelongsTo() = withDatabase { db ->
+        db.$dao().upsert(listOf(row(1), row(2)))
 
-            db.$dao().observeAll().first() shouldBe emptyList()
-        } finally {
-            db.close()
-        }
+        db.useWriterConnection { connection -> connection.usePrepared(\"DELETE FROM \`$parent_table\` WHERE id = 1\") { it.step() } }
+
+        db.$dao().observeAll().first() shouldBe emptyList()
+    }
+
+    @Test
+    fun aChangedParent_keepsItsRows_andARowWithoutAParentIsRefused() = withDatabase { db ->
+        db.$dao().upsert(listOf(row(1)))
+
+        db.$parent_dao().upsert(listOf(parent(title = \"Changed\")))
+        assertFails { db.$dao().upsert(listOf(row(2).copy($parent_id = 99))) }
+
+        db.$dao().observeAll().first() shouldBe listOf(row(1))
+    }
+
+    @Test
+    fun removingTheUsersData_emptiesBothTables() = withDatabase { db ->
+        db.$dao().upsert(listOf(row(1)))
+
+        db.removeEveryRow() shouldBe Result.Success(Unit)
+
+        db.$dao().observeAll().first() shouldBe emptyList()
+        db.$parent_dao().observeAll().first() shouldBe emptyList()
     }" ;;
-  *)
-    delete="    /** Deletes the row [id]. */
+  *) # user, sent,user
+    delete="    /** Deletes the row [id], when the user asks. */
     @Query(\"DELETE FROM \`$table\` WHERE id = :id\")
     suspend fun delete(id: Long)"
     delete_test="    @Test
@@ -271,7 +361,22 @@ import $parent_package.$Parent"
         dao.delete(1)
 
         dao.observeAll().first() shouldBe listOf(row(2))
-    }" ;;
+    }"
+    if [ "$rows" = sent,user ]; then
+      delete="$mark_sent
+
+$delete"
+      delete_test="$delete_test
+
+    @Test
+    fun aSentRow_stays() = withDao { dao ->
+        dao.upsert(listOf(row(1)))
+
+        dao.markSent(1, millis = 1_000)
+
+        dao.observeAll().first() shouldBe listOf(row(1).copy(sentAtMillis = 1_000))
+    }"
+    fi ;;
 esac
 [ -z "$delete" ] || delete="
 
@@ -432,14 +537,16 @@ import kotlin.test.Test
 /** \`$Dao\` on a real in-memory \`$Database\`, on a device and the iOS simulator. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ${Dao}IntegrationTest {
-    private fun withDao(block: suspend TestScope.($Dao) -> Unit) = runTest {
+    private fun withDatabase(block: suspend TestScope.($Database) -> Unit) = runTest {
         val db = inMemoryDatabaseBuilder<$Database>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {$parent_row
-            block(db.$dao())
+            block(db)
         } finally {
             db.close()
         }
     }
+
+    private fun withDao(block: suspend TestScope.($Dao) -> Unit) = withDatabase { block(it.$dao()) }
 
     private fun row(id: Long, title: String = "Row \$id") = $Entity(id = id, ${parent_argument}title = title, updatedAtMillis = 1_000)
 

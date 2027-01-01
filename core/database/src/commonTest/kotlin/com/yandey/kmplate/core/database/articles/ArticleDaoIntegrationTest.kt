@@ -1,5 +1,6 @@
 package com.yandey.kmplate.core.database.articles
 
+import androidx.room3.useWriterConnection
 import app.cash.turbine.test
 import com.yandey.kmplate.core.database.AppDatabase
 import com.yandey.kmplate.core.database.buildDatabase
@@ -14,18 +15,21 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertFails
 
 /** `ArticleDao` on a real in-memory `AppDatabase`, on a device and the iOS simulator (not the host JVM: `*IntegrationTest`). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArticleDaoIntegrationTest {
-    private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = runTest {
+    private fun withDatabase(block: suspend TestScope.(AppDatabase) -> Unit) = runTest {
         val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            block(db.articleDao())
+            block(db)
         } finally {
             db.close()
         }
     }
+
+    private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = withDatabase { block(it.articleDao()) }
 
     @Test
     fun replaceAll_dropsTheOldCache_andStoresThePageState() = withDao { dao ->
@@ -35,6 +39,20 @@ class ArticleDaoIntegrationTest {
 
         dao.observeAll().first().map { it.id } shouldBe listOf(3L)
         dao.pageState() shouldBe state(nextOffset = 1, refreshedAt = 9)
+    }
+
+    @Test
+    fun aReplaceThatFails_keepsTheOldList_andItsPageState() = withDatabase { db ->
+        val dao = db.articleDao()
+        dao.replaceAll(listOf(article(1, position = 0)), state(nextOffset = 1))
+        db.useWriterConnection { connection ->
+            connection.usePrepared("CREATE TRIGGER refuse BEFORE INSERT ON articles WHEN NEW.id = 3 BEGIN SELECT RAISE(ABORT, 'refused'); END") { it.step() }
+        }
+
+        assertFails { dao.replaceAll(listOf(article(2, position = 0), article(3, position = 1)), state(nextOffset = 2)) }
+
+        dao.observeAll().first().map { it.id } shouldBe listOf(1L)
+        dao.pageState()?.nextOffset shouldBe 1
     }
 
     @Test

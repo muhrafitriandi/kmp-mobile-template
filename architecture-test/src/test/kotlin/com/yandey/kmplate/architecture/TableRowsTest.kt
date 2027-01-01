@@ -11,11 +11,10 @@ class TableRowsTest {
     @Test
     fun everyTable_saysHowItsRowsGoAway_andTheAppDoesIt() {
         val tables = AppSources.productionClasses
-            // Without the empty shell's placeholder, which nothing writes to.
-            .filter { it.hasAnnotationWithName("Entity") && it.name != "PlaceholderEntity" }
+            .filter { it.hasAnnotationWithName("Entity") }
             .map { Table(it.name, it.text.withoutComments()) }
 
-        val problems = TableRows(tables, daos()).problems()
+        val problems = TableRows(tables, daos(), QUEUES.keys).problems()
 
         withClue(problems.joinToString("\n", prefix = "Rows that may stay forever (kmp-data-layer, How rows go away):\n")) { problems.shouldBeEmpty() }
     }
@@ -27,5 +26,12 @@ class TableRowsTest {
                 Dao(dao.name, dao.functions().map { DaoFunction(it.name, it.text.withoutComments()) }, otherCode = (code - file.path).values.toList())
             }
         }
+    }
+
+    private companion object {
+        /** Tables whose rows go as soon as the server has them, each with why nothing is lost. */
+        val QUEUES = mapOf(
+            "PendingWriteEntity" to "the outbox (ADR 0027): a row is a copy to send, and what the user made stays in the feature's own store",
+        )
     }
 }

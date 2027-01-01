@@ -144,14 +144,16 @@ The in-memory builder is the only platform-specific part (Android needs a `Conte
 // core/database — commonTest/.../articles/ArticleDaoIntegrationTest.kt (live code)
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArticleDaoIntegrationTest {
-    private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = runTest {
+    private fun withDatabase(block: suspend TestScope.(AppDatabase) -> Unit) = runTest {
         val db = inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
         try {
-            block(db.articleDao())
+            block(db)
         } finally {
             db.close()
         }
     }
+
+    private fun withDao(block: suspend TestScope.(ArticleDao) -> Unit) = withDatabase { block(it.articleDao()) }
 
     @Test
     fun replaceAll_dropsTheOldCache_andStoresThePageState() = withDao { dao ->

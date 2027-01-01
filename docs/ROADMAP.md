@@ -2412,7 +2412,7 @@ Goal: a developer can't leave data on the device by accident, neither when every
 - [x] KMP-6703: every table states how its rows go away, checked by a code rule and asked for by `new-table.sh`
 - [x] KMP-6704: a small multi-step example, and a guide on where to keep what
 - [x] KMP-6705: the guide says what survives in the background, after the system ended the app and after the user closed it, on each platform (asked for by the owner on 2026-12-29)
-- [ ] KMP-6706: the rule for tables also checks that the app runs the cleanup, and knows rows that go with their parent (asked for by the owner on 2027-01-01)
+- [ ] KMP-6706: the rule for tables also checks that the app runs the cleanup, that sent rows and the user's own rows never go on their own, and that child rows go with their parent (asked for by the owner on 2027-01-01)
 - [x] KMP-67xx: close-out
 
 **Verify:** the leftover test is green on Android 8, 14 and 17 and on iOS, and an expired value is never read, at the exact moment and after a restart.

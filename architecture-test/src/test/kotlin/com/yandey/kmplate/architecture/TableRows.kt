@@ -5,39 +5,76 @@ package com.yandey.kmplate.architecture
  * without comments, so its own test can hand it tables that break it.
  *
  * It can't know that a cleanup runs often enough, or that its limit fits. That stays with the author and the DAO's test.
+ *
+ * @param queues the entities whose rows are deleted as soon as they are sent
  */
 internal class TableRows(
     private val tables: List<Table>,
     private val daos: List<Dao>,
+    private val queues: Set<String> = emptySet(),
 ) {
-    /** One line for every table whose rows may stay forever, with what to do. */
+    /** One line for every table whose rows may stay forever, or go too early, with what to do. */
     fun problems(): List<String> = tables.flatMap { table ->
-        if (table.ends.isEmpty()) {
-            listOf("${table.entity}: add @RowsLiveUntil(…), without an answer the table only grows")
+        val found = if (table.ends.isEmpty()) {
+            listOf("add @RowsLiveUntil(…), without an answer the table only grows")
         } else {
-            table.ends.mapNotNull { end -> missing(table, end)?.let { "${table.entity}: $end needs $it" } }
+            listOfNotNull(contradiction(table)) + table.ends.mapNotNull { end -> missing(table, end)?.let { "$end needs $it" } }
         }
+        found.map { "${table.entity}: $it" }
     }
 
-    /** What [table] lacks to do what [end] says, or null. */
-    private fun missing(table: Table, end: String): String? = when (end) {
-        "REPLACED" -> "a @Transaction function that deletes the old rows and writes the new ones, and a caller".takeUnless {
+    private fun contradiction(table: Table): String? = when {
+        REMOVED_BY_USER in table.ends && (REPLACED in table.ends || TOO_OLD in table.ends) -> "$REMOVED_BY_USER rows never go on their own, so $REPLACED and $TOO_OLD don't fit"
+        SENT in table.ends && REPLACED in table.ends -> "$REPLACED would also delete the rows that aren't sent yet"
+        else -> null
+    }
+
+    /** What [table] lacks to do what [end] says, or null. [children] are the tables that ask, so that a circle ends. */
+    private fun missing(
+        table: Table,
+        end: String,
+        children: Set<Table> = emptySet(),
+    ): String? {
+        val parents = tables.filter { it.entity in table.parents && it != table && it !in children && end in it.ends }
+        return if (parents.any { missing(it, end, children + table) == null }) null else missingInDaos(table, end)
+    }
+
+    private fun missingInDaos(table: Table, end: String): String? = when (end) {
+        REPLACED -> "a @Transaction function that gets the new rows, deletes the old ones and writes, and a caller".takeUnless {
             table.hasOneRow || isRun(table) { function, dao -> function.replaces(table, dao) }
         }
 
-        "TOO_OLD" -> "a DELETE that compares a time (<), and a caller: best the function that writes new rows".takeUnless {
-            isRun(table) { function, _ -> table.isDeletedBy(function) && function.comparesATime }
+        TOO_OLD -> if (SENT in table.ends) {
+            "a DELETE by the time a row was sent (sent_at_millis < :millis), so that one that isn't sent stays, and a caller".takeUnless { expires(table) { it.looksAtTheSending } }
+        } else {
+            "a DELETE that compares a time (<), and a caller: best the function that writes new rows".takeUnless { expires(table) { true } }
         }
 
-        "SENT" -> "a DELETE for the rows that were sent, and a caller".takeUnless {
-            isRun(table) { function, _ -> table.isDeletedBy(function) && function.picksRows }
+        SENT -> missingForSent(table)
+
+        REMOVED_BY_USER -> missingForUser(table)
+
+        else -> "a rule in TableRows: it isn't a RowEnd this knows"
+    }
+
+    private fun expires(table: Table, condition: (DaoFunction) -> Boolean) =
+        isRun(table) { function, _ -> table.isDeletedBy(function) && function.comparesATime && condition(function) }
+
+    private fun missingForSent(table: Table): String? = when {
+        TOO_OLD in table.ends || REMOVED_BY_USER in table.ends -> null
+        table.entity !in queues -> "$TOO_OLD or $REMOVED_BY_USER next to it, which says when a sent row may go. A queue that empties itself is named in TableRowsTest"
+        else -> "a DELETE for the rows that were sent, and a caller".takeUnless { isRun(table) { function, _ -> table.isDeletedBy(function) && function.picksRows } }
+    }
+
+    private fun missingForUser(table: Table): String? = when {
+        isRun(table) { function, dao ->
+            table.isDeletedBy(function) && (function.comparesATime || function.replaces(table, dao))
+        } -> "that nothing else deletes its rows: a DAO replaces or expires them"
+
+        // Called by a class that has the DAO, and not by the function that writes: somebody asks for it.
+        else -> "a DELETE that is called when the user asks".takeUnless {
+            isRun(table) { function, dao -> table.isDeletedBy(function) && (!dao.isUsed || function.name in dao.calls) }
         }
-
-        "REMOVED_BY_USER" -> "a DELETE, and a caller".takeUnless { isRun(table) { function, _ -> table.isDeletedBy(function) } }
-
-        "WITH_PARENT" -> "a ForeignKey to another table with onDelete = ForeignKey.CASCADE".takeUnless { table.parents.any { it != table.entity } }
-
-        else -> "a rule in TableRows for this answer"
     }
 
     /**
@@ -50,10 +87,17 @@ internal class TableRows(
         return using.any { dao -> dao.functions.any { cleansUp(it, dao) && (!isUsed || it in dao.calledFunctions) } }
     }
 
-    /** Deletes and writes in one transaction, itself or through functions of the same DAO. */
+    /** Gets the new rows, then deletes and writes in one transaction, itself or through functions of the same DAO. */
     private fun DaoFunction.replaces(table: Table, dao: Dao): Boolean {
         val steps = dao.reachedFrom(listOf(this))
-        return "@Transaction" in code && steps.any(table::isDeletedBy) && steps.any(table::isWrittenBy)
+        return "@Transaction" in code && table.isGivenTo(this) && steps.any(table::isDeletedBy) && steps.any(table::isWrittenBy)
+    }
+
+    private companion object {
+        const val REPLACED = "REPLACED"
+        const val TOO_OLD = "TOO_OLD"
+        const val SENT = "SENT"
+        const val REMOVED_BY_USER = "REMOVED_BY_USER"
     }
 }
 
@@ -78,6 +122,8 @@ internal data class Table(
 
     /** Its key is a constant, so a write can only replace the row. */
     val hasOneRow: Boolean = ONE_ROW.containsMatchIn(code)
+
+    fun isGivenTo(function: DaoFunction): Boolean = entityType.containsMatchIn(function.code)
 
     fun isIn(function: DaoFunction): Boolean = mention.containsMatchIn(function.code)
 
@@ -104,12 +150,14 @@ internal data class DaoFunction(
     val code: String,
 ) {
     val comparesATime: Boolean get() = "<" in condition
+    val looksAtTheSending: Boolean get() = SENDING.containsMatchIn(condition)
     val picksRows: Boolean get() = "@Delete" in code || condition.isNotBlank()
 
     /** What follows `WHERE` in its SQL. */
     private val condition get() = CONDITION.find(code)?.groupValues?.get(1).orEmpty()
 
     private companion object {
+        val SENDING = Regex("""\b(sent|submitted|synced)""", RegexOption.IGNORE_CASE)
         val CONDITION = Regex("""\bWHERE\b([^"]*)"""", RegexOption.IGNORE_CASE)
     }
 }
@@ -124,7 +172,8 @@ internal data class Dao(
     private val holder = Regex("""\b(\w+)\s*:\s*$name\b""")
     private val fromDatabase = Regex.escape("${name.replaceFirstChar(Char::lowercase)}()")
 
-    private val calls: List<String> = otherCode.flatMap { code ->
+    /** The names of the functions called from outside. */
+    val calls: List<String> = otherCode.flatMap { code ->
         val receivers = holder.findAll(code).map { it.groupValues[1] }.toSet() + fromDatabase
         Regex("""\b(?:${receivers.joinToString("|")})\s*(?:\.|::)\s*(\w+)""").findAll(code).map { it.groupValues[1] }
     }

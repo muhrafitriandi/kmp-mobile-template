@@ -147,6 +147,8 @@ package $PACKAGE.core.database.placeholder
 
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import $PACKAGE.core.database.RowEnd
+import $PACKAGE.core.database.RowsLiveUntil
 
 /**
  * Room needs at least one table. This one holds nothing: replace it with your first feature's entity in AppDatabase,
@@ -154,10 +156,17 @@ import androidx.room3.PrimaryKey
  *
  * @property id The row id.
  */
+@RowsLiveUntil(RowEnd.REPLACED)
 @Entity(tableName = "placeholder")
 data class PlaceholderEntity(
-    @PrimaryKey val id: Int = 0,
-)
+    @PrimaryKey val id: Int = SINGLE_ROW_ID,
+) {
+    /** The row id. */
+    companion object {
+        /** The id of the one row it could have. */
+        const val SINGLE_ROW_ID: Int = 0
+    }
+}
 EOF
 # The project's Kotlin files have no final newline (ktlint).
 for file in "core/navigation/src/commonMain/kotlin/$PACKAGE_PATH/core/navigation/route/ShellRoute.kt" \
