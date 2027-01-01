@@ -19,6 +19,9 @@
 	<!-- Offer the app's language in Settings also to a user whose phone has only one language (ADR 0039). -->
 	<key>UIPrefersShowingLanguageSettings</key>
 	<true/>
+	<!-- Apple's encryption question, asked at every upload without this. A legal statement: docs/RELEASE.md says when it changes. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- Shown once, before the first Face ID check (core:unlock, ADR 0046). Its translations are in InfoPlist.xcstrings. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>To check that it's you before something private opens.</string>

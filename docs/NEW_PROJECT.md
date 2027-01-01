@@ -114,6 +114,7 @@ Before the first release, add the signing secrets ([RELEASE.md, Signing secrets]
 - [ ] The `PROD_*` Variables: the release builds `prod`
 - [ ] iOS: your app's address in the App Store, in `composeApp/src/iosMain/.../update/StorePage.ios.kt` ("Update" opens the store's start page until then)
 - [ ] iOS: what your app collects, in `iosApp/iosApp/PrivacyInfo.xcprivacy` ([RELEASE.md, The iOS privacy file](RELEASE.md#the-ios-privacy-file))
+- [ ] iOS: whether the encryption answer is true for your app ([RELEASE.md, The iOS encryption answer](RELEASE.md#the-ios-encryption-answer))
 - [ ] Label a PR `release-dry-run` once to check both release builds
 
 ## 5. Keep in sync

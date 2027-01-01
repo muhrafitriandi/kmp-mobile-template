@@ -2522,7 +2522,7 @@ Owner steps:
 Goal: an upload to App Store Connect isn't refused for something the template could have known.
 
 - [ ] KMP-7101: the privacy file, with a reason for each system function the app and its libraries call
-- [ ] KMP-7102: the answer to Apple's encryption question, so it isn't asked at every upload. Needs the owner: it is a legal statement
+- [ ] KMP-7102: the answer to Apple's encryption question, so it isn't asked at every upload. The owner confirmed on 2027-01-02: only standard encryption
 - [ ] KMP-7103: the release check on a PR also compares the privacy file with what the built app really calls
 
 **Verify:** a `release-dry-run` passes on both platforms and fails when a reason is missing.
