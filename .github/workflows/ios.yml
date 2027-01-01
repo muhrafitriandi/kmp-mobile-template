@@ -146,6 +146,11 @@ jobs:
           set -o pipefail
           xcodebuild build -project iosApp/iosApp.xcodeproj -scheme "KMPlate Dev" \
             -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log
+          # Without its file, a notification would play the phone's own sound (ADR 0047).
+          for sound in core/notification/src/androidMain/res/raw/*; do
+            ls ~/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/*-iphonesimulator/*.app/"$(basename "$sound")" ||
+              { echo "::error::$(basename "$sound") is not in the iOS app"; exit 1; }
+          done
       - if: failure()
         run: |
           msg=$( (grep -A12 "What went wrong" gradle.log 2>/dev/null; grep -E "error:" xcodebuild.log 2>/dev/null) | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')

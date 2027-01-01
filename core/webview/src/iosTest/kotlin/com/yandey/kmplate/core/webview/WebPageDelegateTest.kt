@@ -118,7 +118,9 @@ class WebPageDelegateTest {
 
     private companion object {
         const val PAGE = "https://help.example.com/faq"
-        const val POLLS = 200
         const val POLL_SECONDS = 0.1
+
+        /** A minute: the first page also starts WebKit, which has taken more than 20 s on a CI Mac. */
+        const val POLLS = 600
     }
 }

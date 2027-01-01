@@ -67,4 +67,10 @@ internal enum class ArticleListMenuItem {
 
     /** The reports sample: a flow of several screens over one draft (ADR 0044). */
     REPORTS,
+
+    /** The reminders sample: a notification that opens its screen (ADR 0045). */
+    REMINDERS,
+
+    /** The private note sample: a screen only the phone's owner opens (ADR 0046). */
+    PRIVATE_NOTE,
 }
