@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Adds a Room table to a database (AppDatabase by default): the entity, its DAO, the database entries, the Koin binding and
 # the tests.
-# Usage: scripts/new-table.sh <feature> <Model> --rows <end> [--table <name>] [--database <Name>Database [--reason "<why>"]]
+# Usage: scripts/new-table.sh <feature> <Model> --rows <end> [--parent <Model>] [--table <name>] [--database <Name>Database [--reason "<why>"]]
 #   <feature>       one lowercase word, the package under core.database: orders -> core/database/.../orders/
 #   <Model>         the row's class prefix: Order -> OrderEntity, OrderDao, orderDao()
-#   --rows replaced|too-old|sent|user   how a row goes away (@RowsLiveUntil): the next load replaces it, it is deleted after a
-#                   limit, the server has it, or the user deletes it. Writes the DAO's query for it.
+#   --rows replaced|too-old|sent|user|parent   how a row goes away (@RowsLiveUntil): the next load replaces it, it is deleted
+#                   after a limit, the server has it, the user deletes it, or it goes with the row it belongs to. Writes the
+#                   DAO's function for it, which TableRowsTest wants called as soon as a feature uses the DAO.
+#   --parent Order  for --rows parent: the table it belongs to, in the same database, with a Long id (OrderEntity)
 #   --table order   the table name (default: <Model> in snake_case, OrderLine -> order_line)
 #   --database CacheDatabase  another database (ADR 0026). Its first table creates it: the @Database class at version 1,
 #                   its file (DatabaseFiles.CACHE_DATABASE = "cache.db"), its binding through DatabaseFactory and its UserDataStore. Creating
@@ -17,7 +19,7 @@
 # remove the samples. Then ./gradlew check. Guide: kmp-data-layer "Adding an entity".
 set -euo pipefail
 
-usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/scaffold.sh
 . "$root/scripts/lib/scaffold.sh"
@@ -25,10 +27,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 2 ] || usage
 feature="$1" model="$2"
 shift 2
-table="" rows="" Database="AppDatabase" reason=""
+table="" rows="" parent="" Database="AppDatabase" reason=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --rows) [ $# -ge 2 ] || usage; rows="$2"; shift 2 ;;
+    --parent) [ $# -ge 2 ] || usage; parent="$2"; shift 2 ;;
     --table) [ $# -ge 2 ] || usage; table="$2"; shift 2 ;;
     --database) [ $# -ge 2 ] || usage; Database="$2"; shift 2 ;;
     --reason) [ $# -ge 2 ] || usage; reason="$2"; shift 2 ;;
@@ -42,8 +45,15 @@ case "$rows" in
   too-old) end=TOO_OLD ;;
   sent) end=SENT ;;
   user) end=REMOVED_BY_USER ;;
-  *) fail "how does a row of $model go away? --rows replaced | too-old | sent | user (kmp-data-layer \"How rows go away\")" ;;
+  parent) end=WITH_PARENT ;;
+  *) fail "how does a row of $model go away? --rows replaced | too-old | sent | user | parent (kmp-data-layer \"How rows go away\")" ;;
 esac
+if [ "$rows" = parent ]; then
+  [[ "$parent" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "--rows parent needs --parent <Model>, the table its rows belong to, e.g. --parent Order"
+  [ "$parent" != "$model" ] || fail "a row of $model can't go with its own table: the first one has no parent"
+else
+  [ -z "$parent" ] || fail "--parent is only for --rows parent"
+fi
 [ -n "$table" ] || table="$(printf '%s' "$model" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')"
 [[ "$table" =~ ^[a-z][a-z0-9_]*$ ]] || fail "--table must be lowercase snake_case, e.g. order_line"
 [[ "$Database" =~ ^[A-Z][A-Za-z0-9]*Database$ ]] || fail "--database must be a class name ending in Database, e.g. CacheDatabase"
@@ -97,6 +107,20 @@ if [ "$first_table" = 0 ] && [ ! -e "$schema_dir/$version.json" ]; then
   fail "$schema_dir/$version.json is missing: build once (./gradlew :core:database:kspAndroidMain) so Room exports version $version, commit it, then run this again"
 fi
 
+# The parent: its class, its table and its key.
+if [ -n "$parent" ]; then
+  Parent="${parent}Entity"
+  parent_file="$(find "$(src commonMain)" -name "$Parent.kt" | head -n 1)"
+  { [ -n "$parent_file" ] && [ "$new_database" = 0 ] && grep -vE '^[[:space:]]*//' "$database" | grep -q "$Parent::class"; } || fail "$Database has no $Parent: a row can only go with a row of the same database"
+  grep -qE '@PrimaryKey(\([^)]*\))? val id: Long' "$parent_file" || fail "$Parent needs '@PrimaryKey val id: Long' for --parent"
+  parent_table="$(sed -nE 's/.*tableName = "([a-z0-9_]+)".*/\1/p' "$parent_file" | head -n 1)"
+  [ -n "$parent_table" ] || fail "$Parent has no tableName"
+  parent_package="$(sed -n 's/^package //p' "$parent_file")"
+  parent_id="$(printf '%s' "${parent:0:1}" | tr '[:upper:]' '[:lower:]')${parent:1}Id" # Order -> orderId
+  parent_column="$(printf '%s' "$parent" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')_id" # order_id
+  parent_dao="${parent_id%Id}Dao"
+fi
+
 # Rewrites one line of the database (by its line number) with a perl substitution. Fails when the line doesn't match.
 edit_line() {
   local number="$1" expression="$2" before
@@ -115,58 +139,126 @@ append_to_list() {
   grep -qF "$2" "$database" || fail "could not add $2 to '$1' in $database (undo this run with git)"
 }
 
-# 1. Entity and DAO.
+# 1. Entity and DAO. What the entity of a child table has on top of the others.
+parent_imports="" parent_doc="" parent_property="" entity_annotation="@Entity(tableName = \"$table\")"
+if [ -n "$parent" ]; then
+  parent_imports="
+import androidx.room3.ForeignKey
+import androidx.room3.Index"
+  [ "$parent_package" = "$db.$feature" ] || parent_imports="$parent_imports
+import $parent_package.$Parent"
+  parent_doc="
+ * @property $parent_id The row of \`$parent_table\` it belongs to. It must exist before this row is written."
+  parent_property="
+    @ColumnInfo(name = \"$parent_column\") val $parent_id: Long,"
+  entity_annotation="@Entity(
+    tableName = \"$table\",
+    foreignKeys = [ForeignKey(entity = $Parent::class, parentColumns = [\"id\"], childColumns = [\"$parent_column\"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(\"$parent_column\")],
+)"
+fi
 write "$entity_file" <<EOF
 package $db.$feature
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
-import androidx.room3.PrimaryKey
+import androidx.room3.PrimaryKey$parent_imports
 import $db.RowEnd
 import $db.RowsLiveUntil
 
 /**
  * One row of \`$table\`. Replace the columns with yours before the first release: a column added later needs a version bump.
  *
- * @property id The row id, from the source that owns the data.
+ * @property id The row id, from the source that owns the data.$parent_doc
  * @property title What the row shows.
  * @property updatedAtMillis When the row was last written, in epoch millis.
  */
 @RowsLiveUntil(RowEnd.$end)
-@Entity(tableName = "$table")
+$entity_annotation
 data class $Entity(
-    @PrimaryKey val id: Long,
+    @PrimaryKey val id: Long,$parent_property
     val title: String,
     @ColumnInfo(name = "updated_at_millis") val updatedAtMillis: Long,
 )
 EOF
 
+dao_imports="" test_imports="" parent_row="" parent_argument=""
 case "$rows" in
   replaced)
-    delete="    /** Deletes every row, before the next load writes its own. */
+    dao_imports="
+import androidx.room3.Transaction"
+    delete="    /** The table becomes exactly [rows], in one transaction: a row the source no longer has goes away. */
+    @Transaction
+    suspend fun replaceAll(rows: List<$Entity>) {
+        deleteAll()
+        upsert(rows)
+    }
+
+    /** Deletes every row. Only [replaceAll] calls it. */
     @Query(\"DELETE FROM \`$table\`\")
     suspend fun deleteAll()"
     delete_test="    @Test
-    fun deleteAll_leavesNoRow() = withDao { dao ->
-        dao.upsert(listOf(row(1)))
+    fun replaceAll_leavesOnlyTheNewRows() = withDao { dao ->
+        dao.replaceAll(listOf(row(1), row(2)))
 
-        dao.deleteAll()
+        dao.replaceAll(listOf(row(2, title = \"Changed\"), row(3)))
 
-        dao.observeAll().first() shouldBe emptyList()
+        dao.observeAll().first() shouldBe listOf(row(2, title = \"Changed\"), row(3))
     }" ;;
   too-old)
-    delete="    /** Deletes the rows written before [millis]. Call it whenever you write new ones. */
+    dao_imports="
+import androidx.room3.Transaction
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days"
+    delete="    /** Writes [rows], and deletes the ones last written more than [KEPT_FOR] before [nowMillis]. */
+    @Transaction
+    suspend fun store(rows: List<$Entity>, nowMillis: Long) {
+        deleteOlderThan(nowMillis - KEPT_FOR.inWholeMilliseconds)
+        upsert(rows)
+    }
+
+    /** Deletes the rows written before [millis]. Only [store] calls it. */
     @Query(\"DELETE FROM \`$table\` WHERE updated_at_millis < :millis\")
-    suspend fun deleteOlderThan(millis: Long)"
+    suspend fun deleteOlderThan(millis: Long)
+
+    /** The limit of [store]. */
+    companion object {
+        /** How long a row is kept. Choose what fits the data. */
+        val KEPT_FOR: Duration = 30.days
+    }"
     delete_test="    @Test
-    fun deleteOlderThan_keepsTheRowsFromThatTimeOn() = withDao { dao ->
-        dao.upsert(listOf(row(1)))
+    fun store_deletesTheRowsOlderThanTheLimit_andKeepsTheOneExactlyAtIt() = withDao { dao ->
+        val limit = $Dao.KEPT_FOR.inWholeMilliseconds
+        dao.store(listOf(row(1)), nowMillis = 1_000)
 
-        dao.deleteOlderThan(1_000)
-        dao.observeAll().first() shouldBe listOf(row(1))
+        dao.store(listOf(row(2)), nowMillis = 1_000 + limit)
+        dao.observeAll().first() shouldBe listOf(row(1), row(2))
 
-        dao.deleteOlderThan(1_001)
+        dao.store(emptyList(), nowMillis = 1_001 + limit)
         dao.observeAll().first() shouldBe emptyList()
+    }" ;;
+  parent)
+    delete=""
+    test_imports="
+import androidx.room3.useWriterConnection"
+    [ "$parent_package" = "$db.$feature" ] || test_imports="$test_imports
+import $parent_package.$Parent"
+    parent_row="
+            db.$parent_dao().upsert(listOf($Parent(id = 1, title = \"Parent\", updatedAtMillis = 1_000)))"
+    parent_argument="$parent_id = 1, "
+    delete_test="    @Test
+    fun aRow_goesWithTheRowItBelongsTo() = runTest {
+        val db = inMemoryDatabaseBuilder<$Database>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
+        try {
+            db.$parent_dao().upsert(listOf($Parent(id = 1, title = \"Parent\", updatedAtMillis = 1_000)))
+            db.$dao().upsert(listOf(row(1), row(2)))
+
+            db.useWriterConnection { connection -> connection.usePrepared(\"DELETE FROM \`$parent_table\` WHERE id = 1\") { it.step() } }
+
+            db.$dao().observeAll().first() shouldBe emptyList()
+        } finally {
+            db.close()
+        }
     }" ;;
   *)
     delete="    /** Deletes the row [id]. */
@@ -181,12 +273,15 @@ case "$rows" in
         dao.observeAll().first() shouldBe listOf(row(2))
     }" ;;
 esac
+[ -z "$delete" ] || delete="
+
+$delete"
 write "$dao_file" <<EOF
 package $db.$feature
 
 import androidx.room3.Dao
 import androidx.room3.Query
-import androidx.room3.Upsert
+import androidx.room3.Upsert$dao_imports
 import kotlinx.coroutines.flow.Flow
 
 /** The \`$table\` table. Reads are flows, so the UI follows every write (kmp-data-layer: Room is the source of truth). */
@@ -198,9 +293,7 @@ interface $Dao {
 
     /** Inserts the rows, or replaces those with the same id. */
     @Upsert
-    suspend fun upsert(rows: List<$Entity>)
-
-$delete
+    suspend fun upsert(rows: List<$Entity>)$delete
 }
 EOF
 
@@ -328,7 +421,7 @@ import $db.$Database
 import $db.buildDatabase
 import $base.core.testing.coroutines.TestAppDispatchers
 import $base.core.testing.database.inMemoryDatabaseBuilder
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldBe$test_imports
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -341,14 +434,14 @@ import kotlin.test.Test
 class ${Dao}IntegrationTest {
     private fun withDao(block: suspend TestScope.($Dao) -> Unit) = runTest {
         val db = inMemoryDatabaseBuilder<$Database>().buildDatabase(TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)))
-        try {
+        try {$parent_row
             block(db.$dao())
         } finally {
             db.close()
         }
     }
 
-    private fun row(id: Long, title: String = "Row \$id") = $Entity(id = id, title = title, updatedAtMillis = 1_000)
+    private fun row(id: Long, title: String = "Row \$id") = $Entity(id = id, ${parent_argument}title = title, updatedAtMillis = 1_000)
 
     @Test
     fun upsertedRows_areObservedById_andASameIdReplacesTheRow() = withDao { dao ->
@@ -417,6 +510,9 @@ else
   echo "Build once so Room exports $schema_dir/$next.json, and commit it with the change."
 fi
 echo "Next: replace the columns and queries with yours, then ./gradlew check."
+if [ -n "$parent" ] && ! { grep -q 'val title: String,' "$parent_file" && grep -q 'val updatedAtMillis: Long,' "$parent_file"; }; then
+  echo "Note: ${Dao}IntegrationTest writes a $Parent with the columns a new table has. Give it yours."
+fi
 if [ "$in_sample_block" = 1 ]; then
   echo "Note: the samples are still in, so the table joined their lists in AppDatabase. Run scripts/remove-samples.sh before adding"
   echo "tables you keep: it resets AppDatabase to the shell's version 1 and would leave $Dao without its table."

@@ -23,7 +23,10 @@ internal object AppSources {
     val all: List<KoFileDeclaration> by lazy { Konsist.scopeFromProject().files.filter(::isAppSource) }
 
     /** The file's code with comments removed, so KDoc that names a forbidden API doesn't count as using it. */
-    fun KoFileDeclaration.code(): String = text.replace(comments, "")
+    fun KoFileDeclaration.code(): String = text.withoutComments()
+
+    /** The same for the text of a single declaration. */
+    fun String.withoutComments(): String = replace(comments, "")
 
     /** Path from the repo root with `/` separators on every OS (`/core/network/src/…`); Konsist uses `\` on Windows. */
     val KoFileDeclaration.repoPath: String

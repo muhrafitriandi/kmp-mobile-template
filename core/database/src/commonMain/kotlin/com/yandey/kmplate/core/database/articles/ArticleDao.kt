@@ -48,16 +48,21 @@ interface ArticleDao {
 
     /**
      * One article fetched on its own ([ArticleEntity.position] null): inserted, or updated in place. A listed article keeps
-     * its place in the list.
+     * its place in the list. The others fetched on their own go after [UNLISTED_FOR], also when the list is never loaded again.
      */
     @Transaction
     suspend fun upsertOne(article: ArticleEntity) {
+        deleteUnlistedOlderThan(article.storedAtMillis - UNLISTED_FOR.inWholeMilliseconds)
         upsert(listOf(article.copy(position = articleById(article.id)?.position)))
     }
 
     /** Empties the list, and deletes the articles fetched on their own that were stored before [millis]. Only [replaceAll] calls it. */
     @Query("DELETE FROM articles WHERE position IS NOT NULL OR stored_at_millis < :millis")
     suspend fun deleteListedAndOlderThan(millis: Long)
+
+    /** Deletes the articles fetched on their own that were stored before [millis]. Only [upsertOne] calls it. */
+    @Query("DELETE FROM articles WHERE position IS NULL AND stored_at_millis < :millis")
+    suspend fun deleteUnlistedOlderThan(millis: Long)
 
     /** Inserts [articles], or updates the ones already cached. */
     @Upsert
@@ -67,7 +72,7 @@ interface ArticleDao {
     @Upsert
     suspend fun upsertPageState(state: ArticlePageStateEntity)
 
-    /** The limit of [replaceAll]. */
+    /** The limit of [replaceAll] and [upsertOne]. */
     companion object {
         /** How long an article fetched on its own is kept. The list never replaces it, so nothing else would delete it. */
         val UNLISTED_FOR: Duration = 7.days

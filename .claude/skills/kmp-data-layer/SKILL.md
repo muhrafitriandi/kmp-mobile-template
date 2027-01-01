@@ -258,7 +258,7 @@ interface ArticleDao {
 
 ### Adding an entity (or a table to an existing feature)
 
-**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> --rows replaced|too-old|sent|user [--table <name>] [--database <Name>Database]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` and the delete query for `--rows` ([How rows go away](#how-rows-go-away)), its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. `--database` puts the table in another database (default `AppDatabase`). When that database doesn't exist yet, the table creates it at version 1 and `--reason "<why>"` is required ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)): the script writes the `@Database` class with the reason in its KDoc, its file name in `DatabaseFiles`, and its `@Single` binding in `CoreDatabaseModule`. Every later table in it migrates it like any other. By hand, the steps are:
+**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> --rows replaced|too-old|sent|user|parent [--parent <Model>] [--table <name>] [--database <Name>Database]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` and the cleanup for `--rows` ([How rows go away](#how-rows-go-away)), its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. `--database` puts the table in another database (default `AppDatabase`). When that database doesn't exist yet, the table creates it at version 1 and `--reason "<why>"` is required ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)): the script writes the `@Database` class with the reason in its KDoc, its file name in `DatabaseFiles`, and its `@Single` binding in `CoreDatabaseModule`. Every later table in it migrates it like any other. By hand, the steps are:
 
 1. Entity and DAO in `core/database/src/commonMain/…/core/database/<feature>/`.
 2. Add the entity to `@Database(entities = …)` and an `abstract fun <noun>Dao()` to `AppDatabase`.
@@ -272,7 +272,7 @@ interface ArticleDao {
 
 ### How rows go away
 
-**[Project]** Every entity says how its rows go away with `@RowsLiveUntil` (`core:database`), and `TableRowsTest` (`:architecture-test`) checks that a DAO has the query for it. A table without an answer only grows, and nobody notices on a new phone.
+**[Project]** Every entity says how its rows go away with `@RowsLiveUntil` (`core:database`). `TableRowsTest` (`:architecture-test`, part of `check`) fails when an entity doesn't say it, when no DAO has the query for it, and when **no code calls that query**. A table without an answer only grows, and nobody notices on a new phone.
 
 ```kotlin
 // core/database — articles/ArticleEntity.kt (live code, abridged)
@@ -282,12 +282,16 @@ interface ArticleDao {
 
 | `RowEnd` | For | How |
 | --- | --- | --- |
-| `REPLACED` | a cached list, a table of one row | the load deletes and inserts in one `@Transaction` (`replaceAll`) |
-| `TOO_OLD` | a log; an item that no list replaces | `DELETE … WHERE <time> < :millis`, called whenever newer rows are written, with a named limit |
+| `REPLACED` | a cached list, a table of one row | the load deletes and inserts in one `@Transaction` (`replaceAll`); a table of one row has `@PrimaryKey val id: Int = SINGLE_ROW_ID` |
+| `TOO_OLD` | a log; an item that no list replaces | `DELETE … WHERE <time> < :millis` with a named limit, called in the `@Transaction` that writes newer rows |
 | `SENT` | writes that wait for the server (`pending_writes`) | deleted once the server has them, never by age: the user would lose what they did |
 | `REMOVED_BY_USER` | what the user made and expects to find again | deleted when they ask |
+| `WITH_PARENT` | rows that belong to a row of another table (the lines of an order) | `ForeignKey(…, onDelete = ForeignKey.CASCADE)` and an index on its column; the parent has an answer of its own |
 
 - **[Project] Look for the row that no query reaches.** An article opened from a deep link isn't in the list, so replacing the list never deleted it: `ArticleEntity` needs both answers.
+- **[Project] Clean up where you write.** A table can only grow when something is written, so that is the moment that never fails to come. A periodic task passes the check too (the background work sample shows one), but iOS may not run it for weeks.
+- **[Project] The check can't judge everything:** whether the limit fits the data, or whether the caller itself ever runs. The DAO's integration test shows that the right rows go.
+- **[Kotlin] Write a parent before its children,** and never delete and insert it to change it: the delete takes the children along. `@Upsert` changes the row in place. A `replaceAll` of the parent's table empties the child table too, so load both in one transaction.
 - **[Project] No general expiry for tables** (ADR 0044): every query would need the filter. A draft that is over after a while goes into a [temporary store](#temporary-stores).
 
 ### Encrypted columns

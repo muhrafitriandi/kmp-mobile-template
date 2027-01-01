@@ -20,7 +20,7 @@ SCAFFOLD_NO_FORMAT=1 bash scripts/new-core-module.sh payments --for data
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders Order --rows replaced
 # shellcheck disable=SC2086 # GRADLE may carry arguments
 ${GRADLE:-./gradlew} --quiet :core:database:kspAndroidMain
-SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderLine --rows sent
+SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderLine --rows parent --parent Order
 # A second database (ADR 0026): its first table creates it at version 1, Room exports it, and the next table migrates it.
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderSnapshot --rows too-old --database CacheDatabase --reason "a copy of the server's orders, safe to delete and fetch again."
 # shellcheck disable=SC2086 # GRADLE may carry arguments
@@ -29,7 +29,7 @@ SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderSnapshotNote --rows u
 # A long list is written over several lines, as in the template's own database: a third table must still get its migration.
 app_database="$(find core/database/src/commonMain -name AppDatabase.kt)"
 perl -i -pe 's{^(\s*)autoMigrations = \[(.*)\],$}{$1autoMigrations = [\n$1    $2,\n$1],}' "$app_database"
-SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderTag --rows user
+SCAFFOLD_NO_FORMAT=1 bash scripts/new-table.sh orders OrderTag --rows sent
 grep -qF "AutoMigration(from = 2, to = 3)" "$app_database" || { echo "error: new-table.sh added no migration to version 3" >&2; exit 1; }
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders OrderFilters
 SCAFFOLD_NO_FORMAT=1 bash scripts/new-store.sh orders Checkout --preload
