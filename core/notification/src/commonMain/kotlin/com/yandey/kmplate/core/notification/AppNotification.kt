@@ -40,11 +40,16 @@ data class AppNotification(
  *
  * @property id Stable: a new one is a new topic, and the user's choice for the old one is lost.
  * @property name What the user reads in Android's settings.
+ * @property sound What it sounds like. Android fixes it when the topic first shows: a new one alone reaches only new installs.
+ * @property version Raise it together with [sound], to give a new sound to people who have the app. Who changed the topic in
+ * Android's settings keeps it as it is. Never lower it. iOS doesn't need it.
  */
 @Serializable
 data class NotificationTopic(
     val id: String,
     val name: String,
+    val sound: NotificationSound = NotificationSound.Default,
+    val version: Int = 1,
 )
 
 private const val MAX_ACTIONS = 3

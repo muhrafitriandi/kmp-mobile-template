@@ -4,8 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.common.result.fold
 import com.yandey.kmplate.core.notification.AppNotification
+import com.yandey.kmplate.core.notification.BundledSound
 import com.yandey.kmplate.core.notification.NotificationAction
 import com.yandey.kmplate.core.notification.NotificationError
+import com.yandey.kmplate.core.notification.NotificationSound
 import com.yandey.kmplate.core.notification.NotificationTopic
 import com.yandey.kmplate.core.notification.Notifications
 import com.yandey.kmplate.core.platform.ExternalActions
@@ -78,7 +80,7 @@ internal class RemindersHomeViewModel(
             id = REMINDER,
             title = words.title,
             text = state.value.text.trim(),
-            topic = NotificationTopic(TOPIC, words.topic),
+            topic = NotificationTopic(TOPIC, words.topic, NotificationSound.Custom(BundledSound.REMINDER_BELL)),
             link = REMINDERS_LINK,
             image = state.value.picture,
             actions = listOf(
