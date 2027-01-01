@@ -70,9 +70,10 @@ abstract class MviViewModel<S, E, F>(initialState: S) : ViewModel() {
     }
 
     /**
-     * Keeps one declared field in [handle] under [key], so it survives process death (kmp-presentation-mvi, "Process death"):
-     * a saved value is restored into the state now with [restore], and every later change of [field] is saved. Only for user
-     * input that can't be reloaded, and only types both platforms can save (primitives, `String`, lists of those).
+     * Keeps one declared field in [handle] under [key], so it survives process death on Android. **iOS loses it** when the process ends:
+     * input that must survive there too goes to a temporary store (kmp-data-layer, "What survives when the user leaves").
+     * A saved value is restored into the state now with [restore], and every later change of [field] is saved. Only for short
+     * user input that can't be reloaded, and only types both platforms can save (primitives, `String`, lists of those).
      */
     protected fun <T> saveInHandle(
         handle: SavedStateHandle,

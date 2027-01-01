@@ -179,4 +179,11 @@ class DependencyRulesTest {
         assertAllowed(":core:testing", ":core:notification")
         assertForbidden(":core:notification", ":core:network")
     }
+
+    @Test
+    fun `core unlock is a presentation capability`() {
+        assertAllowed(":feature:auth:presentation", ":core:unlock")
+        assertForbidden(":feature:auth:data", ":core:unlock")
+        assertForbidden(":core:unlock", ":core:security")
+    }
 }

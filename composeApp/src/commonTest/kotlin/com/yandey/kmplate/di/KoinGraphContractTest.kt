@@ -34,6 +34,7 @@ import com.yandey.kmplate.core.network.header.ClientIdHeaderProvider
 import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
+import com.yandey.kmplate.core.notification.NotificationActionHandler
 import com.yandey.kmplate.core.notification.Notifications
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.platform.file.PickedFiles
@@ -57,6 +58,7 @@ import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -193,6 +195,14 @@ abstract class KoinGraphContractTest {
         periodic.map { it.value } shouldContain "demo.cleanup" // sample:backgroundtasks
         // Building the runner fails when two handlers share a type.
         koin.get<TaskRunner>().definitions.map { it.type }.toSet() shouldContainAll periodic
+    }
+
+    @Test
+    fun everyButtonOfANotification_hasItsHandler() {
+        val ids = koin.getAll<NotificationActionHandler>().map { it.id }
+
+        ids.shouldBeUnique()
+        ids shouldContainAll listOf("reminders.done", "reminders.again") // sample:reminders
     }
 
     @Test

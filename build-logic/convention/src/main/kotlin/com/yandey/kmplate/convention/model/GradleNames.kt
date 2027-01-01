@@ -109,12 +109,14 @@ object ArchitectureScope {
         "data/*/src/**/*.kt",
     )
 
-    /** String resources and the iOS app's Info.plist, for `LocalizationTest` (every locale has every key; iOS lists them). */
+    /** For `LocalizationTest`, string resources and the iOS app's Info.plist (every locale has every key; iOS lists them); for `NotificationSoundsTest`, the sounds and the Xcode project. */
     val RESOURCE_GLOBS = listOf(
         "composeApp/src/*/composeResources/**/*.xml",
         "core/*/src/*/composeResources/**/*.xml",
         "feature/*/*/src/*/composeResources/**/*.xml",
         "iosApp/iosApp/Info.plist",
+        "core/notification/src/androidMain/res/raw/*",
+        "iosApp/iosApp.xcodeproj/project.pbxproj",
     )
 }
 
@@ -235,10 +237,19 @@ object CoverageConfig {
         "com.yandey.kmplate.core.webview.WebPageKt*",
         "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
         "com.yandey.kmplate.core.webview.WebPagesUserData*",
-        // The system's notifications: NotificationsTest and NotificationPermissionUiTest on a device.
+        // The system's notifications and its picture decoder: NotificationsTest, NotificationActionReceiverTest, NotificationChannelsTest,
+        // NotificationPicturesTest and NotificationPermissionUiTest on a device.
         "com.yandey.kmplate.core.notification.NotificationTray",
-        "com.yandey.kmplate.core.notification.NotificationsUserData",
+        "com.yandey.kmplate.core.notification.NotificationsUserData*",
+        "com.yandey.kmplate.core.notification.NotificationPictures*",
+        "com.yandey.kmplate.core.notification.NotificationButtonsKt*",
+        "com.yandey.kmplate.core.notification.NotificationChannels*",
+        "com.yandey.kmplate.core.notification.NotificationSounds_androidKt*",
+        "com.yandey.kmplate.core.notification.NotificationActionReceiver*",
+        "com.yandey.kmplate.core.notification.TappedActions*",
         "com.yandey.kmplate.core.notification.NotificationPermission_androidKt*",
+        // The system's question for the phone's owner: UnlockUiTest on a device.
+        "com.yandey.kmplate.core.unlock.Unlock_androidKt*",
     )
 
     /**
