@@ -2450,6 +2450,10 @@ Goal: the app can remind the user of something, without an outside service.
 - [x] KMP-6901: ask for the permission at the right moment, and handle a no
 - [x] KMP-6902: show or schedule a notification, and open the right screen on tap
 - [x] KMP-6903: a working example in a sample screen
+- [x] KMP-6904: the documentation says what a force stop does to a reminder
+- [x] KMP-6905: a picture in a notification, asked for by the owner
+- [x] KMP-6906: buttons on a notification, asked for by the owner
+- [x] KMP-6907: sounds of the app's own, asked for by the owner
 - [x] KMP-69xx: close-out
 
 **Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.
@@ -2461,10 +2465,18 @@ Result (2026-12-27):
 - **A bug the simulator found:** on iOS a notification would have appeared without its title. Fixed; the test that found it passes.
 - **Verified by tests:** on Android a scheduled notification is shown at its time and carries the link that a tap opens; on iOS what the app hands to the system (texts, time, link); in the app that the link opens the screen. Android 8, 14 and 17 ([run 52090328045](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52090328045)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
 - **Not tested:** the tap itself, and the notification on an iPhone's screen. That is the phone check below.
+- **After a force stop (KMP-6904, 2027-01-01):** on the owner's phone a reminder didn't appear after a swipe out of the recent apps, only when the app was opened again. Most likely that phone force stops the app then, which cancels its jobs and alarms. The code stays; the guide, ADR 0045 and `Notifications.schedule` say it now.
+- **Pictures (KMP-6905, 2027-01-01):** `AppNotification.image`, small beside the texts and large when opened. The iOS tests found that a picture whose file was deleted was still attached; fixed. Android 8, 14 and 17 ([run 53135155305](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53135155305)), iOS ([run 53133095322](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53133095322)).
+- **Buttons (KMP-6906, 2027-01-01):** up to three, each opens a screen or does something without the app. Android 8, 14 and 17 ([run 53136654627](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53136654627)), iOS with the next ticket.
+- **Sounds (KMP-6907, ADR 0047, 2027-01-01):** a topic is `Default`, `Silent` or `Custom`, from one WAV for both apps. A higher `version` brings a new sound to people who have the app and leaves what they changed. The file is in the release build of Android and in the iOS app. Android 8, 14 and 17 ([run 53139582556](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53139582556)), iOS ([run 53139584617](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53139584617)).
+- **Not tested:** how a picture, a button and a sound look and sound on a real phone, and that Android keeps a sound the user chose: a test can't choose one the way a user does.
 
 Owner steps:
 - [ ] Accept ADR 0045
-- [ ] On an iPhone and an Android phone: "Reminders", "In 10 seconds", allow, close the app. The notification appears, and a tap opens the screen
+- [ ] On an iPhone and an Android phone: "Reminders", "In 10 seconds", allow, close the app. The notification appears, and a tap opens the screen. On a phone that force stops closed apps (Xiaomi, for one), allow "Autostart" first
+- [ ] Remove the app once before trying the sound: Android keeps the old sound of a topic it knows. Then a reminder in 10 seconds with a picture, the app closed: the bell rings, "Remind me again" brings it back and "Done" removes it. On the iPhone both buttons must be there
+- [ ] The same in silent mode and in Do Not Disturb: no sound
+- [ ] Accept ADR 0047
 
 ## Phase 70: Unlock with fingerprint or face ✅
 
@@ -2486,6 +2498,7 @@ Result (2026-12-27):
 - **Verified by tests:** the note stays closed after a no and on a phone without a passcode. Android 8, 14 and 17 ([run 52093904623](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52093904623)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
 - **Better guidance (KMP-7005, 2026-12-31):** the private note leads a phone without a screen lock to its settings, and says so when the check couldn't run (`UNAVAILABLE`). From Android 11 on only class 3 fingerprints and faces count. Android 8, 14 and 17 ([run 52902970210](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902970210)), iOS ([run 52902972719](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902972719), one part run again because GitHub had no Mac).
 - **A policy per feature (KMP-7006, 2026-12-31):** `UnlockPolicy` says whether the phone's passcode counts. No screen uses `BIOMETRIC_ONLY` yet: a login also needs a token that only a fingerprint or face releases, in a phase and an ADR of its own. Android 8, 14 and 17 ([run 52915006387](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52915006387)), iOS ([run 52915008842](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52915008842)).
+- **A bug the owner found (KMP-7006, 2027-01-01):** with `BIOMETRIC_ONLY`, a phone without a fingerprint or face was led to the screen lock settings. The answer now says what is missing (`NO_SCREEN_LOCK` or `NO_BIOMETRICS`), and each has its own settings page. Android 8, 14 and 17 ([run 53122474340](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53122474340)), iOS ([run 53122476381](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53122476381)).
 - **Not tested:** a real finger or face. That is the phone check below.
 
 Owner steps:
@@ -2493,6 +2506,105 @@ Owner steps:
 - [ ] On an iPhone and an Android phone: "Private note" opens with a finger, a face or the passcode, and stays closed after "Cancel"
 - [ ] On both, with the screen lock removed: "Private note" explains it, "Open settings" opens the settings, and the note opens once a lock is set
 - [ ] Delete the Cycle 12 branches once merged
+
+---
+
+## Later: Push notifications
+
+**Put on hold by the owner on 2027-01-01.** Nothing starts until the owner says so. Kept here so the plan isn't lost. The ticket numbers are provisional.
+
+Goal: an app can show a notification its server sends, on Android and iOS, with the topics, sounds, buttons, pictures and links of `core:notification`. An app without push has no Firebase. The design and its reasons are in [ADR 0048](adr/0048-push-notifications.md), which isn't accepted yet.
+
+### Ready for a second source, without Firebase
+
+**KMP-7501 The ADR.** Needs: the owner.
+- Done when: ADR 0048 is accepted and the tickets below have their phase numbers.
+
+**KMP-7502 Kinds of notifications.** Needs: 7501.
+- `NotificationKind`, `Notifications.areAllowed()`, iOS categories at the start of the app, and a button tap on iOS that rebuilds its notification from the kind.
+- Done when: local notifications behave as before, without a changed test; two kinds with one id fail; labels that depend on the argument fail.
+- Tests: common, iOS simulator, Android 8/14/17.
+
+**KMP-7503 `core:push` without a service.** Needs: 7502.
+- `PushRegistration`, `PushAddress`, `PushError`, the message and its mapping, `FakePushRegistration`, the module rules.
+- Done when: a wrong, old or oversized message never crashes and never shows half; an unknown kind shows in "General"; a test proves that no log holds an address or text.
+- Tests: common only.
+
+### Android
+
+**KMP-7601 Firebase settings per environment.** Needs: 7503.
+- Done when: `none` turns push off; a missing key or a project shared by two environments fails the build with a clear message.
+- Tests: build-logic tests; release builds of dev, qa and prod.
+
+**KMP-7602 Register on Android.** Needs: 7601.
+- Done when: nothing is sent to Google before `register()`; the address survives a restart; `unregister()` works offline; a phone without Google Play says `Unavailable`; the app size is reported.
+- Tests: device tests without a real project; a real project by hand.
+
+**KMP-7603 Receive on Android.** Needs: 7602.
+- Done when: a message shows with topic, sound, buttons, link and picture, in the foreground and with the app closed; a slow or broken picture never stops the texts; a topic that is off shows nothing.
+- Tests: device tests give the service a `RemoteMessage`; a real message by hand.
+
+### iOS
+
+**KMP-7701 CI on Xcode 26.** Needs: nothing, can start at once.
+- Done when: every iOS job is green on 26.2 or newer, without Firebase.
+
+**KMP-7702 Register on iOS.** Needs: 7601, 7701.
+- The Swift package, `PushConnector`, the app delegate, the push entitlement per environment.
+- Done when: the app builds and runs without an Apple team as today; `register()` gives an address on a real iPhone; `none` keeps Firebase asleep.
+- Tests: Kotlin tests with a fake connector; Xcode build; a real iPhone by hand.
+
+**KMP-7703 Taps and buttons of a message.** Needs: 7502, 7702.
+- Done when: in the simulator, a message from `simctl push` opens its link and runs its button, also when the app was closed.
+- Tests: iOS tests with the payload; `simctl push` for the rest.
+
+**KMP-7704 Pictures on iOS.** Needs: 7703.
+- The extension target, for all three environments and for a renamed app.
+- Done when: a picture shows; a slow, broken or too large one leaves the texts.
+- Tests: Swift code built by CI; a real message by hand, because `simctl push` doesn't run extensions.
+
+### Ready for other apps
+
+**KMP-7801 Example and send script.** Needs: 7603, 7703.
+- A sample screen: permission, registration state, copy the address. `scripts/send-push.mjs` sends the real format with the tester's own Firebase key, which is never stored.
+- Done when: without a Firebase project the sample explains what is missing and everything still builds.
+
+**KMP-7802 Optional for real.** Needs: 7801, 7704.
+- `remove-samples.sh` removes push from both apps; `--keep-push` keeps it.
+- Done when: the scaffold checks prove both: without it, no Firebase class, permission, entitlement or extension is left.
+
+**KMP-7803 The guide.** Needs: 7802.
+- For app developers: setup, kinds, sign-in and sign-out. For the server: the message, addresses, errors. What to check when nothing arrives. `SECURITY.md` and store privacy answers.
+
+**KMP-7804 Real phones and close-out.** Needs: all, and you.
+- The manual list below, with results and dates. What wasn't tried stays listed as not tested.
+
+### Testing
+
+| Scenario | Automatic | By hand, real phone |
+| --- | --- | --- |
+| Message to notification, wrong messages | yes | |
+| Permission yes and no, topic off | yes, as today | yes |
+| Foreground, background | yes: we hand in the message | console, then script |
+| App ended, swiped away, force stopped | no | yes, both phones |
+| Tap, deep link, buttons | yes | yes |
+| Pictures | Android yes, iOS no | yes |
+| Sounds | the channel and file, not the hearing | yes |
+| Address: first, changed, reinstalled, two devices | logic only, with a fake | yes |
+| Dev, qa and prod kept apart | the build's checks | send to the wrong project: must fail |
+| Sign-out, then a message | yes | yes |
+
+### Before it starts
+
+- [ ] The owner accepts ADR 0048, and decides whether push is off in a new app (recommended) and kept with `--keep-push`
+- [ ] A Firebase project and a paid Apple Developer account, for real delivery; everything else can be built without them
+- [ ] Check the versions again: `firebase-messaging` may have the `android_v2` callbacks by then, and Kotlin's Swift package import may be stable
+
+**Not verified yet,** because Firebase's site could only be read in search extracts, or because it needs a Mac or an account:
+- whether the console's test message takes an installation ID;
+- that Firebase delivers `data` at the top level of an iOS message (7703 checks it);
+- that `cancel(id)` removes a server notification on iOS through its `apns-collapse-id` (7703);
+- that Firebase 13 builds with our Kotlin framework on Xcode 26 (7702).
 
 ---
 

@@ -4,10 +4,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.common.result.fold
 import com.yandey.kmplate.core.notification.AppNotification
+import com.yandey.kmplate.core.notification.BundledSound
+import com.yandey.kmplate.core.notification.NotificationAction
 import com.yandey.kmplate.core.notification.NotificationError
+import com.yandey.kmplate.core.notification.NotificationSound
 import com.yandey.kmplate.core.notification.NotificationTopic
 import com.yandey.kmplate.core.notification.Notifications
 import com.yandey.kmplate.core.platform.ExternalActions
+import com.yandey.kmplate.core.platform.file.PickedFile
+import com.yandey.kmplate.core.platform.file.PickedFileError
+import com.yandey.kmplate.core.platform.file.PickedFiles
 import com.yandey.kmplate.core.presentation.message.MessageResult
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -16,10 +22,14 @@ import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_cancelled
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_not_allowed
+import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_picture_too_large
+import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_picture_unreadable
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_refused
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_set
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_settings
 import com.yandey.kmplate.feature.reminders.presentation.navigation.REMINDERS_LINK
+import com.yandey.kmplate.feature.reminders.presentation.notification.ReminderAgain
+import com.yandey.kmplate.feature.reminders.presentation.notification.ReminderDone
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import kotlin.time.Clock
@@ -29,6 +39,7 @@ import kotlin.time.Clock
 internal class RemindersHomeViewModel(
     handle: SavedStateHandle,
     private val notifications: Notifications,
+    private val pickedFiles: PickedFiles,
     private val externalActions: ExternalActions,
     private val messages: UserMessageController,
     private val clock: Clock,
@@ -40,14 +51,43 @@ internal class RemindersHomeViewModel(
     override fun onEvent(event: RemindersHomeUiEvent) = when (event) {
         is RemindersHomeUiEvent.TextChanged -> updateState { copy(text = event.text) }
         is RemindersHomeUiEvent.DelayPicked -> updateState { copy(delay = event.delay) }
+        RemindersHomeUiEvent.PickPicture -> sendEffect(RemindersHomeUiEffect.OpenPicturePicker)
+        is RemindersHomeUiEvent.PicturePicked -> keepPicture(event.picked)
+        RemindersHomeUiEvent.RemovePicture -> updateState { copy(picture = null) }
         RemindersHomeUiEvent.RemindMe -> sendEffect(RemindersHomeUiEffect.AskForNotifications)
         is RemindersHomeUiEvent.NotificationsAnswered -> if (event.allowed) remind(event.words) else sayTheyAreOff()
         RemindersHomeUiEvent.CancelReminder -> cancel()
         RemindersHomeUiEvent.Back -> sendEffect(RemindersHomeUiEffect.GoBack)
     }
 
+    /** A picture that can't be used leaves the one before it as it was. */
+    private fun keepPicture(picked: PickedFile) {
+        launchLatest(Work.PICTURE) {
+            pickedFiles.keep(picked, maxSizeBytes = PICTURE_MAX_MEGABYTES * BYTES_PER_MEGABYTE).fold(
+                onSuccess = { updateState { copy(picture = it) } },
+                onFailure = { error ->
+                    when (error) {
+                        is PickedFileError.TooLarge -> messages.post(UiText.Resource(Res.string.reminders_picture_too_large, PICTURE_MAX_MEGABYTES))
+                        PickedFileError.Unreadable -> messages.post(UiText.Resource(Res.string.reminders_picture_unreadable))
+                    }
+                },
+            )
+        }
+    }
+
     private fun remind(words: ReminderWords) {
-        val reminder = AppNotification(REMINDER, words.title, state.value.text.trim(), NotificationTopic(TOPIC, words.topic), REMINDERS_LINK)
+        val reminder = AppNotification(
+            id = REMINDER,
+            title = words.title,
+            text = state.value.text.trim(),
+            topic = NotificationTopic(TOPIC, words.topic, NotificationSound.Custom(BundledSound.REMINDER_BELL)),
+            link = REMINDERS_LINK,
+            image = state.value.picture,
+            actions = listOf(
+                NotificationAction.Run(words.done, ReminderDone.ID),
+                NotificationAction.Run(words.again, ReminderAgain.ID, argument = state.value.delay.name),
+            ),
+        )
         launchSingle(Work.REMINDER) {
             notifications.schedule(reminder, at = clock.now() + state.value.delay.duration).fold(
                 onSuccess = { messages.post(UiText.Resource(Res.string.reminders_set)) },
@@ -79,7 +119,7 @@ internal class RemindersHomeViewModel(
         }
     }
 
-    private enum class Work { REMINDER }
+    private enum class Work { REMINDER, PICTURE }
 
     private companion object {
         const val KEY_TEXT = "text"
@@ -87,5 +127,9 @@ internal class RemindersHomeViewModel(
 
         /** Stable: with a new one, the user's choice for the old one is lost. */
         const val TOPIC = "reminders"
+
+        /** What iOS shows in a notification at most. */
+        const val PICTURE_MAX_MEGABYTES = 10
+        const val BYTES_PER_MEGABYTE = 1024L * 1024
     }
 }

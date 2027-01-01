@@ -15,7 +15,8 @@ interface Notifications {
     /**
      * Shows [notification] at [at], also when the app is closed or the phone was restarted; at once when that has passed.
      * iOS is on time. Android may be late, by minutes or, while the phone lies unused, by hours: right for "read this
-     * tonight", wrong for an alarm clock.
+     * tonight", wrong for an alarm clock. After a force stop, Android shows it only when the user opens the app again;
+     * some brands force stop an app that is swiped out of the recent apps (kmp-background-work, "Platform support").
      */
     suspend fun schedule(notification: AppNotification, at: Instant): EmptyResult<NotificationError>
 

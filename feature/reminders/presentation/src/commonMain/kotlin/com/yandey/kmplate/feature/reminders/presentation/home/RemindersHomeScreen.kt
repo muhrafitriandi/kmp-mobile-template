@@ -61,6 +61,7 @@ internal fun RemindersHomeScreen(state: RemindersHomeUiState, onEvent: (Reminder
                 maxLength = TEXT_MAX_LENGTH,
                 modifier = Modifier.fillMaxWidth(),
             )
+            ReminderPicture(state.picture, onEvent)
             Text(stringResource(Res.string.reminders_when_label), style = MaterialTheme.typography.titleMedium)
             Column(Modifier.selectableGroup()) {
                 ReminderDelay.entries.forEach { delay ->

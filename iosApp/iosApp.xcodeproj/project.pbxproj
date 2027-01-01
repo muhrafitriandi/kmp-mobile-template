@@ -34,6 +34,12 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
+		A51D0E7C2B8F4630915CE7D2 /* Sounds */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Sounds;
+			path = ../core/notification/src/androidMain/res/raw;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,6 +58,7 @@
 			children = (
 				CF5D9A23C73A0B76F36E0FEA /* Configuration */,
 				751C47F9B3AE310159B6345A /* iosApp */,
+				A51D0E7C2B8F4630915CE7D2 /* Sounds */,
 				528ECE70D0974FB8B697B97D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -82,6 +89,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				751C47F9B3AE310159B6345A /* iosApp */,
+				A51D0E7C2B8F4630915CE7D2 /* Sounds */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
