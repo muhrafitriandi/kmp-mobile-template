@@ -5,8 +5,6 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 
 /** Reads for the UI are Flows; writes are suspend, and multi-step writes are one transaction (kmp-data-layer skill, "Room" section). */
 @Dao
@@ -31,10 +29,10 @@ interface ArticleDao {
     @Query("SELECT * FROM articles WHERE id = :id")
     suspend fun articleById(id: Long): ArticleEntity?
 
-    /** Page 1 of a refresh: the list becomes exactly [articles]. Articles fetched on their own stay for [UNLISTED_FOR]. */
+    /** Page 1 of a refresh: the list becomes exactly [articles]. Articles fetched on their own stay. */
     @Transaction
     suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity) {
-        deleteListedAndOlderThan(state.refreshedAtMillis - UNLISTED_FOR.inWholeMilliseconds)
+        deleteListed()
         upsert(articles)
         upsertPageState(state)
     }
@@ -55,9 +53,9 @@ interface ArticleDao {
         upsert(listOf(article.copy(position = articleById(article.id)?.position)))
     }
 
-    /** Empties the list, and deletes the articles fetched on their own that were stored before [millis]. Only [replaceAll] calls it. */
-    @Query("DELETE FROM articles WHERE position IS NOT NULL OR stored_at_millis < :millis")
-    suspend fun deleteListedAndOlderThan(millis: Long)
+    /** Empties the list. Only [replaceAll] calls it. */
+    @Query("DELETE FROM articles WHERE position IS NOT NULL")
+    suspend fun deleteListed()
 
     /** Inserts [articles], or updates the ones already cached. */
     @Upsert
@@ -66,10 +64,4 @@ interface ArticleDao {
     /** Writes the one page-state row. */
     @Upsert
     suspend fun upsertPageState(state: ArticlePageStateEntity)
-
-    /** The limit of [replaceAll]. */
-    companion object {
-        /** How long an article fetched on its own is kept. The list never replaces it, so nothing else would delete it. */
-        val UNLISTED_FOR: Duration = 7.days
-    }
 }

@@ -2409,7 +2409,7 @@ Goal: a developer can't leave data on the device by accident, neither when every
 
 - [x] KMP-6701: a test on the device finds whatever is left after `UserData.removeAll()`, also from a library; every ADR for a library says whether it keeps data
 - [x] KMP-6702: a store is persistent or temporary. A temporary one has two required limits, since the last change and since it was first saved; expired data is never returned, and its file goes at the next start
-- [x] KMP-6703: every table states how its rows go away, checked by a code rule and asked for by `new-table.sh`
+- ~~KMP-6703: every table states how its rows go away, checked by a code rule~~: built, then removed by the owner's decision (2027-01-02), see below
 - [x] KMP-6704: a small multi-step example, and a guide on where to keep what
 - [x] KMP-6705: the guide says what survives in the background, after the system ended the app and after the user closed it, on each platform (asked for by the owner on 2026-12-29)
 - [x] KMP-67xx: close-out
@@ -2419,7 +2419,6 @@ Goal: a developer can't leave data on the device by accident, neither when every
 Result (2026-12-27):
 - **Leftover test (KMP-6701):** after `UserData.removeAll()` it lists every file of the app and fails for one it doesn't know. The known ones each have a reason next to them.
 - **Temporary stores (KMP-6702, ADR 0044):** `createTemporary` needs `expiresAfter` and `atMost`. One wrapper checks the time, so no feature does. The files that are over go at the next start, after the first screen. They are in no backup.
-- **Tables (KMP-6703):** `@RowsLiveUntil` on every entity says how its rows go away; `TableRowsTest` fails without it, and `new-table.sh` asks for it. The rule found one table that broke it: an article opened on its own was never deleted. Now it goes when it is more than a week old.
 - **Example (KMP-6704):** "Report a problem", three screens over one draft, and the guide on where to keep what (`kmp-data-layer`).
 - **What survives (KMP-6705):** a table in `kmp-data-layer`. `SavedStateHandle` comes back on Android only: Compose 1.12.2 keeps it in memory on iOS (read in its source). Several places in the code and the skills left that out.
 - **Verified:** Android 8, 14 and 17 ([run 52083389639](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52083389639)); the iOS simulator and a new project on iOS ([run 52083391580](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52083391580)).
@@ -2427,7 +2426,7 @@ Result (2026-12-27):
 Owner steps:
 - [ ] Accept ADR 0044
 
-Decided against: scopes for a session or a flow (data that ends with the app belongs in memory, and leaving a flow can't be recognized reliably), a background job for the cleanup (iOS rarely runs one for an app that is hardly used), and a general expiry for tables (each query would need its own filter).
+Decided against: scopes for a session or a flow (data that ends with the app belongs in memory, and leaving a flow can't be recognized reliably), a background job for the cleanup (iOS rarely runs one for an app that is hardly used), a general expiry for tables (each query would need its own filter), and an annotation on every table that says how its rows go away (KMP-6703): more to learn and maintain than it gives back.
 
 ## Phase 68: Small gaps from Cycle 11 ✅
 

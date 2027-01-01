@@ -3,8 +3,6 @@ package com.yandey.kmplate.core.database.articles
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
-import com.yandey.kmplate.core.database.RowEnd
-import com.yandey.kmplate.core.database.RowsLiveUntil
 
 /**
  * One cached article. [position] keeps the server's order across pages; an article fetched on its own (a deep link to one
@@ -21,7 +19,6 @@ import com.yandey.kmplate.core.database.RowsLiveUntil
  * @property storedAtMillis When it was last stored from the server, in epoch millis (an article from the list: when the
  *   list was refreshed); 0 for one stored before version 5, which is stale.
  */
-@RowsLiveUntil(RowEnd.REPLACED, RowEnd.TOO_OLD)
 @Entity(tableName = "articles")
 data class ArticleEntity(
     @PrimaryKey val id: Long,

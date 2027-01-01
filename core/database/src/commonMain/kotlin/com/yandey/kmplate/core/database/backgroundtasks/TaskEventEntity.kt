@@ -3,8 +3,6 @@ package com.yandey.kmplate.core.database.backgroundtasks
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
-import com.yandey.kmplate.core.database.RowEnd
-import com.yandey.kmplate.core.database.RowsLiveUntil
 
 /**
  * One thing that happened to a background-tasks sample task: scheduled, started, retried, failed, cancelled, … Written by
@@ -18,7 +16,6 @@ import com.yandey.kmplate.core.database.RowsLiveUntil
  * @property detail Text the kind carries, such as why the platform refused. Null when it has none.
  * @property atMillis When it happened, in epoch millis.
  */
-@RowsLiveUntil(RowEnd.TOO_OLD)
 @Entity(tableName = "task_event")
 data class TaskEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
