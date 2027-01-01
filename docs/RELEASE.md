@@ -95,6 +95,20 @@ the app signing key can't be fixed, which is why Play holds it.
 The certificate expires after a year and the profile with it. Renew both, then update the two secrets.
 The workflow fails with the name of any secret that is missing.
 
+## The iOS privacy file
+
+`iosApp/iosApp/PrivacyInfo.xcprivacy` tells Apple what the app collects, and why it calls system functions that could be used to recognize a phone. Apple can refuse an upload without it. The libraries are linked into the app, so the file also answers for them:
+
+| Apple's category | Who calls it | Reason |
+| --- | --- | --- |
+| File timestamp (`stat`, `fstat`, `lstat`) | SQLite, Okio, Skia | `C617.1`: the app's own files |
+| System boot time (`mach_absolute_time`) | Skia | `35F9.1`: measuring elapsed time |
+| Disk space (`statfs`) | SQLite | `E174.1`: writing its file |
+| User defaults | `LanguageSetting` in `core:platform` | `CA92.1`: the app's own settings |
+
+- **What the app collects is yours to fill in.** The list is empty, because the template has no analytics and no server of its own. Add what your app sends (an email address, a photo) to `NSPrivacyCollectedDataTypes`, and give the same answers in App Store Connect.
+- **A new iOS library** can need a category more, or bring a privacy file of its own. `0A2A.1`, which some guides name for files, is only for an SDK, not for an app.
+
 ## Check a release before making one
 
 Label any PR `release-dry-run`. Both release workflows run the same steps without secrets:

@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is in progress: [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores).
 
 ---
 
@@ -2507,6 +2507,33 @@ Owner steps:
 - [ ] Delete the Cycle 12 branches once merged
 
 ---
+
+## Cycle 13 (Phases 71 and 73): ready for the stores
+
+**Approved by the owner on 2027-01-02.** Phase 72 (`https://` links that open the app) waits for the owner's domain, and Phase 74 (why the iOS simulator dies, KMP-5404) wasn't chosen. No new library, annotation or code rule.
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 13 | 71 | [App Store readiness](#phase-71-app-store-readiness) | none | 🔄 |
+| 13 | 73 | [Please update the app](#phase-73-please-update-the-app) | 71 | ⏳ |
+
+## Phase 71: App Store readiness
+
+Goal: an upload to App Store Connect isn't refused for something the template could have known.
+
+- [ ] KMP-7101: the privacy file, with a reason for each system function the app and its libraries call
+- [ ] KMP-7102: the answer to Apple's encryption question, so it isn't asked at every upload. Needs the owner: it is a legal statement
+- [ ] KMP-7103: the release check on a PR also compares the privacy file with what the built app really calls
+
+**Verify:** a `release-dry-run` passes on both platforms and fails when a reason is missing.
+
+## Phase 73: Please update the app
+
+Goal: a version the server no longer supports says so and leads to the store, instead of failing in every request.
+
+- [ ] KMP-7301: HTTP 426 closes the app off behind a sheet that leads to the store
+
+**Verify:** the sheet shows after a 426 on both platforms, can't be dismissed, and no other answer opens it.
 
 ## Later: Push notifications
 
