@@ -45,7 +45,7 @@ ${GRADLE:-./gradlew} --quiet --no-build-cache -p build-logic ktlintFormat
 # Word boundaries spelled out: \b in an extended regex is a GNU extension, and the iOS job runs on macOS.
 b='([^A-Za-z0-9_]|$)'
 a='(^|[^A-Za-z0-9_])'
-pattern="feature\.(articles|registration|settings|backgroundtasks|publishers|webpages|reports)$b|core\.database\.(articles|backgroundtasks|publishers)|$a(Articles|Registration|Settings|BackgroundTasks|Publishers|Webpages|Reports|Shell)Route$b|$a(articles|registration|settings|backgroundTasks|publishers|webpages|reports|shell)Entries$b"
+pattern="feature\.(articles|registration|settings|backgroundtasks|publishers|webpages|reports|reminders|privatenote)$b|core\.database\.(articles|backgroundtasks|publishers)|$a(Articles|Registration|Settings|BackgroundTasks|Publishers|Webpages|Reports|Reminders|PrivateNote|Shell)Route$b|$a(articles|registration|settings|backgroundTasks|publishers|webpages|reports|reminders|privatenote|privateNote|shell)Entries$b"
 left="$(git grep -n -E "$pattern" -- '*.kt' '*.kts' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*(\*|/\*|//)' || true)"
 [ -z "$left" ] || { echo "error: sample or shell code left:" >&2; echo "$left" >&2; exit 1; }
 echo "Scaffolded: com.acme.shop with feature 'orders' (home + create form + details), core:payments, the order, order_line and order_tag tables, a cache database and two stores."

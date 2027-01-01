@@ -16,7 +16,7 @@ import kotlinx.serialization.serializer
 
 /**
  * Names a value one screen hands back to the screen under it ([Navigator.goBack] with a result), and how it is saved: a
- * result waits in saved state until that screen reads it, so process death between the two doesn't lose it. Declare one
+ * result waits in saved state until that screen reads it, so process death on Android between the two doesn't lose it. Declare one
  * key per kind of result, next to the screen that sends it (kmp-navigation, "Screen results").
  */
 class ResultKey<T>(

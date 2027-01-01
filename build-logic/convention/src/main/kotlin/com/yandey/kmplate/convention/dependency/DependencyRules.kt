@@ -60,6 +60,7 @@ object DependencyRules {
         CoreModules.PRESENTATION -> CoreModules.FOR_PRESENTATION_CORE
         CoreModules.BACKGROUND -> CoreModules.FOR_BACKGROUND
         CoreModules.PLATFORM -> CoreModules.FOR_PLATFORM
+        CoreModules.NOTIFICATION -> CoreModules.FOR_NOTIFICATION
         else -> setOf(CoreModules.COMMON)
     }
 
