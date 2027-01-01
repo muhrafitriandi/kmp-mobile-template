@@ -134,7 +134,8 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 | State | Owner | How |
 | --- | --- | --- |
 | Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
-| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Short input that should survive process death on Android (iOS loses it) | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Input that must survive it on both | a store in the data layer | `createTemporary` (**kmp-data-layer** [What survives](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves)) |
 | Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
 | `SnackbarHostState` | `UserMessageHost` at the app root | its own `remember { SnackbarHostState() }`; screens own none (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)) |
 | Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** [No Local State](../kmp-compose-components/SKILL.md#no-local-state) |
@@ -240,7 +241,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 1. **`ExternalActions` from `core:platform`** to hand the user to another app: open a URL (only `https`, `http`, `mailto`, `tel`), share text, open or share a file (`openFile`, `shareFile`, [ADR 0043](../../../docs/adr/0043-receiving-files.md)), open the app's settings or a page of the system's (`openSystemSettings`). The ViewModel gets it by injection and calls it from the event handler, so a ViewModel test checks the call with `FakeExternalActions` (live: `ArticleDetailViewModel` opens the article on its site and shares it, [ADR 0022](../../../docs/adr/0022-core-platform.md)). Don't open links with `LocalUriHandler`: it accepts any scheme and can't be tested from the ViewModel.
 2. **A common Compose local** for what stays inside the screen, read in the Entry and used when the matching effect arrives: `LocalClipboard`, `LocalHapticFeedback`, `LocalFocusManager`, `LocalSoftwareKeyboardController`.
-3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): biometric prompt. The ViewModel calls it, or a use case when it returns data.
+3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**). The ViewModel calls it, or a use case when it returns data.
 4. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
 
 ### Asking for a permission
@@ -250,6 +251,18 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 - **Ask at the moment it is needed:** the user tapped "Remind me", so the question explains itself. Never at the first start: a no is hard to take back, because the system soon stops asking.
 - **The Entry holds the question** and asks from an effect: `val permission = rememberNotificationPermission { viewModel.onEvent(NotificationsAnswered(it)) }`, then `permission.request()`. When the user has allowed it before, the answer comes at once.
 - **After a no:** a message says what won't work, with "Settings" as its action (`ExternalActions.openAppSettings`). The rest of the screen keeps working, and the next tap asks again: nothing about the answer is stored, because the user can change it in the settings at any time.
+
+### Asking for the phone's owner
+
+**[Project]** `rememberUnlock` from `core:unlock` asks for the phone's owner in the way the feature's `UnlockPolicy` allows: `BIOMETRIC_OR_SCREEN_LOCK` (fingerprint, face or the phone's passcode) or `BIOMETRIC_ONLY` ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event. Live: `PrivateNoteHomeEntry` and its ViewModel.
+
+- **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
+- **Load after the answer,** not before: what was never read can't show for a moment.
+- **`BIOMETRIC_ONLY` needs another way in** (the account's password). Show its button only while `unlock.isReady()`, read again in `LifecycleStartEffect`. It isn't a login by itself: that also needs a token only the fingerprint or face releases (ADR 0046).
+- **`NO_SCREEN_LOCK` and `NO_BIOMETRICS` aren't a yes.** Each is a state of the screen, not a message that disappears: say what the phone misses, with a button to its page: `SystemSettingsPage.ScreenLock` or `SystemSettingsPage.Biometrics` (iOS opens no such page, so `openAppSettings` is the fallback). Leaving the screen resets it, so the user can try again when they come back.
+- **`UNAVAILABLE` gets a message** and another try. After `REFUSED` say nothing.
+- **Don't ask for the kind** (fingerprint or face), and don't make enrolling one a condition: the passcode or the other way in is enough, and the system picks the sensor.
+- **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). Make its route a `SensitiveRoute` too, which keeps it out of screenshots (Android) and the list of recent apps (**kmp-navigation**).
 
 ### Notifications
 

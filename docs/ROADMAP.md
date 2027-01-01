@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is in progress: [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock).
 
 ---
 
@@ -2024,6 +2024,7 @@ Result (2026-12-26):
 - **First UI test (KMP-5402):** the simulator fought the compiler for the machine, so the first UI test stalled, sometimes past its 60 s limit (runs 51657859533 and 51681494021). The tests now start after the build, once the machine is calm. In the nightly on `main` they started 159 s and 151 s after the simulator's boot, and the slowest UI test took 5.1 s.
 - **Verified:** the nightly iOS run on `main` passed, all four jobs: 51923062191. The three before it failed.
 - **Not met (KMP-5404, stays open):** nobody knows yet why the simulator died twice on 2026-12-25. It hasn't happened again in the 42 test jobs that got a Mac since. If it does, the run says so and shows macOS's crash reports; the fix follows from those.
+- **It happened again on 2026-12-27 (KMP-5404):** in [run 52088708095](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52088708095), first attempt, `SimLaunchHost`, a program of Apple's simulator, crashed (`EXC_BAD_ACCESS`) as the tests were about to start. 30 seconds later the simulator service started again and shut the simulator down. Why Apple's program crashes is still unknown.
 - **Not in our hands:** GitHub sometimes has no free Mac for 15 minutes and cancels the job ("not acquired by Runner"). That says nothing about the change; run the job again.
 
 Owner steps:
@@ -2314,9 +2315,9 @@ Owner steps:
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise) | none | ✅ 2026-12-27 (owner steps open) |
-| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step) | 64 | ✅ 2026-12-27 (owner steps open) |
-| 11 | 66 | [Receiving files](#phase-66-receiving-files) | 65 | ✅ 2026-12-27 (owner steps open) |
+| 11 | 64 | [The Android versions we promise](#phase-64-the-android-versions-we-promise-) | none | ✅ 2026-12-27 (owner steps open) |
+| 11 | 65 | [Remove a user's data in one step](#phase-65-remove-a-users-data-in-one-step-) | 64 | ✅ 2026-12-27 (owner steps open) |
+| 11 | 66 | [Receiving files](#phase-66-receiving-files-) | 65 | ✅ 2026-12-27 (owner steps open) |
 
 ## Phase 64: The Android versions we promise ✅
 
@@ -2397,56 +2398,101 @@ Owner steps:
 
 | Cycle | # | Phase | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 12 | 67 | [No data left behind](#phase-67-no-data-left-behind) | none | in progress |
-| 12 | 68 | [Small gaps from Cycle 11](#phase-68-small-gaps-from-cycle-11) | 67 | |
-| 12 | 69 | [Notifications on the phone](#phase-69-notifications-on-the-phone) | 68 | |
-| 12 | 70 | [Unlock with fingerprint or face](#phase-70-unlock-with-fingerprint-or-face) | 69 | |
+| 12 | 67 | [No data left behind](#phase-67-no-data-left-behind-) | none | ✅ 2026-12-27 (owner steps open) |
+| 12 | 68 | [Small gaps from Cycle 11](#phase-68-small-gaps-from-cycle-11-) | 67 | ✅ 2026-12-27 |
+| 12 | 69 | [Notifications on the phone](#phase-69-notifications-on-the-phone-) | 68 | ✅ 2026-12-27 (owner steps open) |
+| 12 | 70 | [Unlock with fingerprint or face](#phase-70-unlock-with-fingerprint-or-face-) | 69 | ✅ 2026-12-27 (owner steps open) |
 
-## Phase 67: No data left behind
+## Phase 67: No data left behind ✅
 
 Goal: a developer can't leave data on the device by accident, neither when everything is removed nor when a flow is over.
 
-- [ ] KMP-6701: a test on the device finds whatever is left after `UserData.removeAll()`, also from a library; every ADR for a library says whether it keeps data
+- [x] KMP-6701: a test on the device finds whatever is left after `UserData.removeAll()`, also from a library; every ADR for a library says whether it keeps data
 - [x] KMP-6702: a store is persistent or temporary. A temporary one has two required limits, since the last change and since it was first saved; expired data is never returned, and its file goes at the next start
 - [x] KMP-6703: every table states how its rows go away, checked by a code rule and asked for by `new-table.sh`
 - [x] KMP-6704: a small multi-step example, and a guide on where to keep what
-- [ ] KMP-67xx: close-out
+- [x] KMP-6705: the guide says what survives in the background, after the system ended the app and after the user closed it, on each platform (asked for by the owner on 2026-12-29)
+- [x] KMP-67xx: close-out
 
 **Verify:** the leftover test is green on Android 8, 14 and 17 and on iOS, and an expired value is never read, at the exact moment and after a restart.
 
+Result (2026-12-27):
+- **Leftover test (KMP-6701):** after `UserData.removeAll()` it lists every file of the app and fails for one it doesn't know. The known ones each have a reason next to them.
+- **Temporary stores (KMP-6702, ADR 0044):** `createTemporary` needs `expiresAfter` and `atMost`. One wrapper checks the time, so no feature does. The files that are over go at the next start, after the first screen. They are in no backup.
+- **Tables (KMP-6703):** `@RowsLiveUntil` on every entity says how its rows go away; `TableRowsTest` fails without it, and `new-table.sh` asks for it. The rule found one table that broke it: an article opened on its own was never deleted. Now it goes when it is more than a week old.
+- **Example (KMP-6704):** "Report a problem", three screens over one draft, and the guide on where to keep what (`kmp-data-layer`).
+- **What survives (KMP-6705):** a table in `kmp-data-layer`. `SavedStateHandle` comes back on Android only: Compose 1.12.2 keeps it in memory on iOS (read in its source). Several places in the code and the skills left that out.
+- **Verified:** Android 8, 14 and 17 ([run 52083389639](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52083389639)); the iOS simulator and a new project on iOS ([run 52083391580](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52083391580)).
+
+Owner steps:
+- [ ] Accept ADR 0044
+
 Decided against: scopes for a session or a flow (data that ends with the app belongs in memory, and leaving a flow can't be recognized reliably), a background job for the cleanup (iOS rarely runs one for an app that is hardly used), and a general expiry for tables (each query would need its own filter).
 
-## Phase 68: Small gaps from Cycle 11
+## Phase 68: Small gaps from Cycle 11 ✅
 
 Goal: two gaps found while closing Cycle 11.
 
 - [x] KMP-6801: CI checks that the skills match the code, also in a project made from the template
-- [ ] KMP-6802: a file picked on iOS with accents in its name is sent under the usual form of that name; confirm first that it isn't
-- [ ] KMP-68xx: close-out
+- [x] KMP-6802: a file picked on iOS with accents in its name is sent under the usual form of that name; confirm first that it isn't
+- [x] KMP-68xx: close-out
 
 **Verify:** a skill example that differs from the code turns a PR red.
 
-## Phase 69: Notifications on the phone
+Result (2026-12-27):
+- **Skills (KMP-6801):** `check-skills.mjs` runs in `ci` and in the check of a new project.
+- **Accents (KMP-6802):** confirmed first. Without the fix only the new test fails ([run 52083949136](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52083949136)): iOS hands over "á" as two characters. With the fix it passes ([run 52088708095](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52088708095)).
+
+## Phase 69: Notifications on the phone ✅
 
 Goal: the app can remind the user of something, without an outside service.
 
 - [x] KMP-6901: ask for the permission at the right moment, and handle a no
 - [x] KMP-6902: show or schedule a notification, and open the right screen on tap
 - [x] KMP-6903: a working example in a sample screen
-- [ ] KMP-69xx: close-out
+- [x] KMP-69xx: close-out
 
 **Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.
 
-## Phase 70: Unlock with fingerprint or face
+Result (2026-12-27):
+- **Permission (KMP-6901, ADR 0045):** `rememberNotificationPermission` asks when the user chose something that needs it, never at the first start. After a no, the app offers the settings.
+- **Show and schedule (KMP-6902):** `Notifications` in `core:notification`, with no server and no new library. On Android a reminder can be late, by hours while the phone lies unused; ADR 0045 says why, and what an app that must be on time needs.
+- **Example (KMP-6903):** "Reminders" in the menu of the articles list.
+- **A bug the simulator found:** on iOS a notification would have appeared without its title. Fixed; the test that found it passes.
+- **Verified by tests:** on Android a scheduled notification is shown at its time and carries the link that a tap opens; on iOS what the app hands to the system (texts, time, link); in the app that the link opens the screen. Android 8, 14 and 17 ([run 52090328045](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52090328045)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
+- **Not tested:** the tap itself, and the notification on an iPhone's screen. That is the phone check below.
+
+Owner steps:
+- [ ] Accept ADR 0045
+- [ ] On an iPhone and an Android phone: "Reminders", "In 10 seconds", allow, close the app. The notification appears, and a tap opens the screen
+
+## Phase 70: Unlock with fingerprint or face ✅
 
 Goal: a screen or a stored secret opens only for the phone's owner.
 
 - [x] KMP-7001: the ADR for the Android library, decided by the owner before it is added
-- [ ] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
-- [ ] KMP-7003: a working example in a sample screen
-- [ ] KMP-70xx: close-out
+- [x] KMP-7002: ask for the fingerprint or face, with the phone's passcode as fallback
+- [x] KMP-7003: a working example in a sample screen
+- [x] KMP-7005: a phone without a screen lock is led to its settings, a check that couldn't run says so, and only the strongest class counts (Android 11+)
+- [x] KMP-7006: each feature chooses what it accepts (`UnlockPolicy`): fingerprint, face or passcode, or only a fingerprint or face
+- [x] KMP-70xx: close-out
 
 **Verify:** the sample stays closed after a refused check, on both platforms.
+
+Result (2026-12-27):
+- **Library (KMP-7001, ADR 0046):** `androidx.biometric`, chosen by the owner. It is the only new library of the cycle, and only on Android.
+- **Asking (KMP-7002):** `rememberUnlock` in `core:unlock`: fingerprint, face, or the phone's passcode. The answer is yes, no, or "this phone has no passcode".
+- **Example (KMP-7003):** "Private note" in the menu of the articles list. It closes again when the app goes to the background, and its route is a `SensitiveRoute`, so neither a screenshot (Android) nor the list of recent apps shows it. `ModuleBoundariesTest` asks this of every feature that uses `rememberUnlock`.
+- **Verified by tests:** the note stays closed after a no and on a phone without a passcode. Android 8, 14 and 17 ([run 52093904623](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52093904623)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
+- **Better guidance (KMP-7005, 2026-12-31):** the private note leads a phone without a screen lock to its settings, and says so when the check couldn't run (`UNAVAILABLE`). From Android 11 on only class 3 fingerprints and faces count. Android 8, 14 and 17 ([run 52902970210](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902970210)), iOS ([run 52902972719](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902972719), one part run again because GitHub had no Mac).
+- **A policy per feature (KMP-7006, 2026-12-31):** `UnlockPolicy` says whether the phone's passcode counts. No screen uses `BIOMETRIC_ONLY` yet: a login also needs a token that only a fingerprint or face releases, in a phase and an ADR of its own. Android 8, 14 and 17 ([run 52915006387](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52915006387)), iOS ([run 52915008842](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52915008842)).
+- **Not tested:** a real finger or face. That is the phone check below.
+
+Owner steps:
+- [ ] Accept ADR 0046
+- [ ] On an iPhone and an Android phone: "Private note" opens with a finger, a face or the passcode, and stays closed after "Cancel"
+- [ ] On both, with the screen lock removed: "Private note" explains it, "Open settings" opens the settings, and the note opens once a lock is set
+- [ ] Delete the Cycle 12 branches once merged
 
 ---
 
