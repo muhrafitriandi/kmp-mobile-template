@@ -71,9 +71,9 @@ private fun File.decoded(): Bitmap? {
 /** A camera stores a picture as its sensor saw it, and how to turn it beside it. */
 private fun File.rotation(): Float = try {
     when (ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+        ExifInterface.ORIENTATION_ROTATE_90 -> QUARTER_TURN
+        ExifInterface.ORIENTATION_ROTATE_180 -> 2 * QUARTER_TURN
+        ExifInterface.ORIENTATION_ROTATE_270 -> -QUARTER_TURN
         else -> 0f
     }
 } catch (_: IOException) {
@@ -81,3 +81,4 @@ private fun File.rotation(): Float = try {
 }
 
 private const val MAX_PIXELS = 1024
+private const val QUARTER_TURN = 90f
