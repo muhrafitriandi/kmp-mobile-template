@@ -270,7 +270,12 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 - **The id is what it is about** (`article-7`): the next one with the same id takes its place, so a reminder is moved, not doubled.
 - **The texts are ready to read** when they are handed over, in the user's language: the app may not run when they show. They are on the lock screen, so never a secret.
+- **A picture is optional** (`image`): a `LocalFile` from `FileDownloads` or `PickedFiles`, so download it before you schedule. JPEG or PNG, up to 10 MB. The module keeps its own copy until the notification shows; without a readable picture the texts show alone. It is on the lock screen too: never a private one.
 - **The link opens the screen,** also when the app was closed: the feature's own deep link (**kmp-navigation** [Deep links](../kmp-navigation/SKILL.md#platform-behavior)). A tap needs no code of its own.
+- **Up to three buttons** (`actions`), each with one to three words from the app's strings. `NotificationAction.Open(label, link)` opens a screen. `NotificationAction.Run(label, handler, argument)` does something without opening the app, also when it is closed: bind an `internal @Factory` `NotificationActionHandler` in `presentation/notification/` with the `id` the button names. It calls one use case, ends within 20 seconds and may run twice. Work that needs the network goes on as a background task or a pending write. It gets the notification without its picture. Live: `ReminderActions.kt`.
+- **A button also works on the lock screen:** `needsUnlock = true` for anything that deletes, pays or sends.
+- **The sound belongs to the topic** (`NotificationTopic.sound`, [ADR 0047](../../../docs/adr/0047-notification-sounds.md)): `Default`, `Silent` or `Custom(BundledSound.…)`. A new one: a PCM WAV of less than 30 seconds in `core/notification/src/androidMain/res/raw`, an entry in `BundledSound` with the file's name, and its line in `NotificationSounds.android.kt`. The iOS app takes the same file. Never rename one after release.
+- **Another sound for a released topic** needs a higher `version` too, or only new installs hear it. Who changed the topic in Android's settings keeps their choice. Never play a sound yourself.
 - **A reminder, not an alarm clock:** Android may be hours late while the phone lies unused.
 - **It can be refused** (`NotificationError.NotAllowed`): the user may turn notifications off after saying yes.
 

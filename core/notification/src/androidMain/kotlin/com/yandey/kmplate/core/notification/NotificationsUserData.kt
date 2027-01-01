@@ -6,13 +6,16 @@ import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.UserDataStore
 import org.koin.core.annotation.Single
 
-/** The shown ones. Those that wait are background tasks, which `core:background` removes. */
+/** The shown ones, and the pictures of those that wait. The waiting ones are background tasks, which `core:background` removes. */
 @Single
-internal class NotificationsUserData(private val tray: NotificationTray) : UserDataStore {
+internal class NotificationsUserData(
+    private val tray: NotificationTray,
+    private val pictures: NotificationPictures,
+) : UserDataStore {
     override val name = "notifications"
 
     override suspend fun clear(): EmptyResult<DataError.Local> {
         tray.removeAll()
-        return Result.Success(Unit)
+        return if (pictures.forgetAll()) Result.Success(Unit) else Result.Failure(DataError.Local.UNKNOWN)
     }
 }
