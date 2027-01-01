@@ -22,7 +22,7 @@ import kotlin.time.Duration.Companion.hours
 
 class NotificationsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val tray = NotificationTray(context)
+    private val tray = NotificationTray(context, NotificationChannels(context))
     private val scheduler = FakeBackgroundScheduler()
     private val clock = TestClock()
     private val pictures = NotificationPictures(context, TestAppDispatchers(Dispatchers.Default))

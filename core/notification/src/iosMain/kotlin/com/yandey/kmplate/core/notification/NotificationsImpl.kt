@@ -12,7 +12,6 @@ import platform.UserNotifications.UNAuthorizationStatusAuthorized
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationAttachment
 import platform.UserNotifications.UNNotificationRequest
-import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
@@ -79,7 +78,7 @@ internal fun AppNotification.toRequest(after: Duration?, attachment: UNNotificat
         setTitle(this@toRequest.title) // a bare title is the content's own, still empty
         setBody(text)
         setThreadIdentifier(topic.id)
-        setSound(UNNotificationSound.defaultSound)
+        setSound(topic.sound.toPlatform())
         setUserInfo(mapOf<Any?, Any?>(LINK to link, NOTIFICATION to AppNotification.serializer().store(this@toRequest)))
         if (actions.isNotEmpty()) setCategoryIdentifier(actions.categoryId)
         setAttachments(listOfNotNull(attachment))

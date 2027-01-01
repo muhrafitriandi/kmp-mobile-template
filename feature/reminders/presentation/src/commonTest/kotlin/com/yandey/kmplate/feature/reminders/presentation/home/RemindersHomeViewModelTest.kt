@@ -3,8 +3,10 @@ package com.yandey.kmplate.feature.reminders.presentation.home
 import androidx.lifecycle.SavedStateHandle
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.notification.AppNotification
+import com.yandey.kmplate.core.notification.BundledSound
 import com.yandey.kmplate.core.notification.NotificationAction
 import com.yandey.kmplate.core.notification.NotificationError
+import com.yandey.kmplate.core.notification.NotificationSound
 import com.yandey.kmplate.core.notification.NotificationTopic
 import com.yandey.kmplate.core.platform.file.PickedFile
 import com.yandey.kmplate.core.platform.file.PickedFileError
@@ -51,7 +53,8 @@ class RemindersHomeViewModelTest {
         vm.onEvent(RemindersHomeUiEvent.NotificationsAnswered(allowed = true, words))
 
         val actions = listOf(NotificationAction.Run("Done", "reminders.done"), NotificationAction.Run("Remind me again", "reminders.again", argument = "HOUR"))
-        val reminder = AppNotification("reminder", "Your reminder", "Call the garage", NotificationTopic("reminders", "Reminders"), "kmplate://reminders", actions = actions)
+        val topic = NotificationTopic("reminders", "Reminders", NotificationSound.Custom(BundledSound.REMINDER_BELL))
+        val reminder = AppNotification("reminder", "Your reminder", "Call the garage", topic, "kmplate://reminders", actions = actions)
         notifications.scheduled.values.single() shouldBe (reminder to clock.now() + 1.hours)
     }
 

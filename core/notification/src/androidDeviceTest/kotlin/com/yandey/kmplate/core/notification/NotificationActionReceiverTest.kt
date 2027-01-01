@@ -18,7 +18,7 @@ import kotlin.test.Test
 /** Taps the buttons the way Android does, by their intents. Koin runs, because Android creates the receiver. */
 class NotificationActionReceiverTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val tray = NotificationTray(context)
+    private val tray = NotificationTray(context, NotificationChannels(context))
     private val scheduler = FakeBackgroundScheduler()
     private val scope = CoroutineScope(Dispatchers.Default)
     private val done = NotificationAction.Run("Done", "reminders.done")

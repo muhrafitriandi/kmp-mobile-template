@@ -2453,6 +2453,7 @@ Goal: the app can remind the user of something, without an outside service.
 - [x] KMP-6904: the documentation says what a force stop does to a reminder
 - [x] KMP-6905: a picture in a notification, asked for by the owner
 - [ ] KMP-6906: buttons on a notification, asked for by the owner
+- [ ] KMP-6907: sounds of the app's own, asked for by the owner
 - [x] KMP-69xx: close-out
 
 **Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.
