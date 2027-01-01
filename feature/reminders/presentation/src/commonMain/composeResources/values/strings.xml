@@ -20,4 +20,6 @@
     <string name="reminders_settings">Settings</string>
     <string name="reminders_refused">Your reminder couldn\'t be set. Try again.</string>
     <string name="reminders_notification_title">Your reminder</string>
+    <string name="reminders_notification_done">Done</string>
+    <string name="reminders_notification_again">Remind me again</string>
 </resources>

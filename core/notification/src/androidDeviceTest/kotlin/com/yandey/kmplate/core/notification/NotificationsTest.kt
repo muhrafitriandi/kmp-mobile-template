@@ -1,6 +1,7 @@
 package com.yandey.kmplate.core.notification
 
 import android.app.Notification
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandey.kmplate.core.background.TaskContext
 import com.yandey.kmplate.core.background.TaskOutcome
@@ -75,6 +76,27 @@ class NotificationsTest {
             Thread.sleep(PAUSE_MILLIS)
             context.notificationManager.activeNotifications.none { it.tag == reminder.id }
         } shouldBe true
+    }
+
+    @Test
+    fun itsButtons_areShownInOrder_andOnlyTheRiskyOneAsksForTheUnlock() = runTest {
+        notifications.show(
+            reminder.copy(
+                actions = listOf(
+                    NotificationAction.Run("Done", "reminders.done"),
+                    NotificationAction.Run("Delete", "reminders.delete", needsUnlock = true),
+                    NotificationAction.Open("All", "app://articles"),
+                ),
+            ),
+        ) shouldBe Result.Success(Unit)
+
+        val buttons = shown(reminder.id).shouldNotBeNull().actions.toList()
+        buttons.map { it.title.toString() } shouldBe listOf("Done", "Delete", "All")
+        // Before Android 12 the second one opens the app, which asks for the unlock by itself.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            buttons.map { it.isAuthenticationRequired } shouldBe listOf(false, true, false)
+            buttons.map { it.actionIntent.isBroadcast } shouldBe listOf(true, true, false)
+        }
     }
 
     @Test

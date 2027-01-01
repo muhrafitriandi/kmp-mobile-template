@@ -3,11 +3,8 @@ package com.yandey.kmplate.core.notification
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import org.koin.core.annotation.Factory
@@ -39,18 +36,13 @@ internal class NotificationTray(@Provided context: Context) {
         .setContentText(notification.text)
         .setLargeIcon(picture)
         .setStyle(if (picture == null) Notification.BigTextStyle().bigText(notification.text) else large(picture, notification.text))
-        .setContentIntent(opens(notification.link))
+        .setContentIntent(appContext.opening(notification.link))
+        .setActions(*notification.buttons(appContext).toTypedArray())
         .setAutoCancel(true)
         .build()
 
     /** Opened, the notification shows the picture large instead of the small one. */
     private fun large(picture: Bitmap, text: String) = Notification.BigPictureStyle().bigPicture(picture).bigLargeIcon(null as Bitmap?).setSummaryText(text)
-
-    /** The same way in as any other deep link, but always this app: a second flavor on the phone has the same scheme. */
-    private fun opens(link: String): PendingIntent {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(appContext.packageName)
-        return PendingIntent.getActivity(appContext, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-    }
 
     private companion object {
         /** The id tells them apart, as Android's tag. */

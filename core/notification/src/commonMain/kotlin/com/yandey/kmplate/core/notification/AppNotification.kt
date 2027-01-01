@@ -16,6 +16,7 @@ import kotlinx.serialization.Transient
  * @property image A picture on the device, as `FileDownloads` and `PickedFiles` deliver it: small beside the texts, large when
  * the user opens the notification. A JPEG or PNG of up to 10 MB works on both platforms. The module keeps a copy until the
  * notification shows; without a readable picture it shows the texts alone. It is on the lock screen too: never a private one.
+ * @property actions Its buttons, at most three, in order of importance.
  */
 @Serializable
 data class AppNotification(
@@ -26,7 +27,12 @@ data class AppNotification(
     val link: String,
     // Android finds its copy by the id, so the waiting task needs no path.
     @Transient val image: LocalFile? = null,
-)
+    val actions: List<NotificationAction> = emptyList(),
+) {
+    init {
+        require(actions.size <= MAX_ACTIONS) { "Notification $id has ${actions.size} actions: Android shows $MAX_ACTIONS" }
+    }
+}
 
 /**
  * A kind of notification. Android lists every topic in the app's settings, where the user turns it off or makes it silent.
@@ -40,3 +46,5 @@ data class NotificationTopic(
     val id: String,
     val name: String,
 )
+
+private const val MAX_ACTIONS = 3

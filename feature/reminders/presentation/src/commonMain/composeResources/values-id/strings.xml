@@ -20,4 +20,6 @@
     <string name="reminders_settings">Pengaturan</string>
     <string name="reminders_refused">Pengingat tidak dapat dibuat. Coba lagi.</string>
     <string name="reminders_notification_title">Pengingat Anda</string>
+    <string name="reminders_notification_done">Selesai</string>
+    <string name="reminders_notification_again">Ingatkan lagi</string>
 </resources>

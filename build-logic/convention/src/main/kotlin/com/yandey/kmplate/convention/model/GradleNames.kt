@@ -235,10 +235,14 @@ object CoverageConfig {
         "com.yandey.kmplate.core.webview.WebPageKt*",
         "com.yandey.kmplate.core.webview.WebBridgeConnection_androidKt*",
         "com.yandey.kmplate.core.webview.WebPagesUserData*",
-        // The system's notifications and its picture decoder: NotificationsTest, NotificationPicturesTest and NotificationPermissionUiTest on a device.
+        // The system's notifications and its picture decoder: NotificationsTest, NotificationActionReceiverTest,
+        // NotificationPicturesTest and NotificationPermissionUiTest on a device.
         "com.yandey.kmplate.core.notification.NotificationTray",
         "com.yandey.kmplate.core.notification.NotificationsUserData*",
         "com.yandey.kmplate.core.notification.NotificationPictures*",
+        "com.yandey.kmplate.core.notification.NotificationButtonsKt*",
+        "com.yandey.kmplate.core.notification.NotificationActionReceiver*",
+        "com.yandey.kmplate.core.notification.TappedActions*",
         "com.yandey.kmplate.core.notification.NotificationPermission_androidKt*",
         // The system's question for the phone's owner: UnlockUiTest on a device.
         "com.yandey.kmplate.core.unlock.Unlock_androidKt*",

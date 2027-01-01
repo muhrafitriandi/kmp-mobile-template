@@ -26,6 +26,7 @@ import kotlin.time.Instant
 internal class NotificationsImpl(
     private val clock: Clock,
     private val dispatchers: AppDispatchers,
+    private val categories: NotificationCategories,
 ) : Notifications {
     override suspend fun show(notification: AppNotification): EmptyResult<NotificationError> = add(notification, after = null)
 
@@ -43,10 +44,14 @@ internal class NotificationsImpl(
         return when {
             center == null -> Result.Failure(NotificationError.Refused)
             !center.isAllowed() -> Result.Failure(NotificationError.NotAllowed)
-            notification.image?.let { center.acceptsWithPicture(notification, it, after) } == true -> Result.Success(Unit)
-            center.accepts(notification.toRequest(after)) -> Result.Success(Unit)
-            else -> Result.Failure(NotificationError.Refused)
+            else -> center.added(notification, after)
         }
+    }
+
+    private suspend fun UNUserNotificationCenter.added(notification: AppNotification, after: Duration?): EmptyResult<NotificationError> {
+        categories.register(this, notification.actions)
+        val isAccepted = notification.image?.let { acceptsWithPicture(notification, it, after) } == true || accepts(notification.toRequest(after))
+        return if (isAccepted) Result.Success(Unit) else Result.Failure(NotificationError.Refused)
     }
 
     private suspend fun UNUserNotificationCenter.isAllowed(): Boolean = suspendCancellableCoroutine { done ->
@@ -75,7 +80,8 @@ internal fun AppNotification.toRequest(after: Duration?, attachment: UNNotificat
         setBody(text)
         setThreadIdentifier(topic.id)
         setSound(UNNotificationSound.defaultSound)
-        setUserInfo(mapOf<Any?, Any?>(LINK to link))
+        setUserInfo(mapOf<Any?, Any?>(LINK to link, NOTIFICATION to AppNotification.serializer().store(this@toRequest)))
+        if (actions.isNotEmpty()) setCategoryIdentifier(actions.categoryId)
         setAttachments(listOfNotNull(attachment))
     }
     val trigger = after?.takeIf { it.isPositive() }?.let { UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(it.toDouble(DurationUnit.SECONDS), repeats = false) }
@@ -84,3 +90,6 @@ internal fun AppNotification.toRequest(after: Duration?, attachment: UNNotificat
 
 /** Where a notification keeps its deep link. */
 internal const val LINK = "link"
+
+/** Where it keeps itself, for its buttons. */
+internal const val NOTIFICATION = "notification"
