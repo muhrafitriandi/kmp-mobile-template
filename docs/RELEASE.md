@@ -116,7 +116,8 @@ Label any PR `release-dry-run`. Both release workflows run the same steps withou
 - Android: a `dev` AAB signed with a throwaway key, installed with bundletool on an API 34 emulator and started. The
   run fails if the app doesn't start or crashes.
 - iOS: an unsigned archive of `KMPlate Dev`, with the version, build number and bundle id checked in its `Info.plist`.
-  It also checks that the binary is stripped and that the dSYMs belong to it. The archive is kept as a 3-day workflow
+  It also checks that the binary is stripped and that the dSYMs belong to it. It fails when the app calls a
+  system function that [the privacy file](#the-ios-privacy-file) gives no reason for. The archive is kept as a 3-day workflow
   artifact.
 
 Nothing is published. Run it after changing R8 rules, signing, the version scheme or the Xcode project.
