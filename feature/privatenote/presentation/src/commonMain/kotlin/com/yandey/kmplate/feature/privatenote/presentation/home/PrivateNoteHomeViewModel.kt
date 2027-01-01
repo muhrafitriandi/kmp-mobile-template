@@ -18,7 +18,7 @@ internal class PrivateNoteHomeViewModel(
 ) : MviViewModel<PrivateNoteHomeUiState, PrivateNoteHomeUiEvent, PrivateNoteHomeUiEffect>(PrivateNoteHomeUiState()) {
     override fun onEvent(event: PrivateNoteHomeUiEvent) = when (event) {
         PrivateNoteHomeUiEvent.OpenClicked -> sendEffect(PrivateNoteHomeUiEffect.AskForOwner)
-        PrivateNoteHomeUiEvent.SettingsClicked -> openScreenLockSettings()
+        PrivateNoteHomeUiEvent.SettingsClicked -> openSettings()
         is PrivateNoteHomeUiEvent.UnlockAnswered -> onAnswer(event.result)
         PrivateNoteHomeUiEvent.Left -> updateState { copy(access = NoteAccess.CLOSED) }
         PrivateNoteHomeUiEvent.BackClicked -> sendEffect(PrivateNoteHomeUiEffect.GoBack)
@@ -32,11 +32,14 @@ internal class PrivateNoteHomeViewModel(
 
         UnlockResult.NO_SCREEN_LOCK -> updateState { copy(access = NoteAccess.NEEDS_SCREEN_LOCK) }
 
+        UnlockResult.NO_BIOMETRICS -> updateState { copy(access = NoteAccess.NEEDS_BIOMETRICS) }
+
         UnlockResult.UNAVAILABLE -> messages.post(UiText.Resource(Res.string.privatenote_unavailable))
     }
 
     /** iOS opens no page but the app's own. From there it is one step back to the phone's settings. */
-    private fun openScreenLockSettings() {
-        externalActions.openSystemSettings(SystemSettingsPage.ScreenLock).onFailure { externalActions.openAppSettings() }
+    private fun openSettings() {
+        val page = if (state.value.access == NoteAccess.NEEDS_BIOMETRICS) SystemSettingsPage.Biometrics else SystemSettingsPage.ScreenLock
+        externalActions.openSystemSettings(page).onFailure { externalActions.openAppSettings() }
     }
 }

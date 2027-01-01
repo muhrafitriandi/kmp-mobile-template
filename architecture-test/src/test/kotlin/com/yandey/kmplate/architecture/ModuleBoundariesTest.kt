@@ -71,7 +71,7 @@ class ModuleBoundariesTest {
 
     @Test
     fun thePhonesOwner_isAskedForOnlyByCoreUnlock() {
-        // ADR 0046: a feature uses rememberUnlock, which knows a phone without a passcode and always offers it as the way in.
+        // ADR 0046: a feature uses rememberUnlock, whose UnlockPolicy says what is accepted and which knows a phone with nothing set up.
         AppSources.production
             .filter { file -> file.imports.any { import -> UNLOCK_APIS.any { import.name.startsWith(it) } } }
             .assertTrue { it.repoPath.startsWith("/core/unlock/src/") }

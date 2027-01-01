@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 
 /** The intents [ExternalActions] starts. Each starts a new task: they are started from the application context. */
@@ -27,13 +28,26 @@ internal object ExternalIntents {
 
     fun appSettings(packageName: String): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).newTask()
 
-    fun systemSettings(page: SystemSettingsPage): Intent = Intent(
-        when (page) {
-            SystemSettingsPage.DeveloperOptions -> Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
-            SystemSettingsPage.InstalledApps -> Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS
-            SystemSettingsPage.ScreenLock -> DevicePolicyManager.ACTION_SET_NEW_PASSWORD
-        },
-    ).newTask()
+    fun systemSettings(page: SystemSettingsPage): Intent = when (page) {
+        SystemSettingsPage.DeveloperOptions -> Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+        SystemSettingsPage.InstalledApps -> Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+        SystemSettingsPage.ScreenLock -> Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)
+        SystemSettingsPage.Biometrics -> addBiometrics(Build.VERSION.SDK_INT)
+    }.newTask()
+
+    /** The page that leads to every setting of the lock screen, for a phone without the page for [SystemSettingsPage.Biometrics]. */
+    fun securitySettings(): Intent = Intent(Settings.ACTION_SECURITY_SETTINGS).newTask()
+
+    /** Without the strength, Android would call a class 2 face enough and close the page at once (ADR 0046). */
+    @Suppress("DEPRECATION") // ACTION_FINGERPRINT_ENROLL is the only page on Android 9 and 10.
+    private fun addBiometrics(sdk: Int): Intent = when {
+        sdk >= Build.VERSION_CODES.R -> Intent(Settings.ACTION_BIOMETRIC_ENROLL).putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, BIOMETRIC_STRONG)
+        sdk >= Build.VERSION_CODES.P -> Intent(Settings.ACTION_FINGERPRINT_ENROLL)
+        else -> Intent(Settings.ACTION_SECURITY_SETTINGS)
+    }
+
+    /** `BiometricManager.Authenticators.BIOMETRIC_STRONG`. That class is for `core:unlock` only. */
+    private const val BIOMETRIC_STRONG = 0x000F
 
     private fun Intent.newTask(): Intent = addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

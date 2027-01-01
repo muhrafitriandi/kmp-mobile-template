@@ -6,6 +6,7 @@ import platform.LocalAuthentication.LAErrorAppCancel
 import platform.LocalAuthentication.LAErrorAuthenticationFailed
 import platform.LocalAuthentication.LAErrorBiometryLockout
 import platform.LocalAuthentication.LAErrorBiometryNotAvailable
+import platform.LocalAuthentication.LAErrorBiometryNotEnrolled
 import platform.LocalAuthentication.LAErrorDomain
 import platform.LocalAuthentication.LAErrorNotInteractive
 import platform.LocalAuthentication.LAErrorPasscodeNotSet
@@ -33,7 +34,14 @@ class UnlockResultTest {
     }
 
     @Test
-    fun aPhoneWithoutPasscode_isToldApart() {
+    fun whatThePhoneMisses_isToldApart() {
         refused(LAErrorPasscodeNotSet) shouldBe UnlockResult.NO_SCREEN_LOCK
+        refused(LAErrorBiometryNotEnrolled) shouldBe UnlockResult.NO_BIOMETRICS
+    }
+
+    /** A simulator has no enrolled face or finger. The question itself belongs to the system, so a person checks it on a phone. */
+    @Test
+    fun withoutAnEnrolledFace_onlyBiometricsArentOffered() {
+        SystemUnlock(UnlockPolicy.BIOMETRIC_ONLY, onResult = {}).isReady() shouldBe false
     }
 }

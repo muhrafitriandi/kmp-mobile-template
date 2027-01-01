@@ -10,6 +10,9 @@ internal enum class NoteAccess {
 
     /** Closed, and the phone has no screen lock that could open it. */
     NEEDS_SCREEN_LOCK,
+
+    /** Closed, and only a fingerprint or face could open it, but the phone has none. */
+    NEEDS_BIOMETRICS,
     OPEN,
 }
 

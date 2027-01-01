@@ -61,6 +61,16 @@ class PrivateNoteHomeViewModelTest {
     }
 
     @Test
+    fun aPhoneWithoutFingerprintOrFace_leadsToWhereOneIsAdded() = runViewModelTest {
+        viewModel.onEvent(PrivateNoteHomeUiEvent.UnlockAnswered(UnlockResult.NO_BIOMETRICS))
+        viewModel.state.value.access shouldBe NoteAccess.NEEDS_BIOMETRICS
+
+        viewModel.onEvent(PrivateNoteHomeUiEvent.SettingsClicked)
+
+        externalActions.calls shouldBe listOf("openSystemSettings Biometrics")
+    }
+
+    @Test
     fun whereThatPageCantBeOpened_theAppsOwnOpens() = runViewModelTest {
         externalActions.nextResult = Result.Failure(ExternalActionError.NoHandler)
 
