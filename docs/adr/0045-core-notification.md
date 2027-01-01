@@ -26,6 +26,7 @@ How Android waits for the time (iOS keeps a scheduled notification itself):
 - **It may use `core:background`** in its `androidMain`, and no other core but `core:common` (`CoreModules.FOR_NOTIFICATION`). The reminder is an ordinary background task (option 2). An alarm clock is not what it is for, and `Notifications.schedule` says so.
 - **The permission is a question, not a state.** `rememberNotificationPermission` asks and reports one answer: allowed or not. Whether the system really showed its question doesn't matter to a feature: after a no it does the same, say what won't work and offer the settings. It asks right after the user chose something that needs a notification, never at the first start.
 - **No controller for permissions in general.** Each one is asked for in its own way, and the camera or the location has no user here.
+- **A picture is a file on the device** (`AppNotification.image`, a `LocalFile`), never a URL: the phone may be offline when the notification shows, and iOS takes only files. The module copies it when the notification is scheduled, because a downloaded or picked file is deleted after a day, and iOS moves the file it gets. On Android it also turns and shrinks the picture, with the platform's own classes. A picture that can't be read never stops the texts.
 - **A tap opens a deep link,** so a notification needs no way in of its own.
 
 ## Consequences
@@ -36,4 +37,5 @@ How Android waits for the time (iOS keeps a scheduled notification itself):
 - Bad: after a force stop, Android shows a reminder only when the user opens the app again. Option 1 wouldn't help: a force stop cancels alarms too. Some brands also do it when the user swipes the app out of the recent apps, unless the user allows it to start itself. The template has no screen for that setting, because every brand has its own.
 - Bad: another exception to "a core depends on `core:common` only".
 - The texts wait in WorkManager's own database, which isn't encrypted, and show on the lock screen: never a secret. They go with the user's data; as with every finished task, bytes may stay in that file until it is written over (ADR 0042).
-- Messages from a server (Firebase, APNs) need an account and a library: another ADR.
+- A waiting picture isn't encrypted and shows on the lock screen: never a private one. Android's copy is deleted when the notification shows, is cancelled or is replaced, and with the user's data; iOS keeps its own.
+- Messages from a server (Firebase, APNs) need an account and a library: another ADR. Their pictures need an app extension on iOS.

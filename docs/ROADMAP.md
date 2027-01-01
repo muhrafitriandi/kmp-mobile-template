@@ -2451,6 +2451,7 @@ Goal: the app can remind the user of something, without an outside service.
 - [x] KMP-6902: show or schedule a notification, and open the right screen on tap
 - [x] KMP-6903: a working example in a sample screen
 - [x] KMP-6904: the documentation says what a force stop does to a reminder
+- [x] KMP-6905: a picture in a notification, asked for by the owner
 - [x] KMP-69xx: close-out
 
 **Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.

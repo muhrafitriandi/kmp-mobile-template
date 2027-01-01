@@ -2,6 +2,12 @@
 <resources>
     <string name="reminders_title">Pengingat</string>
     <string name="reminders_text_label">Apa yang perlu kami ingatkan?</string>
+    <string name="reminders_picture">Gambar</string>
+    <string name="reminders_picture_add">Tambahkan gambar (opsional)</string>
+    <string name="reminders_picture_change">Pilih gambar lain</string>
+    <string name="reminders_picture_remove">Hapus gambar</string>
+    <string name="reminders_picture_too_large">Pilih gambar berukuran maksimal %1$d MB.</string>
+    <string name="reminders_picture_unreadable">Gambar ini tidak bisa dibuka. Pilih yang lain.</string>
     <string name="reminders_when_label">Kapan?</string>
     <string name="reminders_soon">10 detik lagi</string>
     <string name="reminders_hour">1 jam lagi</string>

@@ -1,6 +1,8 @@
 package com.yandey.kmplate.core.notification
 
+import com.yandey.kmplate.core.common.file.LocalFile
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * A notification of this app. Its texts are already in the user's language, because they may show when the app isn't
@@ -11,6 +13,9 @@ import kotlinx.serialization.Serializable
  * @property text What happened, in a sentence.
  * @property topic The kind of notification, which the user can turn off.
  * @property link The deep link a tap opens (kmp-navigation, "Deep links"), also when the app was closed.
+ * @property image A picture on the device, as `FileDownloads` and `PickedFiles` deliver it: small beside the texts, large when
+ * the user opens the notification. A JPEG or PNG of up to 10 MB works on both platforms. The module keeps a copy until the
+ * notification shows; without a readable picture it shows the texts alone. It is on the lock screen too: never a private one.
  */
 @Serializable
 data class AppNotification(
@@ -19,6 +24,8 @@ data class AppNotification(
     val text: String,
     val topic: NotificationTopic,
     val link: String,
+    // Android finds its copy by the id, so the waiting task needs no path.
+    @Transient val image: LocalFile? = null,
 )
 
 /**

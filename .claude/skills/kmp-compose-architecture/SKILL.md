@@ -270,6 +270,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 - **The id is what it is about** (`article-7`): the next one with the same id takes its place, so a reminder is moved, not doubled.
 - **The texts are ready to read** when they are handed over, in the user's language: the app may not run when they show. They are on the lock screen, so never a secret.
+- **A picture is optional** (`image`): a `LocalFile` from `FileDownloads` or `PickedFiles`, so download it before you schedule. JPEG or PNG, up to 10 MB. The module keeps its own copy until the notification shows; without a readable picture the texts show alone. It is on the lock screen too: never a private one.
 - **The link opens the screen,** also when the app was closed: the feature's own deep link (**kmp-navigation** [Deep links](../kmp-navigation/SKILL.md#platform-behavior)). A tap needs no code of its own.
 - **A reminder, not an alarm clock:** Android may be hours late while the phone lies unused.
 - **It can be refused** (`NotificationError.NotAllowed`): the user may turn notifications off after saying yes.

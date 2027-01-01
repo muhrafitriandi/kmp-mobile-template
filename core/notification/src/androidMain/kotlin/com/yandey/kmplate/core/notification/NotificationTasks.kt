@@ -14,11 +14,15 @@ internal object NotificationTasks {
 }
 
 @Factory
-internal class ShowNotificationHandler(private val tray: NotificationTray) : BackgroundTaskHandler<AppNotification> {
+internal class ShowNotificationHandler(
+    private val tray: NotificationTray,
+    private val pictures: NotificationPictures,
+) : BackgroundTaskHandler<AppNotification> {
     override val definition = NotificationTasks.Show
 
     override suspend fun run(payload: AppNotification, context: TaskContext): TaskOutcome {
-        tray.show(payload) // turned off since it was scheduled: there is nothing left to do
+        tray.show(payload, pictures.kept(payload.id)) // turned off since it was scheduled: there is nothing left to do
+        pictures.forget(payload.id)
         return TaskOutcome.Success
     }
 }

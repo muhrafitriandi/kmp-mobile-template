@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -18,11 +19,11 @@ internal class NotificationTray(@Provided context: Context) {
     private val appContext = context.applicationContext
     private val manager = appContext.notificationManager
 
-    fun show(notification: AppNotification): EmptyResult<NotificationError> {
+    fun show(notification: AppNotification, picture: Bitmap?): EmptyResult<NotificationError> {
         if (!allows(notification.topic)) return Result.Failure(NotificationError.NotAllowed)
         // Also when it exists: its name follows the app's language, and what the user chose for it stays.
         manager.createNotificationChannel(NotificationChannel(notification.topic.id, notification.topic.name, NotificationManager.IMPORTANCE_DEFAULT))
-        manager.notify(notification.id, NUMBER, built(notification))
+        manager.notify(notification.id, NUMBER, built(notification, picture))
         return Result.Success(Unit)
     }
 
@@ -32,14 +33,18 @@ internal class NotificationTray(@Provided context: Context) {
 
     fun removeAll() = manager.cancelAll()
 
-    private fun built(notification: AppNotification): Notification = Notification.Builder(appContext, notification.topic.id)
+    private fun built(notification: AppNotification, picture: Bitmap?): Notification = Notification.Builder(appContext, notification.topic.id)
         .setSmallIcon(R.drawable.core_notification_icon)
         .setContentTitle(notification.title)
         .setContentText(notification.text)
-        .setStyle(Notification.BigTextStyle().bigText(notification.text))
+        .setLargeIcon(picture)
+        .setStyle(if (picture == null) Notification.BigTextStyle().bigText(notification.text) else large(picture, notification.text))
         .setContentIntent(opens(notification.link))
         .setAutoCancel(true)
         .build()
+
+    /** Opened, the notification shows the picture large instead of the small one. */
+    private fun large(picture: Bitmap, text: String) = Notification.BigPictureStyle().bigPicture(picture).bigLargeIcon(null as Bitmap?).setSummaryText(text)
 
     /** The same way in as any other deep link, but always this app: a second flavor on the phone has the same scheme. */
     private fun opens(link: String): PendingIntent {
