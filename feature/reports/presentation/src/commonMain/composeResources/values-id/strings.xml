@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reports_title">Laporkan masalah</string>
+    <string name="reports_step_topic">Topik</string>
+    <string name="reports_step_details">Detail</string>
+    <string name="reports_step_review">Tinjau</string>
+    <string name="reports_topic_question">Tentang apa?</string>
+    <string name="reports_topic_crash">Aplikasi berhenti tiba-tiba</string>
+    <string name="reports_topic_wrong_content">Ada tampilan yang salah</string>
+    <string name="reports_topic_idea">Saya punya ide</string>
+    <string name="reports_details_label">Apa yang terjadi?</string>
+    <string name="reports_next">Lanjut</string>
+    <string name="reports_send">Kirim</string>
+    <string name="reports_sending">Mengirim…</string>
+    <string name="reports_sent">Terima kasih. Laporan Anda terkirim.</string>
+    <string name="reports_draft_over">Draf Anda sudah terlalu lama dan telah dihapus. Silakan mulai lagi.</string>
+    <string name="reports_missing">Belum diisi</string>
+</resources>

@@ -269,6 +269,7 @@ interface ArticleDao {
 
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.
 - **[Project]** Never edit an exported schema or reuse a version number; every schema change needs a migration and its test.
+- **[Project]** When you add a table, decide what deletes its rows: a plain query in the DAO, run in the transaction that writes new ones. Look for the row no query reaches: an article opened from a link isn't in the list, so `ArticleDao.replaceAll` also deletes the ones older than `UNLISTED_FOR`.
 
 ### Encrypted columns
 
@@ -350,6 +351,33 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 ---
 
+## What survives when the user leaves
+
+**[Project]** Decide where a value goes by what the user expects when they come back, not by "the app was closed". Leaving, pausing and ending are three things: Home, a phone call and locking the phone only send the app to the background, where the system may stop its code and end the process later, unseen.
+
+| What happened | In memory: ViewModel, `@Single` | `SavedStateHandle`, `rememberSaveable`, back stack | `createTemporary` | Persistent store, Room |
+| --- | --- | --- | --- | --- |
+| In the background, process alive | yes | yes | yes | yes |
+| The system ended the process | no | **Android: yes. iOS: no** | yes | yes |
+| Swiped away | the ViewModel no; a `@Single` can live on (Android) | no | yes | yes |
+| Force stop, crash in use, restart of the phone | no | don't count on it | yes | yes |
+
+A temporary value also ends at its limits, and "Delete my data" or uninstalling removes everything.
+
+| Losing it when the user comes back after a phone call would be | Keep it in |
+| --- | --- |
+| fine: a filter, an open tab | the ViewModel |
+| annoying, but quick to type again: one short text | the ViewModel with `saveInHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)); iOS can still lose it |
+| a real loss: a long form, a flow of several screens | a [temporary store](#temporary-stores) |
+| wrong at any time: settings, saved work | a persistent store or Room |
+| a risk if it stayed: a one-time code, a password | memory only |
+
+- **Guaranteed:** what was in memory is gone with the process, and an `update` that returned `Success` is on the disk.
+- **Documented by Android:** saved state comes back after the system ended the process, as it was when the app left the screen. Not after the user swiped the app away or force-stopped it.
+- **Never guaranteed:** that the process survives in the background, that timers run there, or that the app hears of its end. So **save at every change, never "on close"** (live: `ReportDetailsViewModel`).
+
+---
+
 ## DataStore (typed, `core:datastore`)
 
 **[Project]** Use DataStore only for **small, structured settings and metadata**: theme mode, onboarding done, a sync cursor that isn't tied to Room rows. Lists of records go to Room. Secrets go to `SecureStore` ([Token storage](#token-storage)).
@@ -362,16 +390,17 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 | --- | --- |
 | `KeyValueStore<T>` | one file: `val data: Flow<T>` (its first value is the file's, never a placeholder), `suspend fun current(): T` and `suspend fun update(transform): EmptyResult<DataError.Local>` |
 | `PreloadedKeyValueStore<T>` | a `KeyValueStore<T>` that is also a `Preload` (`core:common`), read before the first frame, with `val value: StateFlow<T>` ([Preloaded stores](#preloaded-stores)) |
-| `KeyValueStoreFactory.create(fileName, serializer)` / `createPreloaded(…)` | bound to `DataStoreKeyValueStoreFactory` in `core:datastore`: builds the store in `AppDirectories` on `dispatchers.io`; `create` reads the file on first use, `createPreloaded` at once in the app scope; a corrupt file resets to the default |
+| `TemporaryKeyValueStore<T>` | a `KeyValueStore<T>` whose value is over after a while, with `suspend fun clear()` ([Temporary stores](#temporary-stores)) |
+| `KeyValueStoreFactory.createPersistent(fileName, serializer)` / `createPreloaded(…)` / `createTemporary(…)` | bound to `DataStoreKeyValueStoreFactory` in `core:datastore`: builds the store in `AppDirectories` on `dispatchers.io`; `createPreloaded` reads the file at once in the app scope; a corrupt file resets to the default |
 | `JsonDataStoreSerializer<T>(defaultValue, serializer)` | JSON with `ignoreUnknownKeys` + `encodeDefaults`; an unreadable file throws `CorruptionException` |
 | `DataStoreFiles.EXTENSION` | `".json"` |
 | `safeDataStoreCall { }` | the error boundary: `IOException` → `DataError.Local` (`KeyValueStore.update` already uses it) |
 
 A new store is a data class with defaults, its serializer object, a file-name constant and **one store class**.
 
-**[Project]** Generate it: `scripts/new-store.sh <feature> <Name> [--preload]` writes, in `feature/<feature>/data/local/`:
+**[Project]** Generate it: `scripts/new-store.sh <feature> <Name> [--preload | --temporary]` writes, in `feature/<feature>/data/local/`:
 - `<Name>Preferences` with one field to replace, `<Name>Serializer`, and `<Name>Files` naming `"<feature>_<name>.json"` (it stops if another store uses that file);
-- `<Name>Store` (`@Single`; with `--preload` a `PreloadedKeyValueStore` bound with `@Single(binds = [Preload::class])`);
+- `<Name>Store` (`@Single`; with `--preload` a `PreloadedKeyValueStore` bound with `@Single(binds = [Preload::class])`, with `--temporary` a `TemporaryKeyValueStore` with its two limits);
 - `<Name>StoreTest` on the host (the file's format round trip, the store on `FakeKeyValueStore`) and `<Name>StoreIntegrationTest` on a real file (device and simulator);
 - the data module's serialization and device test plugins and its `core:datastore` / `core:testing` dependencies, when they are missing.
 
@@ -382,7 +411,7 @@ Then give the stored class your fields and inject the store into the repository 
 // feature/registration/data — local/ProfileStore.kt (live code, abridged: imports and KDoc)
 @Single
 internal class ProfileStore(factory: KeyValueStoreFactory) :
-    KeyValueStore<ProfilePreferences> by factory.create(ProfileFiles.PROFILE, ProfilePreferencesSerializer, encrypted = true)
+    KeyValueStore<ProfilePreferences> by factory.createPersistent(ProfileFiles.PROFILE, ProfilePreferencesSerializer, encrypted = true)
 ```
 
 ```kotlin
@@ -395,12 +424,12 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 }
 ```
 
-- **[Project]** The repository injects the store class (`<Noun>Store`) and maps to the domain itself; the store is the data source (it is the error boundary). The class only delegates to `factory.create(…)` (or `createPreloaded`): no `<Noun>StoreImpl` and no extra methods, unless the feature needs more than read-all / update-all over one file. A unit test builds it on a fake: `AppSettingsStore(FakeKeyValueStore(…).asFactory())`.
+- **[Project]** The repository injects the store class (`<Noun>Store`) and maps to the domain itself; the store is the data source (it is the error boundary). The class only delegates to `factory.createPersistent(…)` (or `createPreloaded`, `createTemporary`): no `<Noun>StoreImpl` and no extra methods, unless the feature needs more than read-all / update-all over one file. A unit test builds it on a fake: `AppSettingsStore(FakeKeyValueStore(…).asFactory())`.
 - **[Project] One file per concern**, named `"<feature>_<name>.json"` from a constant (live: `SettingsFiles.APP_SETTINGS = "settings_app" + DataStoreFiles.EXTENSION`), created **exactly once** by its `@Single` store class: a second store on the same file throws on its first read, until the first one's scope is cancelled. Each DataStore's scope is a child of the app scope, so a device test that starts the graph again cancels the `ApplicationScope` first (live: `KoinGraphTest.tearDown`). The factory rejects a name without the extension or with a `/`.
 - **[Project] Each store is its own class**, never a function returning `KeyValueStore<…>`. Koin keys a binding by its class without type arguments, so two `KeyValueStore<…>` bindings are one key: the second silently replaces the first, and the first's reader crashes with a `ClassCastException` (this crashed the app on launch once the registration sample added a second store, KMP-2909). A class is its own key, needs no `@Named` string (Konsist refuses one in main code), and can stay `internal`. Konsist `KoinBindingsTest` fails on a binding function with a generic return type and on a `KeyValueStore<…>` or `PreloadedKeyValueStore<…>` constructor parameter. The class is common code: no `androidMain` / `iosMain`, no path.
 - **[Project]** Where files live is decided once, by the app: `AppDirectories` (`core:common`), bound in `:composeApp` per platform (`files`: Android `filesDir`, iOS Documents). Its `cache` is only for what can be loaded again, such as images: the system may empty it. The iOS `AppDatabase` uses the same directory.
 - **[Project]** The stored class (`<Noun>Preferences`) is `internal` and separate from the domain model, just like DTOs and entities. Enums are stored as `String` and mapped with a safe fallback, so an unknown value can't corrupt the file.
-- **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.create` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (`createDataStore` already passes them on), with an integration test.
+- **[Kotlin]** Adding a field with a default is safe (`ignoreUnknownKeys`, `encodeDefaults`). `@SerialName` values are a storage format: renaming or reinterpreting one needs a `DataMigration`. `KeyValueStoreFactory.createPersistent` takes no migrations yet: the first store that needs one adds `migrations: List<DataMigration<T>> = emptyList()` to it (`createDataStore` already passes them on), with an integration test.
 - **[Kotlin] Read a store without guessing.** `data` is a `Flow` whose first value is the file's, so an observer never sees a placeholder; a command reads the value with `current()`, which waits for the first read. There is no synchronous read of a store that isn't preloaded: a `StateFlow` that started at the default answered "no saved profile" right after launch (the registration bug, `ProfileRepositoryIntegrationTest`, KMP-4201). Only a preloaded store has `value`, for a synchronous read after the launch gate.
 - **[Project]** `safeDataStoreCall` follows the same contract as `safeDbCall` (**kmp-error-handling** [The boundary contract](../kmp-error-handling/SKILL.md#the-boundary-contract)): `okio.IOException` becomes `DataError.Local` (`DISK_FULL` for a full disk, otherwise `UNKNOWN`), and a bug in the update lambda crashes. A corrupt file never reaches it: the serializer turns it into a `CorruptionException`, and the handler resets the file to defaults.
 
@@ -414,6 +443,39 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 - When the key is lost (a restore onto another device), the store starts from its default and the loss is reported. When the key can't be read *right now* (an iPhone not unlocked since its restart), reads give the default, updates fail, and the file is kept.
 - Don't encrypt everything: a preloaded store waits for the key before the first frame, and a theme isn't a secret. Tokens go to `SecureStore`, not here.
 - Tests use `FakeDataCipher` (`core:testing`): `failure` for a key that can't be read, a second fake with another `key` for a lost one.
+
+### Temporary stores
+
+**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044, live: `ReportDraftStore`; [what survives when](#what-survives-when-the-user-leaves); which screen keeps what: **kmp-navigation** [A flow of several screens](../kmp-navigation/SKILL.md#a-flow-of-several-screens)). Everything else is persistent (`createPersistent`), or isn't stored at all.
+
+```kotlin
+// feature/reports/data — local/ReportDraftStore.kt (live code, abridged: imports and KDoc)
+@Single
+internal class ReportDraftStore(factory: KeyValueStoreFactory) :
+    TemporaryKeyValueStore<ReportDraftPreferences> by factory.createTemporary(
+        ReportFiles.DRAFT,
+        ReportDraftSerializer,
+        expiresAfter = EXPIRES_AFTER,
+        atMost = AT_MOST,
+        encrypted = true, // the user may write anything into it
+    ) {
+    private companion object {
+        /** Since the last change: long enough to go on tomorrow morning. */
+        val EXPIRES_AFTER = 1.days
+
+        /** Since the first step, however often it is changed. */
+        val AT_MOST = 7.days
+    }
+}
+```
+
+- **[Project] Both limits are decided per flow,** as named constants next to the store. A code the user typed or a payment: minutes. A long form: days. Whichever limit comes first ends the value; reading it extends neither.
+- **[Project] No caller looks at the time.** Once the value is over, `data` and `current()` give the default, `update` starts from it, and who observes `data` gets the default at that moment.
+- **[Project] Call `clear()`** when the flow is completed, and when the user confirms "Discard changes?". The limits are for the user who never comes back.
+- **[Project] Read the store again before the last step** (`current()` right before the order is sent): what a screen shows may be older than the limits allow.
+- **[Project]** Personal data in a draft is encrypted like in any other store (`encrypted = true`).
+- The file lies in a folder of its own that no backup takes along, and starts with its times in plain text. What is over is deleted at the start of the app (`TemporaryFiles.deleteExpired()`, called by `initKoin`), also when a later version no longer has the store.
+- **Tests:** `clear()` on `FakeKeyValueStore` is how a value ends in a unit test; an integration test moves the `TestClock` it gives the factory.
 
 ### Preloaded stores
 
@@ -431,7 +493,7 @@ internal class AppSettingsStore(factory: KeyValueStoreFactory) :
 - **[Project] Each preload is its own class**, like the store, bound with `binds = [Preload::class]`: Koin binds a class to the interfaces it names, and the store names `PreloadedKeyValueStore`, not `Preload` (Konsist `aPreloadedStore_isBoundAsAPreload`). `getAll<Preload>()` then collects every one, unnamed. Functions returning `Preload` would all be one key and replace each other (Konsist `KoinBindingsTest.aCollectedType_isBoundByClassesAlone`: `LaunchGate` takes a `List<Preload>`).
 - **[Kotlin] Keep flows built on a preloaded store plain:** `map`, `combine`, `distinctUntilChanged`, no `flowOn` and no `stateIn` into another scope. A copy shared in another scope catches up a moment later, which brings the flash back (live: `AppearanceSource.appearance` is a `Flow`, not a `StateFlow`).
 - **[Project]** Other startup reads can be a `Preload` too (`Preload(name) { … }`, `core:common`), for example a flag in `SecureStore`: declare it as a class of its own (`class FlagPreload(…) : Preload by Preload("flag") { … }`). Never block the main thread to get a value early instead.
-- **[Project] Tests:** a unit test uses `FakeKeyValueStore`, which has its value at once and serves both kinds of store (seed and inspect it through `value`). The app UI tests run the real stores on files in a fresh `testAppDirectories()` (`core:testing`) and set their content with `setShellContent`, which waits for the shell to draw (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)).
+- **[Project] Tests:** a unit test uses `FakeKeyValueStore`, which has its value at once and serves every kind of store (seed and inspect it through `value`). The app UI tests run the real stores on files in a fresh `testAppDirectories()` (`core:testing`) and set their content with `setShellContent`, which waits for the shell to draw (**kmp-ui-testing** [E2E](../kmp-ui-testing/SKILL.md#e2e)).
 
 ---
 
@@ -708,7 +770,7 @@ interface SecureStore {
 **[Project]** Signing out, or "delete my data", is one injected call: `UserData.removeAll()` (`core:common`, [ADR 0042](../../../docs/adr/0042-remove-user-data.md)). It cancels the background tasks, empties every `UserDataStore` and schedules the periodic tasks again; the app keeps running and its screens follow. Navigate to a start screen after it: a ViewModel still holds what it had.
 
 - A feature's preferences (`KeyValueStoreFactory`) and tables (`AppDatabase`) are covered without code of its own, and so is a downloaded file (`FileDownloads`).
-- New storage (a file, a second database, an SDK that keeps something) gets a `@Single internal class … : UserDataStore` next to it. `UserDataTest` (`:architecture-test`) fails until it is named there.
+- New storage (a file, a second database, an SDK that keeps something) gets a `@Single internal class … : UserDataStore` next to it. `UserDataTest` (`:architecture-test`) fails until it is named there. A library that writes on its own is found on the device: `KoinGraphContractTest` fails for every file left after `removeAll()` that isn't in its `staysOnTheDevice`.
 - Tests use `FakeUserData` (`core:testing`).
 
 ## Wiring a data module
@@ -798,7 +860,7 @@ class ArticlesDataModule
 - [ ] Remote impls call `safeApiCall` / `safeRawApiCall`; local impls call `safeDbCall` / `safeDataStoreCall`; repositories contain no `try`/`catch`.
 - [ ] The repository is `@Single internal`, uses only interfaces + the injected `Clock`, exposes Room `Flow`s for reads and `Result` for commands, and maps errors to `<Feature>Error` ([Repository (offline-first)](#repository-offline-first)).
 - [ ] Mappers are pure, `internal`, and tolerate bad server data ([Mappers](#mappers)).
-- [ ] Each DataStore file: a file-name constant and one `@Single internal class <Noun>Store` in common code (a `PreloadedKeyValueStore` if the first frame shows it), from `scripts/new-store.sh <feature> <Name> [--preload]` or copied from `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
+- [ ] Each DataStore file: a file-name constant and one `@Single internal class <Noun>Store` in common code (a `PreloadedKeyValueStore` if the first frame shows it), from `scripts/new-store.sh <feature> <Name> [--preload | --temporary]` or copied from `feature:settings:data` ([DataStore](#datastore-typed-coredatastore)), and test the store on a real file (`SettingsRepositoryIntegrationTest`).
 - [ ] No hardcoded paths, query names, error codes, qualifiers or TTLs outside constants.
 - [ ] Gradle deps match the allowed matrix; the module is in `:composeApp` and `coverage`; `./gradlew :androidApp:assembleDevDebug` passes ([Wiring a data module](#wiring-a-data-module)).
 - [ ] Tests: mappers and repository with fakes (**kmp-unit-testing**); remote impls with `TestServer` + `testHttpClient`, DAO and migrations with in-memory Room, stores with a temp file (**kmp-integration-testing**).

@@ -10,5 +10,5 @@ import org.koin.core.annotation.Single
 internal class DatabaseUserData(private val database: AppDatabase) : UserDataStore {
     override val name = "database"
 
-    override suspend fun clear(): EmptyResult<DataError.Local> = safeDbCall { database.clearAllTables() }
+    override suspend fun clear(): EmptyResult<DataError.Local> = database.removeEveryRow()
 }

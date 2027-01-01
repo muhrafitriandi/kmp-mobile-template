@@ -3,6 +3,7 @@ package com.yandey.kmplate.di
 import android.os.Build
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.testEnvironment
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -32,6 +33,26 @@ class KoinGraphTest : KoinGraphContractTest() {
 
     /** Tests have a thread of their own here. */
     override fun runWithMainThread(test: suspend () -> Unit) = runBlocking { test() }
+
+    override fun ownFolders(directories: AppDirectories): List<String> = listOf(File(directories.files).parent!!)
+
+    override val staysOnTheDevice = listOf(
+        // Emptied, and still open: the app keeps running.
+        Regex("/files/(temporary/)?[a-z_]+\\.json$"),
+        Regex("/databases/[a-z_]+\\.db(-wal|-shm|-journal)?$"),
+        // Room's lock while it opens a database, always empty.
+        Regex("/databases/[a-z_]+\\.db\\.lck$"),
+        // Coil's list of its pictures, still open too: hashes of the ones it removed, no address and no picture.
+        Regex("/cache/images/journal$"),
+        // The key of the encrypted storage says nothing about the user, and an empty list of secrets.
+        Regex("/shared_prefs/kmplate_(secure_store|data_keys)\\.xml$"),
+        // WorkManager's list of tasks, with the app's own periodic ones.
+        Regex("/no_backup/androidx\\.work\\.workdb"),
+        // The system's web view: its settings and compiled code. Pages' data is removed.
+        Regex("/(app_webview|cache/WebView)/|/shared_prefs/WebViewChromiumPrefs\\.xml$"),
+        // The app's code, prepared for a faster start.
+        Regex("/files/profile[Ii]nstalle[dr]|/code_cache/|/lib/"),
+    )
 
     @Test
     fun startingTheApp_neverWaitsForTheDiskOrTheNetwork_onTheMainThread() {

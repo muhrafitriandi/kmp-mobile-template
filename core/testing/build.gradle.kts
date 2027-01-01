@@ -17,6 +17,7 @@ kotlin {
             api(projects.core.navigation)
             api(projects.core.background)
             api(projects.core.platform)
+            api(projects.core.notification)
             api(libs.kotlinx.coroutines.test)
             api(libs.turbine)
             api(libs.kotest.assertions.core)

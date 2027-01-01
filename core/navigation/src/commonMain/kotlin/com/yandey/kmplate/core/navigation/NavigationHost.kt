@@ -63,7 +63,7 @@ fun NavigationHost(
         configuration = remember(routeSerializers) { SavedStateConfiguration { serializersModule = routeSerializersModule + routeSerializers } },
         serializer = NavBackStackSerializer(PolymorphicSerializer(NavRoute::class)),
     ) { NavBackStack(startRoute) }
-    // Results sent back and not read yet are saved with the back stack, so process death between the two loses neither.
+    // Results sent back and not read yet are saved with the back stack, so process death on Android between the two loses neither.
     val results = rememberSaveable(saver = PendingResults.Saver) { PendingResults() }
 
     val currentOnRefusedRoute by rememberUpdatedState(onRefusedRoute)

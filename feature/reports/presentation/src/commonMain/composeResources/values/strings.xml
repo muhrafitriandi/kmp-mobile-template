@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reports_title">Report a problem</string>
+    <string name="reports_step_topic">Topic</string>
+    <string name="reports_step_details">Details</string>
+    <string name="reports_step_review">Review</string>
+    <string name="reports_topic_question">What is it about?</string>
+    <string name="reports_topic_crash">The app crashes</string>
+    <string name="reports_topic_wrong_content">Something shown is wrong</string>
+    <string name="reports_topic_idea">I have an idea</string>
+    <string name="reports_details_label">What happened?</string>
+    <string name="reports_next">Next</string>
+    <string name="reports_send">Send</string>
+    <string name="reports_sending">Sending…</string>
+    <string name="reports_sent">Thank you. Your report was sent.</string>
+    <string name="reports_draft_over">Your draft was too old and has been deleted. Please start again.</string>
+    <string name="reports_missing">Not filled in</string>
+</resources>

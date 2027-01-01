@@ -13,7 +13,10 @@ class BackgroundWorkTest {
 
     @Test
     fun taskHandlers_liveInAFeaturesDataBackgroundPackage() {
-        handlers.assertTrue { it.containingFile.repoPath.matches(FEATURE_DATA_PATH) && it.resideInPackage(BACKGROUND_PACKAGE) }
+        // Except the one that shows a scheduled notification on Android (ADR 0045).
+        handlers
+            .filterNot { it.containingFile.repoPath.startsWith("/core/notification/src/androidMain/") }
+            .assertTrue { it.containingFile.repoPath.matches(FEATURE_DATA_PATH) && it.resideInPackage(BACKGROUND_PACKAGE) }
     }
 
     @Test

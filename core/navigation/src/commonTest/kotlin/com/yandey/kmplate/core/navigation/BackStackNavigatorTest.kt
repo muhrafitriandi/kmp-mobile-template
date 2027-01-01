@@ -43,6 +43,20 @@ class BackStackNavigatorTest {
     }
 
     @Test
+    fun closeFrom_closesTheRouteAndEverythingOnTopOfIt() {
+        val backStack = mutableListOf<NavRoute>(root, detail, Route("step2"), Route("step3"))
+        val navigator = navigatorFor(backStack)
+
+        navigator.closeFrom(Route("not open")) shouldBe false
+        navigator.closeFrom(root) shouldBe false
+        backStack.size shouldBe 4
+
+        navigator.closeFrom(detail) shouldBe true
+
+        backStack shouldBe listOf<NavRoute>(root)
+    }
+
+    @Test
     fun goTo_allowsTheSameRouteAgain_whenItIsNotOnTop() {
         val backStack = mutableListOf<NavRoute>(root)
         val navigator = navigatorFor(backStack)

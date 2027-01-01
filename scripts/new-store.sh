@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # Adds a preferences store to a feature's data module: the stored shape with its serializer and file name, the store class
 # (its own Koin binding), a host test of the file's format and a test on a real file.
-# Usage: scripts/new-store.sh <feature> <Name> [--preload]
+# Usage: scripts/new-store.sh <feature> <Name> [--preload | --temporary]
 #   <feature>   an existing feature (feature/<feature>/data), one lowercase word
 #   <Name>      the store's class prefix: Filters -> FiltersStore, FiltersPreferences, the file <feature>_filters.json
 #   --preload   the first frame shows what it holds (a theme, a language): the store is a PreloadedKeyValueStore, bound as a
 #               Preload, and LaunchGate holds the first frame until it is read (ADR 0023). Without it the store is read
 #               when first asked, through data or current(), and never delays the launch.
+#   --temporary the store is a TemporaryKeyValueStore, for a draft that several screens edit (ADR 0044): its value is over a
+#               day after its last change and a week after it was first saved. Decide both limits for your flow.
 # Run it from any directory, on a clean git tree (a failed run is undone with git checkout). Then give the stored shape your
 # fields, inject the store into the repository that owns the concern, and ./gradlew check. Guide: kmp-data-layer "DataStore".
 set -euo pipefail
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/scaffold.sh
 . "$root/scripts/lib/scaffold.sh"
@@ -19,13 +21,15 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 2 ] || usage
 feature="$1" Name="$2"
 shift 2
-preload=0
+preload=0 temporary=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --preload) preload=1; shift ;;
+    --temporary) temporary=1; shift ;;
     *) usage ;;
   esac
 done
+[ $((preload + temporary)) -le 1 ] || fail "a store is preloaded or temporary, not both: the first frame shows nothing that can be over"
 [[ "$feature" =~ ^[a-z][a-z0-9]*$ ]] || fail "<feature> must be one lowercase word (letters and digits), e.g. orders"
 [[ "$Name" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "<Name> must be a class name such as Filters"
 
@@ -88,6 +92,31 @@ import org.koin.core.annotation.Single
 @Single(binds = [Preload::class])
 internal class $Store(factory: KeyValueStoreFactory) : PreloadedKeyValueStore<$Preferences> by factory.createPreloaded($Files.$constant, $Serializer)
 EOF
+elif [ "$temporary" = 1 ]; then
+  write "$store_file" <<EOF
+package $pkg
+
+import $base.core.datastore.KeyValueStoreFactory
+import $base.core.datastore.TemporaryKeyValueStore
+import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.days
+
+/**
+ * The \`$file_name.json\` file, for as long as the user is busy with it (ADR 0044). Once it is over, \`data\` and \`current()\` give
+ * the default. Call \`clear()\` when the flow is completed or discarded, and read the store again right before the last step.
+ */
+@Single
+internal class $Store(factory: KeyValueStoreFactory) :
+    TemporaryKeyValueStore<$Preferences> by factory.createTemporary($Files.$constant, $Serializer, expiresAfter = EXPIRES_AFTER, atMost = AT_MOST) {
+    private companion object {
+        /** Since the last change. */
+        val EXPIRES_AFTER = 1.days
+
+        /** Since it was first saved, however often it is changed. */
+        val AT_MOST = 7.days
+    }
+}
+EOF
 else
   write "$store_file" <<EOF
 package $pkg
@@ -101,7 +130,7 @@ import org.koin.core.annotation.Single
  * Created once.
  */
 @Single
-internal class $Store(factory: KeyValueStoreFactory) : KeyValueStore<$Preferences> by factory.create($Files.$constant, $Serializer)
+internal class $Store(factory: KeyValueStoreFactory) : KeyValueStore<$Preferences> by factory.createPersistent($Files.$constant, $Serializer)
 EOF
 fi
 
@@ -145,6 +174,30 @@ if [ "$preload" = 1 ]; then
 else
   first_read="        store.current() shouldBe $Preferences(enabled = true)"
 fi
+if [ "$temporary" = 1 ]; then
+  saved_test="    @Test
+    fun aValue_isGoneOnceItIsOver() = runTest {
+        val store = store()
+        store.update { it.copy(enabled = true) }
+
+        clock.advanceBy(6.hours)
+        store.current() shouldBe $Preferences(enabled = true)
+
+        clock.advanceBy(7.days)
+        store.current() shouldBe $Preferences()
+    }"
+  time_imports='import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours'
+else
+  saved_test="    @Test
+    fun aSavedFile_isTheFirstValue() = runTest {
+        FileSystem.SYSTEM.write(directory / $Files.$constant) { writeUtf8(\"\"\"{\"enabled\":true}\"\"\") }
+        val store = store()
+
+$first_read
+    }"
+  time_imports=''
+fi
 write "$test_file" <<EOF
 package $pkg
 
@@ -154,6 +207,7 @@ import $base.core.common.storage.AppDirectories
 import $base.core.datastore.DataStoreKeyValueStoreFactory
 import $base.core.testing.coroutines.TestAppDispatchers
 import $base.core.testing.security.FakeDataCipher
+import $base.core.testing.time.TestClock
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -165,10 +219,12 @@ import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+$time_imports
 
 /** \`$Store\` on a real file, built the way Koin builds it (a device and the iOS simulator: \`*IntegrationTest\`). */
 class ${Store}IntegrationTest {
     private val directory: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "${file_name}_test_\${Random.nextLong()}"
+    private val clock = TestClock()
 
     @BeforeTest
     fun createDirectory() = FileSystem.SYSTEM.createDirectories(directory)
@@ -177,7 +233,7 @@ class ${Store}IntegrationTest {
     fun deleteDirectory() = FileSystem.SYSTEM.deleteRecursively(directory, mustExist = false)
 
     private fun TestScope.store() = $Store(
-        DataStoreKeyValueStoreFactory(AppDirectories(files = directory.toString(), cache = directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope), FakeDataCipher()),
+        DataStoreKeyValueStoreFactory(AppDirectories(files = directory.toString(), cache = directory.toString()), TestAppDispatchers(StandardTestDispatcher(testScheduler)), ApplicationScope(backgroundScope), FakeDataCipher(), clock),
     )
 
     @Test
@@ -185,13 +241,7 @@ class ${Store}IntegrationTest {
         store().current() shouldBe $Preferences()
     }
 
-    @Test
-    fun aSavedFile_isTheFirstValue() = runTest {
-        FileSystem.SYSTEM.write(directory / $Files.$constant) { writeUtf8("""{"enabled":true}""") }
-        val store = store()
-
-$first_read
-    }
+$saved_test
 
     @Test
     fun anUpdate_isObserved() = runTest {
@@ -218,6 +268,8 @@ grep -qF 'implementation(projects.core.testing)' "$build" ||
 format_sources
 if [ "$preload" = 1 ]; then
   echo "Added $Store ($file_name.json), preloaded: the first frame waits for it (at most LaunchGate.LIMIT)."
+elif [ "$temporary" = 1 ]; then
+  echo "Added $Store ($file_name.json), temporary: decide its two limits, and call clear() when the flow is completed or discarded."
 else
   echo "Added $Store ($file_name.json), read when first asked."
 fi

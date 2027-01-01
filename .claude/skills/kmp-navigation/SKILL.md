@@ -35,7 +35,7 @@ Versions in use when this skill was last checked: `org.jetbrains.androidx.naviga
 - **[Project] Every route lives in `core:navigation`**, one `@Serializable sealed interface <Feature>Route : NavRoute` per feature in `route/`. Any feature can open any screen without depending on another feature, and the whole route map is in one place.
   Live example: the articles list's menu sends `OpenMenuItem(SETTINGS)`, and `ArticleListEntry` maps it to `SettingsRoute.Home` (`ArticleListMenuItem.route()`) and calls `navigator.goTo`. `feature:articles` never depends on `feature:settings`.
 - **[Project] Routes are `@Serializable` and carry IDs and primitives only**, never domain models. A screen without arguments is a `data object`, a screen with arguments a `data class`. The destination's ViewModel loads the data by id.
-- **[Project] A screen with a password, a card or a balance is a `SensitiveRoute`** (`data object CreateProfile : RegistrationRoute, SensitiveRoute`). While its screen is drawn, the shell refuses screenshots (Android) and hides the app switcher preview (both): during the transitions and in either pane too, not only while it is on top (`NavigationHost(whileSensitive = …)`). iOS can't refuse a screenshot.
+- **[Project] A screen with a password, a card, a balance or content behind `rememberUnlock` is a `SensitiveRoute`** (`data object CreateProfile : RegistrationRoute, SensitiveRoute`). While its screen is drawn, the shell refuses screenshots (Android) and hides the app switcher preview (both): during the transitions and in either pane too, not only while it is on top (`NavigationHost(whileSensitive = …)`). iOS can't refuse a screenshot.
 - **[Project] Screens navigate through `Navigator`**, never by touching the back stack or `NavDisplay` directly.
 - **[Project] Each feature exposes its entries as one extension function**, `fun EntryProviderScope<NavRoute>.<feature>Entries(navigator: Navigator)`, and `:composeApp` calls them all in one block. It is compile-time checked, needs no DI and reads as the app's screen list.
 - **[Project] Mechanics in `core:navigation`, decisions in `:composeApp`.** The back stack, restoration, ViewModel scoping and the refusal of routes without an entry are the same for every app (`NavigationHost`). `:composeApp` only decides the start route, which entries exist, and what to do with a refused route (log it).
@@ -128,7 +128,7 @@ Internal:
 | `BackStackNavigator.kt` | the only class that changes the back stack. It works on a plain `MutableList<NavRoute>`, an `isRegistered` check and an `onRefused` callback, so `BackStackNavigatorTest` needs no Compose |
 | `ScreenResults.kt` | `ResultKey`, `ObserveResults`, and `PendingResults`: results sent back and not read yet, as JSON by key name, saved next to the back stack (`rememberSaveable`) so process death between send and read loses nothing ([Screen results](#screen-results)) |
 | `ListDetail.kt` | `ListDetail.list { placeholder }` / `ListDetail.detail()` entry metadata, and `ListDetailSceneStrategy`, the Navigation 3 scene that draws a list and the detail on top of it side by side when `NavigationHost(twoPanes = true)` ([List + detail](#list--detail-two-panes)) |
-| `RouteSerializers.kt` | the serializers of every route, for Android process death and iOS restoration (no reflection on iOS). `RouteSerializersTest` round-trips every route and checks that a route outside the registered groups fails loudly instead of being dropped |
+| `RouteSerializers.kt` | the serializers of every route, so that the back stack can be saved: Android restores it after process death, iOS doesn't (it has no reflection, so each route is registered). `RouteSerializersTest` round-trips every route and checks that a route outside the registered groups fails loudly instead of being dropped |
 
 ## A feature's entries
 
@@ -173,7 +173,10 @@ The ViewModel decides *that* the user moves on (it sends an effect); only the En
 fun App(onFirstScreen: () -> Unit = {}) = AppShell(
     startRoute = ArticlesRoute.List,
     // One parser per feature, like the entries below.
-    deepLinkParsers = listOf(articlesDeepLinks),
+    deepLinkParsers = listOf(
+        articlesDeepLinks,
+        // … one line per feature
+    ),
     onFirstScreen = onFirstScreen,
 ) {
     // One line per feature.
@@ -227,11 +230,28 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
 
 By default each entry gets its own ViewModel, cleared when the entry is popped (`rememberViewModelStoreNavEntryDecorator`). That is the right scope for almost everything.
 
-For a **multi-step flow** whose steps edit one draft (sign-up wizard, checkout):
-1. Prefer **no shared ViewModel**: the steps write to a flow-scoped repository or store in the feature's data layer, and each step's ViewModel reads it. Process death and testing stay simple.
-2. If the steps really need one ViewModel, create it with the `ViewModelStoreOwner` captured **outside** `NavDisplay` (in `App()`, around `NavigationHost`, passed down through a `CompositionLocal`; `koinViewModel(viewModelStoreOwner = …)`). It then lives as long as the app's root screen, so clear its state explicitly when the flow finishes or is abandoned.
+For a flow whose steps edit one draft, see [A flow of several screens](#a-flow-of-several-screens). Never use a global object as navigation or flow state.
 
-Never use a global object as navigation or flow state.
+### A flow of several screens
+
+**[Project]** Pick the first row that fits. Live: the `reports` sample (topic → details → review and send).
+
+| The next screen needs | Keep it in | Example |
+| --- | --- | --- |
+| something that is stored already | the route: an ID or another small value | `ArticlesRoute.Detail(articleId)` |
+| a choice, back on the screen that asked | a [screen result](#screen-results) | the country picker |
+| what several screens edit together | a [temporary store](../kmp-data-layer/SKILL.md#temporary-stores) in the feature's data layer | `ReportDraftStore` |
+
+What only one screen needs stays in its ViewModel, with `saveInHandle` for a short text the user typed (Android restores it after process death, iOS doesn't: **kmp-data-layer** [What survives](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves)). Never a one-time code or a password in a store or a saved state.
+
+- **Every step has its own ViewModel** and reads and changes the same draft through use cases. No step hands its input to the next, so a step that is skipped, reordered or restored after a restart just works.
+- **One step changes only its part:** `changeDraft { it.copy(topic = topic) }`.
+- **A text field starts from the store once** and is ahead of it from then on (`ReportDetailsViewModel`): written back into the field, an older value would move the cursor.
+- **The last step sends the stored draft,** read again by the repository at that moment, not the one on the screen. If it was over, the user starts again (`ReportsError.DraftOver`).
+- **Every way out empties it:** sending (`clear()` in the repository), and Back on the first step after "Discard changes?" (`UnsavedChangesGuard`). A user who never comes back is covered by the store's two limits.
+- **Leave the flow with `navigator.closeFrom(<its first route>)`:** it closes that screen and every one on top. Never count `goBack()` calls.
+
+A ViewModel shared by all steps is not used here: it doesn't survive a restart of the app, and it lives on after the flow unless someone clears it.
 
 ### Screen results
 
@@ -247,7 +267,7 @@ ObserveResults(navigator, CountryPicked) { code -> viewModel.onEvent(CreateProfi
 ```
 
 - **Once each.** A result is taken out as it is read: a recomposition or a second reader never sees it again. The same value sent twice is delivered twice.
-- **Process death.** A result sent and not read yet is saved with the back stack and delivered after the restore (`ProcessDeathUiTest`). What the receiver does with it is its own state: keep it where the rest of the screen's state is kept.
+- **Process death (Android).** A result sent and not read yet is saved with the back stack and delivered after the restore (`ProcessDeathUiTest`). What the receiver does with it is its own state: keep it where the rest of the screen's state is kept.
 - **Dropped** at the root (nothing to go back to), by `replaceAll` and by a deep link: nobody is left to read it.
 - The picker gets the current choice as a route argument (`RegistrationRoute.PickCountry(selected)`), never by reading the form.
 
@@ -266,7 +286,7 @@ entry<ArticlesRoute.Detail>(metadata = ListDetail.detail()) { route -> ArticleDe
 2. **Open the detail with `goToInPlace`** (`ArticleListEntry` above): with a detail already open beside the list, the new one takes its place, so Back closes the detail instead of stepping through every article seen. On a phone the list is on top when a row is tapped, so it is a plain push. Several lists can share one detail route: `ArticlesRoute.OnlineList` opens the same `Detail` beside itself.
 3. **The app decides when there are two panes:** `App()` passes `NavigationHost(twoPanes = currentDeviceConfiguration().isWideScreen, paneSeparator = { Separator(orientation = Orientation.Vertical) })`. `core:navigation` never reads the window itself (it can't see `core:designsystem`).
 
-- **The selection is the back stack.** `[List, Detail(7)]` is "article 7 selected", whatever the window: turning the tablet, resizing the window, process death and a deep link (`<scheme>://articles/7`) all keep it. Nothing is stored in a ViewModel for it.
+- **The selection is the back stack.** `[List, Detail(7)]` is "article 7 selected", whatever the window: turning the tablet, resizing the window, process death (Android) and a deep link (`<scheme>://articles/7`) all keep it. Nothing is stored in a ViewModel for it.
 - **Back** closes the detail pane and leaves the list beside its placeholder; Back again leaves the list. On a phone it is the usual one screen at a time. The detail keeps its back button in both layouts, so iOS has a visible way back too.
 - **Scenes.** `ListDetailSceneStrategy` (a Navigation 3 `SceneStrategy`) returns a two-pane scene only when `twoPanes` and the top entries are a list (with or without its detail); anything else, like another screen over the detail, falls back to one pane. The scene's key is the list entry, so opening, closing or switching the detail redraws one pane in place instead of animating a new screen in. Each entry keeps its own ViewModel and saved state in either layout.
 - **Not used:** Material 3's `ListDetailPaneScaffold` and the `material3-adaptive-navigation3` artifact. The scene is about 80 lines on `navigation3-ui`, which the project already has, and a new artifact would need an ADR.
@@ -287,7 +307,7 @@ Common Navigation 3 patterns in Android-only codebases, and their form here ([AD
 | Global `object NavStateHolder` with a hard-coded root | Rejected: lost on process death, shared between tests. The back stack is restorable and the root is a parameter |
 | Objects in routes (`Dashboard(login: LoginNav)`) | Rejected: IDs and primitives only |
 | `ListDetailPaneScaffold` / `rememberListDetailSceneStrategy()` (Material 3 adaptive) for a list and its detail | `ListDetail.list { }` / `ListDetail.detail()` entry metadata and `NavigationHost(twoPanes = …)` ([List + detail](#list--detail-two-panes)) |
-| `previousBackStackEntry?.savedStateHandle?.set("key", value)` (Navigation 2), a result callback in the route, or a shared "result" `StateFlow` | `navigator.goBack(key, result)` + `ObserveResults(navigator, key)`: typed, once each, saved across process death ([Screen results](#screen-results)) |
+| `previousBackStackEntry?.savedStateHandle?.set("key", value)` (Navigation 2), a result callback in the route, or a shared "result" `StateFlow` | `navigator.goBack(key, result)` + `ObserveResults(navigator, key)`: typed, once each, saved across process death on Android ([Screen results](#screen-results)) |
 
 ---
 

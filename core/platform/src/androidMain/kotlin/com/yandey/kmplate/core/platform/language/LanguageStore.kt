@@ -8,7 +8,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** The user's language, where the system doesn't keep it (before Android 13). [LanguagePreload] holds the first screen for it. */
-internal class LanguageStore(factory: KeyValueStoreFactory) : KeyValueStore<LanguagePreferences> by factory.create(FILE, LanguageSerializer) {
+internal class LanguageStore(factory: KeyValueStoreFactory) : KeyValueStore<LanguagePreferences> by factory.createPersistent(FILE, LanguageSerializer) {
     companion object {
         const val FILE = "platform_language" + DataStoreFiles.EXTENSION
     }

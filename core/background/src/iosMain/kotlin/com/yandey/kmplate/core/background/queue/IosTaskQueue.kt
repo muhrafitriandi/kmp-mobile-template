@@ -9,7 +9,7 @@ import kotlin.uuid.Uuid
 
 /** The iOS task queue's file: its own class, so Koin tells it from every other store without a name. Created once. */
 @Single
-internal class TaskQueueStore(factory: KeyValueStoreFactory) : KeyValueStore<TaskQueue> by factory.create(TaskQueueFiles.QUEUE, TaskQueueSerializer)
+internal class TaskQueueStore(factory: KeyValueStoreFactory) : KeyValueStore<TaskQueue> by factory.createPersistent(TaskQueueFiles.QUEUE, TaskQueueSerializer)
 
 /** The iOS [TaskQueueScheduler]: the persisted queue, `BGTaskScheduler`'s windows and random task ids. */
 @OptIn(ExperimentalUuidApi::class)
