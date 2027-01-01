@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To check that it's you before something private opens."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untuk memastikan bahwa ini Anda sebelum sesuatu yang pribadi dibuka."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

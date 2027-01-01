@@ -55,11 +55,13 @@ graph TD
     core_designsystem[":core:designsystem"]
     core_navigation[":core:navigation"]
     core_network[":core:network"]
+    core_notification[":core:notification"]
     core_observability[":core:observability"]
     core_platform[":core:platform"]
     core_presentation[":core:presentation"]
     core_security[":core:security"]
     core_testing[":core:testing"]
+    core_unlock[":core:unlock"]
     core_webview[":core:webview"]
     feature_articles_data[":feature:articles:data"]
     feature_articles_domain[":feature:articles:domain"]
@@ -69,6 +71,7 @@ graph TD
     feature_backgroundtasks_domain[":feature:backgroundtasks:domain"]
     feature_backgroundtasks_presentation[":feature:backgroundtasks:presentation"]
     feature_backgroundtasks_testing[":feature:backgroundtasks:testing"]
+    feature_privatenote_presentation[":feature:privatenote:presentation"]
     feature_publishers_data[":feature:publishers:data"]
     feature_publishers_domain[":feature:publishers:domain"]
     feature_publishers_presentation[":feature:publishers:presentation"]
@@ -77,6 +80,7 @@ graph TD
     feature_registration_domain[":feature:registration:domain"]
     feature_registration_presentation[":feature:registration:presentation"]
     feature_registration_testing[":feature:registration:testing"]
+    feature_reminders_presentation[":feature:reminders:presentation"]
     feature_reports_data[":feature:reports:data"]
     feature_reports_domain[":feature:reports:domain"]
     feature_reports_presentation[":feature:reports:presentation"]
@@ -95,10 +99,12 @@ graph TD
     composeApp --> core_designsystem
     composeApp --> core_navigation
     composeApp --> core_network
+    composeApp --> core_notification
     composeApp --> core_observability
     composeApp --> core_platform
     composeApp --> core_presentation
     composeApp --> core_security
+    composeApp --> core_unlock
     composeApp --> core_webview
     composeApp --> feature_articles_data
     composeApp --> feature_articles_domain
@@ -106,12 +112,14 @@ graph TD
     composeApp --> feature_backgroundtasks_data
     composeApp --> feature_backgroundtasks_domain
     composeApp --> feature_backgroundtasks_presentation
+    composeApp --> feature_privatenote_presentation
     composeApp --> feature_publishers_data
     composeApp --> feature_publishers_domain
     composeApp --> feature_publishers_presentation
     composeApp --> feature_registration_data
     composeApp --> feature_registration_domain
     composeApp --> feature_registration_presentation
+    composeApp --> feature_reminders_presentation
     composeApp --> feature_reports_data
     composeApp --> feature_reports_domain
     composeApp --> feature_reports_presentation
@@ -125,6 +133,8 @@ graph TD
     core_database --> core_common
     core_datastore --> core_common
     core_network --> core_common
+    core_notification --> core_background
+    core_notification --> core_common
     core_observability --> core_common
     core_platform --> core_common
     core_platform --> core_datastore
@@ -137,6 +147,7 @@ graph TD
     core_testing --> core_datastore
     core_testing --> core_navigation
     core_testing --> core_network
+    core_testing --> core_notification
     core_testing --> core_platform
     core_testing --> core_presentation
     core_webview --> core_common
@@ -161,6 +172,11 @@ graph TD
     feature_backgroundtasks_presentation --> core_presentation
     feature_backgroundtasks_presentation --> feature_backgroundtasks_domain
     feature_backgroundtasks_testing --> feature_backgroundtasks_domain
+    feature_privatenote_presentation --> core_designsystem
+    feature_privatenote_presentation --> core_navigation
+    feature_privatenote_presentation --> core_platform
+    feature_privatenote_presentation --> core_presentation
+    feature_privatenote_presentation --> core_unlock
     feature_publishers_data --> core_database
     feature_publishers_data --> core_network
     feature_publishers_data --> feature_publishers_domain
@@ -181,6 +197,11 @@ graph TD
     feature_registration_presentation --> core_presentation
     feature_registration_presentation --> feature_registration_domain
     feature_registration_testing --> feature_registration_domain
+    feature_reminders_presentation --> core_designsystem
+    feature_reminders_presentation --> core_navigation
+    feature_reminders_presentation --> core_notification
+    feature_reminders_presentation --> core_platform
+    feature_reminders_presentation --> core_presentation
     feature_reports_data --> core_datastore
     feature_reports_data --> core_network
     feature_reports_data --> feature_reports_domain
@@ -239,6 +260,8 @@ Details: `kmp-clean-architecture`, `kmp-presentation-mvi`, `kmp-data-layer`, `km
 | Settings | typed DataStore (JSON) with a `StateFlow` cache, files created by each feature over `core:datastore`; `feature:settings` stores the theme preference and dynamic color that feed `AppTheme` | `kmp-data-layer` |
 | Background work | `core:background`: typed `TaskDefinition`s and thin handlers in a feature's `data/background`, `BackgroundScheduler`, periodic tasks declared and scheduled at launch; WorkManager on Android, two `BGTaskScheduler` windows and a persisted queue on iOS (ADR 0017); real use: the articles refresh, sample: `feature:backgroundtasks` | `kmp-background-work` |
 | Platform services | `core:platform`: `ExternalActions` opens a URL (allowed schemes only), shares text and opens the app's settings, injected into ViewModels and faked in tests; `rememberFilePicker` and `PickedFiles` let the user pick a file without a permission (ADR 0038); `LanguageSetting` holds the language the user picked for the app, and every layer reads the current one from `CurrentLanguage` in `core:common` (ADR 0039); the app lifecycle through Compose `LifecycleStartEffect`, not a Flow (ADR 0022); real use: the article detail (open, share), the background tasks sample (open settings), the article list (refresh on return) | `kmp-compose-architecture` |
+| Notifications | `core:notification`: `Notifications` shows or schedules one without a server, `rememberNotificationPermission` asks the user, and a tap opens a deep link (ADR 0045) | `kmp-compose-architecture` |
+| The phone's owner | `core:unlock`: `rememberUnlock` asks for the fingerprint or face, and for the phone's passcode where the feature's `UnlockPolicy` accepts it (ADR 0046) |
 | Web pages | `core:webview`: `WebPage` shows only a `WebAddress`, which `WebSites` makes for the environment's allowed sites; scripts off by default, device files never readable (ADR 0035) | `kmp-compose-architecture` |
 | Threading and time | injected `AppDispatchers` and `Clock`, never globals | `kotlin-coroutines` |
 | Secrets | `SecureStore` (Keychain/Keystore); nothing in code or build config | `kmp-data-layer` |
