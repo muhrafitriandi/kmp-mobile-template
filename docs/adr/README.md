@@ -49,6 +49,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0043](0043-receiving-files.md) | Receiving files | Proposed |
 | [0044](0044-temporary-stores.md) | Temporary stores | Proposed |
 | [0045](0045-core-notification.md) | `core:notification`: notifications without a server | Proposed |
+| [0046](0046-core-unlock.md) | `core:unlock`: only the phone's owner | Proposed |
 
 ## Writing an ADR
 

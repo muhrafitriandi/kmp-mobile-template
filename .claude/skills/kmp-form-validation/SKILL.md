@@ -151,7 +151,7 @@ data class FormState<K : Enum<K>>(
 - **[Project] One `FieldChanged(field, value)` event** for all text inputs, keyed by the `<Screen>Field` enum, plus `CheckedChanged(field, checked)` for checkboxes and `FieldBlurred(field)`. No per-field events.
 - **[Project]** No `StateFlow` per field and no form base ViewModel: the reducers are MVI's own, called inside `updateState { }`, and testable without coroutines.
 - **[Project]** The schema freezes on first use: declaring a field later, twice, or depending on an undeclared field throws.
-- **[Project]** Text field values that must survive process death go to `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)); restore them with `schema.initialState(text = …)`. Passwords never do.
+- **[Project]** Text field values that should survive process death go to `SavedStateHandle`, which only Android restores (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)); a long form goes to a temporary store (**kmp-data-layer** [What survives](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves)). Restore them with `schema.initialState(text = …)`. Passwords never do.
 
 ---
 
