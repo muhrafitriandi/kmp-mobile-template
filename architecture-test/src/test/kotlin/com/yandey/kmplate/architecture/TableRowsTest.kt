@@ -17,7 +17,7 @@ class TableRowsTest {
 
         val problems = TableRows(tables, daos()).problems()
 
-        withClue(problems.joinToString("\n", prefix = "Rows that may stay forever (kmp-data-layer, \"How rows go away\"):\n")) { problems.shouldBeEmpty() }
+        withClue(problems.joinToString("\n", prefix = "Rows that may stay forever (kmp-data-layer, How rows go away):\n")) { problems.shouldBeEmpty() }
     }
 
     private fun daos(): List<Dao> {

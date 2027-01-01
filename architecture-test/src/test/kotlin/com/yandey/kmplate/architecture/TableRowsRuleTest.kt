@@ -82,7 +82,7 @@ class TableRowsRuleTest {
     @Test
     fun otherWaysToWriteADelete_areUnderstood() {
         val annotated = function("delete", "@Delete suspend fun delete(order: OrderEntity)")
-        val overLines = function("deleteOlderThan", "@Query(\"\"\"\n delete from `order`\n where at < :millis\n\"\"\") suspend fun deleteOlderThan(millis: Long)")
+        val overLines = function("deleteOlderThan", "@Query('''\n delete from `order`\n where at < :millis\n''') suspend fun deleteOlderThan(millis: Long)".replace('\'', '"'))
         val namedByItsClass = Table("OrderEntity", "@RowsLiveUntil(RowEnd.SENT) @Entity data class OrderEntity(@PrimaryKey val id: Long)")
         val fromTheClass = function("delete", """@Query("DELETE FROM OrderEntity WHERE id = :id") suspend fun delete(id: Long)""")
 
@@ -94,7 +94,7 @@ class TableRowsRuleTest {
     @Test
     fun withParent_needsACascadeFromAnotherTable() {
         problemsOf(table("WITH_PARENT")) shouldHaveSize 1
-        problemsOf(table("WITH_PARENT", keys = "ForeignKey(entity = CustomerEntity::class, parentColumns = [\"id\"])")) shouldHaveSize 1
+        problemsOf(table("WITH_PARENT", keys = "ForeignKey(entity = CustomerEntity::class, childColumns = [COLUMN])")) shouldHaveSize 1
         // A tree: its first row has no parent.
         problemsOf(table("WITH_PARENT", keys = "ForeignKey(entity = OrderEntity::class, onDelete = ForeignKey.CASCADE)")) shouldHaveSize 1
         problemsOf(table("WITH_PARENT", keys = "ForeignKey(entity = CustomerEntity::class, onDelete = ForeignKey.CASCADE)")).shouldBeEmpty()

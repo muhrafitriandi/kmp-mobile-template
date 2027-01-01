@@ -12,33 +12,42 @@ internal class TableRows(
 ) {
     /** One line for every table whose rows may stay forever, with what to do. */
     fun problems(): List<String> = tables.flatMap { table ->
-        if (table.ends.isEmpty()) listOf("${table.entity}: add @RowsLiveUntil(…), without an answer the table only grows") else table.ends.mapNotNull { problem(table, it) }
+        if (table.ends.isEmpty()) {
+            listOf("${table.entity}: add @RowsLiveUntil(…), without an answer the table only grows")
+        } else {
+            table.ends.mapNotNull { end -> missing(table, end)?.let { "${table.entity}: $end needs $it" } }
+        }
     }
 
-    private fun problem(table: Table, end: String): String? {
-        val using = daos.filter { dao -> dao.functions.any(table::isIn) }
-        val deletions = using.flatMap { dao -> dao.functions.filter { table.isDeletedBy(it) }.map { dao to it } }
-        // Nothing can fill a table that no code outside its DAO uses yet: a new one, before its feature.
-        val isUsed = using.any { it.isUsed }
-        val isCalled = { matching: (DaoFunction) -> Boolean -> !isUsed || deletions.any { (dao, function) -> matching(function) && function in dao.calledFunctions } }
-        val needs = when (end) {
-            "REPLACED" -> "a @Transaction function that deletes the old rows and writes the new ones, and a caller".takeUnless {
-                table.hasOneRow || using.any { dao -> dao.functions.any { it.replaces(table, dao) && (!isUsed || it in dao.calledFunctions) } }
-            }
-
-            "TOO_OLD" -> "a DELETE that compares a time (<), and a caller: best the function that writes new rows".takeUnless {
-                deletions.any { (_, function) -> function.comparesATime } && isCalled { it.comparesATime }
-            }
-
-            "SENT" -> "a DELETE for the rows that were sent, and a caller".takeUnless { deletions.any { (_, function) -> function.picksRows } && isCalled { it.picksRows } }
-
-            "REMOVED_BY_USER" -> "a DELETE, and a caller".takeUnless { deletions.isNotEmpty() && isCalled { true } }
-
-            "WITH_PARENT" -> "a ForeignKey to another table with onDelete = ForeignKey.CASCADE".takeUnless { table.parents.any { it != table.entity } }
-
-            else -> "a rule in TableRows for this answer"
+    /** What [table] lacks to do what [end] says, or null. */
+    private fun missing(table: Table, end: String): String? = when (end) {
+        "REPLACED" -> "a @Transaction function that deletes the old rows and writes the new ones, and a caller".takeUnless {
+            table.hasOneRow || isRun(table) { function, dao -> function.replaces(table, dao) }
         }
-        return needs?.let { "${table.entity}: $end needs $it" }
+
+        "TOO_OLD" -> "a DELETE that compares a time (<), and a caller: best the function that writes new rows".takeUnless {
+            isRun(table) { function, _ -> table.isDeletedBy(function) && function.comparesATime }
+        }
+
+        "SENT" -> "a DELETE for the rows that were sent, and a caller".takeUnless {
+            isRun(table) { function, _ -> table.isDeletedBy(function) && function.picksRows }
+        }
+
+        "REMOVED_BY_USER" -> "a DELETE, and a caller".takeUnless { isRun(table) { function, _ -> table.isDeletedBy(function) } }
+
+        "WITH_PARENT" -> "a ForeignKey to another table with onDelete = ForeignKey.CASCADE".takeUnless { table.parents.any { it != table.entity } }
+
+        else -> "a rule in TableRows for this answer"
+    }
+
+    /**
+     * Some DAO of [table] has a function that [cleansUp], and the app calls it. A caller isn't needed while no code has the
+     * DAO: nothing fills a new table before its feature.
+     */
+    private fun isRun(table: Table, cleansUp: (DaoFunction, Dao) -> Boolean): Boolean {
+        val using = daos.filter { dao -> dao.functions.any(table::isIn) }
+        val isUsed = using.any { it.isUsed }
+        return using.any { dao -> dao.functions.any { cleansUp(it, dao) && (!isUsed || it in dao.calledFunctions) } }
     }
 
     /** Deletes and writes in one transaction, itself or through functions of the same DAO. */
