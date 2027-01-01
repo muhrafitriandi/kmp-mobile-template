@@ -2452,8 +2452,8 @@ Goal: the app can remind the user of something, without an outside service.
 - [x] KMP-6903: a working example in a sample screen
 - [x] KMP-6904: the documentation says what a force stop does to a reminder
 - [x] KMP-6905: a picture in a notification, asked for by the owner
-- [ ] KMP-6906: buttons on a notification, asked for by the owner
-- [ ] KMP-6907: sounds of the app's own, asked for by the owner
+- [x] KMP-6906: buttons on a notification, asked for by the owner
+- [x] KMP-6907: sounds of the app's own, asked for by the owner
 - [x] KMP-69xx: close-out
 
 **Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.
@@ -2466,10 +2466,17 @@ Result (2026-12-27):
 - **Verified by tests:** on Android a scheduled notification is shown at its time and carries the link that a tap opens; on iOS what the app hands to the system (texts, time, link); in the app that the link opens the screen. Android 8, 14 and 17 ([run 52090328045](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52090328045)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
 - **Not tested:** the tap itself, and the notification on an iPhone's screen. That is the phone check below.
 - **After a force stop (KMP-6904, 2027-01-01):** on the owner's phone a reminder didn't appear after a swipe out of the recent apps, only when the app was opened again. Most likely that phone force stops the app then, which cancels its jobs and alarms. The code stays; the guide, ADR 0045 and `Notifications.schedule` say it now.
+- **Pictures (KMP-6905, 2027-01-01):** `AppNotification.image`, small beside the texts and large when opened. The iOS tests found that a picture whose file was deleted was still attached; fixed. Android 8, 14 and 17 ([run 53135155305](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53135155305)), iOS ([run 53133095322](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53133095322)).
+- **Buttons (KMP-6906, 2027-01-01):** up to three, each opens a screen or does something without the app. Android 8, 14 and 17 ([run 53136654627](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53136654627)), iOS with the next ticket.
+- **Sounds (KMP-6907, ADR 0047, 2027-01-01):** a topic is `Default`, `Silent` or `Custom`, from one WAV for both apps. A higher `version` brings a new sound to people who have the app and leaves what they changed. The file is in the release build of Android and in the iOS app. Android 8, 14 and 17 ([run 53139582556](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53139582556)), iOS ([run 53139584617](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53139584617)).
+- **Not tested:** how a picture, a button and a sound look and sound on a real phone, and that Android keeps a sound the user chose: a test can't choose one the way a user does.
 
 Owner steps:
 - [ ] Accept ADR 0045
 - [ ] On an iPhone and an Android phone: "Reminders", "In 10 seconds", allow, close the app. The notification appears, and a tap opens the screen. On a phone that force stops closed apps (Xiaomi, for one), allow "Autostart" first
+- [ ] Remove the app once before trying the sound: Android keeps the old sound of a topic it knows. Then a reminder in 10 seconds with a picture, the app closed: the bell rings, "Remind me again" brings it back and "Done" removes it. On the iPhone both buttons must be there
+- [ ] The same in silent mode and in Do Not Disturb: no sound
+- [ ] Accept ADR 0047
 
 ## Phase 70: Unlock with fingerprint or face ✅
 
