@@ -13,10 +13,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.common.result.DataError
+import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.network.safeApiCall
+import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.presentation.message.MessageDuration
 import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
@@ -34,10 +38,18 @@ import com.yandey.kmplate.core.testing.navigation.fakeDeepLinks
 import com.yandey.kmplate.core.testing.navigation.fakeDetailLink
 import com.yandey.kmplate.core.testing.navigation.fakeEntries
 import com.yandey.kmplate.core.testing.navigation.fakeRouteSerializers
+import com.yandey.kmplate.core.testing.platform.FakeExternalActions
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import com.yandey.kmplate.integrity.FakeDeviceIntegrity
 import com.yandey.kmplate.startup.FIRST_SCREEN_LIMIT
 import io.kotest.matchers.shouldBe
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respondError
+import io.ktor.client.request.get
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -175,6 +187,33 @@ class AppShellUiTest {
         onNodeWithText("Check again").performClick()
         waitUntil { !isBlocked() }
         waitUntil { onAllNodesWithText("Rate the app").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aVersionTheServerRefuses_getsASheetThatOnlyLeadsToTheStore() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        val externalActions = FakeExternalActions()
+        loadKoinModules(
+            module {
+                single<HttpClientEngine> { MockEngine { respondError(HttpStatusCode.UpgradeRequired) } }
+                single<ExternalActions> { externalActions }
+            },
+        )
+        setShellContent { FakeApp() }
+        onNodeWithText("Fake home").assertIsDisplayed()
+
+        // Any request of any feature, through the app's own client.
+        runBlocking { safeApiCall<Unit> { KoinPlatform.getKoin().get<HttpClient>().get("v1/anything") } } shouldBe Result.Failure(DataError.Network.UPDATE_REQUIRED)
+        waitUntil { onAllNodesWithText("Please update the app").fetchSemanticsNodes().isNotEmpty() }
+        waitForIdle()
+
+        onNodeWithText("Update").performClick()
+        externalActions.calls shouldBe listOf("openUrl https://store.test/app")
+        onNodeWithText("Please update the app").performTouchInput { swipeDown(endY = bottom + SWIPE) }
+        KoinPlatform.getKoin().get<SheetController>().post(SheetMessage(UiText.Dynamic("Rate the app"), SheetButton(UiText.Dynamic("Rate"))))
+        waitForIdle()
+        onNodeWithText("Please update the app").assertIsDisplayed()
+        onNodeWithText("Rate the app").assertDoesNotExist()
     }
 
     private companion object {

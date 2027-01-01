@@ -8,6 +8,7 @@
     <string name="error_not_found">Kami tidak dapat menemukan yang Anda cari.</string>
     <string name="error_too_many_requests">Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.</string>
     <string name="error_payload_too_large">File atau data terlalu besar untuk dikirim.</string>
+    <string name="error_update_required">Versi aplikasi ini sudah terlalu lama. Silakan perbarui.</string>
     <string name="error_disk_full">Ruang penyimpanan perangkat Anda penuh.</string>
     <string name="error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
     <string name="common_close">Tutup</string>

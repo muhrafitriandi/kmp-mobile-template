@@ -83,10 +83,16 @@ fun createHttpClient(
     headerProviders: List<HeaderProvider>,
     tokens: TokenProvider,
     logger: Logger,
+    versionSupport: VersionSupport = VersionSupport(),
 ): HttpClient = HttpClient(engine) {
     // Non-2xx throws ResponseException, which safeApiCall maps. A redirect from our own API is a bug: surface it.
     expectSuccess = true
     followRedirects = false
+    HttpResponseValidator {
+        handleResponseExceptionWithRequest { cause, _ ->
+            if (cause is ResponseException && cause.response.status == HttpStatusCode.UpgradeRequired) versionSupport.onUpdateRequired()
+        }
+    }
 
     install(ContentNegotiation) { json(NetworkJson) }
     installTimeouts()
@@ -159,7 +165,8 @@ class CoreNetworkModule {
         headerProviders: List<HeaderProvider>,
         tokens: TokenProvider,
         logger: Logger,
-    ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger)
+        versionSupport: VersionSupport,
+    ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger, versionSupport)
 }
 ```
 
@@ -371,10 +378,13 @@ internal suspend inline fun <reified T> remoteCall(crossinline block: suspend ()
     Result.Failure(e.reportedNetworkError())
 }
 
-/** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
+/**
+ * The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). Never for a 426: an
+ * envelope is the server's final answer, and a write that was refused for the app's version has to wait for the update.
+ */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
 internal suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
-    body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
+    body<BaseResponse<JsonElement>>().takeIf { it.errors != null && status != HttpStatusCode.UpgradeRequired }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
@@ -390,6 +400,7 @@ internal fun Int.toNetworkError(): DataError.Network = when (this) {
     HttpStatus.REQUEST_TIMEOUT -> DataError.Network.REQUEST_TIMEOUT
     HttpStatus.CONFLICT -> DataError.Network.CONFLICT
     HttpStatus.PAYLOAD_TOO_LARGE -> DataError.Network.PAYLOAD_TOO_LARGE
+    HttpStatus.UPDATE_REQUIRED -> DataError.Network.UPDATE_REQUIRED
     HttpStatus.TOO_MANY_REQUESTS -> DataError.Network.TOO_MANY_REQUESTS
     HttpStatus.SERVICE_UNAVAILABLE -> DataError.Network.SERVICE_UNAVAILABLE
     in HttpStatus.SERVER_ERRORS -> DataError.Network.SERVER_ERROR
@@ -413,6 +424,7 @@ internal object HttpStatus {
     const val REQUEST_TIMEOUT = 408
     const val CONFLICT = 409
     const val PAYLOAD_TOO_LARGE = 413
+    const val UPDATE_REQUIRED = 426
     const val TOO_MANY_REQUESTS = 429
     const val SERVICE_UNAVAILABLE = 503
     val SERVER_ERRORS = 500..599
@@ -435,6 +447,10 @@ override suspend fun fetchPage(offset: Int, limit: Int): Result<ArticlePageRespo
 override suspend fun createComment(request: CreateCommentRequest): EmptyResult<DataError.Remote> =
     safeApiCall<Unit> { client.post(Comments()) { setBody(request) } }
 ```
+
+### A version the server no longer supports
+
+**[Project]** The server answers 426 to an app version that is too old; it reads the version from `X-Device-Info`. The client reports that to `VersionSupport`, and the shell shows `UpdateSheet`, which only leads to the store ([ADR 0049](../../../docs/adr/0049-update-required.md)). A feature does nothing for it. The call itself fails with `UPDATE_REQUIRED`, also when the body is an envelope, and that counts as transient: a queued write is kept and sent after the update.
 
 ### Platform actuals
 
