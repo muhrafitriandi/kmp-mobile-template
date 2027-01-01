@@ -176,7 +176,10 @@ override suspend fun submit(order: Order): EmptyResult<OrdersError> =
 | Cancel | Unique work cancelled; a running worker is stopped | Removed from the queue; a running window is cancelled |
 | Status | From WorkManager | From this app's queue records |
 | After a reboot or process death | Rescheduled by WorkManager | The queue is persisted and submitted at the next launch |
-| After a force-quit | Runs | **Never runs** until the user opens the app |
+| After a swipe out of the recent apps | Runs, except on phones that force stop the app then | **Never runs** until the user opens the app |
+| After "Force stop" in the settings | **Never runs** until the user opens the app; overdue work runs then | There is no such button |
+
+**[KMP] What a force stop does on Android:** it cancels every job and alarm of the app, so no library and no alarm gets around it. WorkManager keeps the task and runs it when the user opens the app. Some brands do this on a swipe too ([reported to Google's WorkManager sample](https://github.com/android/codelab-android-workmanager/issues/140)); on those the user can allow the app to start itself ("Autostart" on Xiaomi) in the phone's settings. To see whether it happened, run `adb shell dumpsys package <applicationId> | grep stopped=` before opening the app again: `stopped=true` is a force stop.
 
 **[KMP] What iOS can't do, plainly:**
 - no guaranteed run, and no guaranteed interval;

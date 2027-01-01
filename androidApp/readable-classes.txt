@@ -6,4 +6,5 @@ com.yandey.kmplate.core.database.*Database # Room finds the generated class by t
 com.yandey.kmplate.core.database.*Database_Impl # Room creates it by name
 com.yandey.kmplate.core.navigation.SensitiveRoute # a NavRoute
 com.yandey.kmplate.core.navigation.route.* # breadcrumbs of crash reports (core/navigation/consumer-rules.pro)
+com.yandey.kmplate.core.notification.NotificationActionReceiver # Android starts it by the name in the manifest
 com.yandey.kmplate.core.platform.file.HandedFileProvider # Android starts it by the name in the manifest

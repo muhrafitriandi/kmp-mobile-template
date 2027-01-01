@@ -134,7 +134,8 @@ internal fun ArticleListScreen(state: ArticleListUiState, onEvent: (ArticleListU
 | State | Owner | How |
 | --- | --- | --- |
 | Anything the screen shows or decides on: data, loading flags, errors, form input, dialog/sheet visibility, selection | ViewModel | `<Screen>UiState` in `MviViewModel.state`, changed only by `updateState { copy(…) }` (**kmp-presentation-mvi**) |
-| Critical input that must survive process death | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Short input that should survive process death on Android (iOS loses it) | ViewModel | `SavedStateHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)) |
+| Input that must survive it on both | a store in the data layer | `createTemporary` (**kmp-data-layer** [What survives](../kmp-data-layer/SKILL.md#what-survives-when-the-user-leaves)) |
 | Compose-owned holders: `LazyListState`, `ScrollState`, `PagerState`, `FocusRequester`, interaction sources | the composable that uses it | `rememberLazyListState()`, `rememberScrollState()`, `remember { FocusRequester() }` |
 | `SnackbarHostState` | `UserMessageHost` at the app root | its own `remember { SnackbarHostState() }`; screens own none (**kmp-presentation-mvi** [User messages](../kmp-presentation-mvi/SKILL.md#user-messages)) |
 | Purely visual state with no meaning outside one component (focus highlight, press animation) | the component | **kmp-compose-components** [No Local State](../kmp-compose-components/SKILL.md#no-local-state) |
@@ -240,7 +241,7 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 
 1. **`ExternalActions` from `core:platform`** to hand the user to another app: open a URL (only `https`, `http`, `mailto`, `tel`), share text, open or share a file (`openFile`, `shareFile`, [ADR 0043](../../../docs/adr/0043-receiving-files.md)), open the app's settings or a page of the system's (`openSystemSettings`). The ViewModel gets it by injection and calls it from the event handler, so a ViewModel test checks the call with `FakeExternalActions` (live: `ArticleDetailViewModel` opens the article on its site and shares it, [ADR 0022](../../../docs/adr/0022-core-platform.md)). Don't open links with `LocalUriHandler`: it accepts any scheme and can't be tested from the ViewModel.
 2. **A common Compose local** for what stays inside the screen, read in the Entry and used when the matching effect arrives: `LocalClipboard`, `LocalHapticFeedback`, `LocalFocusManager`, `LocalSoftwareKeyboardController`.
-3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**): biometric prompt. The ViewModel calls it, or a use case when it returns data.
+3. **An interface** in the feature (or in `core:platform` once a second feature needs it), implemented in `androidMain` / `iosMain` and bound with Koin (**kmp-di-koin**). The ViewModel calls it, or a use case when it returns data.
 4. **`expect`/`actual`** only for a tiny stateless function that needs no dependencies.
 
 ### Asking for a permission
@@ -250,6 +251,33 @@ private fun ObserveLifecycleEvent(event: Lifecycle.Event, onEvent: () -> Unit) {
 - **Ask at the moment it is needed:** the user tapped "Remind me", so the question explains itself. Never at the first start: a no is hard to take back, because the system soon stops asking.
 - **The Entry holds the question** and asks from an effect: `val permission = rememberNotificationPermission { viewModel.onEvent(NotificationsAnswered(it)) }`, then `permission.request()`. When the user has allowed it before, the answer comes at once.
 - **After a no:** a message says what won't work, with "Settings" as its action (`ExternalActions.openAppSettings`). The rest of the screen keeps working, and the next tap asks again: nothing about the answer is stored, because the user can change it in the settings at any time.
+
+### Asking for the phone's owner
+
+**[Project]** `rememberUnlock` from `core:unlock` asks for the phone's owner in the way the feature's `UnlockPolicy` allows: `BIOMETRIC_OR_SCREEN_LOCK` (fingerprint, face or the phone's passcode) or `BIOMETRIC_ONLY` ([ADR 0046](../../../docs/adr/0046-core-unlock.md)). Held by the Entry and asked from an effect, like a permission: `unlock.request(reason)`, then `UnlockResult` goes to the ViewModel as an event. Live: `PrivateNoteHomeEntry` and its ViewModel.
+
+- **Closed is the default:** the state starts closed, is never saved with `saveInHandle`, and closes again when the screen is left (`LifecycleStartEffect`, `onStopOrDispose`).
+- **Load after the answer,** not before: what was never read can't show for a moment.
+- **`BIOMETRIC_ONLY` needs another way in** (the account's password). Show its button only while `unlock.isReady()`, read again in `LifecycleStartEffect`. It isn't a login by itself: that also needs a token only the fingerprint or face releases (ADR 0046).
+- **`NO_SCREEN_LOCK` and `NO_BIOMETRICS` aren't a yes.** Each is a state of the screen, not a message that disappears: say what the phone misses, with a button to its page: `SystemSettingsPage.ScreenLock` or `SystemSettingsPage.Biometrics` (iOS opens no such page, so `openAppSettings` is the fallback). Leaving the screen resets it, so the user can try again when they come back.
+- **`UNAVAILABLE` gets a message** and another try. After `REFUSED` say nothing.
+- **Don't ask for the kind** (fingerprint or face), and don't make enrolling one a condition: the passcode or the other way in is enough, and the system picks the sensor.
+- **It protects the screen, not the data.** What must stay unreadable is also stored encrypted (**kmp-data-layer**). Make its route a `SensitiveRoute` too, which keeps it out of screenshots (Android) and the list of recent apps (**kmp-navigation**).
+
+### Notifications
+
+**[Project]** `Notifications` from `core:notification` shows one now (`show`), at a time (`schedule`), or takes it back (`cancel`), without a server. The ViewModel gets it by injection; tests use `FakeNotifications`. Live, with the question for the permission: `RemindersHomeViewModel` and its Entry.
+
+- **The id is what it is about** (`article-7`): the next one with the same id takes its place, so a reminder is moved, not doubled.
+- **The texts are ready to read** when they are handed over, in the user's language: the app may not run when they show. They are on the lock screen, so never a secret.
+- **A picture is optional** (`image`): a `LocalFile` from `FileDownloads` or `PickedFiles`, so download it before you schedule. JPEG or PNG, up to 10 MB. The module keeps its own copy until the notification shows; without a readable picture the texts show alone. It is on the lock screen too: never a private one.
+- **The link opens the screen,** also when the app was closed: the feature's own deep link (**kmp-navigation** [Deep links](../kmp-navigation/SKILL.md#platform-behavior)). A tap needs no code of its own.
+- **Up to three buttons** (`actions`), each with one to three words from the app's strings. `NotificationAction.Open(label, link)` opens a screen. `NotificationAction.Run(label, handler, argument)` does something without opening the app, also when it is closed: bind an `internal @Factory` `NotificationActionHandler` in `presentation/notification/` with the `id` the button names. It calls one use case, ends within 20 seconds and may run twice. Work that needs the network goes on as a background task or a pending write. It gets the notification without its picture. Live: `ReminderActions.kt`.
+- **A button also works on the lock screen:** `needsUnlock = true` for anything that deletes, pays or sends.
+- **The sound belongs to the topic** (`NotificationTopic.sound`, [ADR 0047](../../../docs/adr/0047-notification-sounds.md)): `Default`, `Silent` or `Custom(BundledSound.…)`. A new one: a PCM WAV of less than 30 seconds in `core/notification/src/androidMain/res/raw`, an entry in `BundledSound` with the file's name, and its line in `NotificationSounds.android.kt`. The iOS app takes the same file. Never rename one after release.
+- **Another sound for a released topic** needs a higher `version` too, or only new installs hear it. Who changed the topic in Android's settings keeps their choice. Never play a sound yourself.
+- **A reminder, not an alarm clock:** Android may be hours late while the phone lies unused.
+- **It can be refused** (`NotificationError.NotAllowed`): the user may turn notifications off after saying yes.
 
 ### Web pages in the app
 

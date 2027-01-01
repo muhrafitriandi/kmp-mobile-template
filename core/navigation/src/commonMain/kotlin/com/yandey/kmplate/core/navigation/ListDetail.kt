@@ -14,7 +14,7 @@ import androidx.navigation3.scene.SceneStrategyScope
 /**
  * Marks a feature's list and detail entries, so a wide window shows them side by side (compose-adaptive-layouts,
  * kmp-navigation). Both are still ordinary routes on the back stack: the detail on top of its list is the selection, so
- * it survives a layout change, process death and a deep link, and Back closes the detail pane before it leaves the list.
+ * it survives a layout change, process death (Android) and a deep link, and Back closes the detail pane before it leaves the list.
  *
  * ```kotlin
  * entry<ArticlesRoute.List>(metadata = ListDetail.list { EmptyState(title = "Select an article") }) { … }

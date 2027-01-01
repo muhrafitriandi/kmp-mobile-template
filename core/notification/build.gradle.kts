@@ -14,6 +14,8 @@ kotlin {
         androidMain.dependencies {
             // The permission's question, which returns its answer also after the app was ended.
             implementation(libs.androidx.activity.compose)
+            // Keeps a scheduled notification until its time (ADR 0045).
+            implementation(projects.core.background)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
