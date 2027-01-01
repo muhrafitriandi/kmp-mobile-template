@@ -54,6 +54,9 @@ jobs:
       - uses: ./.github/actions/setup-gradle
       - name: Rename, remove the samples, generate
         run: scripts/ci-scaffold.sh
+      # A new project keeps the skills, and its own CI checks them: they must pass there from the first day.
+      - name: Skills match the code
+        run: node scripts/check-skills.mjs
       # The same gate as ci.yml, on the scaffolded app. shell: bash adds pipefail, so tee doesn't hide a Gradle failure.
       - shell: bash
         run: ./gradlew check :androidApp:assembleDevDebug --continue 2>&1 | tee gradle.log

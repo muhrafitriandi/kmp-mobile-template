@@ -66,6 +66,13 @@ internal class BackStackNavigator(
         return goBack()
     }
 
+    override fun closeFrom(route: NavRoute): Boolean {
+        val first = backStack.lastIndexOf(route)
+        if (first <= 0) return false
+        while (backStack.size > first) backStack.removeAt(backStack.lastIndex)
+        return true
+    }
+
     override fun <T> results(key: ResultKey<T>): Flow<T> = results.of(key)
 
     /**

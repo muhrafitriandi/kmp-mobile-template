@@ -41,7 +41,7 @@ class UserDataTest {
 
         /** The ways this app and its platforms have to a file, a preference, a secret or a page's data. */
         val STORAGE = Regex(
-            """\b(AppDirectories|SystemFileSystem|systemFileSystem|DiskCache|SharedPreferences|filesDir|cacheDir|dataDir|openFileOutput|""" +
+            """\b(AppDirectories|SystemFileSystem|systemFileSystem|DiskCache|SharedPreferences|filesDir|noBackupFilesDir|cacheDir|dataDir|openFileOutput|""" +
                 """getDatabasePath|databaseBuilder|NSUserDefaults|NSFileManager|SecItemAdd)\b|\b(WK)?WebView\(""",
         )
 
@@ -58,6 +58,7 @@ class UserDataTest {
             "PickedCopies.kt" to "PickedFilesUserData",
             "FileDownloads.kt" to "FileDownloadsImpl",
             "HandedFiles.kt" to "HandedFiles",
+            "NotificationPictures.kt" to "NotificationsUserData",
             "LanguageSettingImpl.kt" to "LanguageUserData",
             "PlatformWebView.android.kt" to "WebPagesUserData",
             "PlatformWebView.ios.kt" to "WebPagesUserData",
@@ -75,6 +76,8 @@ class UserDataTest {
             "TemporaryFiles.ios.kt",
             // Its folder belongs to PickedCopies and FileDownloads.
             "CachedFiles.kt",
+            // iOS's copy of a picture, which iOS takes or the app deletes at once.
+            "NotificationPicture.kt",
             // Reads a file to send it.
             "FileBody.kt",
             // iOS's temporary copy of a picked file, deleted once PickedCopies has its own.

@@ -370,6 +370,33 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 ---
 
+## What survives when the user leaves
+
+**[Project]** Decide where a value goes by what the user expects when they come back, not by "the app was closed". Leaving, pausing and ending are three things: Home, a phone call and locking the phone only send the app to the background, where the system may stop its code and end the process later, unseen.
+
+| What happened | In memory: ViewModel, `@Single` | `SavedStateHandle`, `rememberSaveable`, back stack | `createTemporary` | Persistent store, Room |
+| --- | --- | --- | --- | --- |
+| In the background, process alive | yes | yes | yes | yes |
+| The system ended the process | no | **Android: yes. iOS: no** | yes | yes |
+| Swiped away | the ViewModel no; a `@Single` can live on (Android) | no | yes | yes |
+| Force stop, crash in use, restart of the phone | no | don't count on it | yes | yes |
+
+A temporary value also ends at its limits, and "Delete my data" or uninstalling removes everything.
+
+| Losing it when the user comes back after a phone call would be | Keep it in |
+| --- | --- |
+| fine: a filter, an open tab | the ViewModel |
+| annoying, but quick to type again: one short text | the ViewModel with `saveInHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)); iOS can still lose it |
+| a real loss: a long form, a flow of several screens | a [temporary store](#temporary-stores) |
+| wrong at any time: settings, saved work | a persistent store or Room |
+| a risk if it stayed: a one-time code, a password | memory only |
+
+- **Guaranteed:** what was in memory is gone with the process, and an `update` that returned `Success` is on the disk.
+- **Documented by Android:** saved state comes back after the system ended the process, as it was when the app left the screen. Not after the user swiped the app away or force-stopped it.
+- **Never guaranteed:** that the process survives in the background, that timers run there, or that the app hears of its end. So **save at every change, never "on close"** (live: `ReportDetailsViewModel`).
+
+---
+
 ## DataStore (typed, `core:datastore`)
 
 **[Project]** Use DataStore only for **small, structured settings and metadata**: theme mode, onboarding done, a sync cursor that isn't tied to Room rows. Lists of records go to Room. Secrets go to `SecureStore` ([Token storage](#token-storage)).
@@ -438,16 +465,25 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 
 ### Temporary stores
 
-**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044). Everything else is persistent (`createPersistent`), or isn't stored at all.
+**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044, live: `ReportDraftStore`; [what survives when](#what-survives-when-the-user-leaves); which screen keeps what: **kmp-navigation** [A flow of several screens](../kmp-navigation/SKILL.md#a-flow-of-several-screens)). Everything else is persistent (`createPersistent`), or isn't stored at all.
 
 ```kotlin
-// illustrative: feature/checkout/data — local/CheckoutDraftStore.kt
+// feature/reports/data — local/ReportDraftStore.kt (live code, abridged: imports and KDoc)
 @Single
-internal class CheckoutDraftStore(factory: KeyValueStoreFactory) :
-    TemporaryKeyValueStore<CheckoutDraftPreferences> by factory.createTemporary(CheckoutFiles.DRAFT, CheckoutDraftSerializer, EXPIRES_AFTER, AT_MOST, encrypted = true) {
+internal class ReportDraftStore(factory: KeyValueStoreFactory) :
+    TemporaryKeyValueStore<ReportDraftPreferences> by factory.createTemporary(
+        ReportFiles.DRAFT,
+        ReportDraftSerializer,
+        expiresAfter = EXPIRES_AFTER,
+        atMost = AT_MOST,
+        encrypted = true, // the user may write anything into it
+    ) {
     private companion object {
-        val EXPIRES_AFTER = 1.days // since the last change
-        val AT_MOST = 7.days // since it was first saved
+        /** Since the last change: long enough to go on tomorrow morning. */
+        val EXPIRES_AFTER = 1.days
+
+        /** Since the first step, however often it is changed. */
+        val AT_MOST = 7.days
     }
 }
 ```

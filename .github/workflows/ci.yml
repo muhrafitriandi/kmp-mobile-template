@@ -55,6 +55,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Script tests
         run: node --test scripts/*.test.mjs
+      # A code example in a skill that differs from the code, a broken link (.claude/skills/README.md, "Done means").
+      - name: Skills match the code
+        run: node scripts/check-skills.mjs
       - uses: ./.github/actions/setup-gradle
         with:
           save-cache: "true"
