@@ -45,4 +45,7 @@ internal expect val systemFileSystem: FileSystem
 object DataStoreFiles {
     /** The extension every store file ends with. */
     const val EXTENSION: String = ".json"
+
+    /** The folder of temporary stores (ADR 0044). The backup rules in `:androidApp` name it too. */
+    const val TEMPORARY_FOLDER: String = "temporary"
 }

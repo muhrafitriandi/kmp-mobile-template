@@ -79,6 +79,19 @@ class ArticleDaoIntegrationTest {
     }
 
     @Test
+    fun anArticleFetchedOnItsOwn_isDeletedByARefresh_onceItIsTooOld() = withDao { dao ->
+        val refreshedAt = 1_700_000_000_000
+        val limit = refreshedAt - ArticleDao.UNLISTED_FOR.inWholeMilliseconds
+        dao.upsertOne(article(8, position = null, storedAt = limit - 1))
+        dao.upsertOne(article(9, position = null, storedAt = limit))
+
+        dao.replaceAll(emptyList(), state(nextOffset = null, refreshedAt = refreshedAt))
+
+        dao.articleById(8).shouldBeNull()
+        dao.articleById(9)?.id shouldBe 9
+    }
+
+    @Test
     fun aListedArticleFetchedOnItsOwn_keepsItsPlaceInTheList() = withDao { dao ->
         dao.replaceAll(listOf(article(1, position = 0), article(2, position = 1)), state(nextOffset = 2))
 

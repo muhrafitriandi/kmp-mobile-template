@@ -47,6 +47,11 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0041](0041-ios-checks-without-a-mac.md) | iOS checks when GitHub has no Mac: a neutral check, then a retry | Proposed |
 | [0042](0042-remove-user-data.md) | Removing a user's data | Proposed |
 | [0043](0043-receiving-files.md) | Receiving files | Proposed |
+| [0044](0044-temporary-stores.md) | Temporary stores | Proposed |
+| [0045](0045-core-notification.md) | `core:notification`: notifications without a server | Proposed |
+| [0046](0046-core-unlock.md) | `core:unlock`: only the phone's owner | Proposed |
+| [0047](0047-notification-sounds.md) | Notification sounds belong to the topic, in one file for both apps | Proposed |
+| [0048](0048-push-notifications.md) | Notifications from a server: `core:push` over Firebase Cloud Messaging, optional | Proposed (on hold) |
 
 ## Writing an ADR
 

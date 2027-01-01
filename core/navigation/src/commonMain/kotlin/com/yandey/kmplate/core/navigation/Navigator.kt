@@ -24,6 +24,12 @@ interface Navigator {
     fun <T> goBack(key: ResultKey<T>, result: T): Boolean
 
     /**
+     * Closes [route] and every screen on top of it: the end of a flow of several screens, with its first route. `false`
+     * when [route] isn't open or is the root; nothing is closed then.
+     */
+    fun closeFrom(route: NavRoute): Boolean
+
+    /**
      * The results for [key] sent back to the screen that collects this, each delivered once. One waits in saved state
      * until it is read; [replaceAll] and a deep link drop the ones nobody read. Screens use [ObserveResults].
      */

@@ -47,12 +47,24 @@ interface PreloadedKeyValueStore<T> :
     val value: StateFlow<T>
 }
 
+interface TemporaryKeyValueStore<T> : KeyValueStore<T> {
+    suspend fun clear(): EmptyResult<DataError.Local>
+}
+
 interface KeyValueStoreFactory {
-    fun <T> create(
+    fun <T> createPersistent(
         fileName: String,
         serializer: JsonDataStoreSerializer<T>,
         encrypted: Boolean = false,
     ): KeyValueStore<T>
+
+    fun <T> createTemporary(
+        fileName: String,
+        serializer: JsonDataStoreSerializer<T>,
+        expiresAfter: Duration,
+        atMost: Duration,
+        encrypted: Boolean = false,
+    ): TemporaryKeyValueStore<T>
 
     fun <T> createPreloaded(
         fileName: String,
@@ -67,36 +79,14 @@ class DataStoreKeyValueStoreFactory(
     private val dispatchers: AppDispatchers,
     private val appScope: ApplicationScope,
     private val cipher: DataCipher,
+    private val clock: Clock,
 ) : KeyValueStoreFactory,
+    TemporaryFiles,
     UserDataStore {
-    // name, clear(): every open store back to its default, every other file deleted (ADR 0042)
-
-    override fun <T> create(
-        fileName: String,
-        serializer: JsonDataStoreSerializer<T>,
-        encrypted: Boolean,
-    ): KeyValueStore<T> = DataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue)
-        .alsoTracked(fileName, serializer.defaultValue)
-
-    override fun <T> createPreloaded(
-        fileName: String,
-        serializer: JsonDataStoreSerializer<T>,
-        encrypted: Boolean,
-    ): PreloadedKeyValueStore<T> = PreloadedDataStoreKeyValueStore(dataStore(fileName, serializer, encrypted), serializer.defaultValue, appScope, name = fileName)
-        .alsoTracked(fileName, serializer.defaultValue)
-
-    private fun <T> dataStore(
-        fileName: String,
-        serializer: JsonDataStoreSerializer<T>,
-        encrypted: Boolean,
-    ): DataStore<T> {
-        require(fileName.endsWith(DataStoreFiles.EXTENSION)) { "A store file ends with ${DataStoreFiles.EXTENSION}: [$fileName]" }
-        val path = directories.file(fileName)
-        val parent = appScope.coroutineContext[Job]
-        if (!encrypted) return createDataStore(serializer, dispatchers, parent) { path }
-        val file = EncryptedFile(fileName, cipher)
-        return createDataStore(EncryptedSerializer(serializer, file), dispatchers, parent, listOf(EncryptPlainFile(file, path.toPath()))) { path }
-    }
+    // The stores below on createDataStore(…); an encrypted one through EncryptedSerializer, a temporary one through
+    // TemporarySerializer, in a folder of its own (ADR 0044).
+    // clear(): every open store back to its default, every other file deleted (ADR 0042)
+    // deleteExpired(): the temporary files that are over, at the start of the app
 }
 
 internal open class DataStoreKeyValueStore<T>(
@@ -196,7 +186,7 @@ internal object SettingsFiles {
 }
 
 // local/AppSettingsStore.kt: the store is its own class, so it is its own Koin key; preloaded, so it is a Preload too.
-// A store the first frame doesn't show is a KeyValueStore<…> by factory.create(…) instead. binds: Koin binds only the
+// A store the first frame doesn't show is a KeyValueStore<…> by factory.createPersistent(…) instead. binds: Koin binds only the
 // interfaces a class names, and the class names PreloadedKeyValueStore, not Preload.
 @Single(binds = [Preload::class])
 internal class AppSettingsStore(factory: KeyValueStoreFactory) :
@@ -223,5 +213,5 @@ The live domain enum is `ThemePreference` (the snippet's `ThemeMode` stands for 
 
 ## Testing a store
 
-- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `value` and a `failure` switch, for both kinds of store, handed to the store class with `asFactory()` (live: `SettingsRepositoryImplTest`: `AppSettingsStore(store.asFactory())`).
+- **Unit:** `FakeKeyValueStore(initial)` from `core:testing` (`datastore/`): an in-memory `value` and a `failure` switch, for every kind of store, handed to the store class with `asFactory()` (live: `SettingsRepositoryImplTest`: `AppSettingsStore(store.asFactory())`).
 - **Integration** (device and simulator, `*IntegrationTest`): the real `DataStoreKeyValueStoreFactory` with `AppDirectories` on a fresh temp directory and `backgroundScope` as the app scope (live: `SettingsRepositoryIntegrationTest`, `ProfileRepositoryIntegrationTest`; the store itself: `KeyValueStoreIntegrationTest` in `core:datastore`).

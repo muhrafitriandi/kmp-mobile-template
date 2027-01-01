@@ -457,7 +457,7 @@ This is rare. Most genuine units are `commonMain` code tested from `commonTest`.
 
 ## SavedStateHandle in tests
 
-Construct it directly with a map. No mocking needed, and it works in `commonTest`. The type comes from JetBrains' `lifecycle-viewmodel-savedstate`, which the `cmp.feature` plugin adds. No ViewModel in this project uses it yet, so the example is illustrative:
+Construct it directly with a map. No mocking needed, and it works in `commonTest`. The type comes from JetBrains' `lifecycle-viewmodel-savedstate`, which the `cmp.feature` plugin adds. Live: `RemindersHomeViewModelTest`. The example is illustrative:
 
 ```kotlin
 val vm = EditProfileViewModel(SavedStateHandle(mapOf("name" to "Ada")), /* fakes */)

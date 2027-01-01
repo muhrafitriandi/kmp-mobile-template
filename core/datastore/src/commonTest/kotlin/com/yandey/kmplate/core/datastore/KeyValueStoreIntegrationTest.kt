@@ -5,6 +5,7 @@ import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.AppDirectories
 import com.yandey.kmplate.core.testing.security.FakeDataCipher
+import com.yandey.kmplate.core.testing.time.TestClock
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -43,11 +44,12 @@ class KeyValueStoreIntegrationTest {
         TestAppDispatchers(StandardTestDispatcher(testScheduler)),
         ApplicationScope(scope),
         cipher,
+        TestClock(),
     )
 
     @Test
     fun anUpdate_isObserved_andWrittenToTheNamedFileInTheAppDirectory() = runTest {
-        val store = factory().create(FILE_NAME, TestSettingsSerializer)
+        val store = factory().createPersistent(FILE_NAME, TestSettingsSerializer)
 
         store.update { it.copy(themeMode = "DARK") } shouldBe Result.Success(Unit)
 
@@ -61,7 +63,7 @@ class KeyValueStoreIntegrationTest {
         val noStore = directory / "app.db"
         (unopened + noStore).forEach { path -> FileSystem.SYSTEM.write(path) { writeUtf8("ada") } }
         val factory = factory()
-        val store = factory.create(FILE_NAME, TestSettingsSerializer)
+        val store = factory.createPersistent(FILE_NAME, TestSettingsSerializer)
         val preloaded = factory.createPreloaded("preloaded.json", TestSettingsSerializer)
         listOf(store, preloaded).forEach { opened -> opened.update { it.copy(themeMode = "DARK") } }
 
@@ -78,7 +80,7 @@ class KeyValueStoreIntegrationTest {
     fun aStoredFile_isTheFirstValue_neverTheDefault() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("""{"themeMode":"LIGHT","launchCount":3}""") }
 
-        val store = factory().create(FILE_NAME, TestSettingsSerializer)
+        val store = factory().createPersistent(FILE_NAME, TestSettingsSerializer)
 
         store.current() shouldBe TestSettings(themeMode = "LIGHT", launchCount = 3)
         store.data.first() shouldBe TestSettings(themeMode = "LIGHT", launchCount = 3)
@@ -98,7 +100,7 @@ class KeyValueStoreIntegrationTest {
 
     @Test
     fun aMissingFile_andACorruptOne_readAsTheDefault_andReleaseThePreload() = runTest {
-        factory().create(FILE_NAME, TestSettingsSerializer).current() shouldBe TestSettings()
+        factory().createPersistent(FILE_NAME, TestSettingsSerializer).current() shouldBe TestSettings()
 
         FileSystem.SYSTEM.write(directory / OTHER_FILE) { writeUtf8("{ corrupt") }
         val corrupt = factory().createPreloaded(OTHER_FILE, TestSettingsSerializer)
@@ -109,7 +111,7 @@ class KeyValueStoreIntegrationTest {
     @Test
     fun aCorruptFile_readsAsTheDefault_andTheNextUpdateRewritesIt() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8("{ corrupt") }
-        val store = factory().create(FILE_NAME, TestSettingsSerializer)
+        val store = factory().createPersistent(FILE_NAME, TestSettingsSerializer)
 
         store.update { it.copy(launchCount = it.launchCount + 1) } shouldBe Result.Success(Unit)
 
@@ -118,7 +120,7 @@ class KeyValueStoreIntegrationTest {
 
     @Test
     fun concurrentUpdates_areAppliedOneAfterAnother_noneIsLost() = runTest {
-        val store = factory().create(FILE_NAME, TestSettingsSerializer)
+        val store = factory().createPersistent(FILE_NAME, TestSettingsSerializer)
         val updates = 50
 
         (1..updates).map { async { store.update { it.copy(launchCount = it.launchCount + 1) } } }.awaitAll()
@@ -130,7 +132,7 @@ class KeyValueStoreIntegrationTest {
     fun aPlainFile_isEncryptedWhenItsStoreIsFirstOpened_andKeepsItsValue() = runTest {
         FileSystem.SYSTEM.write(file) { writeUtf8(PLAIN) }
 
-        factory().create(FILE_NAME, TestSettingsSerializer, encrypted = true).current() shouldBe TestSettings(themeMode = "DARK", launchCount = 3)
+        factory().createPersistent(FILE_NAME, TestSettingsSerializer, encrypted = true).current() shouldBe TestSettings(themeMode = "DARK", launchCount = 3)
 
         FileSystem.SYSTEM.read(file) { readUtf8() } shouldNotContain "DARK"
         FileSystem.SYSTEM.list(directory) shouldBe listOf(file)
@@ -141,7 +143,7 @@ class KeyValueStoreIntegrationTest {
         FileSystem.SYSTEM.write(file) { writeUtf8(PLAIN) }
         cipher.failure = DataError.Local.UNKNOWN
 
-        factory().create(FILE_NAME, TestSettingsSerializer, encrypted = true).current() shouldBe TestSettings(themeMode = "DARK", launchCount = 3)
+        factory().createPersistent(FILE_NAME, TestSettingsSerializer, encrypted = true).current() shouldBe TestSettings(themeMode = "DARK", launchCount = 3)
 
         FileSystem.SYSTEM.read(file) { readUtf8() } shouldBe PLAIN
     }
@@ -149,9 +151,9 @@ class KeyValueStoreIntegrationTest {
     @Test
     fun withoutAKey_anUpdateFails_andTheEncryptedFileIsNotReset() = runTest {
         val firstRun = CoroutineScope(coroutineContext + Job())
-        factory(firstRun).create(FILE_NAME, TestSettingsSerializer, encrypted = true).update { it.copy(launchCount = 5) } shouldBe Result.Success(Unit)
+        factory(firstRun).createPersistent(FILE_NAME, TestSettingsSerializer, encrypted = true).update { it.copy(launchCount = 5) } shouldBe Result.Success(Unit)
         firstRun.coroutineContext.job.cancelAndJoin()
-        val store = factory().create(FILE_NAME, TestSettingsSerializer, encrypted = true)
+        val store = factory().createPersistent(FILE_NAME, TestSettingsSerializer, encrypted = true)
 
         cipher.failure = DataError.Local.UNKNOWN
         store.current() shouldBe TestSettings()

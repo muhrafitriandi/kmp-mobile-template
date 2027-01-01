@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Adds a Room table to a database (AppDatabase by default): the entity, its DAO, the database entries, the Koin binding and
 # the tests.
-# Usage: scripts/new-table.sh <feature> <Model> [--table <name>] [--database <Name>Database [--reason "<why>"]]
+# Usage: scripts/new-table.sh <feature> <Model> --rows <end> [--table <name>] [--database <Name>Database [--reason "<why>"]]
 #   <feature>       one lowercase word, the package under core.database: orders -> core/database/.../orders/
 #   <Model>         the row's class prefix: Order -> OrderEntity, OrderDao, orderDao()
+#   --rows replaced|too-old|sent|user   how a row goes away (@RowsLiveUntil): the next load replaces it, it is deleted after a
+#                   limit, the server has it, or the user deletes it. Writes the DAO's query for it.
 #   --table order   the table name (default: <Model> in snake_case, OrderLine -> order_line)
 #   --database CacheDatabase  another database (ADR 0026). Its first table creates it: the @Database class at version 1,
 #                   its file (DatabaseFiles.CACHE_DATABASE = "cache.db"), its binding through DatabaseFactory and its UserDataStore. Creating
@@ -15,7 +17,7 @@
 # remove the samples. Then ./gradlew check. Guide: kmp-data-layer "Adding an entity".
 set -euo pipefail
 
-usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/scaffold.sh
 . "$root/scripts/lib/scaffold.sh"
@@ -23,9 +25,10 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -ge 2 ] || usage
 feature="$1" model="$2"
 shift 2
-table="" Database="AppDatabase" reason=""
+table="" rows="" Database="AppDatabase" reason=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --rows) [ $# -ge 2 ] || usage; rows="$2"; shift 2 ;;
     --table) [ $# -ge 2 ] || usage; table="$2"; shift 2 ;;
     --database) [ $# -ge 2 ] || usage; Database="$2"; shift 2 ;;
     --reason) [ $# -ge 2 ] || usage; reason="$2"; shift 2 ;;
@@ -34,6 +37,13 @@ while [ $# -gt 0 ]; do
 done
 [[ "$feature" =~ ^[a-z][a-z0-9]*$ ]] || fail "<feature> must be one lowercase word (letters and digits), e.g. orders"
 [[ "$model" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "<Model> must be a class name such as Order"
+case "$rows" in
+  replaced) end=REPLACED ;;
+  too-old) end=TOO_OLD ;;
+  sent) end=SENT ;;
+  user) end=REMOVED_BY_USER ;;
+  *) fail "how does a row of $model go away? --rows replaced | too-old | sent | user (kmp-data-layer \"How rows go away\")" ;;
+esac
 [ -n "$table" ] || table="$(printf '%s' "$model" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')"
 [[ "$table" =~ ^[a-z][a-z0-9_]*$ ]] || fail "--table must be lowercase snake_case, e.g. order_line"
 [[ "$Database" =~ ^[A-Z][A-Za-z0-9]*Database$ ]] || fail "--database must be a class name ending in Database, e.g. CacheDatabase"
@@ -112,6 +122,8 @@ package $db.$feature
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import $db.RowEnd
+import $db.RowsLiveUntil
 
 /**
  * One row of \`$table\`. Replace the columns with yours before the first release: a column added later needs a version bump.
@@ -120,6 +132,7 @@ import androidx.room3.PrimaryKey
  * @property title What the row shows.
  * @property updatedAtMillis When the row was last written, in epoch millis.
  */
+@RowsLiveUntil(RowEnd.$end)
 @Entity(tableName = "$table")
 data class $Entity(
     @PrimaryKey val id: Long,
@@ -128,6 +141,46 @@ data class $Entity(
 )
 EOF
 
+case "$rows" in
+  replaced)
+    delete="    /** Deletes every row, before the next load writes its own. */
+    @Query(\"DELETE FROM \`$table\`\")
+    suspend fun deleteAll()"
+    delete_test="    @Test
+    fun deleteAll_leavesNoRow() = withDao { dao ->
+        dao.upsert(listOf(row(1)))
+
+        dao.deleteAll()
+
+        dao.observeAll().first() shouldBe emptyList()
+    }" ;;
+  too-old)
+    delete="    /** Deletes the rows written before [millis]. Call it whenever you write new ones. */
+    @Query(\"DELETE FROM \`$table\` WHERE updated_at_millis < :millis\")
+    suspend fun deleteOlderThan(millis: Long)"
+    delete_test="    @Test
+    fun deleteOlderThan_keepsTheRowsFromThatTimeOn() = withDao { dao ->
+        dao.upsert(listOf(row(1)))
+
+        dao.deleteOlderThan(1_000)
+        dao.observeAll().first() shouldBe listOf(row(1))
+
+        dao.deleteOlderThan(1_001)
+        dao.observeAll().first() shouldBe emptyList()
+    }" ;;
+  *)
+    delete="    /** Deletes the row [id]. */
+    @Query(\"DELETE FROM \`$table\` WHERE id = :id\")
+    suspend fun delete(id: Long)"
+    delete_test="    @Test
+    fun delete_removesOnlyThatRow() = withDao { dao ->
+        dao.upsert(listOf(row(1), row(2)))
+
+        dao.delete(1)
+
+        dao.observeAll().first() shouldBe listOf(row(2))
+    }" ;;
+esac
 write "$dao_file" <<EOF
 package $db.$feature
 
@@ -147,9 +200,7 @@ interface $Dao {
     @Upsert
     suspend fun upsert(rows: List<$Entity>)
 
-    /** Deletes every row. */
-    @Query("DELETE FROM \`$table\`")
-    suspend fun deleteAll()
+$delete
 }
 EOF
 
@@ -307,14 +358,7 @@ class ${Dao}IntegrationTest {
         dao.observeAll().first() shouldBe listOf(row(1), row(2, title = "Changed"))
     }
 
-    @Test
-    fun deleteAll_leavesNoRow() = withDao { dao ->
-        dao.upsert(listOf(row(1)))
-
-        dao.deleteAll()
-
-        dao.observeAll().first() shouldBe emptyList()
-    }
+$delete_test
 }
 EOF
 

@@ -38,7 +38,7 @@ class KoinGraphTest : KoinGraphContractTest() {
 
     override val staysOnTheDevice = listOf(
         // Emptied, and still open: the app keeps running.
-        Regex("/files/[a-z_]+\\.json$"),
+        Regex("/files/(temporary/)?[a-z_]+\\.json$"),
         Regex("/databases/[a-z_]+\\.db(-wal|-shm|-journal)?$"),
         // Room's lock while it opens a database, always empty.
         Regex("/databases/[a-z_]+\\.db\\.lck$"),

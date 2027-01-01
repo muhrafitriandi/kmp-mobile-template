@@ -4,6 +4,8 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import com.yandey.kmplate.core.database.RowEnd
+import com.yandey.kmplate.core.database.RowsLiveUntil
 
 /**
  * One write waiting for the server (ADR 0027): the outbox's queue, shared by every feature and told apart by [kind].
@@ -14,6 +16,7 @@ import androidx.room3.PrimaryKey
  * @property requestKey The idempotency key sent with every attempt; unique, so one write is never queued twice.
  * @property attempts How many attempts failed in a way a retry can fix.
  */
+@RowsLiveUntil(RowEnd.SENT)
 @Entity(tableName = "pending_writes", indices = [Index("kind"), Index(value = ["request_key"], unique = true)])
 data class PendingWriteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

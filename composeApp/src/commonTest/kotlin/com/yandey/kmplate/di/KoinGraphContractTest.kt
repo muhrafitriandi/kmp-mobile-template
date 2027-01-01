@@ -34,6 +34,8 @@ import com.yandey.kmplate.core.network.header.ClientIdHeaderProvider
 import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.DeviceInfoHeaderProvider
 import com.yandey.kmplate.core.network.header.HeaderProvider
+import com.yandey.kmplate.core.notification.NotificationActionHandler
+import com.yandey.kmplate.core.notification.Notifications
 import com.yandey.kmplate.core.observability.Analytics
 import com.yandey.kmplate.core.platform.file.PickedFiles
 import com.yandey.kmplate.core.platform.language.LanguageSetting
@@ -56,6 +58,7 @@ import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -80,6 +83,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
 /**
  * The app's Koin graph as it runs. The compiler plugin checks at build time that every parameter has a binding; whether
@@ -169,6 +174,7 @@ abstract class KoinGraphContractTest {
         koin.get<PublisherRepository>() // sample:publishers
         koin.get<BundledPages>()
         koin.get<PickedFiles>()
+        koin.get<Notifications>()
     }
 
     // sample:start settings registration
@@ -189,6 +195,14 @@ abstract class KoinGraphContractTest {
         periodic.map { it.value } shouldContain "demo.cleanup" // sample:backgroundtasks
         // Building the runner fails when two handlers share a type.
         koin.get<TaskRunner>().definitions.map { it.type }.toSet() shouldContainAll periodic
+    }
+
+    @Test
+    fun everyButtonOfANotification_hasItsHandler() {
+        val ids = koin.getAll<NotificationActionHandler>().map { it.id }
+
+        ids.shouldBeUnique()
+        ids shouldContainAll listOf("reminders.done", "reminders.again") // sample:reminders
     }
 
     @Test
@@ -231,12 +245,14 @@ abstract class KoinGraphContractTest {
     @Test
     fun removingTheUsersData_leavesNoTraceOnTheDevice() = runWithMainThread {
         val secrets = koin.get<SecureStore>()
-        val preferences = koin.get<KeyValueStoreFactory>().create("graph_test.json", TextSerializer)
+        val preferences = koin.get<KeyValueStoreFactory>().createPersistent("graph_test.json", TextSerializer)
+        val draft = koin.get<KeyValueStoreFactory>().createTemporary("graph_test.json", TextSerializer, expiresAfter = 1.hours, atMost = 1.days)
         val rows = koin.get<PendingWriteDao>()
         val folders = koin.get<AppDirectories>().let { ownFolders(it) + it.cache }
         val filesWithTheText = { folders.flatMap(::filesIn).filter { fileHolds(it, USERS_TEXT) } }
         secrets.put("token", USERS_TEXT)
         preferences.update { USERS_TEXT }
+        draft.update { USERS_TEXT }
         rows.insert(PendingWriteEntity(kind = "graph.test", payload = USERS_TEXT, requestKey = "graph.test"))
         filesWithTheText().shouldNotBeEmpty()
 
@@ -244,6 +260,7 @@ abstract class KoinGraphContractTest {
 
         secrets.get("token") shouldBe Result.Success(null)
         preferences.current() shouldBe ""
+        draft.current() shouldBe ""
         rows.pending("graph.test").shouldBeEmpty()
         filesWithTheText().shouldBeEmpty()
     }

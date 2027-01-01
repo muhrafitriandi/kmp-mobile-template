@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Removes the sample features (articles, registration, backgroundtasks, publishers, webpages, settings) and leaves an empty app shell that builds and passes check.
+# Removes the sample features (articles, registration, backgroundtasks, publishers, webpages, reports, reminders, privatenote, settings) and leaves an empty app shell that builds and passes check.
 # Usage: scripts/remove-samples.sh [--keep-settings] [--allow-dirty]
 # Run it on a clean git tree, from any directory. Then: ./gradlew ktlintFormat generateModuleGraph check. Guide: docs/NEW_PROJECT.md.
 set -euo pipefail
@@ -21,7 +21,7 @@ cd "$(git rev-parse --show-toplevel)"
 $allow_dirty || [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first, so the removal is one reviewable diff"
 
 # articles is the start route and links to the others, so it always goes with them; settings (the theme) may stay.
-samples="articles registration backgroundtasks publishers webpages"
+samples="articles registration backgroundtasks publishers webpages reports reminders privatenote"
 $keep_settings || samples="$samples settings"
 echo "Removing the samples: $samples"
 
@@ -73,7 +73,7 @@ done
 # they aren't markers); ktlintFormat sorts them.
 add_import() { grep -q "^import $2\$" "$1" || perl -0pi -e "s/^(package [^\n]+\n)/\$1\nimport $2\n/" "$1"; }
 for file in $(git grep -l -E 'ShellRoute([^A-Za-z0-9_]|$)' -- '*.kt'); do add_import "$file" "$PACKAGE.core.navigation.route.ShellRoute"; done
-for file in $(git grep -l -E 'PlaceholderEntity([^A-Za-z0-9_]|$)' -- '*.kt'); do add_import "$file" "$PACKAGE.core.database.placeholder.PlaceholderEntity"; done
+for file in $(git grep -l -E 'PlaceholderEntity([^A-Za-z0-9_]|$)' -- '*.kt' ':!architecture-test'); do add_import "$file" "$PACKAGE.core.database.placeholder.PlaceholderEntity"; done
 
 # 3. The empty shell: a start screen in :composeApp, its route, and the one table Room needs until a feature adds its own.
 write() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
@@ -175,5 +175,5 @@ $left"
 echo
 echo "Done. Review with 'git status', then:"
 echo "  ./gradlew ktlintFormat generateModuleGraph check   # ktlintFormat drops the imports the samples used"
-echo "Docs that still mention the samples (examples in skills are skipped by check-skills): git grep -l -i -e articles -e registration -e backgroundtasks -e publishers -e webpages -- '*.md'"
+echo "Docs that still mention the samples (examples in skills are skipped by check-skills): git grep -l -i -e articles -e registration -e backgroundtasks -e publishers -e webpages -e reports -e reminders -e privatenote -- '*.md'"
 echo "Next: your first feature, bash scripts/new-feature.sh <name> (docs/NEW_PROJECT.md)."
