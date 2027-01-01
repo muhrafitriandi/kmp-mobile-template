@@ -2509,6 +2509,105 @@ Owner steps:
 
 ---
 
+## Later: Push notifications
+
+**Put on hold by the owner on 2027-01-01.** Nothing starts until the owner says so. Kept here so the plan isn't lost. The ticket numbers are provisional.
+
+Goal: an app can show a notification its server sends, on Android and iOS, with the topics, sounds, buttons, pictures and links of `core:notification`. An app without push has no Firebase. The design and its reasons are in [ADR 0048](adr/0048-push-notifications.md), which isn't accepted yet.
+
+### Ready for a second source, without Firebase
+
+**KMP-7501 The ADR.** Needs: the owner.
+- Done when: ADR 0048 is accepted and the tickets below have their phase numbers.
+
+**KMP-7502 Kinds of notifications.** Needs: 7501.
+- `NotificationKind`, `Notifications.areAllowed()`, iOS categories at the start of the app, and a button tap on iOS that rebuilds its notification from the kind.
+- Done when: local notifications behave as before, without a changed test; two kinds with one id fail; labels that depend on the argument fail.
+- Tests: common, iOS simulator, Android 8/14/17.
+
+**KMP-7503 `core:push` without a service.** Needs: 7502.
+- `PushRegistration`, `PushAddress`, `PushError`, the message and its mapping, `FakePushRegistration`, the module rules.
+- Done when: a wrong, old or oversized message never crashes and never shows half; an unknown kind shows in "General"; a test proves that no log holds an address or text.
+- Tests: common only.
+
+### Android
+
+**KMP-7601 Firebase settings per environment.** Needs: 7503.
+- Done when: `none` turns push off; a missing key or a project shared by two environments fails the build with a clear message.
+- Tests: build-logic tests; release builds of dev, qa and prod.
+
+**KMP-7602 Register on Android.** Needs: 7601.
+- Done when: nothing is sent to Google before `register()`; the address survives a restart; `unregister()` works offline; a phone without Google Play says `Unavailable`; the app size is reported.
+- Tests: device tests without a real project; a real project by hand.
+
+**KMP-7603 Receive on Android.** Needs: 7602.
+- Done when: a message shows with topic, sound, buttons, link and picture, in the foreground and with the app closed; a slow or broken picture never stops the texts; a topic that is off shows nothing.
+- Tests: device tests give the service a `RemoteMessage`; a real message by hand.
+
+### iOS
+
+**KMP-7701 CI on Xcode 26.** Needs: nothing, can start at once.
+- Done when: every iOS job is green on 26.2 or newer, without Firebase.
+
+**KMP-7702 Register on iOS.** Needs: 7601, 7701.
+- The Swift package, `PushConnector`, the app delegate, the push entitlement per environment.
+- Done when: the app builds and runs without an Apple team as today; `register()` gives an address on a real iPhone; `none` keeps Firebase asleep.
+- Tests: Kotlin tests with a fake connector; Xcode build; a real iPhone by hand.
+
+**KMP-7703 Taps and buttons of a message.** Needs: 7502, 7702.
+- Done when: in the simulator, a message from `simctl push` opens its link and runs its button, also when the app was closed.
+- Tests: iOS tests with the payload; `simctl push` for the rest.
+
+**KMP-7704 Pictures on iOS.** Needs: 7703.
+- The extension target, for all three environments and for a renamed app.
+- Done when: a picture shows; a slow, broken or too large one leaves the texts.
+- Tests: Swift code built by CI; a real message by hand, because `simctl push` doesn't run extensions.
+
+### Ready for other apps
+
+**KMP-7801 Example and send script.** Needs: 7603, 7703.
+- A sample screen: permission, registration state, copy the address. `scripts/send-push.mjs` sends the real format with the tester's own Firebase key, which is never stored.
+- Done when: without a Firebase project the sample explains what is missing and everything still builds.
+
+**KMP-7802 Optional for real.** Needs: 7801, 7704.
+- `remove-samples.sh` removes push from both apps; `--keep-push` keeps it.
+- Done when: the scaffold checks prove both: without it, no Firebase class, permission, entitlement or extension is left.
+
+**KMP-7803 The guide.** Needs: 7802.
+- For app developers: setup, kinds, sign-in and sign-out. For the server: the message, addresses, errors. What to check when nothing arrives. `SECURITY.md` and store privacy answers.
+
+**KMP-7804 Real phones and close-out.** Needs: all, and you.
+- The manual list below, with results and dates. What wasn't tried stays listed as not tested.
+
+### Testing
+
+| Scenario | Automatic | By hand, real phone |
+| --- | --- | --- |
+| Message to notification, wrong messages | yes | |
+| Permission yes and no, topic off | yes, as today | yes |
+| Foreground, background | yes: we hand in the message | console, then script |
+| App ended, swiped away, force stopped | no | yes, both phones |
+| Tap, deep link, buttons | yes | yes |
+| Pictures | Android yes, iOS no | yes |
+| Sounds | the channel and file, not the hearing | yes |
+| Address: first, changed, reinstalled, two devices | logic only, with a fake | yes |
+| Dev, qa and prod kept apart | the build's checks | send to the wrong project: must fail |
+| Sign-out, then a message | yes | yes |
+
+### Before it starts
+
+- [ ] The owner accepts ADR 0048, and decides whether push is off in a new app (recommended) and kept with `--keep-push`
+- [ ] A Firebase project and a paid Apple Developer account, for real delivery; everything else can be built without them
+- [ ] Check the versions again: `firebase-messaging` may have the `android_v2` callbacks by then, and Kotlin's Swift package import may be stable
+
+**Not verified yet,** because Firebase's site could only be read in search extracts, or because it needs a Mac or an account:
+- whether the console's test message takes an installation ID;
+- that Firebase delivers `data` at the top level of an iOS message (7703 checks it);
+- that `cancel(id)` removes a server notification on iOS through its `apns-collapse-id` (7703);
+- that Firebase 13 builds with our Kotlin framework on Xcode 26 (7702).
+
+---
+
 ## Decisions and not adopted
 
 Considered during the roadmap review and rejected for now, each with the reason. Revisit any of them through an ADR.
