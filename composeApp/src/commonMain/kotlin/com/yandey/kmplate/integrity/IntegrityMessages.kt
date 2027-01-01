@@ -38,7 +38,7 @@ internal val IntegritySignal.fixedIn: SystemSettingsPage?
 internal fun IntegrityFinding.fixLabel(): UiText? = when (signal.fixedIn) {
     SystemSettingsPage.DeveloperOptions -> UiText.Resource(Res.string.integrity_action_developer_settings)
     SystemSettingsPage.InstalledApps -> UiText.Resource(Res.string.integrity_action_apps)
-    SystemSettingsPage.ScreenLock, null -> null
+    SystemSettingsPage.ScreenLock, SystemSettingsPage.Biometrics, null -> null
 }
 
 internal fun IntegrityFinding.title(): UiText = UiText.Resource(

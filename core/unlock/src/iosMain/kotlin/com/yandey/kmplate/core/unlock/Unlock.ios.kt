@@ -55,7 +55,8 @@ internal fun unlockResult(isOwner: Boolean, error: NSError?): UnlockResult = if 
 } else {
     when (error?.code) {
         null, LAErrorUserCancel, LAErrorSystemCancel, LAErrorAppCancel, LAErrorAuthenticationFailed -> UnlockResult.REFUSED
-        LAErrorPasscodeNotSet, LAErrorBiometryNotEnrolled -> UnlockResult.NOT_SET_UP
+        LAErrorPasscodeNotSet -> UnlockResult.NO_SCREEN_LOCK
+        LAErrorBiometryNotEnrolled -> UnlockResult.NO_BIOMETRICS
         else -> UnlockResult.UNAVAILABLE
     }
 }

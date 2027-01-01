@@ -12,11 +12,11 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class UnlockUiTest {
     @Test
-    fun withoutAPasscode_nothingUnlocks() = checkWithoutPasscode(UnlockPolicy.BIOMETRIC_OR_SCREEN_LOCK, listOf(UnlockResult.NOT_SET_UP))
+    fun withoutAPasscode_nothingUnlocks() = checkWithoutPasscode(UnlockPolicy.BIOMETRIC_OR_SCREEN_LOCK, listOf(UnlockResult.NO_SCREEN_LOCK))
 
     /** Some emulators have a fingerprint sensor, some have none. */
     @Test
-    fun withoutAFingerprintOrFace_onlyBiometricsArentOffered() = checkWithoutPasscode(UnlockPolicy.BIOMETRIC_ONLY, listOf(UnlockResult.NOT_SET_UP, UnlockResult.UNAVAILABLE))
+    fun withoutAFingerprintOrFace_onlyBiometricsArentOffered() = checkWithoutPasscode(UnlockPolicy.BIOMETRIC_ONLY, listOf(UnlockResult.NO_BIOMETRICS, UnlockResult.UNAVAILABLE))
 
     private fun checkWithoutPasscode(policy: UnlockPolicy, expected: List<UnlockResult>) = runComposeUiTest {
         enablePlatformAccessibilityChecks()

@@ -7,6 +7,8 @@
     <string name="privatenote_reason">Buka catatan pribadi Anda</string>
     <string name="privatenote_no_lock">Atur kunci layar terlebih dahulu</string>
     <string name="privatenote_no_lock_body">Ponsel Anda belum memiliki PIN, pola, atau kode sandi, sehingga tidak dapat memastikan bahwa ini Anda. Atur di pengaturan ponsel (di iPhone: Face ID atau Touch ID &amp; Kode Sandi), lalu kembali ke sini.</string>
+    <string name="privatenote_no_biometrics">Atur sidik jari atau wajah terlebih dahulu</string>
+    <string name="privatenote_no_biometrics_body">Catatan ini hanya dapat dibuka dengan sidik jari atau wajah Anda, dan ponsel Anda belum memilikinya. Tambahkan di pengaturan ponsel (di iPhone: Face ID atau Touch ID &amp; Kode Sandi), lalu kembali ke sini.</string>
     <string name="privatenote_settings">Buka pengaturan</string>
     <string name="privatenote_unavailable">Ponsel Anda tidak dapat memastikan bahwa ini Anda. Coba lagi sebentar lagi.</string>
     <string name="privatenote_note">Kunci cadangan ada di bawah pot bunga biru.</string>

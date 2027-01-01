@@ -34,8 +34,9 @@ class UnlockResultTest {
     }
 
     @Test
-    fun aPhoneWithNothingSetUp_isToldApart() {
-        listOf(LAErrorPasscodeNotSet, LAErrorBiometryNotEnrolled).forEach { refused(it) shouldBe UnlockResult.NOT_SET_UP }
+    fun whatThePhoneMisses_isToldApart() {
+        refused(LAErrorPasscodeNotSet) shouldBe UnlockResult.NO_SCREEN_LOCK
+        refused(LAErrorBiometryNotEnrolled) shouldBe UnlockResult.NO_BIOMETRICS
     }
 
     /** A simulator has no enrolled face or finger. The question itself belongs to the system, so a person checks it on a phone. */

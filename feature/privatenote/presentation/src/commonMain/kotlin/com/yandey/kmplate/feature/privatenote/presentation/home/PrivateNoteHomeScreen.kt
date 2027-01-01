@@ -23,6 +23,8 @@ import com.yandey.kmplate.core.designsystem.theme.Spacing
 import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.Res
 import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_closed
 import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_closed_body
+import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_no_biometrics
+import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_no_biometrics_body
 import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_no_lock
 import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_no_lock_body
 import com.yandey.kmplate.feature.privatenote.presentation.generated.resources.privatenote_note
@@ -62,6 +64,14 @@ internal fun PrivateNoteHomeScreen(state: PrivateNoteHomeUiState, onEvent: (Priv
                     primaryActionLabel = stringResource(Res.string.privatenote_settings),
                     onPrimaryActionClick = { onEvent(PrivateNoteHomeUiEvent.SettingsClicked) },
                 )
+
+                NoteAccess.NEEDS_BIOMETRICS -> EmptyState(
+                    title = stringResource(Res.string.privatenote_no_biometrics),
+                    icon = AppIcons.Lock,
+                    body = stringResource(Res.string.privatenote_no_biometrics_body),
+                    primaryActionLabel = stringResource(Res.string.privatenote_settings),
+                    onPrimaryActionClick = { onEvent(PrivateNoteHomeUiEvent.SettingsClicked) },
+                )
             }
         }
     }
@@ -89,4 +99,12 @@ internal fun PrivateNoteHomeOpenPreview() {
 @Composable
 internal fun PrivateNoteHomeNeedsScreenLockPreview() {
     PrivateNoteHomeScreen(PrivateNoteHomeUiState(NoteAccess.NEEDS_SCREEN_LOCK), onEvent = {})
+}
+
+@PreviewFontScale
+@PreviewLightDark
+@PreviewWrapper(AppPreviewWrapper::class)
+@Composable
+internal fun PrivateNoteHomeNeedsBiometricsPreview() {
+    PrivateNoteHomeScreen(PrivateNoteHomeUiState(NoteAccess.NEEDS_BIOMETRICS), onEvent = {})
 }

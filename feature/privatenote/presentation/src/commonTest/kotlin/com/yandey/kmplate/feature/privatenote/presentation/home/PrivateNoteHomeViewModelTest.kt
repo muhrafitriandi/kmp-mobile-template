@@ -50,7 +50,7 @@ class PrivateNoteHomeViewModelTest {
 
     @Test
     fun aPhoneWithoutScreenLock_leadsToTheSettings_andCanTryAgainAfterwards() = runViewModelTest {
-        viewModel.onEvent(PrivateNoteHomeUiEvent.UnlockAnswered(UnlockResult.NOT_SET_UP))
+        viewModel.onEvent(PrivateNoteHomeUiEvent.UnlockAnswered(UnlockResult.NO_SCREEN_LOCK))
         viewModel.state.value.access shouldBe NoteAccess.NEEDS_SCREEN_LOCK
 
         viewModel.onEvent(PrivateNoteHomeUiEvent.SettingsClicked)
@@ -58,6 +58,16 @@ class PrivateNoteHomeViewModelTest {
 
         viewModel.onEvent(PrivateNoteHomeUiEvent.Left)
         viewModel.state.value.access shouldBe NoteAccess.CLOSED
+    }
+
+    @Test
+    fun aPhoneWithoutFingerprintOrFace_leadsToWhereOneIsAdded() = runViewModelTest {
+        viewModel.onEvent(PrivateNoteHomeUiEvent.UnlockAnswered(UnlockResult.NO_BIOMETRICS))
+        viewModel.state.value.access shouldBe NoteAccess.NEEDS_BIOMETRICS
+
+        viewModel.onEvent(PrivateNoteHomeUiEvent.SettingsClicked)
+
+        externalActions.calls shouldBe listOf("openSystemSettings Biometrics")
     }
 
     @Test

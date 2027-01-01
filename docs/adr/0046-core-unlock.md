@@ -17,7 +17,7 @@ A screen should open only for the phone's owner: by fingerprint, by face, or by 
 
 - **Option 1,** in the `androidMain` of a new module `core:unlock` and nowhere else.
 - **A module of its own,** for `presentation`: an app without it has no such library, permission or text in `Info.plist`.
-- **One question, four answers.** `rememberUnlock` asks and reports `UNLOCKED`, `REFUSED` (the user said no, and knows it), `NOT_SET_UP` (the phone has nothing the policy accepts, so there is nothing to ask for) or `UNAVAILABLE` (the phone couldn't check now). The feature decides what that means. It never leaves the last two without a word.
+- **One question, five answers.** `rememberUnlock` asks and reports `UNLOCKED`, `REFUSED` (the user said no, and knows it), `NO_SCREEN_LOCK` or `NO_BIOMETRICS` (the phone misses what the policy needs, and the answer names it, because each is added on a page of its own) or `UNAVAILABLE` (the phone couldn't check now). The feature decides what that means. It never leaves the last three without a word.
 - **Each feature names its policy** (`UnlockPolicy`), without a default, so the choice is visible where it is made:
   - `BIOMETRIC_OR_SCREEN_LOCK` for a screen that should be private. The passcode is a way in: whoever knows it can enroll a finger anyway, and a wet finger must not lock anyone out.
   - `BIOMETRIC_ONLY` where the passcode must not count. Always class 3. The feature has another way in, such as the account's password, and shows its button only while `isReady()`.

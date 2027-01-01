@@ -43,8 +43,11 @@ enum class SystemSettingsPage {
     /** The list of installed apps, where one can be removed. */
     InstalledApps,
 
-    /** Where a PIN, pattern or password is set, and with it a fingerprint or face. */
+    /** Where a PIN, pattern or password is set. */
     ScreenLock,
+
+    /** Where a fingerprint or face is added. Without a screen lock, Android asks for one first. */
+    Biometrics,
 }
 
 /** Why an external action didn't start. */

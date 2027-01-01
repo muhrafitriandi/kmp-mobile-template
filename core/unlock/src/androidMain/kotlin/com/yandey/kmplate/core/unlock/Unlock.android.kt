@@ -37,7 +37,7 @@ actual fun rememberUnlock(policy: UnlockPolicy, onResult: (UnlockResult) -> Unit
 /** Why there is nothing to ask for, or null when the question can be shown. */
 private fun Context.obstacleFor(policy: UnlockPolicy): UnlockResult? = when (policy) {
     // Without a screen lock there is no fingerprint or face either.
-    UnlockPolicy.BIOMETRIC_OR_SCREEN_LOCK -> UnlockResult.NOT_SET_UP.takeUnless { getSystemService(KeyguardManager::class.java).isDeviceSecure }
+    UnlockPolicy.BIOMETRIC_OR_SCREEN_LOCK -> UnlockResult.NO_SCREEN_LOCK.takeUnless { getSystemService(KeyguardManager::class.java).isDeviceSecure }
 
     UnlockPolicy.BIOMETRIC_ONLY -> biometricObstacle(BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG))
 }
@@ -60,7 +60,7 @@ internal fun biometricObstacle(status: Int): UnlockResult? = when (status) {
     BiometricManager.BIOMETRIC_SUCCESS -> null
 
     // Android 9 and 10 answer "unknown" when there is a sensor but no fingerprint.
-    BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED, BiometricManager.BIOMETRIC_STATUS_UNKNOWN -> UnlockResult.NOT_SET_UP
+    BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED, BiometricManager.BIOMETRIC_STATUS_UNKNOWN -> UnlockResult.NO_BIOMETRICS
 
     else -> UnlockResult.UNAVAILABLE
 }
@@ -69,6 +69,7 @@ internal fun biometricObstacle(status: Int): UnlockResult? = when (status) {
 internal fun unlockResult(errorCode: Int?): UnlockResult = when (errorCode) {
     null -> UnlockResult.UNLOCKED
     BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON -> UnlockResult.REFUSED
-    BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL, BiometricPrompt.ERROR_NO_BIOMETRICS -> UnlockResult.NOT_SET_UP
+    BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL -> UnlockResult.NO_SCREEN_LOCK
+    BiometricPrompt.ERROR_NO_BIOMETRICS -> UnlockResult.NO_BIOMETRICS
     else -> UnlockResult.UNAVAILABLE
 }

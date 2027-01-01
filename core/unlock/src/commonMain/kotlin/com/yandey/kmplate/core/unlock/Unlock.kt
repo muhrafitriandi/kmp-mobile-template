@@ -34,11 +34,14 @@ enum class UnlockResult {
     /** The user closed the question, or didn't pass it. They know why: stay closed, and let them try again. */
     REFUSED,
 
+    /** The phone has no PIN, pattern or passcode, so there is nothing to ask for. Say so, and offer `SystemSettingsPage.ScreenLock`. */
+    NO_SCREEN_LOCK,
+
     /**
-     * The phone has nothing set up that the policy accepts: no screen lock, or with [UnlockPolicy.BIOMETRIC_ONLY] no
-     * fingerprint or face. For a missing screen lock, say so and offer `SystemSettingsPage.ScreenLock`.
+     * Only a fingerprint or face counts ([UnlockPolicy.BIOMETRIC_ONLY]), and the phone has none that is strong enough. Say
+     * so, and offer `SystemSettingsPage.Biometrics` or the feature's other way in.
      */
-    NOT_SET_UP,
+    NO_BIOMETRICS,
 
     /**
      * The phone can't check now: the sensor is missing, busy, broken or locked after too many tries, the question waited

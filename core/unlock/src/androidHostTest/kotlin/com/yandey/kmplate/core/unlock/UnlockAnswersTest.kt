@@ -19,16 +19,16 @@ class UnlockAnswersTest {
     }
 
     @Test
-    fun aPhoneWithNothingSetUp_isToldApart() {
-        unlockResult(BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) shouldBe UnlockResult.NOT_SET_UP
-        unlockResult(BiometricPrompt.ERROR_NO_BIOMETRICS) shouldBe UnlockResult.NOT_SET_UP
+    fun whatThePhoneMisses_isToldApart() {
+        unlockResult(BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) shouldBe UnlockResult.NO_SCREEN_LOCK
+        unlockResult(BiometricPrompt.ERROR_NO_BIOMETRICS) shouldBe UnlockResult.NO_BIOMETRICS
     }
 
     @Test
     fun onlyBiometrics_areOfferedOnlyWhenThePhoneIsSure() {
         biometricObstacle(BiometricManager.BIOMETRIC_SUCCESS) shouldBe null
-        biometricObstacle(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) shouldBe UnlockResult.NOT_SET_UP
-        biometricObstacle(BiometricManager.BIOMETRIC_STATUS_UNKNOWN) shouldBe UnlockResult.NOT_SET_UP
+        biometricObstacle(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) shouldBe UnlockResult.NO_BIOMETRICS
+        biometricObstacle(BiometricManager.BIOMETRIC_STATUS_UNKNOWN) shouldBe UnlockResult.NO_BIOMETRICS
         listOf(BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE, BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE, BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED, 999)
             .map(::biometricObstacle).distinct() shouldBe listOf(UnlockResult.UNAVAILABLE)
     }
