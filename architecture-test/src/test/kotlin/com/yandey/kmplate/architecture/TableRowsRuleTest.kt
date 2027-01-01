@@ -82,7 +82,8 @@ class TableRowsRuleTest {
     @Test
     fun otherWaysToWriteADelete_areUnderstood() {
         val annotated = function("delete", "@Delete suspend fun delete(order: OrderEntity)")
-        val overLines = function("deleteOlderThan", "@Query('''\n delete from `order`\n where at < :millis\n''') suspend fun deleteOlderThan(millis: Long)".replace('\'', '"'))
+        val quotes = List(3) { '"' }.joinToString("")
+        val overLines = function("deleteOlderThan", "@Query($quotes delete from `order`\n where at < :millis $quotes) suspend fun deleteOlderThan(millis: Long)")
         val namedByItsClass = Table("OrderEntity", "@RowsLiveUntil(RowEnd.SENT) @Entity data class OrderEntity(@PrimaryKey val id: Long)")
         val fromTheClass = function("delete", """@Query("DELETE FROM OrderEntity WHERE id = :id") suspend fun delete(id: Long)""")
 

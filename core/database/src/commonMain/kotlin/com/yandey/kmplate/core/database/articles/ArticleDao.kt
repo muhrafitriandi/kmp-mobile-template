@@ -34,7 +34,7 @@ interface ArticleDao {
     /** Page 1 of a refresh: the list becomes exactly [articles]. Articles fetched on their own stay for [UNLISTED_FOR]. */
     @Transaction
     suspend fun replaceAll(articles: List<ArticleEntity>, state: ArticlePageStateEntity) {
-        deleteListedAndOlderThan(state.refreshedAtMillis - UNLISTED_FOR.inWholeMilliseconds)
+        deleteUnlistedOlderThan(state.refreshedAtMillis - UNLISTED_FOR.inWholeMilliseconds, andTheList = true)
         upsert(articles)
         upsertPageState(state)
     }
@@ -52,17 +52,13 @@ interface ArticleDao {
      */
     @Transaction
     suspend fun upsertOne(article: ArticleEntity) {
-        deleteUnlistedOlderThan(article.storedAtMillis - UNLISTED_FOR.inWholeMilliseconds)
+        deleteUnlistedOlderThan(article.storedAtMillis - UNLISTED_FOR.inWholeMilliseconds, andTheList = false)
         upsert(listOf(article.copy(position = articleById(article.id)?.position)))
     }
 
-    /** Empties the list, and deletes the articles fetched on their own that were stored before [millis]. Only [replaceAll] calls it. */
-    @Query("DELETE FROM articles WHERE position IS NOT NULL OR stored_at_millis < :millis")
-    suspend fun deleteListedAndOlderThan(millis: Long)
-
-    /** Deletes the articles fetched on their own that were stored before [millis]. Only [upsertOne] calls it. */
-    @Query("DELETE FROM articles WHERE position IS NULL AND stored_at_millis < :millis")
-    suspend fun deleteUnlistedOlderThan(millis: Long)
+    /** Deletes the articles fetched on their own that were stored before [millis], [andTheList] as a whole when a new one comes. */
+    @Query("DELETE FROM articles WHERE (position IS NULL AND stored_at_millis < :millis) OR (position IS NOT NULL AND :andTheList)")
+    suspend fun deleteUnlistedOlderThan(millis: Long, andTheList: Boolean)
 
     /** Inserts [articles], or updates the ones already cached. */
     @Upsert
