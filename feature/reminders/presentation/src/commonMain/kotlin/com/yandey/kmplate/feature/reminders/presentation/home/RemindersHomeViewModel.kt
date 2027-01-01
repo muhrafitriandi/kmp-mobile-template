@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.yandey.kmplate.core.common.result.fold
 import com.yandey.kmplate.core.notification.AppNotification
+import com.yandey.kmplate.core.notification.BundledSound
+import com.yandey.kmplate.core.notification.NotificationAction
 import com.yandey.kmplate.core.notification.NotificationError
+import com.yandey.kmplate.core.notification.NotificationSound
 import com.yandey.kmplate.core.notification.NotificationTopic
 import com.yandey.kmplate.core.notification.Notifications
 import com.yandey.kmplate.core.platform.ExternalActions
@@ -25,6 +28,8 @@ import com.yandey.kmplate.feature.reminders.presentation.generated.resources.rem
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_set
 import com.yandey.kmplate.feature.reminders.presentation.generated.resources.reminders_settings
 import com.yandey.kmplate.feature.reminders.presentation.navigation.REMINDERS_LINK
+import com.yandey.kmplate.feature.reminders.presentation.notification.ReminderAgain
+import com.yandey.kmplate.feature.reminders.presentation.notification.ReminderDone
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import kotlin.time.Clock
@@ -71,7 +76,18 @@ internal class RemindersHomeViewModel(
     }
 
     private fun remind(words: ReminderWords) {
-        val reminder = AppNotification(REMINDER, words.title, state.value.text.trim(), NotificationTopic(TOPIC, words.topic), REMINDERS_LINK, state.value.picture)
+        val reminder = AppNotification(
+            id = REMINDER,
+            title = words.title,
+            text = state.value.text.trim(),
+            topic = NotificationTopic(TOPIC, words.topic, NotificationSound.Custom(BundledSound.REMINDER_BELL)),
+            link = REMINDERS_LINK,
+            image = state.value.picture,
+            actions = listOf(
+                NotificationAction.Run(words.done, ReminderDone.ID),
+                NotificationAction.Run(words.again, ReminderAgain.ID, argument = state.value.delay.name),
+            ),
+        )
         launchSingle(Work.REMINDER) {
             notifications.schedule(reminder, at = clock.now() + state.value.delay.duration).fold(
                 onSuccess = { messages.post(UiText.Resource(Res.string.reminders_set)) },

@@ -24,6 +24,8 @@ internal enum class ReminderDelay(val duration: Duration) {
 internal data class ReminderWords(
     val title: String,
     val topic: String,
+    val done: String,
+    val again: String,
 )
 
 internal sealed interface RemindersHomeUiEvent {
