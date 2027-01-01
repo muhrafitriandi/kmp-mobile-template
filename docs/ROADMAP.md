@@ -2450,6 +2450,7 @@ Goal: the app can remind the user of something, without an outside service.
 - [x] KMP-6901: ask for the permission at the right moment, and handle a no
 - [x] KMP-6902: show or schedule a notification, and open the right screen on tap
 - [x] KMP-6903: a working example in a sample screen
+- [x] KMP-6904: the documentation says what a force stop does to a reminder
 - [x] KMP-69xx: close-out
 
 **Verify:** a scheduled notification appears on both platforms, and a tap opens its screen, also when the app was closed.
@@ -2461,10 +2462,11 @@ Result (2026-12-27):
 - **A bug the simulator found:** on iOS a notification would have appeared without its title. Fixed; the test that found it passes.
 - **Verified by tests:** on Android a scheduled notification is shown at its time and carries the link that a tap opens; on iOS what the app hands to the system (texts, time, link); in the app that the link opens the screen. Android 8, 14 and 17 ([run 52090328045](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52090328045)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
 - **Not tested:** the tap itself, and the notification on an iPhone's screen. That is the phone check below.
+- **After a force stop (KMP-6904, 2027-01-01):** on the owner's phone a reminder didn't appear after a swipe out of the recent apps, only when the app was opened again. Most likely that phone force stops the app then, which cancels its jobs and alarms. The code stays; the guide, ADR 0045 and `Notifications.schedule` say it now.
 
 Owner steps:
 - [ ] Accept ADR 0045
-- [ ] On an iPhone and an Android phone: "Reminders", "In 10 seconds", allow, close the app. The notification appears, and a tap opens the screen
+- [ ] On an iPhone and an Android phone: "Reminders", "In 10 seconds", allow, close the app. The notification appears, and a tap opens the screen. On a phone that force stops closed apps (Xiaomi, for one), allow "Autostart" first
 
 ## Phase 70: Unlock with fingerprint or face ✅
 
@@ -2486,6 +2488,7 @@ Result (2026-12-27):
 - **Verified by tests:** the note stays closed after a no and on a phone without a passcode. Android 8, 14 and 17 ([run 52093904623](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52093904623)), iOS ([run 52094487916](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52094487916)).
 - **Better guidance (KMP-7005, 2026-12-31):** the private note leads a phone without a screen lock to its settings, and says so when the check couldn't run (`UNAVAILABLE`). From Android 11 on only class 3 fingerprints and faces count. Android 8, 14 and 17 ([run 52902970210](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902970210)), iOS ([run 52902972719](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52902972719), one part run again because GitHub had no Mac).
 - **A policy per feature (KMP-7006, 2026-12-31):** `UnlockPolicy` says whether the phone's passcode counts. No screen uses `BIOMETRIC_ONLY` yet: a login also needs a token that only a fingerprint or face releases, in a phase and an ADR of its own. Android 8, 14 and 17 ([run 52915006387](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52915006387)), iOS ([run 52915008842](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52915008842)).
+- **A bug the owner found (KMP-7006, 2027-01-01):** with `BIOMETRIC_ONLY`, a phone without a fingerprint or face was led to the screen lock settings. The answer now says what is missing (`NO_SCREEN_LOCK` or `NO_BIOMETRICS`), and each has its own settings page. Android 8, 14 and 17 ([run 53122474340](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53122474340)), iOS ([run 53122476381](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53122476381)).
 - **Not tested:** a real finger or face. That is the phone check below.
 
 Owner steps:

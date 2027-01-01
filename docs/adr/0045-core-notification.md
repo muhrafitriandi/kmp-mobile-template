@@ -33,6 +33,7 @@ How Android waits for the time (iOS keeps a scheduled notification itself):
 - Good: no server, no new library. An app without the module has no permission.
 - Good: one way to open a screen from outside, already tested.
 - Bad: on Android a reminder can be late. An app that must be on time needs option 1.
+- Bad: after a force stop, Android shows a reminder only when the user opens the app again. Option 1 wouldn't help: a force stop cancels alarms too. Some brands also do it when the user swipes the app out of the recent apps, unless the user allows it to start itself. The template has no screen for that setting, because every brand has its own.
 - Bad: another exception to "a core depends on `core:common` only".
 - The texts wait in WorkManager's own database, which isn't encrypted, and show on the lock screen: never a secret. They go with the user's data; as with every finished task, bytes may stay in that file until it is written over (ADR 0042).
 - Messages from a server (Firebase, APNs) need an account and a library: another ADR.
