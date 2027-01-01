@@ -2409,7 +2409,7 @@ Goal: a developer can't leave data on the device by accident, neither when every
 
 - [x] KMP-6701: a test on the device finds whatever is left after `UserData.removeAll()`, also from a library; every ADR for a library says whether it keeps data
 - [x] KMP-6702: a store is persistent or temporary. A temporary one has two required limits, since the last change and since it was first saved; expired data is never returned, and its file goes at the next start
-- ~~KMP-6703: every table states how its rows go away, checked by a code rule~~: built, then removed by the owner's decision (2027-01-02), see below
+- ~~KMP-6703: every table states how its rows go away, checked by a code rule~~: built, then removed by the owner's decision (2027-01-02), see below. The bug it found stays fixed: an article opened on its own goes once it is more than a week old
 - [x] KMP-6704: a small multi-step example, and a guide on where to keep what
 - [x] KMP-6705: the guide says what survives in the background, after the system ended the app and after the user closed it, on each platform (asked for by the owner on 2026-12-29)
 - [x] KMP-67xx: close-out

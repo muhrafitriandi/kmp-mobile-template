@@ -269,6 +269,7 @@ interface ArticleDao {
 
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.
 - **[Project]** Never edit an exported schema or reuse a version number; every schema change needs a migration and its test.
+- **[Project]** When you add a table, decide what deletes its rows: a plain query in the DAO, run in the transaction that writes new ones. Look for the row no query reaches: an article opened from a link isn't in the list, so `ArticleDao.replaceAll` also deletes the ones older than `UNLISTED_FOR`.
 
 ### Encrypted columns
 
