@@ -35,10 +35,11 @@ class NotificationPicturesTest {
         sizeOf(300, 200) shouldBe (300 to 200)
     }
 
+    /** As large as a photo: Android 8 finds no orientation in a file under 5 KB. */
     @Test
     fun aPhotoTakenUpright_isTurnedTheWayItWasTaken() = runTest {
-        sizeOf(400, 200, ExifInterface.ORIENTATION_ROTATE_90) shouldBe (200 to 400)
-        sizeOf(400, 200, ExifInterface.ORIENTATION_ROTATE_180) shouldBe (400 to 200)
+        sizeOf(2000, 1000, ExifInterface.ORIENTATION_ROTATE_90) shouldBe (512 to 1024)
+        sizeOf(2000, 1000, ExifInterface.ORIENTATION_ROTATE_180) shouldBe (1024 to 512)
     }
 
     @Test
