@@ -13,6 +13,7 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
+import platform.Foundation.NSURL
 import platform.UniformTypeIdentifiers.UTTypeImage
 import platform.UniformTypeIdentifiers.UTTypeItem
 import platform.UniformTypeIdentifiers.UTTypePDF
@@ -34,6 +35,19 @@ class PickedFilesSimulatorTest {
         file.mimeType shouldBe "image/jpeg"
         file.sizeBytes shouldBe 5
         SystemFileSystem.exists(picked) shouldBe false
+    }
+
+    @Test
+    fun anAccentedName_isKeptInItsUsualForm() = runTest {
+        val name = "Báo cáo 7.pdf"
+        val picked = Path(directories.files, name)
+        SystemFileSystem.sink(picked).buffered().use { it.writeString("hello") }
+        // The picker answers with an address, where iOS writes "á" as two characters: a letter and its accent.
+        val path = NSURL.fileURLWithPath(picked.toString()).path.shouldNotBeNull()
+
+        val file = files().keep(PickedFile(path), maxSizeBytes = 100).getOrNull().shouldNotBeNull()
+
+        file.name shouldBe name
     }
 
     @Test

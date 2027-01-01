@@ -258,7 +258,7 @@ interface ArticleDao {
 
 ### Adding an entity (or a table to an existing feature)
 
-**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> [--table <name>] [--database <Name>Database]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` / `deleteAll`, its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. `--database` puts the table in another database (default `AppDatabase`). When that database doesn't exist yet, the table creates it at version 1 and `--reason "<why>"` is required ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)): the script writes the `@Database` class with the reason in its KDoc, its file name in `DatabaseFiles`, and its `@Single` binding in `CoreDatabaseModule`. Every later table in it migrates it like any other. By hand, the steps are:
+**[Project]** Generate it: `scripts/new-table.sh <feature> <Model> --rows replaced|too-old|sent|user [--table <name>] [--database <Name>Database]` does steps 1 to 4 and 6 (an entity with `id`, `title` and `updated_at_millis` to replace, a DAO with `observeAll` / `upsert` and the delete query for `--rows` ([How rows go away](#how-rows-go-away)), its DAO integration test, and from the second table on a migration test). On the empty shell the first table takes `PlaceholderEntity`'s place and the version stays 1, since nothing has shipped. Every later table needs the previous version's JSON committed: the script stops without it. Run it after `remove-samples.sh`; next to the samples, the table joins their lists in `AppDatabase`, which `remove-samples.sh` resets. `--database` puts the table in another database (default `AppDatabase`). When that database doesn't exist yet, the table creates it at version 1 and `--reason "<why>"` is required ([ADR 0026](../../../docs/adr/0026-one-database-by-default.md)): the script writes the `@Database` class with the reason in its KDoc, its file name in `DatabaseFiles`, and its `@Single` binding in `CoreDatabaseModule`. Every later table in it migrates it like any other. By hand, the steps are:
 
 1. Entity and DAO in `core/database/src/commonMain/…/core/database/<feature>/`.
 2. Add the entity to `@Database(entities = …)` and an `abstract fun <noun>Dao()` to `AppDatabase`.
@@ -269,6 +269,26 @@ interface ArticleDao {
 
 - **[Project] Migrations:** prefer `autoMigrations` (add an `AutoMigrationSpec` when Room asks, for renames and deletions). Write a manual `Migration` only when the auto-migration can't express the change: override `migrate(connection: SQLiteConnection)` (not the `SupportSQLiteDatabase` overload) and run each statement with `connection.execSQL(...)`.
 - **[Project]** Never edit an exported schema or reuse a version number; every schema change needs a migration and its test.
+
+### How rows go away
+
+**[Project]** Every entity says how its rows go away with `@RowsLiveUntil` (`core:database`), and `TableRowsTest` (`:architecture-test`) checks that a DAO has the query for it. A table without an answer only grows, and nobody notices on a new phone.
+
+```kotlin
+// core/database — articles/ArticleEntity.kt (live code, abridged)
+@RowsLiveUntil(RowEnd.REPLACED, RowEnd.TOO_OLD)
+@Entity(tableName = "articles")
+```
+
+| `RowEnd` | For | How |
+| --- | --- | --- |
+| `REPLACED` | a cached list, a table of one row | the load deletes and inserts in one `@Transaction` (`replaceAll`) |
+| `TOO_OLD` | a log; an item that no list replaces | `DELETE … WHERE <time> < :millis`, called whenever newer rows are written, with a named limit |
+| `SENT` | writes that wait for the server (`pending_writes`) | deleted once the server has them, never by age: the user would lose what they did |
+| `REMOVED_BY_USER` | what the user made and expects to find again | deleted when they ask |
+
+- **[Project] Look for the row that no query reaches.** An article opened from a deep link isn't in the list, so replacing the list never deleted it: `ArticleEntity` needs both answers.
+- **[Project] No general expiry for tables** (ADR 0044): every query would need the filter. A draft that is over after a while goes into a [temporary store](#temporary-stores).
 
 ### Encrypted columns
 
@@ -350,6 +370,33 @@ internal class ArticleLocalDataSourceImpl(private val dao: ArticleDao) : Article
 
 ---
 
+## What survives when the user leaves
+
+**[Project]** Decide where a value goes by what the user expects when they come back, not by "the app was closed". Leaving, pausing and ending are three things: Home, a phone call and locking the phone only send the app to the background, where the system may stop its code and end the process later, unseen.
+
+| What happened | In memory: ViewModel, `@Single` | `SavedStateHandle`, `rememberSaveable`, back stack | `createTemporary` | Persistent store, Room |
+| --- | --- | --- | --- | --- |
+| In the background, process alive | yes | yes | yes | yes |
+| The system ended the process | no | **Android: yes. iOS: no** | yes | yes |
+| Swiped away | the ViewModel no; a `@Single` can live on (Android) | no | yes | yes |
+| Force stop, crash in use, restart of the phone | no | don't count on it | yes | yes |
+
+A temporary value also ends at its limits, and "Delete my data" or uninstalling removes everything.
+
+| Losing it when the user comes back after a phone call would be | Keep it in |
+| --- | --- |
+| fine: a filter, an open tab | the ViewModel |
+| annoying, but quick to type again: one short text | the ViewModel with `saveInHandle` (**kmp-presentation-mvi** [Process death](../kmp-presentation-mvi/SKILL.md#process-death)); iOS can still lose it |
+| a real loss: a long form, a flow of several screens | a [temporary store](#temporary-stores) |
+| wrong at any time: settings, saved work | a persistent store or Room |
+| a risk if it stayed: a one-time code, a password | memory only |
+
+- **Guaranteed:** what was in memory is gone with the process, and an `update` that returned `Success` is on the disk.
+- **Documented by Android:** saved state comes back after the system ended the process, as it was when the app left the screen. Not after the user swiped the app away or force-stopped it.
+- **Never guaranteed:** that the process survives in the background, that timers run there, or that the app hears of its end. So **save at every change, never "on close"** (live: `ReportDetailsViewModel`).
+
+---
+
 ## DataStore (typed, `core:datastore`)
 
 **[Project]** Use DataStore only for **small, structured settings and metadata**: theme mode, onboarding done, a sync cursor that isn't tied to Room rows. Lists of records go to Room. Secrets go to `SecureStore` ([Token storage](#token-storage)).
@@ -418,16 +465,25 @@ internal class SettingsRepositoryImpl(private val store: AppSettingsStore) : Set
 
 ### Temporary stores
 
-**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044). Everything else is persistent (`createPersistent`), or isn't stored at all.
+**[Project]** A draft that several screens edit, and that must survive when the system ends the app, goes into a temporary store (ADR 0044, live: `ReportDraftStore`; [what survives when](#what-survives-when-the-user-leaves); which screen keeps what: **kmp-navigation** [A flow of several screens](../kmp-navigation/SKILL.md#a-flow-of-several-screens)). Everything else is persistent (`createPersistent`), or isn't stored at all.
 
 ```kotlin
-// illustrative: feature/checkout/data — local/CheckoutDraftStore.kt
+// feature/reports/data — local/ReportDraftStore.kt (live code, abridged: imports and KDoc)
 @Single
-internal class CheckoutDraftStore(factory: KeyValueStoreFactory) :
-    TemporaryKeyValueStore<CheckoutDraftPreferences> by factory.createTemporary(CheckoutFiles.DRAFT, CheckoutDraftSerializer, EXPIRES_AFTER, AT_MOST, encrypted = true) {
+internal class ReportDraftStore(factory: KeyValueStoreFactory) :
+    TemporaryKeyValueStore<ReportDraftPreferences> by factory.createTemporary(
+        ReportFiles.DRAFT,
+        ReportDraftSerializer,
+        expiresAfter = EXPIRES_AFTER,
+        atMost = AT_MOST,
+        encrypted = true, // the user may write anything into it
+    ) {
     private companion object {
-        val EXPIRES_AFTER = 1.days // since the last change
-        val AT_MOST = 7.days // since it was first saved
+        /** Since the last change: long enough to go on tomorrow morning. */
+        val EXPIRES_AFTER = 1.days
+
+        /** Since the first step, however often it is changed. */
+        val AT_MOST = 7.days
     }
 }
 ```

@@ -3,6 +3,8 @@ package com.yandey.kmplate.core.database.backgroundtasks
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import com.yandey.kmplate.core.database.RowEnd
+import com.yandey.kmplate.core.database.RowsLiveUntil
 
 /**
  * The background-tasks sample's timer, as it counts: one row ([id] is always [SINGLE_ROW_ID]) for the latest attempt,
@@ -17,6 +19,7 @@ import androidx.room3.PrimaryKey
  * @property lastBeatAtMillis When the last second was counted (the start until then), in epoch millis.
  * @property ended How it ended: finished or cancelled; null while it counts, or when the process stopped mid-count.
  */
+@RowsLiveUntil(RowEnd.REPLACED)
 @Entity(tableName = "timer_run")
 data class TimerRunEntity(
     @PrimaryKey val id: Int = SINGLE_ROW_ID,
