@@ -38,7 +38,11 @@ internal class ExternalActionsImpl(
 
     override fun openAppSettings(): EmptyResult<ExternalActionError> = start(ExternalIntents.appSettings(appContext.packageName))
 
-    override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> = start(ExternalIntents.systemSettings(page))
+    override fun openSystemSettings(page: SystemSettingsPage): EmptyResult<ExternalActionError> {
+        val opened = start(ExternalIntents.systemSettings(page))
+        // Not every manufacturer has a page for adding a fingerprint or face.
+        return if (opened is Result.Failure && page == SystemSettingsPage.Biometrics) start(ExternalIntents.securitySettings()) else opened
+    }
 
     private fun start(intent: Intent): EmptyResult<ExternalActionError> = try {
         appContext.startActivity(intent)
