@@ -36,7 +36,7 @@ jobs:
           PLIST: ${{ secrets.DEV_GOOGLE_SERVICE_INFO_PLIST }}
         run: |
           mkdir -p iosApp/Firebase/dev; file=iosApp/Firebase/dev/GoogleService-Info.plist
-          if [ -n "$PLIST" ]; then printf '%s' "$PLIST" > "$file"; echo "REAL=1" >> "$GITHUB_ENV"; exit 0; fi
+          if [ -n "$PLIST" ]; then printf '%s' "$PLIST" > "$file"; for key in API_KEY GOOGLE_APP_ID GCM_SENDER_ID; do echo "::add-mask::$(/usr/libexec/PlistBuddy -c "Print :$key" "$file")"; done; echo "bundle id: $(/usr/libexec/PlistBuddy -c "Print :BUNDLE_ID" "$file")"; echo "REAL=1" >> "$GITHUB_ENV"; exit 0; fi
           # Well formed but fake: Crashlytics runs and stores its reports on the simulator, and can't send them.
           for entry in "API_KEY $(printf 'A%038d' 0)" "GOOGLE_APP_ID 1:1:ios:0123456789abcdef" "GCM_SENDER_ID 1" "PROJECT_ID fake" "BUNDLE_ID com.yandey.kmplate.dev"; do
             /usr/libexec/PlistBuddy -c "Add :${entry%% *} string ${entry#* }" "$file"
