@@ -105,7 +105,7 @@ Mentions of the samples in comments and docs (design-system components, skills, 
 
 ## 4. Repository setup
 
-Follow README [CI](../README.md#ci) once: repo Variables for every `env.properties` key, the Renovate app, "Allow GitHub Actions to create and approve pull requests", and branch protection on `main` that requires `ci`.
+Follow README [CI](../README.md#ci) once: repo Variables for every `env.properties` key, "Allow GitHub Actions to create and approve pull requests", and branch protection on `main` that requires `ci`.
 
 Before the first release, add the signing secrets ([RELEASE.md, Signing secrets](RELEASE.md#signing-secrets)):
 

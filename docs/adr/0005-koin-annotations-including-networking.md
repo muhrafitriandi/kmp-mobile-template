@@ -45,4 +45,4 @@ The fallback then is the Koin DSL **with** a `verify()` test per module, decided
 
 - Good: the whole graph, networking included, is checked by the compiler; one DI style.
 - Good: Ktor configuration stays in one plain factory function that tests call directly (`testHttpClient`).
-- Bad: the project depends on the Koin Compiler Plugin keeping up with Kotlin releases (watched by Renovate, see the reopen conditions).
+- Bad: the project depends on the Koin Compiler Plugin keeping up with Kotlin releases (see the reopen conditions).

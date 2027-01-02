@@ -52,7 +52,7 @@ The detailed v1 log is in git history (`docs/ROADMAP.md` before this rewrite).
 | 7 | Quality gates | Konsist, dependency-rule check, Kover floor, Lefthook | ✅ 2026-12-02 |
 | 8 | Design system | `core:designsystem` from the spec, 59 components, parity tests | ✅ |
 | 9 | Reference feature `articles` | Offline-first list + detail on the Spaceflight News API | ✅ 2026-12-03 |
-| 10 | CI/CD | `ci` job, release-please, Renovate config | ✅ 2026-12-03 |
+| 10 | CI/CD | `ci` job, release-please | ✅ 2026-12-03 |
 | 11 | Documentation tooling & hand-off | Dokka, module graph, `NEW_PROJECT.md` + rename script | ✅ 2026-12-05 |
 
 ### Carried-over open items
@@ -63,7 +63,6 @@ These came out of v1 and are closed by the phase named:
 - [ ] iOS environments: `Debug-/Release-<Env>` configurations and the `KMPlate Dev|QA|Prod` schemes built and run in Xcode (Phase 13)
 - [ ] Renamed iOS app from `scripts/rename-template.sh` builds (Phase 13)
 - ~~Android: launch through the `.run/` configurations on a device (owner step, Phase 12)~~ Superseded: Phase 40 removed the `.run/` configurations; its owner step (run `qaDebug` from Android Studio) replaces this one
-- [ ] Renovate GitHub App installed and its Dependency Dashboard visible (owner step, Phase 12)
 - [ ] `lefthook install` run once and the hooks seen working (owner step, Phase 12)
 
 ---
@@ -81,7 +80,7 @@ Why first: these are cheap fixes. The release build has never run, and every lat
 - [x] **Busy flags survive cancellation** (KMP-1205): the resets run in `finally`, with a test that cancels both calls
 - [x] **Build speed** (KMP-1206): `org.gradle.parallel=true` in the root `gradle.properties`. `./gradlew check --rerun-tasks --no-build-cache` on 4 cores: with the configuration cache no difference (84–109 s serial, 84–128 s parallel: a cache hit already runs tasks in parallel); without it 159/165 s → 94/105 s
 - [x] **Docs drift** (KMP-1207): ARCHITECTURE.md marks the settings DataStore as planned (Phase 18)
-- [ ] Owner steps: install Lefthook (`lefthook install`) and the Renovate GitHub App; ~~launch the `.run/` configurations on a device~~ (superseded by Phase 40's owner step); install the prod release APK and smoke-test the articles flow (list, detail, offline); `adb shell bmgr backupnow` + restore shows the secure prefs and `app.db` excluded
+- [ ] Owner steps: install Lefthook (`lefthook install`); ~~launch the `.run/` configurations on a device~~ (superseded by Phase 40's owner step); install the prod release APK and smoke-test the articles flow (list, detail, offline); `adb shell bmgr backupnow` + restore shows the secure prefs and `app.db` excluded
 - [x] Phase 11 approved
 
 **Verify:** a signed or unsigned prod release APK runs the articles flow on a device, `adb backup`/`bmgr` excludes the secure prefs, `./gradlew check` passes, and the parallel build time is recorded. Done here: `./gradlew check` on every branch, the prod release build and its mapping, the build times. The two device checks need a device (this was built in a container without KVM) and are listed in the owner steps.
@@ -1041,8 +1040,8 @@ Goal: a dependency or a secret can't get into the app unnoticed, and the app mee
 
 Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 3's code shape, so it follows the foundation work.
 
-- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each Renovate PR, explained in `kmp-build-logic`
-- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current)
+- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each dependency upgrade, explained in `kmp-build-logic`
+- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA
 - [ ] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (an owner setting)
 - [ ] One ADR for these tools: what each one catches and what it costs
 - [ ] MASVS-L1 checklist in `docs/SECURITY.md`, with each item linked to the code or test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release)
@@ -1292,7 +1291,6 @@ Goal: a red CI run means a real failure, and a green one means the code was chec
 - [x] KMP-3602 (#170): the iOS UI test that fails with `UncompletedCoroutinesError` ("did not run to completion" after 1 min). It was seen four times, each time in the first test of its class (`AppShellUiTest`, `OrdersCreateUiTest`, `BackgroundTasksHomeUiTest`, `CreateProfileUiTest`). The first step measures where the minute goes (per-test timings printed in every run); the fix follows the cause.
 - [x] KMP-3603 (#171, a 6 GB Gradle heap for the device test build): the Android device test that fails before any test runs, in AGP's `packageAndroidDeviceTest` (`IncrementalSplitterRunnable`, no cause printed). Print the cause, then fix it.
 - [x] KMP-3604 (#172): GitHub Actions still on the deprecated Node 20 runtime (`checkout`, `setup-java`, `upload-artifact`, `setup-gradle`, `cache` at v4) move to releases on Node 24.
-- [ ] KMP-3605 (no PR; carried as an owner step below): Renovate has never opened a PR. Find out why (config or the app's installation) and fix what the repository can; an owner step is listed if the app has to be installed.
 - [x] KMP-3606 (no PR needed): the device nightlies failed 2026-12-15 to 12-18 on `twoRowsTappedInOneFrame` before its fix (#160) merged; confirm on the nightlies since.
 - [x] KMP-3607 (#177): after KMP-3602 the first UI test of a binary still stalled once on its own machine (`ButtonsUiTest.pillButton_click_callsOnClick`, 135 s with no compile beside it; main 50454135475 and #174 50456171595, both shard 2). A failed iOS shard prints the simulator's errors and faults of the test window, so the next stall names its cause; the fix follows it.
 - [x] KMP-36xx: close-out (written in KMP-4001, after the owner confirmed on 2026-12-19 that the phase is complete)
@@ -1305,7 +1303,6 @@ Result (2026-12-19, closed at the owner's word; all its PRs merged: #169, #170, 
 - **Not met, carried open:** the first UI test of an iOS test binary still stalls now and then: nightly 50462354290 (2026-12-19) and #181's run 50487777367 (`FormFieldsUiTest`). The logs #177 added are the evidence for its cause; the fix is under "Later" (CI leftovers), at the owner's decision to postpone it.
 
 Owner steps:
-- [ ] KMP-3605: install the Renovate GitHub app on the repository (it has never opened a PR, and the config can't do it alone)
 - [ ] Delete the Phase 36 branches (`KMP-3601`…`KMP-3607`)
 
 ## Phase 37: No flicker, and a visible switch ✅

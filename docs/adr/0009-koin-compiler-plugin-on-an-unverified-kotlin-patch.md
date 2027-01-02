@@ -24,7 +24,7 @@ The options on 2026-12-09:
 
 1. Keep Kotlin 2.4.21 and the Koin compiler plugin 1.2.3. The warning is accepted, and this ADR is its record.
 2. The plugin's adapter is checked by what already runs on every PR: the compile-time-checked Koin graph, `KoinGraphTest`, and the host, Android device and iOS simulator test suites. A real incompatibility shows up there as a failure, not as a warning.
-3. **Upgrade trigger:** the first stable plugin release whose verified list includes the Kotlin version in use (expected: 1.3.0). Renovate's "Kotlin toolchain" group already raises Kotlin and the plugin together. That upgrade PR reviews the rule changes from 1.2.4 onwards, and changes this ADR's status to "Superseded".
+3. **Upgrade trigger:** the first stable plugin release whose verified list includes the Kotlin version in use (expected: 1.3.0). Kotlin and the plugin are raised together. That upgrade PR reviews the rule changes from 1.2.4 onwards, and changes this ADR's status to "Superseded".
 4. **Rule from now on:** a Kotlin upgrade that leaves the plugin unverified is allowed only with a green full test run. The PR names the warning in its description.
 
 ## Consequences

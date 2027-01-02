@@ -64,7 +64,7 @@ Module build files never add Koin artifacts by hand, except where noted; the con
 | A `List<T>` parameter receives every binding of `T` | Multibindings like `HeaderProvider` need no registry (plain `@Single` classes are included) |
 | `skipDefaultValues = true`: a parameter with a default value is not injected | iOS `SecureStoreImpl(service = …)` uses its default |
 | Start function: `org.koin.plugin.module.dsl.startKoin<T>(config)` with `@KoinApplication object T` | The plugin adds every `@Configuration` module `:composeApp` can see |
-| The plugin warns when Kotlin is newer than the versions it has verified | Upgrade the plugin together with Kotlin (Renovate groups them) |
+| The plugin warns when Kotlin is newer than the versions it has verified | Upgrade the plugin together with Kotlin |
 
 ---
 

@@ -41,7 +41,7 @@ Considered and rejected:
 | Use-case base interfaces, generic Get/Set storage use cases | `operator fun invoke` is already uniform; hand-built use cases bypass DI. |
 | A global navigation state holder, domain models in route keys | Not saved across process death, not testable, couples navigation to models. |
 | `utils` modules with list/number helpers, presentation code that catches every exception | Duplicate the stdlib; catching in presentation breaks the error rules. |
-| Chucker, the ben-manes versions plugin, buildSrc, formatting/Detekt on `preBuild` | Android-only, redundant with Renovate, slower than an included build, or break the configuration cache. |
+| Chucker, the ben-manes versions plugin, buildSrc, formatting/Detekt on `preBuild` | Android-only, not needed in the build, slower than an included build, or break the configuration cache. |
 | Dispatcher qualifiers (`@Dispatcher(IO)`) | `AppDispatchers` needs one injection and no qualifiers. |
 
 ## Consequences

@@ -394,7 +394,7 @@ It writes `build/affected/<testTask>.txt`, one module path per line (empty: noth
 - **[Project] `./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (**kmp-module-structure**), the Konsist tests in `:architecture-test`, `:coverage:koverVerify` (**kmp-kover-setup**), `:documentation:checkModuleGraph` and `checkIosEnvironmentConfigs`.
 - **[Project] Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
 - **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
-- **[Project]** Dependency updates come from Renovate (`renovate.json`), so there is no versions plugin in the build.
+- **[Project]** Library versions are updated by hand in `gradle/libs.versions.toml`; there is no versions plugin in the build.
 
 ---
 
@@ -426,7 +426,7 @@ Names follow [Naming](#naming).
 
 | Elsewhere | Here |
 | --- | --- |
-| `buildSrc` with `implementationNetwork()`, `implementationDI()` … helpers | Version-catalog bundles (`libs.bundles.ktor.common`): native Gradle, typed accessor, Renovate understands it |
+| `buildSrc` with `implementationNetwork()`, `implementationDI()` … helpers | Version-catalog bundles (`libs.bundles.ktor.common`): native Gradle, typed accessor |
 | `implementationAuthModule()` hiding `project(...)` deps | `project` deps written in each module, visible and checked by `checkModuleDependencies` |
 | One `MainGradlePlugin` applied to every module | Layered base plugins + opt-in capability plugins ([Convention plugins](#convention-plugins)) |
 | `namespace = "…"` in each module | Namespace derived from the module path |
@@ -438,7 +438,6 @@ Names follow [Naming](#naming).
 | `buildConfigField` per flavor | Module-scoped, typed `env.properties` keys → a generated `<Scope>Environment` per module |
 | `allprojects {}` / `subprojects {}` config | Convention plugins |
 | ktlint / Detekt wired into `preBuild` | `./gradlew check` + Lefthook |
-| A versions plugin | Renovate |
 | Detekt 1.23 (`io.gitlab.arturbosch.detekt`) | Detekt 2 (`dev.detekt`), the K2 line |
 | Room `androidx.room` | Room 3: `androidx.room3` (references [API facts](references/convention-plugins.md#api-facts-the-real-build-forced)) |
 | Custom Detekt rules for architecture | Konsist tests in `:architecture-test` |
