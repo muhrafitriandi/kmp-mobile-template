@@ -11,6 +11,7 @@ import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorTimedOut
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
+import platform.WebKit.WKWebView
 import kotlin.test.Test
 
 /** A real WKWebView on pages given as text, at an address of the allowed site. */
@@ -23,7 +24,7 @@ class WebPageDelegateTest {
         val webView = load("<title>Help</title>")
 
         waitFor { state.status == WebPageStatus.LOADED }
-        webView.title shouldBe "Help"
+        waitForTitle(webView)
     }
 
     @Test
@@ -33,7 +34,7 @@ class WebPageDelegateTest {
         waitFor { state.status != WebPageStatus.LOADING }
         runLoop(seconds = 1.0)
         webView.URL?.absoluteString shouldBe PAGE
-        webView.title shouldBe "Help"
+        waitForTitle(webView)
     }
 
     @Test
@@ -108,6 +109,9 @@ class WebPageDelegateTest {
         navigationDelegate = delegate
         loadHTMLString(html, baseURL = NSURL(string = at))
     }
+
+    /** WebKit sends the title on its own, and on a busy Mac it can come after the page is reported as loaded. */
+    private fun waitForTitle(webView: WKWebView) = waitFor { webView.title == "Help" }
 
     private fun waitFor(condition: () -> Boolean) {
         repeat(POLLS) { if (!condition()) runLoop(POLL_SECONDS) }
