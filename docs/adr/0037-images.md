@@ -11,14 +11,14 @@ Coil was in the project without any setup, so images ran on its defaults: a netw
 ## Considered options
 
 1. **The API's `HttpClient` for images.** One client, but an image's host would get the user's token and the app's client id.
-2. **A client of its own type on the same engine**, and one Coil `ImageLoader` for the app.
+2. **A client of its own type**, and one Coil `ImageLoader` for the app.
 3. **A `core:image` module** around both. The network part belongs to `core:network` and the drawing to `core:presentation`; the module would hold one class.
 
 ## Decision
 
 Option 2.
 
-1. **`MediaHttpClient`** (`core:network`) is the client for public files on any host. It shares the engine (so pins and the debug inspector) and the log with the API's client. It gives up sooner on a host that doesn't answer (ten seconds, twice), because such a host holds up the other pictures. It sends no token and none of the app's headers, follows redirects, and never logs a file's content. As a type of its own it can't be injected in place of the API's client by mistake.
+1. **`MediaHttpClient`** (`core:network`) is the client for public files on any host. It has the API client's log. Its engine is its own (since KMP-6103): the API's carries the debug inspector, Chucker, and sharing it filled the history with images. Pins apply to the API's host on both engines. It gives up sooner on a host that doesn't answer (ten seconds, twice), because such a host holds up the other pictures. It sends no token and none of the app's headers, follows redirects, and never logs a file's content. As a type of its own it can't be injected in place of the API's client by mistake.
 2. **`AppImages`** (`:composeApp`, the one module that sees both the network and the UI) builds the `ImageLoader`: a fifth of the app's memory, 100 MB on disk. `AppShell` gives it to Coil. Coil's own search for a network client is off, so a forgotten setup fails instead of loading by other rules.
 3. **`AppDirectories.cache`** is each platform's caches directory: never backed up, emptied by the system only when space runs out.
 4. **`RemoteImage`** (`core:presentation`) is the only way a feature shows a picture from a URL (KMP-6102). It remembers which pictures failed for as long as the app runs, so a broken one keeps its fallback icon while it is tried again, in a list and on the next screen. The icon takes 40% of the picture's size. While a picture loads, its space shimmers like the app's skeletons, from 0.2 seconds on. A picture that took long to fail is tried again after a minute.

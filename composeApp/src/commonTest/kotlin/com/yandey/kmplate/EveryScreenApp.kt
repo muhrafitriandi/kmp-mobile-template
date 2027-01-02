@@ -7,6 +7,7 @@ import com.yandey.kmplate.core.database.buildDatabase
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.network.connectivity.ConnectivityObserver
 import com.yandey.kmplate.core.network.connectivity.ConnectivityStatus
+import com.yandey.kmplate.core.network.createMediaHttpClient
 import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
 import com.yandey.kmplate.core.testing.database.inMemoryDatabaseBuilder
 import com.yandey.kmplate.core.testing.navigation.FakeRoute
@@ -37,6 +38,7 @@ internal fun EveryScreenApp(onNavigator: (Navigator) -> Unit) = AppShell(startRo
 internal fun offlineDataModule(): Module = module {
     single<AppDatabase> { inMemoryDatabaseBuilder<AppDatabase>().buildDatabase(get()) }
     single<HttpClientEngine> { MockEngine { respondError(HttpStatusCode.NotFound) } }
+    single { createMediaHttpClient(engine = get(), config = get(), logger = get()) }
     single<ConnectivityObserver> { Online }
     single<BackgroundScheduler> { FakeBackgroundScheduler() }
     // Never arrives, so no web view is drawn: Compose's test scene on iOS can't hold one (ADR 0035).

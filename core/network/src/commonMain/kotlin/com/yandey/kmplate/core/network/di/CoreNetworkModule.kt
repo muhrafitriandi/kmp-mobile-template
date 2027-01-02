@@ -11,6 +11,7 @@ import com.yandey.kmplate.core.network.TokenProvider
 import com.yandey.kmplate.core.network.VersionSupport
 import com.yandey.kmplate.core.network.createHttpClient
 import com.yandey.kmplate.core.network.createMediaHttpClient
+import com.yandey.kmplate.core.network.engine.createPlatformEngine
 import com.yandey.kmplate.core.network.from
 import com.yandey.kmplate.core.network.header.DeviceInfo
 import com.yandey.kmplate.core.network.header.HeaderProvider
@@ -51,11 +52,10 @@ class CoreNetworkModule {
         loginExpiry: LoginExpiry,
     ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger, versionSupport, loginExpiry)
 
-    /** For images and other public files, on the same engine (ADR 0037). */
+    /**
+     * For images and other public files (ADR 0037), on an engine of its own: the API's carries the debug inspector, whose
+     * history they would fill.
+     */
     @Single
-    fun mediaHttpClient(
-        engine: HttpClientEngine,
-        config: NetworkConfig,
-        logger: Logger,
-    ): MediaHttpClient = createMediaHttpClient(engine, config, logger)
+    fun mediaHttpClient(config: NetworkConfig, logger: Logger): MediaHttpClient = createMediaHttpClient(createPlatformEngine(config), config, logger)
 }

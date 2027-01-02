@@ -30,7 +30,7 @@ import org.koin.core.annotation.Single
 import kotlin.concurrent.Volatile
 
 /**
- * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's engine and log and
+ * How every image in the app is loaded (ADR 0037): through [MediaHttpClient], so with the app's limits and log and
  * without the user's token, and kept in memory and on disk within fixed limits. `AppShell` hands it to Coil, and
  * `RemoteImage` (`core:presentation`) draws what it loads.
  */
