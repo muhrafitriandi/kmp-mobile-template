@@ -56,6 +56,7 @@ core/network/src/commonMain/kotlin/<base package>/core/network/
 ├── envelope/BaseResponse.kt    BaseResponse<T>, ErrorResponse, ErrorDetailResponse, TokenResponse
 ├── envelope/ErrorDisplayResponse.kt    the sheet the backend fills in, mapped to `ErrorNotice`
 ├── TokenProvider.kt            interface for the Auth plugin (implemented by whoever owns authentication)
+├── LoginExpiry.kt              tells the shell that the login is over
 ├── SafeApiCall.kt              safeApiCall, safeRawApiCall, Int.toNetworkError(), expect platformNetworkError
 ├── engine/PlatformEngine.kt    expect createPlatformEngine(config): OkHttp / Darwin, pinning when certificatePins is set
 ├── header/HeaderProvider.kt    fun interface HeaderProvider, CommonHeaders plugin, HttpHeaderNames
@@ -84,6 +85,7 @@ fun createHttpClient(
     tokens: TokenProvider,
     logger: Logger,
     versionSupport: VersionSupport = VersionSupport(),
+    loginExpiry: LoginExpiry = LoginExpiry(),
 ): HttpClient = HttpClient(engine) {
     // Non-2xx throws ResponseException, which safeApiCall maps. A redirect from our own API is a bug: surface it.
     expectSuccess = true
@@ -100,7 +102,10 @@ fun createHttpClient(
     install(Auth) {
         bearer {
             loadTokens { tokens.current() }
-            refreshTokens { tokens.refresh() }
+            refreshTokens {
+                // Without old tokens the user wasn't logged in, so there is no login to expire.
+                tokens.refresh().also { new -> if (new == null && oldTokens != null) loginExpiry.onExpired() }
+            }
         }
     }
     install(CommonHeaders) { providers = headerProviders }
@@ -166,7 +171,8 @@ class CoreNetworkModule {
         tokens: TokenProvider,
         logger: Logger,
         versionSupport: VersionSupport,
-    ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger, versionSupport)
+        loginExpiry: LoginExpiry,
+    ): HttpClient = createHttpClient(engine, config, headerProviders, tokens, logger, versionSupport, loginExpiry)
 }
 ```
 
@@ -451,6 +457,14 @@ override suspend fun createComment(request: CreateCommentRequest): EmptyResult<D
 ### A version the server no longer supports
 
 **[Project]** The server answers 426 to an app version that is too old; it reads the version from `X-Device-Info`. The client reports that to `VersionSupport`, and the shell shows `UpdateSheet`, which only leads to the store ([ADR 0049](../../../docs/adr/0049-update-required.md)). A feature does nothing for it. The call itself fails with `UPDATE_REQUIRED`, also when the body is an envelope, and that counts as transient: a queued write is kept and sent after the update.
+
+### A login that expires
+
+**[Project]** When the server refuses the tokens and `TokenProvider.refresh()` has no new ones, the client reports it to `LoginExpiry`. The shell returns to the start route and shows a message ([ADR 0050](../../../docs/adr/0050-login-expired.md)). A feature does nothing for it. Three things belong to whoever writes the sign-in:
+
+1. `refresh()` returns `null` only when the server says the login is over, and forgets the stored tokens. Without a connection it throws what the request threw, and the user stays logged in.
+2. The data stays on the phone until the next login. When **someone else** logs in, call `UserData.removeAll()` **before** storing the new tokens.
+3. Signing out is `UserData.removeAll()`. It also clears the tokens the client holds in memory.
 
 ### Platform actuals
 

@@ -37,6 +37,7 @@ fun createHttpClient(
     tokens: TokenProvider,
     logger: Logger,
     versionSupport: VersionSupport = VersionSupport(),
+    loginExpiry: LoginExpiry = LoginExpiry(),
 ): HttpClient = HttpClient(engine) {
     // Non-2xx throws ResponseException, which safeApiCall maps. A redirect from our own API is a bug: surface it.
     expectSuccess = true
@@ -55,7 +56,10 @@ fun createHttpClient(
     install(Auth) {
         bearer {
             loadTokens { tokens.current() }
-            refreshTokens { tokens.refresh() }
+            refreshTokens {
+                // Without old tokens the user wasn't logged in, so there is no login to expire.
+                tokens.refresh().also { new -> if (new == null && oldTokens != null) loginExpiry.onExpired() }
+            }
         }
     }
     install(CommonHeaders) { providers = headerProviders }

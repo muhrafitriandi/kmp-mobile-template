@@ -767,7 +767,7 @@ interface SecureStore {
 
 ## Removing a user's data
 
-**[Project]** Signing out, or "delete my data", is one injected call: `UserData.removeAll()` (`core:common`, [ADR 0042](../../../docs/adr/0042-remove-user-data.md)). It cancels the background tasks, empties every `UserDataStore` and schedules the periodic tasks again; the app keeps running and its screens follow. Navigate to a start screen after it: a ViewModel still holds what it had.
+**[Project]** Signing out, or "delete my data", is one injected call: `UserData.removeAll()` (`core:common`, [ADR 0042](../../../docs/adr/0042-remove-user-data.md)). It cancels the background tasks, empties every `UserDataStore` and schedules the periodic tasks again; the app keeps running and its screens follow. Navigate to a start screen after it: a ViewModel still holds what it had. A login that **expires** removes nothing until someone else logs in (**kmp-network** [A login that expires](../kmp-network/SKILL.md#a-login-that-expires)).
 
 - A feature's preferences (`KeyValueStoreFactory`) and tables (`AppDatabase`) are covered without code of its own, and so is a downloaded file (`FileDownloads`).
 - New storage (a file, a second database, an SDK that keeps something) gets a `@Single internal class … : UserDataStore` next to it. `UserDataTest` (`:architecture-test`) fails until it is named there. A library that writes on its own is found on the device: `KoinGraphContractTest` fails for every file left after `removeAll()` that isn't in its `staysOnTheDevice`.

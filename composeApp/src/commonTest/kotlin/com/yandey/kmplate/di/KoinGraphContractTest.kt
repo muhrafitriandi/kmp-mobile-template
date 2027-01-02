@@ -26,6 +26,7 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
 import com.yandey.kmplate.core.datastore.JsonDataStoreSerializer
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.network.LoginExpiry
 import com.yandey.kmplate.core.network.MediaHttpClient
 import com.yandey.kmplate.core.network.NetworkConfig
 import com.yandey.kmplate.core.network.TokenProvider
@@ -166,6 +167,7 @@ abstract class KoinGraphContractTest {
         koin.get<DeviceIntegrity>()
         koin.get<ConnectivityObserver>()
         koin.get<TokenProvider>()
+        koin.get<LoginExpiry>()
         koin.get<KeyValueStoreFactory>()
         koin.get<BackgroundWork>()
         koin.get<LaunchGate>()

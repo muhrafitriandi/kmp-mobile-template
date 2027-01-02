@@ -16,4 +16,5 @@
     <string name="update_title">Please update the app</string>
     <string name="update_text">This version no longer works with our service. Get the newest one to go on. What you saved on this device stays.</string>
     <string name="update_action">Update</string>
+    <string name="login_expired">Your login has expired. Log in again to go on. What you saved on this device is kept.</string>
 </resources>

@@ -37,7 +37,8 @@ import kotlinx.serialization.modules.plus
  * (`articlesEntries(navigator)`, …), plus what happens to a refused route ([onRefusedRoute], e.g. log it) and to each route
  * that comes on top of the back stack ([onRouteShown], e.g. a crash breadcrumb), including the start route and back.
  * Each URL from [deepLinks] replaces the back stack with what [deepLinkParsers] make of it, or the start route
- * ([resolveDeepLink]). [routeSerializers] adds routes from outside this module to the ones the back stack can save and
+ * ([resolveDeepLink]). Each value from [returnsToStart] replaces it with the start route.
+ * [routeSerializers] adds routes from outside this module to the ones the back stack can save and
  * restore: tests use it for the fake feature in `core:testing`, an app never needs it. [whileSensitive] is composed next to
  * each [SensitiveRoute] for as long as its screen is drawn, which is longer than it is on top: a screen that is left is
  * still drawn during the transition. With [twoPanes] (a wide window, the
@@ -53,6 +54,7 @@ fun NavigationHost(
     onRouteShown: (NavRoute) -> Unit = {},
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
+    returnsToStart: Flow<Unit> = emptyFlow(),
     routeSerializers: SerializersModule = EmptySerializersModule(),
     whileSensitive: @Composable () -> Unit = {},
     twoPanes: Boolean = false,
@@ -99,6 +101,9 @@ fun NavigationHost(
     val currentParsers by rememberUpdatedState(deepLinkParsers)
     LaunchedEffect(navigator, deepLinks) {
         deepLinks.collect { url -> navigator.replaceStack(resolveDeepLink(url, currentParsers, startRoute)) }
+    }
+    LaunchedEffect(navigator, returnsToStart, startRoute) {
+        returnsToStart.collect { navigator.replaceAll(startRoute) }
     }
 
     val currentSeparator by rememberUpdatedState(paneSeparator)
