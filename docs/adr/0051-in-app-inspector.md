@@ -22,7 +22,7 @@ Option 2, next to Chucker for now.
 3. **The app's one `HttpClient` is inspected,** not `MediaHttpClient`: pictures would push the API calls out of the list.
 4. **`X-Client-Id` is redacted** on top of the library's own list (`Authorization`, cookies and the like). Keep it in step with `sanitizeHeader` in `core:network` and with Chucker's list.
 
-Unlike Chucker, a release build does ship one small class of the empty library until R8 inlines it. ADR 0006 avoided that with an empty module per build type; here the same code runs on iOS, where there is no source set per build type.
+ADR 0006 refused Chucker's own empty library, because it still ships stub classes. Inspectra's is one function, and R8 removes it: `store-check.py` finds nothing of Inspectra in `androidApp-dev-release.apk`, and `mapping.txt` doesn't name it. iOS needs the empty library anyway, because it has no source set per build type.
 
 ## Consequences
 
