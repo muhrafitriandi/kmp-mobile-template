@@ -14,6 +14,12 @@ final class CrashlyticsReporter: CommonCrashReporter {
               let options = FirebaseOptions(contentsOfFile: file) else { return nil }
         FirebaseApp.configure(options: options)
         NSExceptionKt.addReporter(.crashlytics(causedByStrategy: .append))
+        // Debug and release builds of an environment are one app in the console.
+        #if DEBUG
+        Crashlytics.crashlytics().setCustomValue("debug", forKey: "build_type")
+        #else
+        Crashlytics.crashlytics().setCustomValue("release", forKey: "build_type")
+        #endif
         return CrashlyticsReporter()
     }
 

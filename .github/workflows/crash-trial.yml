@@ -1,5 +1,5 @@
 # TRIAL ONLY (KMP-8401), removed before this is merged: real Kotlin crashes on an iOS simulator with Crashlytics.
-# With the secret TRIAL_GOOGLE_SERVICE_INFO_PLIST (the dev file from the Firebase console) the reports are sent too.
+# With the secret DEV_GOOGLE_SERVICE_INFO_PLIST (the dev file from the Firebase console) the reports are sent too.
 name: crash trial
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
           restore-keys: konan-${{ runner.os }}-
       - name: Firebase settings
         env:
-          PLIST: ${{ secrets.TRIAL_GOOGLE_SERVICE_INFO_PLIST }}
+          PLIST: ${{ secrets.DEV_GOOGLE_SERVICE_INFO_PLIST }}
         run: |
           mkdir -p iosApp/Firebase/dev; file=iosApp/Firebase/dev/GoogleService-Info.plist
           if [ -n "$PLIST" ]; then printf '%s' "$PLIST" > "$file"; echo "REAL=1" >> "$GITHUB_ENV"; exit 0; fi
@@ -71,6 +71,12 @@ jobs:
           udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid"
           id=com.yandey.kmplate.dev
+          echo "======== without a Firebase file"
+          cp -R "$app" bare.app; rm bare.app/GoogleService-Info.plist
+          xcrun simctl install "$udid" bare.app
+          pid=$(xcrun simctl launch "$udid" $id | awk '{print $2}'); sleep 20
+          kill -0 "$pid" && echo "still running without Firebase"
+          if [ -n "$REAL" ]; then dd/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols -gsp iosApp/Firebase/dev/GoogleService-Info.plist -p ios dd/Build/Products/Release-Dev-iphonesimulator/*.app.dSYM; fi
           for trial in crash coroutine error; do
             echo "======== $trial"
             xcrun simctl uninstall "$udid" $id || true

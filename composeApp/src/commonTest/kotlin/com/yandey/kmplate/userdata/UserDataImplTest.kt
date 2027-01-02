@@ -10,7 +10,9 @@ import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
 import com.yandey.kmplate.core.common.storage.UserDataStore
 import com.yandey.kmplate.core.testing.background.FakeBackgroundScheduler
+import com.yandey.kmplate.core.testing.report.FakeCrashReporter
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
@@ -23,6 +25,7 @@ import kotlin.test.Test
 class UserDataImplTest {
     private val steps = mutableListOf<String>()
     private val tasks = FakeBackgroundScheduler()
+    private val crashReporter = FakeCrashReporter()
 
     private val scheduler = object : BackgroundScheduler by tasks {
         override suspend fun cancelAll(): EmptyResult<ScheduleError> {
@@ -45,7 +48,8 @@ class UserDataImplTest {
         override suspend fun clear(): EmptyResult<DataError.Local> = clear().also { steps += name }
     }
 
-    private fun TestScope.userData(vararg stores: UserDataStore) = UserDataImpl(stores.toList(), scheduler, backgroundWork, ApplicationScope(backgroundScope), Logger)
+    private fun TestScope.userData(vararg stores: UserDataStore) =
+        UserDataImpl(stores.toList(), scheduler, backgroundWork, ApplicationScope(backgroundScope), crashReporter, Logger)
 
     @Test
     fun tasksStopFirst_andPeriodicOnesReturnLast_soNoneStoresSomethingInBetween() = runTest {
@@ -61,6 +65,15 @@ class UserDataImplTest {
         userData(store("a") { full }, store("b")).removeAll() shouldBe full
 
         steps shouldContainExactly listOf("cancel tasks", "a", "b", "schedule periodic")
+    }
+
+    @Test
+    fun crashReports_noLongerNameTheUser() = runTest {
+        crashReporter.setUserId("user-1")
+
+        userData(store("a")).removeAll()
+
+        crashReporter.userId.shouldBeNull()
     }
 
     @Test

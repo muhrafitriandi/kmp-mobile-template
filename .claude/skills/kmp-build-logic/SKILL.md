@@ -323,6 +323,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 - **[Project]** Release signing comes from environment variables (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; `ReleaseSigning`) or, locally, the same names in `env.properties`, where they are build-only keys: `envFileValues()` leaves them out, so they are never validated as app values or generated into the app. A relative keystore path is resolved from the project root. If none is set, `devRelease` and `qaRelease` are signed with the debug key, so they run from Android Studio; `prodRelease` (`AppEnvironment.releaseNeedsUploadKey`) is never packaged with it: `verifyProdReleaseUploadKey` fails its APK and AAB packaging, not the sync or `check`; some but not all fails the build, naming the missing ones (`ReleaseSigning.key`). Play rejects a debug-signed upload, and `release-android.yml` fails without its secrets. Keystores and passwords are never committed.
 - **[Project]** `versionCode` is derived, never set by hand: `AppVersion.code(versionName)` = `major * 1_000_000 + minor * 1_000 + patch` (minor and patch below 1000). release-please bumps `project-version-name` in the catalog; the code follows. `./gradlew -q :androidApp:printAppVersion` prints `<name> <code>` for scripts.
 - **[Project]** CI release: `release-please.yml` calls `release-android.yml` when a release is created (a tag pushed with the workflow token starts no workflow). It builds the prod AAB signed with the upload key from the repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, passes the passwords to the build step only (step env, never `$GITHUB_ENV`), verifies the signature, fails if the AAB carries the debug key, removes the keystore, and attaches the AAB and the R8 `mapping.txt` to the GitHub release. The `release-dry-run` PR label runs the same build with a throwaway key, then installs it with bundletool on an emulator and starts it.
+- **[Project]** Crash reports (ADR 0051): `configureCrashReporting()` applies the `google-services` and Crashlytics plugins only when an environment has `androidApp/src/<env>/google-services.json` (git-ignored; CI writes it from the secret `<ENV>_GOOGLE_SERVICES_JSON`). Without any file nothing changes. A release build with the file uploads its `mapping.txt`. Setup: `docs/RELEASE.md`, "Crash reports".
 - **[Project]** `debug` keeps `applicationIdSuffix` from the environment only. Don't add a second `.debug` suffix unless debug and release must be installed side by side.
 
 ### iOS release build
@@ -330,6 +331,7 @@ AppEnvironment (build-logic/.../model/AppEnvironment.kt)   ← the only place en
 Secrets, the checklist and rollback: `docs/RELEASE.md`.
 
 - **[Project]** `release-please.yml` also calls `release-ios.yml`: `xcodebuild archive` of scheme `<AppName> Prod` (`Release-Prod`) on macOS, signed manually with the distribution certificate and App Store profile from the repo secrets `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` and the variable `IOS_TEAM_ID`, then `-exportArchive` (`app-store-connect`); the `.ipa` and the dSYMs go to the GitHub release.
+- **[Project]** Crash reports (ADR 0051): the last Xcode build phase copies `iosApp/Firebase/<env>/GoogleService-Info.plist` into the app if it is there, and hands the dSYM to Crashlytics in the background. The workflow writes the file from the secret `<ENV>_GOOGLE_SERVICE_INFO_PLIST` and uploads the archive's dSYMs in a step of its own, which fails when the upload does. Swift packages have exact versions in `project.pbxproj`, and `Package.resolved` is committed; `nsexception-kt` in the version catalog must be the version of its Swift package (`CrashReportingTest`).
 - **[Project]** Versions: `MARKETING_VERSION` in `Config.xcconfig` is bumped by release-please and must equal `project-version-name` (the workflow fails otherwise). `CURRENT_PROJECT_VERSION` is passed on the command line as the Android `versionCode`, so both stores get the same build number; the `1` in `Config.xcconfig` is for local builds only.
 - **[Project]** The release overrides `PRODUCT_BUNDLE_IDENTIFIER` with the plain `APP_BUNDLE_ID` (no `TEAM_ID` suffix, which only exists so local builds work without a team).
 - **[Project]** The `release-dry-run` label archives `<AppName> Dev` unsigned, checks the version numbers and bundle id in the archive's `Info.plist`, and uploads the archive as a workflow artifact.
@@ -394,7 +396,7 @@ It writes `build/affected/<testTask>.txt`, one module path per line (empty: noth
 - **[Project] `./gradlew check`** is the one quality gate: ktlint, Detekt, Android Lint, host tests, `checkModuleDependencies` (**kmp-module-structure**), the Konsist tests in `:architecture-test`, `:coverage:koverVerify` (**kmp-kover-setup**), `:documentation:checkModuleGraph` and `checkIosEnvironmentConfigs`.
 - **[Project] Detekt custom rules: none.** The rules a custom Detekt rule would add (no `Dispatchers.*`/`Clock.System`, no `GlobalScope`/`runCatching`, `…Impl` naming, layer imports) are Konsist tests in `:architecture-test`, which read the whole repo in one place. Add a Detekt rule only for something Konsist can't express.
 - **[Project] Lefthook** (`lefthook.yml`, install once per clone with `lefthook install`): `pre-commit` runs `ktlintFormat` (re-stages fixed staged files) then `detekt`; `commit-msg` runs `config/git/check-commit-msg.sh` (Conventional Commits; merge/revert/fixup messages allowed); `pre-push` runs `./gradlew check`.
-- **[Project]** Dependency updates come from Renovate (`renovate.json`), so there is no versions plugin in the build.
+- **[Project]** Library versions are updated by hand in `gradle/libs.versions.toml`; there is no versions plugin in the build.
 
 ---
 
@@ -426,7 +428,7 @@ Names follow [Naming](#naming).
 
 | Elsewhere | Here |
 | --- | --- |
-| `buildSrc` with `implementationNetwork()`, `implementationDI()` … helpers | Version-catalog bundles (`libs.bundles.ktor.common`): native Gradle, typed accessor, Renovate understands it |
+| `buildSrc` with `implementationNetwork()`, `implementationDI()` … helpers | Version-catalog bundles (`libs.bundles.ktor.common`): native Gradle, typed accessor |
 | `implementationAuthModule()` hiding `project(...)` deps | `project` deps written in each module, visible and checked by `checkModuleDependencies` |
 | One `MainGradlePlugin` applied to every module | Layered base plugins + opt-in capability plugins ([Convention plugins](#convention-plugins)) |
 | `namespace = "…"` in each module | Namespace derived from the module path |
@@ -438,7 +440,6 @@ Names follow [Naming](#naming).
 | `buildConfigField` per flavor | Module-scoped, typed `env.properties` keys → a generated `<Scope>Environment` per module |
 | `allprojects {}` / `subprojects {}` config | Convention plugins |
 | ktlint / Detekt wired into `preBuild` | `./gradlew check` + Lefthook |
-| A versions plugin | Renovate |
 | Detekt 1.23 (`io.gitlab.arturbosch.detekt`) | Detekt 2 (`dev.detekt`), the K2 line |
 | Room `androidx.room` | Room 3: `androidx.room3` (references [API facts](references/convention-plugins.md#api-facts-the-real-build-forced)) |
 | Custom Detekt rules for architecture | Konsist tests in `:architecture-test` |

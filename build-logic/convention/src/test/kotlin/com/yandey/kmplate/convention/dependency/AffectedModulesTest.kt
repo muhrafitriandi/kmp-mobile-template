@@ -69,10 +69,9 @@ class AffectedModulesTest {
             "iosApp/iosApp/ContentView.swift",
             "scripts/new-feature.sh",
             ".github/workflows/ci.yml",
-            ".github/renovate.json5",
+            ".github/pull_request_template.md",
             "README.md",
             "CLAUDE.md",
-            "renovate.json",
         )
         assertEquals(emptySet(), AffectedModules.affected(changes, modules))
         assertEquals(emptySet(), AffectedModules.affected(emptyList(), modules))

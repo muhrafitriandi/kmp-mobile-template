@@ -107,6 +107,58 @@ the app signing key can't be fixed, which is why Play holds it.
 The certificate expires after a year and the profile with it. Renew both, then update the two secrets.
 The workflow fails with the name of any secret that is missing.
 
+## Crash reports
+
+Crashes and unexpected failures go to Firebase Crashlytics ([ADR 0051](adr/0051-firebase-crashlytics.md)). An environment sends reports as soon as it has its two files from the Firebase console. Without them the app builds and only logs.
+
+### Set up Firebase, once
+
+1. Open the [Firebase console](https://console.firebase.google.com) and create a project. Turn Google Analytics off: nothing here needs it. Use one project for dev and qa and another for prod, so that test crashes and access stay apart.
+2. Add an Android app and an iOS app for each environment, with the id of `project-application-id` in `gradle/libs.versions.toml` plus the environment's suffix (`.dev`, `.qa`, none for prod). The id must match exactly.
+3. Download the two files of each environment. Skip the other steps the console shows: they are done.
+4. In each project open **Crashlytics** and choose each app once.
+5. For your own builds, put the files here. Git ignores them:
+
+   | Environment | Android | iOS |
+   | --- | --- | --- |
+   | dev | `androidApp/src/dev/google-services.json` | `iosApp/Firebase/dev/GoogleService-Info.plist` |
+   | qa | `androidApp/src/qa/google-services.json` | `iosApp/Firebase/qa/GoogleService-Info.plist` |
+   | prod | `androidApp/src/prod/google-services.json` | `iosApp/Firebase/prod/GoogleService-Info.plist` |
+
+6. For the release jobs, add the files as repo Secrets, with the whole text of the file as the value:
+
+   | Secret | File |
+   | --- | --- |
+   | `PROD_GOOGLE_SERVICES_JSON` | `google-services.json` of prod |
+   | `PROD_GOOGLE_SERVICE_INFO_PLIST` | `GoogleService-Info.plist` of prod |
+   | `DEV_GOOGLE_SERVICES_JSON`, `DEV_GOOGLE_SERVICE_INFO_PLIST` | the same of dev. Optional: a `release-dry-run` then checks the uploads too |
+
+The files hold no password. They are left out of Git so that a copy of this repository never reports into your project.
+
+### Check that it works
+
+Do this once per environment, and after every update of Firebase, NSExceptionKt or Kotlin:
+
+1. Put `error("Crash check")` in a click handler of a `devRelease` build and tap it, without a debugger attached.
+2. Open the app again: iOS sends the report then, and Android if it couldn't before.
+3. The crash is in the console within a few minutes, once, with the function name, file and line, and "Screen: …" under **Logs**.
+
+Don't commit the line.
+
+### What is sent
+
+- **Crashes**, with the message and the stack trace exactly as they are. Never put user data in an exception's message.
+- **Unexpected failures** that an error boundary caught ([ADR 0029](adr/0029-reporting-unexpected-failures.md)). Crashlytics keeps the last 8 of a session and sends them at the next start.
+- **The screens before it**, by name and without arguments, the version, `build_type`, and the phone's model, system, free memory and storage.
+- **No log lines**, and no user unless you call `CrashReporter.setUserId` with an id that means nothing outside your app.
+
+Google deletes reports after 90 days.
+
+### Privacy
+
+- Name crash reports in your privacy policy, in Play's data safety form (crash logs, diagnostics) and in App Store Connect (crash data, other diagnostic data; not linked to the user unless you call `setUserId`, not used for tracking). Firebase brings its own iOS privacy file, so `PrivacyInfo.xcprivacy` needs no change for it.
+- **If you need consent first**, as you may in the EU, turn collection off in `AndroidManifest.xml` (`<meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />`) and `Info.plist` (`FirebaseCrashlyticsCollectionEnabled` = `NO`), and call `setCrashlyticsCollectionEnabled(true)` in each `CrashlyticsReporter` once the user agrees. Crashlytics remembers the answer.
+
 ## The iOS privacy file
 
 `iosApp/iosApp/PrivacyInfo.xcprivacy` tells Apple what the app collects, and why it calls system functions that could be used to recognize a phone. Apple can refuse an upload without it. The libraries are linked into the app, so the file also answers for them:
@@ -149,7 +201,7 @@ Nothing is published. Run it after changing R8 rules, signing, the version schem
 - [ ] Merge the release PR (an admin, with "bypass rules": the workflow token starts no `ci` on it)
 - [ ] Both release jobs are green and the release has the AAB, mapping, IPA and dSYMs
 - [ ] Upload the AAB to the Play internal track and the IPA to TestFlight. Smoke-test both
-- [ ] Upload `mapping.txt` and the dSYMs to your crash reporter if Play / App Store Connect don't do it
+- [ ] Crashlytics shows the new version, without "missing dSYM" ([Crash reports](#crash-reports))
 - [ ] Promote: Play staged rollout (for example 10 % → 50 % → 100 %), App Store phased release
 
 ## Rollback
@@ -165,6 +217,8 @@ Stores never take a lower build number, so there is no going back to an older bi
    Actions tab. `gh release upload --clobber` replaces the files on the existing release.
 
 ## Reading a crash of a release
+
+Crashlytics shows crashes with their names: the release jobs send it the files. Read one by hand when it comes from elsewhere (Play Console, a user's log).
 
 A release build hides its names: R8 renames the Android classes, and Xcode strips the iOS binary (Kotlin/Native has no
 obfuscator, so class names stay in it as text). Both jobs fail when that didn't happen: `checkProdReleaseReadableClasses`

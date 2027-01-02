@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores). Cycle 14 (Phases 78 and 79) is done, with owner steps open (ADR 0050): [its plan and status table](#cycle-14-phases-78-and-79-xcode-26-expired-logins). Cycle 15 (Phase 80) is approved and waits for a stable Koin compiler plugin: [its plan and status table](#cycle-15-phase-80-kotlin-25-and-xcode-27).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores). Cycle 14 (Phases 78 and 79) is done, with owner steps open (ADR 0050): [its plan and status table](#cycle-14-phases-78-and-79-xcode-26-expired-logins). Cycle 15 (Phase 80) is approved and waits for a stable Koin compiler plugin: [its plan and status table](#cycle-15-phase-80-kotlin-25-and-xcode-27). Cycle 16 (Phase 84) is in progress: [its plan and status table](#cycle-16-phase-84-crash-reports).
 
 ---
 
@@ -52,7 +52,7 @@ The detailed v1 log is in git history (`docs/ROADMAP.md` before this rewrite).
 | 7 | Quality gates | Konsist, dependency-rule check, Kover floor, Lefthook | ✅ 2026-12-02 |
 | 8 | Design system | `core:designsystem` from the spec, 59 components, parity tests | ✅ |
 | 9 | Reference feature `articles` | Offline-first list + detail on the Spaceflight News API | ✅ 2026-12-03 |
-| 10 | CI/CD | `ci` job, release-please, Renovate config | ✅ 2026-12-03 |
+| 10 | CI/CD | `ci` job, release-please | ✅ 2026-12-03 |
 | 11 | Documentation tooling & hand-off | Dokka, module graph, `NEW_PROJECT.md` + rename script | ✅ 2026-12-05 |
 
 ### Carried-over open items
@@ -63,7 +63,6 @@ These came out of v1 and are closed by the phase named:
 - [ ] iOS environments: `Debug-/Release-<Env>` configurations and the `KMPlate Dev|QA|Prod` schemes built and run in Xcode (Phase 13)
 - [ ] Renamed iOS app from `scripts/rename-template.sh` builds (Phase 13)
 - ~~Android: launch through the `.run/` configurations on a device (owner step, Phase 12)~~ Superseded: Phase 40 removed the `.run/` configurations; its owner step (run `qaDebug` from Android Studio) replaces this one
-- [ ] Renovate GitHub App installed and its Dependency Dashboard visible (owner step, Phase 12)
 - [ ] `lefthook install` run once and the hooks seen working (owner step, Phase 12)
 
 ---
@@ -81,7 +80,7 @@ Why first: these are cheap fixes. The release build has never run, and every lat
 - [x] **Busy flags survive cancellation** (KMP-1205): the resets run in `finally`, with a test that cancels both calls
 - [x] **Build speed** (KMP-1206): `org.gradle.parallel=true` in the root `gradle.properties`. `./gradlew check --rerun-tasks --no-build-cache` on 4 cores: with the configuration cache no difference (84–109 s serial, 84–128 s parallel: a cache hit already runs tasks in parallel); without it 159/165 s → 94/105 s
 - [x] **Docs drift** (KMP-1207): ARCHITECTURE.md marks the settings DataStore as planned (Phase 18)
-- [ ] Owner steps: install Lefthook (`lefthook install`) and the Renovate GitHub App; ~~launch the `.run/` configurations on a device~~ (superseded by Phase 40's owner step); install the prod release APK and smoke-test the articles flow (list, detail, offline); `adb shell bmgr backupnow` + restore shows the secure prefs and `app.db` excluded
+- [ ] Owner steps: install Lefthook (`lefthook install`); ~~launch the `.run/` configurations on a device~~ (superseded by Phase 40's owner step); install the prod release APK and smoke-test the articles flow (list, detail, offline); `adb shell bmgr backupnow` + restore shows the secure prefs and `app.db` excluded
 - [x] Phase 11 approved
 
 **Verify:** a signed or unsigned prod release APK runs the articles flow on a device, `adb backup`/`bmgr` excludes the secure prefs, `./gradlew check` passes, and the parallel build time is recorded. Done here: `./gradlew check` on every branch, the prod release build and its mapping, the build times. The two device checks need a device (this was built in a container without KVM) and are listed in the owner steps.
@@ -1041,8 +1040,8 @@ Goal: a dependency or a secret can't get into the app unnoticed, and the app mee
 
 Why here: it guards the release pipeline (Phase 23). It doesn't depend on Cycle 3's code shape, so it follows the foundation work.
 
-- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each Renovate PR, explained in `kmp-build-logic`
-- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA (Renovate keeps the pins current)
+- [ ] Gradle dependency verification (`gradle/verification-metadata.xml`, sha256), updated together with each dependency upgrade, explained in `kmp-build-logic`
+- [ ] `actions/dependency-review-action` on PRs (licenses and known vulnerabilities), and every GitHub Action pinned to a commit SHA
 - [ ] Secret scanning: gitleaks in Lefthook and in CI, plus GitHub push protection (an owner setting)
 - [ ] One ADR for these tools: what each one catches and what it costs
 - [ ] MASVS-L1 checklist in `docs/SECURITY.md`, with each item linked to the code or test that covers it: storage (SecureStore, backup rules), network (TLS only, pins), platform (exported components, deep-link validation), code (R8, no logs in release)
@@ -1292,7 +1291,6 @@ Goal: a red CI run means a real failure, and a green one means the code was chec
 - [x] KMP-3602 (#170): the iOS UI test that fails with `UncompletedCoroutinesError` ("did not run to completion" after 1 min). It was seen four times, each time in the first test of its class (`AppShellUiTest`, `OrdersCreateUiTest`, `BackgroundTasksHomeUiTest`, `CreateProfileUiTest`). The first step measures where the minute goes (per-test timings printed in every run); the fix follows the cause.
 - [x] KMP-3603 (#171, a 6 GB Gradle heap for the device test build): the Android device test that fails before any test runs, in AGP's `packageAndroidDeviceTest` (`IncrementalSplitterRunnable`, no cause printed). Print the cause, then fix it.
 - [x] KMP-3604 (#172): GitHub Actions still on the deprecated Node 20 runtime (`checkout`, `setup-java`, `upload-artifact`, `setup-gradle`, `cache` at v4) move to releases on Node 24.
-- [ ] KMP-3605 (no PR; carried as an owner step below): Renovate has never opened a PR. Find out why (config or the app's installation) and fix what the repository can; an owner step is listed if the app has to be installed.
 - [x] KMP-3606 (no PR needed): the device nightlies failed 2026-12-15 to 12-18 on `twoRowsTappedInOneFrame` before its fix (#160) merged; confirm on the nightlies since.
 - [x] KMP-3607 (#177): after KMP-3602 the first UI test of a binary still stalled once on its own machine (`ButtonsUiTest.pillButton_click_callsOnClick`, 135 s with no compile beside it; main 50454135475 and #174 50456171595, both shard 2). A failed iOS shard prints the simulator's errors and faults of the test window, so the next stall names its cause; the fix follows it.
 - [x] KMP-36xx: close-out (written in KMP-4001, after the owner confirmed on 2026-12-19 that the phase is complete)
@@ -1305,7 +1303,6 @@ Result (2026-12-19, closed at the owner's word; all its PRs merged: #169, #170, 
 - **Not met, carried open:** the first UI test of an iOS test binary still stalls now and then: nightly 50462354290 (2026-12-19) and #181's run 50487777367 (`FormFieldsUiTest`). The logs #177 added are the evidence for its cause; the fix is under "Later" (CI leftovers), at the owner's decision to postpone it.
 
 Owner steps:
-- [ ] KMP-3605: install the Renovate GitHub app on the repository (it has never opened a PR, and the config can't do it alone)
 - [ ] Delete the Phase 36 branches (`KMP-3601`…`KMP-3607`)
 
 ## Phase 37: No flicker, and a visible switch ✅
@@ -2594,6 +2591,25 @@ Goal: when the server no longer accepts the login, the app is back at its start 
 
 - **Found (KMP-8001):** only the Koin compiler plugin is in the way. 1.2.4, the newest stable one, crashes the Kotlin 2.5.0 compiler (`NoSuchMethodError: IrUtilsKt.hasDefaultValue`). A trial with 1.3.0-Beta1 and KSP 2.3.16, and no other change, passed: the Android debug build, the iOS test code of `:composeApp` compiled, Detekt and all 1,004 host tests. Device tests, simulator tests and Xcode 27 weren't part of it.
 - **Decided by the owner on 2027-01-02:** wait for a stable Koin compiler plugin that lists Kotlin 2.5.0 ([ADR 0009](adr/0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md) allows stable releases only). If there is none by 2027-02-15, the owner decides again, so that there is time for Xcode 27 before April.
+
+## Cycle 16 (Phase 84): Crash reports
+
+**Approved by the owner on 2027-01-02** ("adopt Crashlytics", then "the entire Firebase Crashlytics setup"). Phases 72, 74, 81 and 82 were proposed for the next cycle and aren't approved. New libraries: Firebase Crashlytics and NSExceptionKt ([ADR 0051](adr/0051-firebase-crashlytics.md)).
+
+| Cycle | Phase | Name | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 16 | 84 | [Crash reports](#phase-84-crash-reports) | none | ⏳ waits for the owner's Firebase project |
+
+## Phase 84: Crash reports
+
+Goal: every crash on a user's phone is readable in Firebase, on Android and iOS, and an app without Firebase still builds and runs.
+
+- [x] KMP-8401: try Crashlytics on a release build of both platforms
+- [x] KMP-8402: Crashlytics in both apps, with uploads in the release jobs, rules and a setup guide
+- [ ] KMP-8403: a crash and an unexpected failure of both apps, read in the owner's Firebase project
+
+- **Found (KMP-8401, run 53282831178):** on an iOS simulator, a crash in a click and one in a coroutine each left one report, with the Kotlin exception, its cause and the function, file and line. The last screen was in it. With Kotlin's own handler alone it would be an abort without a name.
+- **Owner:** the Firebase projects, their files and the repo secrets ([RELEASE.md, Crash reports](RELEASE.md#crash-reports)), and ADR 0051.
 
 ## Later: Push notifications
 
