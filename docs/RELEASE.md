@@ -45,6 +45,10 @@ tests and the release use the same one. Move it in both files together with Kotl
 [Kotlin lists](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) for its version (26.4 for
 Kotlin 2.4.21, 27.0 for Kotlin 2.5.0), and the runner image that has it.
 
+The release build starts by comparing its iOS SDK with `MIN_IOS_SDK` in `release-ios.yml` and stops when it is older. When
+Apple announces a new minimum, raise that number on its date. The next one is the
+[iOS 27 SDK from April 2027](https://developer.apple.com/app-store/submitting/).
+
 ## Environments
 
 The release builds `prod` on both platforms: the `PROD_*` repo Variables (README, [CI](../README.md#ci)) must be set,
