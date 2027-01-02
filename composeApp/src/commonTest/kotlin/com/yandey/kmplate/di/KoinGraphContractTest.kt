@@ -197,6 +197,7 @@ abstract class KoinGraphContractTest {
         // A missing declaration (a package not scanned, two of one Koin key) leaves no error, only a shorter list: name each one.
         periodic.map { it.value } shouldContain "articles.refresh" // sample:articles
         periodic.map { it.value } shouldContain "demo.cleanup" // sample:backgroundtasks
+        periodic.map { it.value } shouldContain "registration.send-leftover-profiles" // sample:registration
         // Building the runner fails when two handlers share a type.
         koin.get<TaskRunner>().definitions.map { it.type }.toSet() shouldContainAll periodic
     }

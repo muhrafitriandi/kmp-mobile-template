@@ -21,12 +21,14 @@ Option 2, chosen by the owner.
 - **The HTTP client notices it in one place** (`LoginExpiry`): it had tokens, the server refused them, and `TokenProvider.refresh()` has no new ones. A user who never logged in has nothing to expire, and a renewal that fails because there is no connection ends nothing.
 - **`AppShell` returns to the start route and shows a message.** When a background task found out, both happen once the app is opened.
 - **The data stays on the phone.**
+- **A write waits for the next login.** 401 is a failure that passes, like the 426 of [ADR 0049](0049-update-required.md), so the outbox keeps the write. With an error envelope it stays `DataError.Api`, because a login form needs its code ("wrong password"), and carries `needsLogin`. The one-time send gives up after about half a day, so a periodic task sends what is left.
 - **The app's own login compares the person who logs in with the last one.** For someone else it calls `UserData.removeAll()` before it stores the new tokens. The template can't do this: it doesn't know who the user is.
 - **Signing out on purpose still removes everything.** That now includes the tokens the HTTP client holds in memory (`LoginUserData`). Before, the next user's first requests would have carried the last user's login.
 
 ## Consequences
 
 - Good: a feature does nothing for it, and nobody loses what they wrote.
+- Bad: a write can take an hour or more to be sent after the login, because the phone decides when a periodic task runs.
 - Bad: until the next login, whoever holds the unlocked phone can read what the app shows without a request. An app for which that is too much calls `UserData.removeAll()` in `TokenProvider.refresh()` when the server says the login is over; what wasn't sent is then lost.
 - Bad: a form that is open at that moment closes. One whose input matters keeps a draft ([ADR 0044](0044-temporary-stores.md)).
 - Your app: the sign-in, a start route that leads to it, and the comparison above.

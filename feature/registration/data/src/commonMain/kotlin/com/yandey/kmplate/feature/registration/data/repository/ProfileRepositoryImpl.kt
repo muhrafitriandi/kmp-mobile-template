@@ -81,7 +81,7 @@ internal class ProfileRepositoryImpl(
         store.update { it.copy(profile = profile.toStored()) }.mapError { RegistrationError.Data(it) }.map { profile }
 
     // Replace, not Keep: a send that is running may have read the queue before this write. Sending it twice is safe (one key).
-    // Should scheduling fail, the write stays queued and the next offline save schedules the send again.
+    // Should scheduling fail, the write stays queued and the periodic task sends it.
     private suspend fun scheduleSend() {
         scheduler.enqueue(
             OneTimeTask(RegistrationTasks.SendPendingProfiles, NoPayload, policy = ExistingTaskPolicy.Replace, constraints = TaskConstraints.Connected),
