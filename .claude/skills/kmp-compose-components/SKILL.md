@@ -209,6 +209,7 @@ Icon(painter = AppIcons.Edit, contentDescription = stringResource(Res.string.cd_
 
 - **[KMP]** Icons are Android vector drawable XML files in `core/designsystem/src/commonMain/composeResources/drawable/` (`ic_<name>.xml`). The same file works on iOS; no separate iOS asset is needed.
 - **[Project]** The design system's `Res` is `internal`, so features reach icons only through `AppIcons`.
+- **[Project] Seeing them all:** open `icon/AppIconsPreview.kt` in Android Studio's split view. It shows every drawable with its `AppIcons` name, and a new icon appears by itself. Resource Manager doesn't show `composeResources`.
 - **[Project] Adding an icon:** check `AppIcons` for an equivalent first. Otherwise take the SVG (from the app's Figma file, or Material Symbols for a standard glyph), convert it to a vector drawable (Android Studio: *New → Vector Asset*), save it as `ic_<name>.xml` in that folder, and add `val <Name>: Painter` to `AppIcons`, keeping the alphabetical order.
 
 ---

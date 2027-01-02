@@ -2,6 +2,7 @@ package com.yandey.kmplate.core.designsystem.component
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.yandey.kmplate.core.designsystem.icon.AppIconsPreview
 import com.yandey.kmplate.core.testing.ui.checkInEveryUserSetting
 import com.yandey.kmplate.core.testing.ui.enablePlatformAccessibilityChecks
 import kotlin.test.Test
@@ -17,6 +18,7 @@ class UserSettingsUiTest {
     fun componentsAToL_workWithEverySetting() = runComposeUiTest(testTimeout = TIMEOUT) {
         enablePlatformAccessibilityChecks()
         checkInEveryUserSetting(scrolls = true) {
+            sample("App icons") { AppIconsPreview() }
             sample("Avatar sizes") { AvatarSizesPreview() }
             sample("Avatar content and shapes") { AvatarContentAndShapesPreview() }
             sample("Avatar group") { AvatarGroupPreview() }
