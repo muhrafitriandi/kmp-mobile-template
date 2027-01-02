@@ -3,6 +3,8 @@ package com.yandey.kmplate.di
 import com.yandey.kmplate.buildEnvironment
 import com.yandey.kmplate.core.notification.NotificationTaps
 import com.yandey.kmplate.core.security.forgetEarlierInstall
+import io.github.muhrafitriandi.inspectra.ktor.inspect
+import io.ktor.client.HttpClient
 import org.koin.mp.KoinPlatform
 
 /**
@@ -13,4 +15,6 @@ fun initKoin() {
     forgetEarlierInstall(appDirectories()) // before anything writes a file: an empty folder is how it knows a first launch
     initKoin(buildEnvironment)
     KoinPlatform.getKoin().get<NotificationTaps>().start(::openDeepLink) // here, or the tap that starts the app is lost
+    // Debug builds: the floating button, with the app's API calls and mocks (ADR 0051). Empty in release.
+    KoinPlatform.getKoin().get<HttpClient>().inspect(redact = setOf("X-Client-Id"))
 }

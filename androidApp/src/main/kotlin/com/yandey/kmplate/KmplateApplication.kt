@@ -3,6 +3,9 @@ package com.yandey.kmplate
 import android.app.Application
 import com.yandey.kmplate.di.NetworkInspectionModule
 import com.yandey.kmplate.di.initKoin
+import io.github.muhrafitriandi.inspectra.ktor.inspect
+import io.ktor.client.HttpClient
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.plugin.module.dsl.module
 
@@ -20,5 +23,7 @@ class KmplateApplication : Application() {
             androidContext(this@KmplateApplication)
             module<NetworkInspectionModule>()
         }
+        // Debug builds: the floating button, with the app's API calls and mocks (ADR 0051). Empty in release.
+        get<HttpClient>().inspect(redact = setOf("X-Client-Id"))
     }
 }

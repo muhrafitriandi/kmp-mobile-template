@@ -34,6 +34,7 @@ Versions in use when this skill was last checked: Ktor 3.6.2, Kermit 2.2.0, kotl
 | `MockEngine` (`TestServer`, `testHttpClient`) | `ktor-client-mock` | `api` of `core:testing` |
 | Retrofit, OkHttp interceptors in shared code | **not used**: Android-only | — |
 | Chucker | `chucker` (`debugImplementation`) | `:androidApp` only ([ADR 0006](../../../docs/adr/0006-android-only-libraries-in-the-android-shell.md)) |
+| Inspectra | `inspectra-ktor` in debug, `inspectra-ktor-noop` in release | `:androidApp` and `:composeApp` `iosMain` only ([ADR 0051](../../../docs/adr/0051-in-app-inspector.md)) |
 
 ---
 
@@ -643,7 +644,8 @@ internal fun createOkHttpEngine(config: NetworkConfig, interceptors: List<Interc
 
 - **Android debug builds: Chucker.** Every call shows in a notification and in the Chucker app; `Authorization`, `X-Client-Id` and cookies are redacted (the same headers the HTTP log sanitizes; keep the two lists in step). `:androidApp` binds it in `src/debug/.../di/NetworkInspectionModule.kt` and adds the module in `<AppName>Application` with `module<NetworkInspectionModule>()`; `src/release` has an empty module of the same name, so release builds contain no Chucker classes.
 - **Android, any proxy (Proxyman, Charles):** debug builds trust user-installed CAs through `<debug-overrides>` in `androidApp/src/debug/res/xml/network_security_config.xml` (merged in by `src/debug/AndroidManifest.xml`). Release builds have no network security config and trust the system CAs only.
-- **iOS: no in-app inspector.** Use a proxy (Proxyman or Charles) on the Mac running the simulator, plus the Kermit HTTP log (`<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `HEADERS` in dev). A KMP inspector library needs an ADR first, and only if one is actively maintained.
+- **Android and iOS debug builds: Inspectra** ([ADR 0051](../../../docs/adr/0051-in-app-inspector.md)). A floating button opens the calls of the app's `HttpClient` and lets you mock an answer. One `inspect(redact = …)` per platform, in `<AppName>Application` and the iOS `initKoin`; release builds get `inspectra-ktor-no-op`.
+- **iOS, any proxy:** use a proxy (Proxyman or Charles) on the Mac running the simulator, plus the Kermit HTTP log (`<ENV>_CORE_NETWORK_HTTP_LOG_LEVEL_STRING`, `HEADERS` in dev).
 - **[Project]** Certificate pinning rejects a proxy's certificate by design: leave the pins empty in the environment you inspect. Setup steps per platform: README, "Inspecting network traffic".
 
 ---

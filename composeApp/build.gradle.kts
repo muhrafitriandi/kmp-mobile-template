@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.convention.compose.ui.test)
 }
 
+// Xcode's build configuration, such as Debug-Dev or Release-Prod. Without it, the framework gets the empty library (ADR 0051).
+val isXcodeDebugBuild = providers.environmentVariable("CONFIGURATION").orNull.orEmpty().startsWith("Debug")
+
 kotlin {
     sourceSets {
         commonMain.dependencies {
@@ -56,6 +59,9 @@ kotlin {
         androidMain.dependencies {
             // LocalActivity: the system bars follow the app's theme (SystemBarsFollowTheme).
             implementation(libs.androidx.activity.compose)
+        }
+        iosMain.dependencies {
+            implementation(if (isXcodeDebugBuild) libs.inspectra.ktor else libs.inspectra.ktor.noop)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
