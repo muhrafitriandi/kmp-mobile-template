@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +33,7 @@ internal fun AppIconsPreview() {
         verticalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         Res.allDrawableResources.entries.sortedBy { it.key }.forEach { (file, icon) ->
-            Column(Modifier.width(CellWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(min = CellWidth), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(painterResource(icon), contentDescription = null)
                 Text(iconName(file), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
             }
