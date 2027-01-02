@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+
 plugins {
     alias(libs.plugins.convention.cmp.application)
     alias(libs.plugins.convention.koin)
@@ -5,6 +8,10 @@ plugins {
 }
 
 kotlin {
+    targets.withType<KotlinNativeTarget>().configureEach {
+        // Exported: iosApp gives it the reporter that turns a Kotlin crash into one Crashlytics report.
+        binaries.withType<Framework>().configureEach { export(libs.nsexception.kt.core) }
+    }
     sourceSets {
         commonMain.dependencies {
             // api: initKoin takes its EnvironmentConfig, which :androidApp passes (ADR 0024).
@@ -56,6 +63,9 @@ kotlin {
         androidMain.dependencies {
             // LocalActivity: the system bars follow the app's theme (SystemBarsFollowTheme).
             implementation(libs.androidx.activity.compose)
+        }
+        iosMain.dependencies {
+            api(libs.nsexception.kt.core)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

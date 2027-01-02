@@ -54,6 +54,7 @@ Decisions that shape this project, written in the [MADR](https://adr.github.io/m
 | [0048](0048-push-notifications.md) | Notifications from a server: `core:push` over Firebase Cloud Messaging, optional | Proposed (on hold) |
 | [0049](0049-update-required.md) | The server can ask for a newer version of the app: HTTP 426 and a sheet that leads to the store | Proposed |
 | [0050](0050-login-expired.md) | When a login expires: back to the start with a message, and the data stays until the next login | Proposed |
+| [0051](0051-firebase-crashlytics.md) | Crash reports go to Firebase Crashlytics, through Google's own SDK in each app shell | Proposed |
 
 ## Writing an ADR
 

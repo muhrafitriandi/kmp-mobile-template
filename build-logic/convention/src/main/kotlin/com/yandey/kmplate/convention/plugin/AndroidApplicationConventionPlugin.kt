@@ -6,6 +6,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HostTestBuilder
 import com.yandey.kmplate.convention.android.checkReadableClassesOf
+import com.yandey.kmplate.convention.android.configureCrashReporting
 import com.yandey.kmplate.convention.android.refuseDebugKeyFor
 import com.yandey.kmplate.convention.android.registerPrintAppVersionTask
 import com.yandey.kmplate.convention.applyPlugins
@@ -106,6 +107,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 }
             }
         }
+
+        configureCrashReporting()
 
         // One profile for every environment: the code paths are the same, so it lives in src/main and not per flavor.
         extensions.configure<BaselineProfileConsumerExtension> {

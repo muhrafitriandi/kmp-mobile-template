@@ -8,6 +8,8 @@ dependencies {
     implementation(projects.composeApp)
     // androidContext() for Koin's @Provided Context.
     implementation(libs.koin.android)
+    // Android shell only (ADR 0006): sends crashes, when the environment has its google-services.json.
+    implementation(libs.firebase.crashlytics)
     // Debug only, so release ships no Chucker classes (src/release has an empty NetworkInspectionModule).
     debugImplementation(libs.chucker)
     // Debug only: shows what holds a screen, a ViewModel or an Activity that should be gone (ADR 0036).

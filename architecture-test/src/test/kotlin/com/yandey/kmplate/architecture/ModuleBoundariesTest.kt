@@ -78,6 +78,14 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun firebase_isUsedOnlyByTheAndroidApp() {
+        // ADR 0051: shared code reports through CrashReporter, which each app shell connects to its own Firebase SDK.
+        AppSources.all
+            .filter { file -> file.imports.any { it.name.startsWith(FIREBASE) } }
+            .assertTrue { it.repoPath.startsWith("/androidApp/src/") }
+    }
+
+    @Test
     fun aFeatureBehindTheUnlock_hasASensitiveRoute() {
         // Else its content is in the list of recent apps, for anyone who holds the phone.
         val routes = AppSources.production.filter { it.packagee?.name == ROUTE_PACKAGE }.associate { it.name.removeSuffix(ROUTE_SUFFIX).lowercase() to it.code() }
@@ -112,6 +120,7 @@ class ModuleBoundariesTest {
         val BACKGROUND_PLATFORM_APIS = listOf("androidx.work.", "platform.BackgroundTasks.")
         val NOTIFICATION_APIS = listOf("android.app.Notification", "androidx.core.app.Notification", "platform.UserNotifications.")
         val UNLOCK_APIS = listOf("androidx.biometric.", "android.hardware.biometrics.", "platform.LocalAuthentication.")
+        const val FIREBASE = "com.google.firebase."
         const val ASKS_FOR_THE_OWNER = "com.yandey.kmplate.core.unlock.rememberUnlock"
         val SENSITIVE_ROUTE = Regex(""":[^{\n]*\bSensitiveRoute\b""")
         val BACKGROUND_PLATFORM_SOURCE_SETS = listOf("/core/background/src/androidMain/", "/core/background/src/iosMain/")

@@ -109,7 +109,7 @@ object ArchitectureScope {
         "data/*/src/**/*.kt",
     )
 
-    /** For `LocalizationTest`, string resources and the iOS app's Info.plist (every locale has every key; iOS lists them); for `NotificationSoundsTest`, the sounds and the Xcode project. */
+    /** For `LocalizationTest`, string resources and the iOS app's Info.plist (every locale has every key; iOS lists them); for `NotificationSoundsTest`, the sounds and the Xcode project; for `CrashReportingTest`, the versions of both halves. */
     val RESOURCE_GLOBS = listOf(
         "composeApp/src/*/composeResources/**/*.xml",
         "core/*/src/*/composeResources/**/*.xml",
@@ -117,6 +117,8 @@ object ArchitectureScope {
         "iosApp/iosApp/Info.plist",
         "core/notification/src/androidMain/res/raw/*",
         "iosApp/iosApp.xcodeproj/project.pbxproj",
+        "iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+        "gradle/libs.versions.toml",
     )
 }
 

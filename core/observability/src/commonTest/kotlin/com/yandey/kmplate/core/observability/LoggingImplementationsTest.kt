@@ -31,13 +31,14 @@ class LoggingImplementationsTest {
     }
 
     private val writer = RecordingLogWriter()
+    private val noRemote = RemoteCrashReporting(null)
     private val logger = Logger(loggerConfigInit(writer, minSeverity = Severity.Verbose))
 
     @Test
     fun recordException_logsAnErrorWithTheThrowable_underTheCrashTag() {
         val error = IllegalStateException("boom")
 
-        CrashReporterImpl(logger).recordException(error)
+        CrashReporterImpl(logger, noRemote).recordException(error)
 
         val line = writer.lines.single()
         line.severity shouldBe Severity.Error
@@ -47,7 +48,7 @@ class LoggingImplementationsTest {
 
     @Test
     fun recordException_withoutAMessage_stillLogs() {
-        CrashReporterImpl(logger).recordException(IllegalStateException())
+        CrashReporterImpl(logger, noRemote).recordException(IllegalStateException())
 
         writer.lines.size shouldBe 1
     }
@@ -66,7 +67,7 @@ class LoggingImplementationsTest {
         val quiet = Logger(loggerConfigInit(writer, minSeverity = Severity.Warn))
 
         AnalyticsImpl(quiet).logEvent("ignored")
-        CrashReporterImpl(quiet).recordException(IllegalStateException("kept"))
+        CrashReporterImpl(quiet, noRemote).recordException(IllegalStateException("kept"))
 
         writer.lines.map { it.severity } shouldBe listOf(Severity.Error)
     }

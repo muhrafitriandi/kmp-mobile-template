@@ -72,6 +72,8 @@ object CatalogAliases {
         const val KOIN_COMPILER = "koin-compiler"
         const val KTLINT = "ktlint"
         const val DETEKT = "detekt"
+        const val GOOGLE_SERVICES = "google-services"
+        const val FIREBASE_CRASHLYTICS = "firebase-crashlytics"
         const val ANDROID_TEST = "android-test"
         const val ANDROIDX_BASELINE_PROFILE = "androidx-baselineprofile"
 

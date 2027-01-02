@@ -1,8 +1,8 @@
 package com.yandey.kmplate.core.common.report
 
-/** Reports problems that need attention after release. A vendor SDK implements it later, through an ADR. */
+/** Reports problems that need attention after release. Each app shell implements it with its crash reporting service. */
 interface CrashReporter {
-    /** A caught exception that should never happen. Uncaught exceptions arrive here too, through `UncaughtExceptionReporter`. */
+    /** A caught exception that should never happen. Uncaught ones never arrive here: the crash reporting service catches them itself. */
     fun recordException(throwable: Throwable)
 
     /** A breadcrumb attached to the next report. */
