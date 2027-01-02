@@ -8,7 +8,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -20,6 +22,7 @@ import io.ktor.client.request.accept
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -33,10 +36,16 @@ fun createHttpClient(
     headerProviders: List<HeaderProvider>,
     tokens: TokenProvider,
     logger: Logger,
+    versionSupport: VersionSupport = VersionSupport(),
 ): HttpClient = HttpClient(engine) {
     // Non-2xx throws ResponseException, which safeApiCall maps. A redirect from our own API is a bug: surface it.
     expectSuccess = true
     followRedirects = false
+    HttpResponseValidator {
+        handleResponseExceptionWithRequest { cause, _ ->
+            if (cause is ResponseException && cause.response.status == HttpStatusCode.UpgradeRequired) versionSupport.onUpdateRequired()
+        }
+    }
 
     install(ContentNegotiation) { json(NetworkJson) }
     // Typed URLs from @Resource classes (ADR 0016); they resolve under the defaultRequest base URL below.

@@ -102,12 +102,18 @@ The workflow fails with the name of any secret that is missing.
 | Apple's category | Who calls it | Reason |
 | --- | --- | --- |
 | File timestamp (`stat`, `fstat`, `lstat`) | SQLite, Okio, Skia | `C617.1`: the app's own files |
-| System boot time (`mach_absolute_time`) | Skia | `35F9.1`: measuring elapsed time |
 | Disk space (`statfs`) | SQLite | `E174.1`: writing its file |
 | User defaults | `LanguageSetting` in `core:platform` | `CA92.1`: the app's own settings |
 
 - **What the app collects is yours to fill in.** The list is empty, because the template has no analytics and no server of its own. Add what your app sends (an email address, a photo) to `NSPrivacyCollectedDataTypes`, and give the same answers in App Store Connect.
-- **A new iOS library** can need a category more, or bring a privacy file of its own. `0A2A.1`, which some guides name for files, is only for an SDK, not for an app.
+- **A new iOS library** can need a category more, or bring a privacy file of its own. The release check names what is missing. `0A2A.1`, which some guides name for files, is only for an SDK, not for an app.
+
+## The iOS encryption answer
+
+Apple asks at every upload whether the app uses encryption that isn't exempt from export rules. `ITSAppUsesNonExemptEncryption` in `iosApp/iosApp/Info.plist` answers **no**, because on iOS everything is encrypted by the system itself: HTTPS (`URLSession`), stored data (CryptoKit) and the Keychain.
+
+- **This is a legal statement by whoever publishes the app.** Check it for your app. The exemption covers the upload; a yearly report to the U.S. government may still apply ([Apple's page](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)).
+- **Look at it again before you add encryption that iOS doesn't provide:** a library that brings its own (OpenSSL, SQLCipher, a VPN or chat protocol), or an algorithm of your own. Apple can then ask for documents, for example to sell in France.
 
 ## Check a release before making one
 
@@ -116,7 +122,9 @@ Label any PR `release-dry-run`. Both release workflows run the same steps withou
 - Android: a `dev` AAB signed with a throwaway key, installed with bundletool on an API 34 emulator and started. The
   run fails if the app doesn't start or crashes.
 - iOS: an unsigned archive of `KMPlate Dev`, with the version, build number and bundle id checked in its `Info.plist`.
-  It also checks that the binary is stripped and that the dSYMs belong to it. The archive is kept as a 3-day workflow
+  It also checks that the binary is stripped and that the dSYMs belong to it. It fails when the app calls a
+  system function that [the privacy file](#the-ios-privacy-file) gives no reason for, or when
+  [the encryption answer](#the-ios-encryption-answer) is missing. The archive is kept as a 3-day workflow
   artifact.
 
 Nothing is published. Run it after changing R8 rules, signing, the version scheme or the Xcode project.

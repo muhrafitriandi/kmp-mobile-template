@@ -131,6 +131,7 @@ jobs:
           test "$(plutil -extract CFBundleVersion raw "$plist")" = "$VERSION_CODE"
           test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "$BUNDLE_ID"
           # Nothing readable is left in the binary, and the dSYMs that make its crashes readable belong to exactly this build.
+          if ! plutil -extract ITSAppUsesNonExemptEncryption raw "$plist"; then echo "::error::Info.plist has no answer to Apple's encryption question (docs/RELEASE.md)"; exit 1; fi
           binary="$app/$(plutil -extract CFBundleExecutable raw "$plist")"
           names=$(nm "$binary")
           functions=$(grep -c "kfun:" <<< "$names" || true)
@@ -139,6 +140,21 @@ jobs:
           if [ -z "$uuid" ]; then echo "::error::The app binary has no UUID to match a dSYM against"; exit 1; fi
           symbols=$(dwarfdump --uuid "$RUNNER_TEMP"/KMPlate.xcarchive/dSYMs/*.dSYM)
           if [[ "$symbols" != *"$uuid"* ]]; then echo "::error::No dSYM matches the app binary ($uuid): its crashes can't be read"; exit 1; fi
+          # Apple refuses an upload that calls one of these without a reason in the privacy file (docs/RELEASE.md).
+          privacy=$(plutil -convert xml1 -o - "$app/PrivacyInfo.xcprivacy")
+          calls=$(nm -u "$binary")
+          needs_reason() {
+            local found
+            found=$(grep -oE "_($2)\$" <<< "$calls" | sort -u | tr '\n' ' ' || true)
+            if [ -n "$found" ] && [[ "$privacy" != *"NSPrivacyAccessedAPICategory$1<"* ]]; then
+              echo "::error::PrivacyInfo.xcprivacy has no reason for $1, which the app calls: $found"; exit 1
+            fi
+            echo "Privacy file, $1: ${found:-not called}"
+          }
+          needs_reason FileTimestamp 'f?stat|lstat|fstatat|f?getattrlist|getattrlistat|getattrlistbulk|NSFile(Creation|Modification)Date|NSURL(Creation|ContentModification)DateKey'
+          needs_reason SystemBootTime 'mach_absolute_time'
+          needs_reason DiskSpace 'f?statv?fs|NSFileSystem(Free)?Size|NSURLVolume[A-Za-z]*CapacityKey|NSURLVolumeAvailableCapacity[A-Za-z]*'
+          needs_reason UserDefaults 'OBJC_CLASS_\$_NSUserDefaults'
           echo "### iOS archive $VERSION_NAME ($VERSION_CODE), $SCHEME, $BUNDLE_ID" >> "$GITHUB_STEP_SUMMARY"
       - name: Export the .ipa
         if: env.IS_DRY_RUN != 'true'

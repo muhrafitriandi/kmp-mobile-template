@@ -15,6 +15,7 @@ sealed interface DataError : Error {
         REQUEST_TIMEOUT,
         TOO_MANY_REQUESTS,
         PAYLOAD_TOO_LARGE,
+        UPDATE_REQUIRED,
         SERVER_ERROR,
         SERVICE_UNAVAILABLE,
         NO_INTERNET,
@@ -56,7 +57,8 @@ sealed interface DataError : Error {
 }
 
 /**
- * Whether the same call can succeed later: no connection, a timeout, 429, a 5xx or an unknown network error. Anything else
+ * Whether the same call can succeed later: no connection, a timeout, 429, a 5xx, an unknown network error, or an
+ * app version that has to be updated first (a write waits for that). Anything else
  * (another 4xx, the backend's envelope, a payload it can't read, a device failure) fails the same way again. The one
  * definition for retries: background tasks (`toTaskOutcome`) and the outbox (`core.common.sync`) both use it.
  */
@@ -69,6 +71,7 @@ private fun DataError.Network.isTransient(): Boolean = when (this) {
     DataError.Network.TOO_MANY_REQUESTS,
     DataError.Network.SERVER_ERROR,
     DataError.Network.SERVICE_UNAVAILABLE,
+    DataError.Network.UPDATE_REQUIRED,
     DataError.Network.UNKNOWN,
     -> true
 

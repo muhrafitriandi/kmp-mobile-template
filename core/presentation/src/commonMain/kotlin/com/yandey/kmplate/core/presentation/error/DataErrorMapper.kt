@@ -12,6 +12,7 @@ import com.yandey.kmplate.core.presentation.generated.resources.error_timeout
 import com.yandey.kmplate.core.presentation.generated.resources.error_too_many_requests
 import com.yandey.kmplate.core.presentation.generated.resources.error_unauthorized
 import com.yandey.kmplate.core.presentation.generated.resources.error_unknown
+import com.yandey.kmplate.core.presentation.generated.resources.error_update_required
 import com.yandey.kmplate.core.presentation.text.UiText
 import org.jetbrains.compose.resources.StringResource
 
@@ -49,6 +50,8 @@ private fun DataError.Network.messageRes(): StringResource = when (this) {
     DataError.Network.TOO_MANY_REQUESTS -> Res.string.error_too_many_requests
 
     DataError.Network.PAYLOAD_TOO_LARGE -> Res.string.error_payload_too_large
+
+    DataError.Network.UPDATE_REQUIRED -> Res.string.error_update_required
 
     // The user can't act on these; the details go to logs, not to the screen.
     DataError.Network.BAD_REQUEST, DataError.Network.CONFLICT, DataError.Network.SERIALIZATION, DataError.Network.UNKNOWN -> Res.string.error_unknown

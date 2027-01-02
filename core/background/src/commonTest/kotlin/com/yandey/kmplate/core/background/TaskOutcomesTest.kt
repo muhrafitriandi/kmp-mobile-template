@@ -20,6 +20,7 @@ class TaskOutcomesTest {
             DataError.Network.TOO_MANY_REQUESTS,
             DataError.Network.SERVER_ERROR,
             DataError.Network.SERVICE_UNAVAILABLE,
+            DataError.Network.UPDATE_REQUIRED,
             DataError.Network.UNKNOWN,
         ).forEach { Result.Failure(it).toTaskOutcome().shouldBeInstanceOf<TaskOutcome.Retry>() }
     }
@@ -32,6 +33,7 @@ class TaskOutcomesTest {
             DataError.Network.TOO_MANY_REQUESTS,
             DataError.Network.SERVER_ERROR,
             DataError.Network.SERVICE_UNAVAILABLE,
+            DataError.Network.UPDATE_REQUIRED,
             DataError.Network.UNKNOWN,
         )
         (permanent + DataError.Local.entries + DataError.Api(code = "VALIDATION_ERROR"))

@@ -706,7 +706,7 @@ override suspend fun save(profile: Profile): Result<Profile, RegistrationError> 
 }
 ```
 
-1. **Send first, queue on a transient failure only.** Online, the save behaves as before, and the server's refusal still lands on the form. Only a failure a retry can fix (`DataError.isTransient`: no connection, a timeout, 429, a 5xx) queues the write.
+1. **Send first, queue on a transient failure only.** Online, the save behaves as before, and the server's refusal still lands on the form. Only a failure a retry can fix (`DataError.isTransient`: no connection, a timeout, 429, a 5xx, or a 426 until the app is updated) queues the write.
 2. **One request key per write, kept across retries.** The write is queued with the key of the attempt that failed, so if that request did reach the server, the queued one is answered without a second save. The server (or the stand-in) answers a repeated key with its first answer; a real API takes it in an `Idempotency-Key` header.
 3. **The feature keeps its own status**, never the queue: registration keeps its profile as `Pending`, and the sender moves it to `Sent`, or to `Rejected` when the server refuses it later (`PendingWriteSender.onRejected`). The screen observes it.
 4. **The send is a feature task.** Its `TaskDefinition` has a long `RetryPolicy`, and its handler is `Outbox(kind, store).sendPending(sender).toTaskOutcome()`. Each queued save schedules it with `TaskConstraints.Connected` and `ExistingTaskPolicy.Replace` (a running send may have read the queue before the new write). Writes of one `kind` go oldest first; a transient failure stops the run and keeps the order.
