@@ -56,7 +56,7 @@ Option 2. `io.kotest:kotest-property`, version `kotest` in `gradle/libs.versions
     host). Keep the generators small: a few locales, short lists.
   - A seed is random on every run, so a property that fails one time in many may pass on CI and fail later. The printed seed
     repeats it; then pin the input with an example test.
-  - Another library to upgrade. It shares Kotest's version, so Renovate bumps both together.
+  - Another library to upgrade. It shares Kotest's version, so both are raised together.
 
 ## Validation
 

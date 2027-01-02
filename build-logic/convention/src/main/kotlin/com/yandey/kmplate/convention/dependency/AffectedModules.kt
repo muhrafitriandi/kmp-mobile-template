@@ -44,7 +44,6 @@ object AffectedModules {
         "README.md",
         "lefthook.yml",
         "release-please-config.json",
-        "renovate.json",
     )
 
     /** Workflows whose change should run everything they run; any other file under `.github/` changes no test. */

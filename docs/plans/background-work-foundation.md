@@ -380,7 +380,7 @@ Test-only handlers (`SucceedingTask`, `RetryingTask`, `FailingTask`, `SlowTask`,
   - `docs/ARCHITECTURE.md` (the module graph is regenerated);
   - `CLAUDE.md` "Current state";
   - an iOS note in `docs/NEW_PROJECT.md` (the `Info.plist` keys and the background modes App Review sees).
-- **Version catalog:** `androidx-work-runtime` 2.12.0 and `androidx-work-testing` 2.12.0. Renovate tracks both.
+- **Version catalog:** `androidx-work-runtime` 2.12.0 and `androidx-work-testing` 2.12.0.
 
 ## 11. Implementation order (after approval; one ticket and PR each, stacked)
 
