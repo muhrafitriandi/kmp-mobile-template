@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores). Cycle 14 (Phases 78 and 79) is done, with owner steps open (ADR 0050): [its plan and status table](#cycle-14-phases-78-and-79-xcode-26-expired-logins).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores). Cycle 14 (Phases 78 and 79) is done, with owner steps open (ADR 0050): [its plan and status table](#cycle-14-phases-78-and-79-xcode-26-expired-logins). Cycle 15 (Phase 80) is approved and waits for a stable Koin compiler plugin: [its plan and status table](#cycle-15-phase-80-kotlin-25-and-xcode-27).
 
 ---
 
@@ -2577,6 +2577,23 @@ Goal: when the server no longer accepts the login, the app is back at its start 
 - **One iOS test failed on the way (KMP-7903, #349):** `WebPageDelegateTest.anAllowedPage_loads` in run 53255364722, and it passed unchanged in run 53255985052. It read the page's title at the moment the page was reported as loaded, and WebKit sends the title on its own. It now waits for it. The app never reads the title.
 - **Found on the way:** after `UserData.removeAll()` the HTTP client still held the last user's tokens in memory. Fixed in KMP-7901, with a test that fails without the fix.
 - **Owner:** accept ADR 0050.
+
+## Cycle 15 (Phase 80): Kotlin 2.5 and Xcode 27
+
+**Approved by the owner on 2027-01-02.** From April 2027 Apple accepts only apps built with the iOS 27 SDK. That needs Xcode 27, which Kotlin supports from 2.5.0. No new library.
+
+| Cycle | Phase | Name | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 15 | 80 | [Kotlin 2.5 and Xcode 27](#phase-80-kotlin-25-and-xcode-27) | stable Koin compiler plugin | ⏳ waiting |
+
+## Phase 80: Kotlin 2.5 and Xcode 27
+
+- [x] KMP-8001: find out which libraries work with Kotlin 2.5.0
+- [ ] KMP-8002: Kotlin 2.5, with KSP and the Koin compiler plugin
+- [ ] KMP-8003: the iOS tests and the release build use Xcode 27, and the release check asks for the iOS 27 SDK
+
+- **Found (KMP-8001):** only the Koin compiler plugin is in the way. 1.2.4, the newest stable one, crashes the Kotlin 2.5.0 compiler (`NoSuchMethodError: IrUtilsKt.hasDefaultValue`). A trial with 1.3.0-Beta1 and KSP 2.3.16, and no other change, passed: the Android debug build, the iOS test code of `:composeApp` compiled, Detekt and all 1,004 host tests. Device tests, simulator tests and Xcode 27 weren't part of it.
+- **Decided by the owner on 2027-01-02:** wait for a stable Koin compiler plugin that lists Kotlin 2.5.0 ([ADR 0009](adr/0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md) allows stable releases only). If there is none by 2027-02-15, the owner decides again, so that there is time for Xcode 27 before April.
 
 ## Later: Push notifications
 
