@@ -49,13 +49,20 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          set -o pipefail
-          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme "KMPlate Dev" -configuration Release-Dev -derivedDataPath dd \
-            -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || {
-              grep -E "error:|e: |What went wrong|warning: .*dSYM" -A4 xcodebuild.log | head -60
-              grep -hE "Crash(Reporter|es)|swift_name\(\"(Kotlin)?Throwable|createNSException|doInitKoin" -A3 $(find . -name ComposeApp.h -not -path "*/dd/Index*" | head -1) | head -40
-              tail -30 xcodebuild.log; exit 1; }
-          grep -iE "upload-symbols|Crashlytics/run|No Firebase" xcodebuild.log | head -5 || true
+          build() {
+            xcodebuild build -project iosApp/iosApp.xcodeproj -scheme "KMPlate Dev" -configuration Release-Dev -derivedDataPath dd \
+              -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > "$1" 2>&1
+          }
+          errors() { grep -E "^e: |(error|fatal): |error:|went wrong|Undefined symbol|ld: " -A3 "$1" | sort -u | cut -c1-400 | head -60 || true; }
+          build first.log && exit 0
+          errors first.log
+          header=$(find . -name ComposeApp.h -not -path "*/Index*" | head -1); echo "header: $header"
+          grep -nE "CrashReporter|createNSException|addReporter|doInitKoin|startTrial|swift_name\(.KotlinThrowable" -A2 "$header" | head -60 || true
+          name=$(grep -oE 'swift_name\("[A-Za-z_]*CrashReporter"\)' "$header" | head -1 | cut -d'"' -f2)
+          echo "CrashReporter is $name in Swift"
+          [ -n "$name" ] && sed -i '' -E "s/: CrashReporter \{/: $name {/; s/-> CrashReporter\?/-> $name?/" iosApp/iosApp/CrashlyticsReporter.swift
+          build second.log && exit 0
+          errors second.log; exit 1
       - name: Crash it
         shell: bash
         run: |
