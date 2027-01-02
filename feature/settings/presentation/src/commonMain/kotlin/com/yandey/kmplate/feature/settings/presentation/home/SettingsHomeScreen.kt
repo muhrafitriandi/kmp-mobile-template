@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.yandey.kmplate.core.common.locale.AppLanguage
+import com.yandey.kmplate.core.common.report.TrialCrash
 import com.yandey.kmplate.core.designsystem.component.BottomSheet
 import com.yandey.kmplate.core.designsystem.component.ConfirmDialog
 import com.yandey.kmplate.core.designsystem.component.LabeledRadioButton
@@ -95,8 +96,8 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, onEvent: (SettingsHo
                 enabled = !state.isDeleting,
             )
             SectionHeader(title = stringResource(Res.string.settings_about))
-            ListRow(headline = stringResource(Res.string.settings_version), supportingText = state.appVersion)
-            ListRow(headline = stringResource(Res.string.settings_environment), supportingText = state.environment)
+            ListRow(headline = stringResource(Res.string.settings_version), supportingText = state.appVersion, onClick = { TrialCrash.report() })
+            ListRow(headline = stringResource(Res.string.settings_environment), supportingText = state.environment, onClick = { TrialCrash.crash() })
         }
     }
     if (state.languagesOpen) {
