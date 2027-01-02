@@ -16,6 +16,7 @@ import com.yandey.kmplate.core.testing.datastore.asFactory
 import com.yandey.kmplate.core.testing.platform.FakePickedFiles
 import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
 import com.yandey.kmplate.feature.registration.data.background.RegistrationTasks
+import com.yandey.kmplate.feature.registration.data.background.SendLeftoverProfilesHandler
 import com.yandey.kmplate.feature.registration.data.background.SendPendingProfilesHandler
 import com.yandey.kmplate.feature.registration.data.local.PhotoServiceLocalDataSource
 import com.yandey.kmplate.feature.registration.data.local.ProfilePreferences
@@ -189,6 +190,19 @@ class ProfileRepositoryImplTest {
 
         pendingWrites.writes.single().attempts shouldBe 1
         repository.observeProfile().first() shouldBe ada
+    }
+
+    @Test
+    fun aProfileThatOutlivedEveryRetry_isSentByThePeriodicTask() = runTest {
+        connectivity.status.value = ConnectivityStatus.UNAVAILABLE
+        repository.save(ada)
+        connectivity.status.value = ConnectivityStatus.AVAILABLE
+        val leftovers = SendLeftoverProfilesHandler(pendingWrites, ProfileWriteSender(service, profileStore))
+
+        repeat(2) { leftovers.run(NoPayload, TaskContext(attempt = 1, runId = "test")) shouldBe TaskOutcome.Success }
+
+        service.created shouldBe listOf("ada_lovelace")
+        repository.observeProfile().first() shouldBe sentAda
     }
 
     @Test

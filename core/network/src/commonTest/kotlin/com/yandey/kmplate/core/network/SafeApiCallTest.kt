@@ -132,6 +132,13 @@ class SafeApiCallTest {
     }
 
     @Test
+    fun a401WithAnEnvelope_keepsItsCodeForTheLoginForm_andIsNoFinalRefusal() = runTest {
+        val server = TestServer({ respondJson("""{"success":false,"errors":{"code":"WRONG_PASSWORD"}}""", HttpStatusCode.Unauthorized) })
+
+        safeApiCall<Unit> { testHttpClient(server, this).post("login") } shouldBe Result.Failure(DataError.Api(code = "WRONG_PASSWORD", needsLogin = true))
+    }
+
+    @Test
     fun malformedBody_isASerializationError() = runTest {
         val server = TestServer({ respondJson("""{"success":true,"payload":{"id":42""") })
 
