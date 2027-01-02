@@ -2542,6 +2542,34 @@ Goal: a version the server no longer supports says so and leads to the store, in
 - **Verified (#342):** full local check and scaffold check; the device tests on Android 8, 14 and 17 (run 53185853551) and the iOS simulator (run 53185855860).
 - **Owner:** accept ADR 0049, put the App Store address in `StorePage.ios.kt`, and have the backend answer 426.
 
+## Cycle 14 (Phases 78 and 79): Xcode 26, expired logins
+
+**Approved by the owner on 2027-01-02.** Phase 72 (web links) waits for the owner's domain. Phase 74 (KMP-5404) is decided after Phase 78, which changes the Xcode and the simulator the tests run on. No new library.
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 14 | 78 | [Build with Xcode 26](#phase-78-build-with-xcode-26) | none | ⬜ |
+| 14 | 79 | [When a login expires](#phase-79-when-a-login-expires) | 78 | ⬜ |
+
+## Phase 78: Build with Xcode 26
+
+Goal: Apple accepts what the release builds. Since 2026-04-28 it refuses anything older than Xcode 26, and CI used 16.4.
+
+- [ ] KMP-7801: the iOS tests and the release build use Xcode 26.4.1, the newest that Kotlin lists for 2.4.21. Xcode 27 comes with Kotlin 2.5
+- [ ] KMP-7802: the app works on iOS 26, and differences are fixed
+- [ ] KMP-7803: the release check fails when the app was built with an SDK that Apple refuses
+
+**Verify:** the simulator tests, the scaffolded app and a `release-dry-run` pass on the new Xcode.
+
+## Phase 79: When a login expires
+
+Goal: when the server no longer accepts the login, the user's data is gone from the phone, the app is back at its start and says why, and nothing the user wrote offline is lost silently. No sign-in screen.
+
+- [ ] KMP-7901: an ended session removes the user's data, returns to the start and tells the user
+- [ ] KMP-7902: writes made offline survive an expired login
+
+**Verify:** both behave the same on Android and iOS.
+
 ## Later: Push notifications
 
 **Put on hold by the owner on 2027-01-01.** Nothing starts until the owner says so. Kept here so the plan isn't lost. The ticket numbers are provisional.

@@ -37,6 +37,14 @@ token starts no workflow.
 - Both stores get the same build number for a version, so a crash report from either names the same release.
 - `CURRENT_PROJECT_VERSION = 1` in `Config.xcconfig` is only for local builds. CI passes the real one.
 
+## Xcode version
+
+Apple refuses an upload built with an Xcode that is too old ([upcoming requirements](https://developer.apple.com/news/upcoming-requirements/)).
+Since April 28, 2026 it must be Xcode 26 or newer. `release-ios.yml` and `ios.yml` pin the version in `DEVELOPER_DIR`, so the
+tests and the release use the same one. Move it in both files together with Kotlin: take the newest Xcode that
+[Kotlin lists](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) for its version (26.4 for
+Kotlin 2.4.21, 27.0 for Kotlin 2.5.0), and the runner image that has it.
+
 ## Environments
 
 The release builds `prod` on both platforms: the `PROD_*` repo Variables (README, [CI](../README.md#ci)) must be set,
