@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores).
 
 ---
 
@@ -2025,6 +2025,7 @@ Result (2026-12-26):
 - **Verified:** the nightly iOS run on `main` passed, all four jobs: 51923062191. The three before it failed.
 - **Not met (KMP-5404, stays open):** nobody knows yet why the simulator died twice on 2026-12-25. It hasn't happened again in the 42 test jobs that got a Mac since. If it does, the run says so and shows macOS's crash reports; the fix follows from those.
 - **It happened again on 2026-12-27 (KMP-5404):** in [run 52088708095](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/52088708095), first attempt, `SimLaunchHost`, a program of Apple's simulator, crashed (`EXC_BAD_ACCESS`) as the tests were about to start. 30 seconds later the simulator service started again and shut the simulator down. Why Apple's program crashes is still unknown.
+- **And on 2027-01-01 (KMP-5404):** [run 53167782151](https://github.com/muhrafitriandi/kmp-mobile-template/actions/runs/53167782151). `SimLaunchHost` crashed again and the simulator service started again 11 seconds later, while the Mac was heavily overloaded (load up to 528). The load may be the reason; that isn't proven.
 - **Not in our hands:** GitHub sometimes has no free Mac for 15 minutes and cancels the job ("not acquired by Runner"). That says nothing about the change; run the job again.
 
 Owner steps:
@@ -2507,6 +2508,39 @@ Owner steps:
 - [ ] Delete the Cycle 12 branches once merged
 
 ---
+
+## Cycle 13 (Phases 71 and 73): ready for the stores
+
+**Approved by the owner on 2027-01-02.** Phase 72 (`https://` links that open the app) waits for the owner's domain, and Phase 74 (why the iOS simulator dies, KMP-5404) wasn't chosen. No new library, annotation or code rule.
+
+| Cycle | # | Phase | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 13 | 71 | [App Store readiness](#phase-71-app-store-readiness) | none | ✅ 2027-01-02 (owner steps open) |
+| 13 | 73 | [Please update the app](#phase-73-please-update-the-app) | 71 | ✅ 2027-01-02 (owner steps open) |
+
+## Phase 71: App Store readiness
+
+Goal: an upload to App Store Connect isn't refused for something the template could have known.
+
+- [x] KMP-7101: the privacy file, with a reason for each system function the app and its libraries call
+- [x] KMP-7102: the answer to Apple's encryption question, so it isn't asked at every upload. The owner confirmed on 2027-01-02: only standard encryption
+- [x] KMP-7103: the release check on a PR also compares the privacy file with what the built app really calls
+
+**Verify:** a `release-dry-run` passes on both platforms and fails when a reason is missing.
+
+- **Verified:** #341 and #343 passed the release check on both platforms. The built app calls `stat`, `statfs` and `NSUserDefaults`, all with a reason. Skia's `mach_absolute_time` isn't linked into it, so that reason went again. The failing case ran on made-up input, not on a Mac.
+- **Owner:** merge #340, #341, #342, #343 in that order. Each app lists what it collects, and checks that the encryption answer is true for it.
+
+## Phase 73: Please update the app
+
+Goal: a version the server no longer supports says so and leads to the store, instead of failing in every request.
+
+- [x] KMP-7301: HTTP 426 closes the app off behind a sheet that leads to the store
+
+**Verify:** the sheet shows after a 426 on both platforms, can't be dismissed, and no other answer opens it.
+
+- **Verified (#342):** full local check and scaffold check; the device tests on Android 8, 14 and 17 (run 53185853551) and the iOS simulator (run 53185855860).
+- **Owner:** accept ADR 0049, put the App Store address in `StorePage.ios.kt`, and have the backend answer 426.
 
 ## Later: Push notifications
 

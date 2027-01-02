@@ -13,4 +13,7 @@
     <string name="integrity_action_developer_settings">Buka opsi developer</string>
     <string name="integrity_action_apps">Lihat aplikasi terpasang</string>
     <string name="integrity_action_check_again">Periksa lagi</string>
+    <string name="update_title">Perbarui aplikasi</string>
+    <string name="update_text">Versi ini tidak lagi didukung oleh layanan kami. Pasang versi terbaru untuk melanjutkan. Data yang Anda simpan di perangkat ini tetap ada.</string>
+    <string name="update_action">Perbarui</string>
 </resources>

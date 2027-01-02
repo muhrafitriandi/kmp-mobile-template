@@ -17,6 +17,7 @@ import com.yandey.kmplate.core.testing.storage.FakeUserData
 import com.yandey.kmplate.core.testing.storage.testAppDirectories
 import com.yandey.kmplate.di.startKoinGraph
 import com.yandey.kmplate.integrity.FakeDeviceIntegrity
+import com.yandey.kmplate.update.StorePage
 import org.koin.core.context.loadKoinModules
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -36,6 +37,8 @@ private val deviceBoundaryModule = module {
     single { AppInfo(version = "1.0.0", environment = "test") }
     // The Android implementation starts activities from the Context; a test must not leave the app anyway.
     single<ExternalActions> { FakeExternalActions() }
+    // The Android page is named after the package, which the Context knows.
+    single { StorePage("https://store.test/app") }
     // The Android implementation shows them through the Context.
     single<Notifications> { FakeNotifications() }
     // The Android implementation asks the Context for the language.
