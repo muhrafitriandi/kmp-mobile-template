@@ -4,13 +4,19 @@ import app.cash.turbine.test
 import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.Result
+import com.yandey.kmplate.core.common.sync.Outbox
+import com.yandey.kmplate.core.common.sync.PendingWriteSender
 import com.yandey.kmplate.core.testing.network.TestServer
+import com.yandey.kmplate.core.testing.network.respondJson
 import com.yandey.kmplate.core.testing.network.testNetworkConfig
+import com.yandey.kmplate.core.testing.sync.FakePendingWriteStore
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.request.get
+import io.ktor.client.request.post
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.async
@@ -65,6 +71,35 @@ class LoginExpiryTest {
         safeApiCall<Unit> { client.get("a") } shouldBe Result.Failure(DataError.Network.UNAUTHORIZED)
 
         loginExpiry.expired.test { expectNoEvents() }
+    }
+
+    @Test
+    fun aWriteThatFoundTheLoginExpired_waits_andIsSentOnceTheUserIsLoggedInAgain() = runTest {
+        val backend = TestServer({ request ->
+            if (request.headers[HttpHeaders.Authorization] == "Bearer new") {
+                respondJson("""{"success":true}""")
+            } else {
+                respondJson("""{"success":false,"errors":{"code":"TOKEN_EXPIRED"}}""", HttpStatusCode.Unauthorized)
+            }
+        })
+        val tokens = Tokens { null }
+        val client = createHttpClient(backend.engine(this), testNetworkConfig(), emptyList(), tokens, Logger)
+        val sender = object : PendingWriteSender {
+            override suspend fun send(payload: String, requestKey: String) = safeApiCall<Unit> { client.post(payload) }
+
+            override suspend fun onRejected(payload: String, error: DataError): Unit = error("$payload is lost: $error")
+        }
+        val store = FakePendingWriteStore()
+        val outbox = Outbox("notes", store)
+        outbox.add("note", requestKey = "key-1")
+
+        // The first try finds out, the next one is sent without a login.
+        repeat(2) { outbox.sendPending(sender) shouldBe Result.Failure(DataError.Api(code = "TOKEN_EXPIRED", needsLogin = true)) }
+        store.writes.size shouldBe 1
+
+        tokens.stored = BearerTokens("new", "refresh")
+        outbox.sendPending(sender) shouldBe Result.Success(Unit)
+        store.writes.shouldBeEmpty()
     }
 
     @Test

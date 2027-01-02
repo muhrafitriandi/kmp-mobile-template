@@ -390,7 +390,8 @@ internal suspend inline fun <reified T> remoteCall(crossinline block: suspend ()
  */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
 internal suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
-    body<BaseResponse<JsonElement>>().takeIf { it.errors != null && status != HttpStatusCode.UpgradeRequired }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
+    body<BaseResponse<JsonElement>>().takeIf { it.errors != null && status != HttpStatusCode.UpgradeRequired }
+        ?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)?.copy(needsLogin = status == HttpStatusCode.Unauthorized)
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
@@ -460,11 +461,12 @@ override suspend fun createComment(request: CreateCommentRequest): EmptyResult<D
 
 ### A login that expires
 
-**[Project]** When the server refuses the tokens and `TokenProvider.refresh()` has no new ones, the client reports it to `LoginExpiry`. The shell returns to the start route and shows a message ([ADR 0050](../../../docs/adr/0050-login-expired.md)). A feature does nothing for it. Three things belong to whoever writes the sign-in:
+**[Project]** When the server refuses the tokens and `TokenProvider.refresh()` has no new ones, the client reports it to `LoginExpiry`. The shell returns to the start route and shows a message ([ADR 0050](../../../docs/adr/0050-login-expired.md)). A feature does nothing for it. What whoever writes the sign-in has to know:
 
 1. `refresh()` returns `null` only when the server says the login is over, and forgets the stored tokens. Without a connection it throws what the request threw, and the user stays logged in.
 2. The data stays on the phone until the next login. When **someone else** logs in, call `UserData.removeAll()` **before** storing the new tokens.
-3. Signing out is `UserData.removeAll()`. It also clears the tokens the client holds in memory.
+3. A write that fails with 401 waits for the next login, with or without an error envelope (`DataError.Api.needsLogin`), and is sent after it (**kmp-data-layer** [Offline writes](../kmp-data-layer/SKILL.md#offline-writes)).
+4. Signing out is `UserData.removeAll()`. It also clears the tokens the client holds in memory.
 
 ### Platform actuals
 

@@ -35,6 +35,8 @@ sealed interface DataError : Error {
         val correlationId: String? = null,
         /** What the backend wants shown to the user, or null: then the app's own message is shown. */
         val notice: ErrorNotice? = null,
+        /** The server answered 401: after a login the same call can succeed, so a write waits for it ([isTransient]). */
+        val needsLogin: Boolean = false,
     ) : Remote {
         /**
          * One rejected input.
@@ -57,12 +59,16 @@ sealed interface DataError : Error {
 }
 
 /**
- * Whether the same call can succeed later: no connection, a timeout, 429, a 5xx, an unknown network error, or an
- * app version that has to be updated first (a write waits for that). Anything else
+ * Whether the same call can succeed later: no connection, a timeout, 429, a 5xx, an unknown network error, a login that
+ * expired, or an app version that has to be updated first (a write waits for both). Anything else
  * (another 4xx, the backend's envelope, a payload it can't read, a device failure) fails the same way again. The one
  * definition for retries: background tasks (`toTaskOutcome`) and the outbox (`core.common.sync`) both use it.
  */
-val DataError.isTransient: Boolean get() = this is DataError.Network && isTransient()
+val DataError.isTransient: Boolean get() = when (this) {
+    is DataError.Network -> isTransient()
+    is DataError.Api -> needsLogin
+    is DataError.Local -> false
+}
 
 // Exhaustive on purpose: a new network error needs a decision here.
 private fun DataError.Network.isTransient(): Boolean = when (this) {
@@ -71,12 +77,12 @@ private fun DataError.Network.isTransient(): Boolean = when (this) {
     DataError.Network.TOO_MANY_REQUESTS,
     DataError.Network.SERVER_ERROR,
     DataError.Network.SERVICE_UNAVAILABLE,
+    DataError.Network.UNAUTHORIZED,
     DataError.Network.UPDATE_REQUIRED,
     DataError.Network.UNKNOWN,
     -> true
 
     DataError.Network.BAD_REQUEST,
-    DataError.Network.UNAUTHORIZED,
     DataError.Network.FORBIDDEN,
     DataError.Network.NOT_FOUND,
     DataError.Network.CONFLICT,

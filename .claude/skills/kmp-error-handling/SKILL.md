@@ -196,6 +196,8 @@ sealed interface DataError : Error {
         val correlationId: String? = null,
         /** What the backend wants shown to the user, or null: then the app's own message is shown. */
         val notice: ErrorNotice? = null,
+        /** The server answered 401: after a login the same call can succeed, so a write waits for it ([isTransient]). */
+        val needsLogin: Boolean = false,
     ) : Remote {
         /**
          * One rejected input.
