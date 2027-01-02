@@ -108,6 +108,7 @@ fun NavigationHost(
     onRouteShown: (NavRoute) -> Unit = {},
     deepLinks: Flow<String> = emptyFlow(),
     deepLinkParsers: List<DeepLinkParser> = emptyList(),
+    returnsToStart: Flow<Unit> = emptyFlow(),
     routeSerializers: SerializersModule = EmptySerializersModule(),
     twoPanes: Boolean = false,
     paneSeparator: @Composable () -> Unit = {},
@@ -198,6 +199,8 @@ fun App(onFirstScreen: () -> Unit = {}) = AppShell(
         whileSensitive = { ProtectScreen(protection) },
         deepLinks = deepLinks.links,
         deepLinkParsers = deepLinkParsers,
+        // A login that expired: back to the start, with a message.
+        returnsToStart = expiredLogins,
         routeSerializers = routeSerializers,
         entries = entries,
     )

@@ -16,4 +16,5 @@
     <string name="update_title">Perbarui aplikasi</string>
     <string name="update_text">Versi ini tidak lagi didukung oleh layanan kami. Pasang versi terbaru untuk melanjutkan. Data yang Anda simpan di perangkat ini tetap ada.</string>
     <string name="update_action">Perbarui</string>
+    <string name="login_expired">Sesi login Anda telah berakhir. Login lagi untuk melanjutkan. Data yang Anda simpan di perangkat ini tetap ada.</string>
 </resources>

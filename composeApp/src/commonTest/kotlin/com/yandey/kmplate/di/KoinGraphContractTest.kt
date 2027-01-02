@@ -26,6 +26,7 @@ import com.yandey.kmplate.core.database.sync.PendingWriteEntity
 import com.yandey.kmplate.core.datastore.JsonDataStoreSerializer
 import com.yandey.kmplate.core.datastore.KeyValueStoreFactory
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.network.LoginExpiry
 import com.yandey.kmplate.core.network.MediaHttpClient
 import com.yandey.kmplate.core.network.NetworkConfig
 import com.yandey.kmplate.core.network.TokenProvider
@@ -166,6 +167,7 @@ abstract class KoinGraphContractTest {
         koin.get<DeviceIntegrity>()
         koin.get<ConnectivityObserver>()
         koin.get<TokenProvider>()
+        koin.get<LoginExpiry>()
         koin.get<KeyValueStoreFactory>()
         koin.get<BackgroundWork>()
         koin.get<LaunchGate>()
@@ -195,6 +197,7 @@ abstract class KoinGraphContractTest {
         // A missing declaration (a package not scanned, two of one Koin key) leaves no error, only a shorter list: name each one.
         periodic.map { it.value } shouldContain "articles.refresh" // sample:articles
         periodic.map { it.value } shouldContain "demo.cleanup" // sample:backgroundtasks
+        periodic.map { it.value } shouldContain "registration.send-leftover-profiles" // sample:registration
         // Building the runner fails when two handlers share a type.
         koin.get<TaskRunner>().definitions.map { it.type }.toSet() shouldContainAll periodic
     }

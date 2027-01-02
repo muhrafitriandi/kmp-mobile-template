@@ -11,6 +11,10 @@ interface TokenProvider {
     /** The stored tokens, or null when signed out (requests are then sent without `Authorization`). */
     suspend fun current(): BearerTokens?
 
-    /** Called after a 401. Returns new tokens, or null when the session is over (the caller signs the user out). */
+    /**
+     * Called after a 401. Returns new tokens, or null when the server says the login is over: forget the stored tokens then,
+     * and the app's frame tells the user ([LoginExpiry]). When the server can't be reached, throw what the request threw:
+     * the login may still be good, so the user stays logged in.
+     */
     suspend fun refresh(): BearerTokens?
 }

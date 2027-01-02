@@ -19,6 +19,7 @@ import com.yandey.kmplate.core.designsystem.component.TopBar
 import com.yandey.kmplate.core.designsystem.layout.ScreenScaffold
 import com.yandey.kmplate.core.navigation.Navigator
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
+import com.yandey.kmplate.core.network.TokenProvider
 import com.yandey.kmplate.core.network.safeApiCall
 import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.presentation.message.MessageDuration
@@ -47,6 +48,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
@@ -214,6 +216,33 @@ class AppShellUiTest {
         waitForIdle()
         onNodeWithText("Please update the app").assertIsDisplayed()
         onNodeWithText("Rate the app").assertDoesNotExist()
+    }
+
+    @Test
+    fun anExpiredLogin_returnsToTheStart_andSaysWhy() = runComposeUiTest {
+        enablePlatformAccessibilityChecks()
+        loadKoinModules(
+            module {
+                single<HttpClientEngine> { MockEngine { respondError(HttpStatusCode.Unauthorized) } }
+                single<TokenProvider> { ExpiredLogin }
+            },
+        )
+        setShellContent { FakeApp() }
+        onNodeWithText("Open detail 1").performClick()
+        onNodeWithText("Fake detail 1").assertIsDisplayed()
+
+        // Any request of any feature, through the app's own client.
+        runBlocking { safeApiCall<Unit> { KoinPlatform.getKoin().get<HttpClient>().get("v1/anything") } } shouldBe Result.Failure(DataError.Network.UNAUTHORIZED)
+
+        waitUntil { onAllNodesWithText("Your login has expired", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Fake home").assertIsDisplayed()
+        onNodeWithText("Fake detail 1").assertDoesNotExist()
+    }
+
+    private object ExpiredLogin : TokenProvider {
+        override suspend fun current() = BearerTokens(accessToken = "old", refreshToken = null)
+
+        override suspend fun refresh(): BearerTokens? = null
     }
 
     private companion object {

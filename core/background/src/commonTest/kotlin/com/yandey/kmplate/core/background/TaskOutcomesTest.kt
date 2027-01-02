@@ -21,7 +21,9 @@ class TaskOutcomesTest {
             DataError.Network.SERVER_ERROR,
             DataError.Network.SERVICE_UNAVAILABLE,
             DataError.Network.UPDATE_REQUIRED,
+            DataError.Network.UNAUTHORIZED,
             DataError.Network.UNKNOWN,
+            DataError.Api(code = "TOKEN_EXPIRED", needsLogin = true),
         ).forEach { Result.Failure(it).toTaskOutcome().shouldBeInstanceOf<TaskOutcome.Retry>() }
     }
 
@@ -34,6 +36,7 @@ class TaskOutcomesTest {
             DataError.Network.SERVER_ERROR,
             DataError.Network.SERVICE_UNAVAILABLE,
             DataError.Network.UPDATE_REQUIRED,
+            DataError.Network.UNAUTHORIZED,
             DataError.Network.UNKNOWN,
         )
         (permanent + DataError.Local.entries + DataError.Api(code = "VALIDATION_ERROR"))

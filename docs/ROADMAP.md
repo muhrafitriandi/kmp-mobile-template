@@ -2563,10 +2563,10 @@ Goal: Apple accepts what the release builds. Since 2026-04-28 it refuses anythin
 
 ## Phase 79: When a login expires
 
-Goal: when the server no longer accepts the login, the user's data is gone from the phone, the app is back at its start and says why, and nothing the user wrote offline is lost silently. No sign-in screen.
+Goal: when the server no longer accepts the login, the app is back at its start and says why, and the user's data stays on the phone until the next login, also what they wrote offline. No sign-in screen. Keeping the data was decided by the owner on 2027-01-02; signing out on purpose still removes everything.
 
-- [ ] KMP-7901: an ended session removes the user's data, returns to the start and tells the user
-- [ ] KMP-7902: writes made offline survive an expired login
+- [ ] KMP-7901: an expired login returns to the start and tells the user, and the data stays ([ADR 0050](adr/0050-login-expired.md))
+- [ ] KMP-7902: writes made offline survive an expired login and are sent after the next one
 
 **Verify:** both behave the same on Android and iOS.
 
