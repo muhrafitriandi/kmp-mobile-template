@@ -1,18 +1,21 @@
 package com.yandey.kmplate.core.observability
 
-import com.yandey.kmplate.core.common.report.CrashReporter
+import co.touchlab.kermit.Logger
 import org.koin.core.annotation.Single
 
 /**
- * Sends every uncaught exception to [CrashReporter] first, then hands it to the platform's previous handler, so the app
- * still crashes as before (Android: `Thread.setDefaultUncaughtExceptionHandler`, iOS: `setUnhandledExceptionHook`).
- * `initKoin` calls [install] once per process; later calls (tests start Koin many times) do nothing.
+ * Logs every uncaught exception, then hands it to the handler that was there before, so the app still crashes as usual
+ * (Android: `Thread.setDefaultUncaughtExceptionHandler`, iOS: `setUnhandledExceptionHook`). It doesn't call
+ * `CrashReporter`: a crash reporting service has a handler of its own, which is one of those before, and would get the
+ * crash twice. `initKoin` calls [install] once per process; later calls (tests start Koin many times) do nothing.
  */
 @Single
-class UncaughtExceptionReporter(private val crashReporter: CrashReporter) {
+class UncaughtExceptionReporter(logger: Logger) {
+    private val logger = logger.withTag(LogTags.CRASH)
+
     /** Installs the hook. Safe to call more than once. */
     fun install() {
-        installUncaughtExceptionHook { crashReporter.recordException(it) }
+        installUncaughtExceptionHook { logger.e(it) { "Uncaught exception" } }
     }
 }
 

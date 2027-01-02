@@ -25,3 +25,7 @@ DerivedData/
 *.keystore
 *.p12
 *.pfx
+
+# Firebase settings, one file per environment from the Firebase console
+androidApp/src/*/google-services.json
+iosApp/Firebase/*/GoogleService-Info.plist

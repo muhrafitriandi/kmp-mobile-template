@@ -18,7 +18,7 @@ import platform.Foundation.runUntilDate
  * lists no `BGTaskScheduler` identifiers. `BackgroundScheduler` and `BackgroundWork` resolve through the task queue here.
  */
 class KoinGraphTest : KoinGraphContractTest() {
-    override fun startGraph(config: KoinAppDeclaration): Koin = startKoinGraph(testEnvironment, config)
+    override fun startGraph(config: KoinAppDeclaration): Koin = startKoinGraph(testEnvironment, config = config)
 
     /** The simulator shares its other folders with the system. */
     override fun ownFolders(directories: AppDirectories): List<String> = listOf(directories.files)

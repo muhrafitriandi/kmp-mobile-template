@@ -8,3 +8,6 @@ INFOPLIST_KEY_CFBundleDisplayName=$(APP_DISPLAY_NAME)
 
 CURRENT_PROJECT_VERSION=1
 MARKETING_VERSION=1.0.0 // x-release-please-version
+
+// Firebase is linked statically and adds Objective-C categories, which the linker would leave out without this.
+OTHER_LDFLAGS = $(inherited) -ObjC

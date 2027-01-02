@@ -33,6 +33,8 @@ dependencies {
     compileOnly(libs.dokka.gradle.plugin)
     compileOnly(libs.test.retry.gradle.plugin)
     compileOnly(libs.androidx.baselineprofile.gradle.plugin)
+    compileOnly(libs.google.services.gradle.plugin)
+    compileOnly(libs.firebase.crashlytics.gradle.plugin)
 
     testImplementation(libs.kotlin.test)
 }
