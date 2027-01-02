@@ -176,6 +176,7 @@ sealed interface DataError : Error {
         REQUEST_TIMEOUT,
         TOO_MANY_REQUESTS,
         PAYLOAD_TOO_LARGE,
+        UPDATE_REQUIRED,
         SERVER_ERROR,
         SERVICE_UNAVAILABLE,
         NO_INTERNET,

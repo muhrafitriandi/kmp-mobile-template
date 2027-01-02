@@ -31,7 +31,9 @@ import com.yandey.kmplate.core.navigation.breadcrumb
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.network.VersionSupport
 import com.yandey.kmplate.core.observability.LogTags
+import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
 import com.yandey.kmplate.core.presentation.launch.LocalLaunchScreenHolds
@@ -59,6 +61,8 @@ import com.yandey.kmplate.privacy.rememberScreenProtection
 import com.yandey.kmplate.startup.LaunchCover
 import com.yandey.kmplate.startup.LaunchGate
 import com.yandey.kmplate.startup.rememberLaunchCovered
+import com.yandey.kmplate.update.StorePage
+import com.yandey.kmplate.update.UpdateSheet
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 import org.koin.compose.koinInject
@@ -126,6 +130,9 @@ internal fun AppShell(
         integrity.start()
         onStopOrDispose { integrity.stop() }
     }
+    val updateRequired by koinInject<VersionSupport>().updateRequired.collectAsStateWithLifecycle()
+    val storePage = koinInject<StorePage>()
+    val externalActions = koinInject<ExternalActions>()
     val userMessages = koinInject<UserMessageController>()
     val sheets = koinInject<SheetController>()
     InUsersThemeAndLanguage {
@@ -140,11 +147,12 @@ internal fun AppShell(
             )
             val finding = blockedBy
             // A sheet has a window of its own, in front of the launch screen, so it waits for that to go. No other sheet can
-            // cover it: the queue waits until the device is fine.
-            if (finding == null || covered) {
-                SheetHost(sheets)
-            } else {
-                IntegritySheet(finding, onFix = { integrity.openFix(finding) }, onCheckAgain = integrity::start)
+            // cover these two: the queue waits until the app can be used.
+            when {
+                covered -> SheetHost(sheets)
+                finding != null -> IntegritySheet(finding, onFix = { integrity.openFix(finding) }, onCheckAgain = integrity::start)
+                updateRequired -> UpdateSheet(onUpdate = { externalActions.openUrl(storePage.url) })
+                else -> SheetHost(sheets)
             }
             if (covered) LaunchCover(onGone = onFirstScreen)
         }

@@ -56,6 +56,7 @@ import com.yandey.kmplate.feature.registration.domain.repository.ProfileReposito
 import com.yandey.kmplate.feature.settings.domain.repository.SettingsRepository
 import com.yandey.kmplate.integrity.IntegrityGate
 import com.yandey.kmplate.startup.LaunchGate
+import com.yandey.kmplate.update.StorePage
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeUnique
@@ -137,6 +138,7 @@ abstract class KoinGraphContractTest {
         koin.get<HttpClientEngine>()
         koin.get<HttpClient>()
         koin.get<MediaHttpClient>()
+        koin.get<StorePage>()
         koin.get<TaskRunner>()
         koin.get<AppDatabase>()
         koin.get<ArticleDao>() // sample:articles

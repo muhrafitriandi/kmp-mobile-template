@@ -125,6 +125,13 @@ class SafeApiCallTest {
     }
 
     @Test
+    fun aVersionThatIsTooOld_isNoFinalRefusal_evenWithAnEnvelope() = runTest {
+        val server = TestServer({ respondJson("""{"success":false,"errors":{"code":"OLD_APP","message":"Update"}}""", HttpStatusCode.UpgradeRequired) })
+
+        safeApiCall<Unit> { testHttpClient(server, this).post("a") } shouldBe Result.Failure(DataError.Network.UPDATE_REQUIRED)
+    }
+
+    @Test
     fun malformedBody_isASerializationError() = runTest {
         val server = TestServer({ respondJson("""{"success":true,"payload":{"id":42""") })
 
@@ -169,6 +176,7 @@ class SafeApiCallTest {
             408 to DataError.Network.REQUEST_TIMEOUT,
             409 to DataError.Network.CONFLICT,
             413 to DataError.Network.PAYLOAD_TOO_LARGE,
+            426 to DataError.Network.UPDATE_REQUIRED,
             429 to DataError.Network.TOO_MANY_REQUESTS,
             500 to DataError.Network.SERVER_ERROR,
             502 to DataError.Network.SERVER_ERROR,

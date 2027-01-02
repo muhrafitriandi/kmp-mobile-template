@@ -10,6 +10,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.ContentConvertException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
@@ -58,11 +59,14 @@ internal suspend inline fun <reified T> remoteCall(crossinline block: suspend ()
     Result.Failure(e.reportedNetworkError())
 }
 
-/** The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). */
+/**
+ * The error envelope of a failed response, or null when the body isn't one (proxy HTML, empty body). Never for a 426: an
+ * envelope is the server's final answer, and a write that was refused for the app's version has to wait for the update.
+ */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
 @PublishedApi
 internal suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
-    body<BaseResponse<JsonElement>>().takeIf { it.errors != null }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
+    body<BaseResponse<JsonElement>>().takeIf { it.errors != null && status != HttpStatusCode.UpgradeRequired }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
@@ -80,6 +84,7 @@ internal fun Int.toNetworkError(): DataError.Network = when (this) {
     HttpStatus.REQUEST_TIMEOUT -> DataError.Network.REQUEST_TIMEOUT
     HttpStatus.CONFLICT -> DataError.Network.CONFLICT
     HttpStatus.PAYLOAD_TOO_LARGE -> DataError.Network.PAYLOAD_TOO_LARGE
+    HttpStatus.UPDATE_REQUIRED -> DataError.Network.UPDATE_REQUIRED
     HttpStatus.TOO_MANY_REQUESTS -> DataError.Network.TOO_MANY_REQUESTS
     HttpStatus.SERVICE_UNAVAILABLE -> DataError.Network.SERVICE_UNAVAILABLE
     in HttpStatus.SERVER_ERRORS -> DataError.Network.SERVER_ERROR
@@ -108,6 +113,7 @@ internal object HttpStatus {
     const val REQUEST_TIMEOUT = 408
     const val CONFLICT = 409
     const val PAYLOAD_TOO_LARGE = 413
+    const val UPDATE_REQUIRED = 426
     const val TOO_MANY_REQUESTS = 429
     const val SERVICE_UNAVAILABLE = 503
     val SERVER_ERRORS = 500..599
