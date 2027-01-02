@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		3E1C7A52B9D04F6688A1C0D1 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 3E1C7A52B9D04F6688A1C0D2 /* FirebaseCrashlytics */; };
+		3E1C7A52B9D04F6688A1C0D3 /* NSExceptionKtCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 3E1C7A52B9D04F6688A1C0D4 /* NSExceptionKtCrashlytics */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		F4CD14FB7241758F9372A452 /* Kmpmobiletemplate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kmpmobiletemplate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -47,6 +52,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3E1C7A52B9D04F6688A1C0D1 /* FirebaseCrashlytics in Frameworks */,
+				3E1C7A52B9D04F6688A1C0D3 /* NSExceptionKtCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -82,6 +89,7 @@
 				7C8BCBAA129FAC3AA1812342 /* Sources */,
 				355D52C472F45AA0119DEBA2 /* Frameworks */,
 				6BB8EE8DC9E321D9A5210A9F /* Resources */,
+				3E1C7A52B9D04F6688A1C0D7 /* Firebase Settings and Debug Symbols */,
 			);
 			buildRules = (
 			);
@@ -93,6 +101,8 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				3E1C7A52B9D04F6688A1C0D2 /* FirebaseCrashlytics */,
+				3E1C7A52B9D04F6688A1C0D4 /* NSExceptionKtCrashlytics */,
 			);
 			productName = iosApp;
 			productReference = F4CD14FB7241758F9372A452 /* Kmpmobiletemplate.app */;
@@ -122,6 +132,10 @@
 			);
 			mainGroup = B80D0EE7234F7B860A7ED5CF;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				3E1C7A52B9D04F6688A1C0D5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				3E1C7A52B9D04F6688A1C0D6 /* XCRemoteSwiftPackageReference "NSExceptionKt" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 528ECE70D0974FB8B697B97D /* Products */;
 			projectDirPath = "";
@@ -161,6 +175,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$KMPLATE_ENVIRONMENT\" ]; then\n  echo \"error: KMPLATE_ENVIRONMENT is not set. Build with a Debug-<Env>/Release-<Env> configuration (scheme KMPlate Dev, QA or Prod).\"\n  exit 1\nfi\ncd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode -Papp.environment=\"$KMPLATE_ENVIRONMENT\"\n";
+		};
+		3E1C7A52B9D04F6688A1C0D7 /* Firebase Settings and Debug Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Firebase Settings and Debug Symbols";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "file=\"$SRCROOT/Firebase/$KMPLATE_ENVIRONMENT/GoogleService-Info.plist\"\nif [ ! -f \"$file\" ]; then\n  echo \"No Firebase settings for $KMPLATE_ENVIRONMENT: this app doesn't send crash reports.\"\n  exit 0\nfi\ncp \"$file\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/\"\n# Release builds have a dSYM: Crashlytics needs it to show function names instead of addresses.\nif [ \"$DEBUG_INFORMATION_FORMAT\" = \"dwarf-with-dsym\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -742,6 +777,38 @@
 			defaultConfigurationName = "Release-Prod";
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		3E1C7A52B9D04F6688A1C0D5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = exactVersion;
+				version = 13.3.0;
+			};
+		};
+		3E1C7A52B9D04F6688A1C0D6 /* XCRemoteSwiftPackageReference "NSExceptionKt" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rickclephas/NSExceptionKt.git";
+			requirement = {
+				kind = exactVersion;
+				version = "1.1.1-spm-crashlytics";
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3E1C7A52B9D04F6688A1C0D2 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3E1C7A52B9D04F6688A1C0D5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+		3E1C7A52B9D04F6688A1C0D4 /* NSExceptionKtCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3E1C7A52B9D04F6688A1C0D6 /* XCRemoteSwiftPackageReference "NSExceptionKt" */;
+			productName = NSExceptionKtCrashlytics;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F20B7C143B4B171B608B51FF /* Project object */;
 }

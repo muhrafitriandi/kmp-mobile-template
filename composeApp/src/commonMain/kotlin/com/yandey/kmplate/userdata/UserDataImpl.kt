@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.yandey.kmplate.core.background.BackgroundScheduler
 import com.yandey.kmplate.core.background.BackgroundWork
 import com.yandey.kmplate.core.common.coroutines.ApplicationScope
+import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.common.result.DataError
 import com.yandey.kmplate.core.common.result.EmptyResult
 import com.yandey.kmplate.core.common.result.Result
@@ -24,6 +25,7 @@ internal class UserDataImpl(
     private val scheduler: BackgroundScheduler,
     private val backgroundWork: BackgroundWork,
     private val scope: ApplicationScope,
+    private val crashReporter: CrashReporter,
     logger: Logger,
 ) : UserData {
     private val logger = logger.withTag("UserData")
@@ -31,6 +33,7 @@ internal class UserDataImpl(
     override suspend fun removeAll(): EmptyResult<DataError.Local> = scope.async {
         val tasks = scheduler.cancelAll().onFailure { logger.e { "background tasks: not cancelled ($it)" } }.mapError { DataError.Local.UNKNOWN }
         val cleared = stores.map { store -> store.clear().onFailure { logger.e { "${store.name}: not removed ($it)" } } }
+        crashReporter.setUserId(null)
         backgroundWork.schedulePeriodic()
         (cleared + tasks).firstOrNull { it is Result.Failure } ?: tasks
     }.await()

@@ -26,6 +26,7 @@ Android-only libraries are allowed **in the Android shell only**, each listed he
 | `androidx.core:core-splashscreen` | `:androidApp` (`installSplashScreen` in `MainActivity`) | all | the launch screen of `iosApp` (`UILaunchScreen`) | 17 |
 | `androidx.profileinstaller:profileinstaller` + the baseline-profile Gradle plugin, Macrobenchmark (`benchmark-macro-junit4`, with `uiautomator` and `androidx.test.ext:junit` to drive it) | `:androidApp` and a `:baselineprofile` test module | release (`profileinstaller`); the rest only in `:baselineprofile` | none: Kotlin/Native is compiled ahead of time | 21 |
 | LeakCanary (`com.squareup.leakcanary:leakcanary-android`) | `:androidApp` `src/debug`, connected to `LeakWatch` in `core:common` | `debugImplementation` only | the leak tests, on both platforms ([ADR 0036](0036-memory-leaks.md)); Xcode's memory graph for what holds an object | 57 |
+| Firebase Crashlytics (`com.google.firebase:firebase-crashlytics`, with the Gradle plugins `google-services` and `firebase-crashlytics`) | `:androidApp`, handed to `initKoin` as a `CrashReporter` | all, when the environment has its `google-services.json` | Firebase's Swift package in `iosApp` ([ADR 0051](0051-firebase-crashlytics.md)) | 84 |
 
 Not listed, so still out: Flipper, Stetho, and any Android-only library inside shared modules.
 

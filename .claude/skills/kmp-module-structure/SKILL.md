@@ -49,7 +49,7 @@ iosApp/                        Xcode project; uses :composeApp as the ComposeApp
 :core:database                 AppDatabase, every entity and DAO (one package per feature), auto-migrations + exported schemas (core/database/schemas), safeDbCall, platform builders
 :core:datastore                KeyValueStore<T> and its factory, JsonDataStoreSerializer, safeDataStoreCall
 :core:security                 SecureStore (Keychain / Keystore), data encryption, device integrity
-:core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's logging implementation, Analytics (no vendor SDKs yet), the one AppInfo binding
+:core:observability            Kermit logger setup (AppLogger, LogTags), CrashReporter's implementation (logs, and passes on to the app shell's service), Analytics (no vendor SDK yet), the one AppInfo binding
 :core:platform                 the app's language (ADR 0039): LanguageSetting, and the implementation of core:common's CurrentLanguage; hand-offs to other apps (ADR 0022): ExternalActions (open a URL, share text, open or share a file, open app settings, open a system settings page); picking files (ADR 0038): rememberFilePicker, PickedFiles
 :core:notification             notifications without a server (ADR 0045): rememberNotificationPermission (the question), Notifications (show, schedule, cancel), a deep link, buttons (NotificationActionHandler) for the tap; its Android permission comes with the module
 :core:unlock                   fingerprint, face or the phone's passcode (ADR 0046): rememberUnlock, UnlockPolicy, UnlockResult; androidx.biometric stays inside it

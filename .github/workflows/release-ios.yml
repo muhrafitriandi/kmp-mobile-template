@@ -126,6 +126,20 @@ jobs:
           </dict>
           </plist>
           EOF
+      # Without it the app still builds, but sends no crash reports (docs/RELEASE.md, Crash reports).
+      - name: Firebase settings
+        env:
+          PROD_GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.PROD_GOOGLE_SERVICE_INFO_PLIST }}
+          DEV_GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.DEV_GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ "$IS_DRY_RUN" = "true" ]; then environment=dev; settings="$DEV_GOOGLE_SERVICE_INFO_PLIST"; else environment=prod; settings="$PROD_GOOGLE_SERVICE_INFO_PLIST"; fi
+          if [ -n "$settings" ]; then
+            mkdir -p "iosApp/Firebase/$environment"
+            printf '%s' "$settings" > "iosApp/Firebase/$environment/GoogleService-Info.plist"
+            echo "FIREBASE_SETTINGS=iosApp/Firebase/$environment/GoogleService-Info.plist" >> "$GITHUB_ENV"
+          elif [ "$IS_DRY_RUN" != "true" ]; then
+            echo "::warning::Repo secret PROD_GOOGLE_SERVICE_INFO_PLIST is missing: this release sends no crash reports"
+          fi
       - name: Archive
         shell: bash
         run: |
@@ -137,7 +151,7 @@ jobs:
           fi
           # PRODUCT_BUNDLE_IDENTIFIER: without the TEAM_ID suffix Config.xcconfig adds for local builds without a team.
           xcodebuild archive -project iosApp/iosApp.xcodeproj -scheme "$SCHEME" -configuration "$CONFIGURATION" \
-            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/KMPlate.xcarchive" \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/KMPlate.xcarchive" -derivedDataPath "$RUNNER_TEMP/derived" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CURRENT_PROJECT_VERSION="$VERSION_CODE" "${signing[@]}" | tee xcodebuild.log
           app=$(find "$RUNNER_TEMP/KMPlate.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
           plist="$app/Info.plist"
@@ -170,6 +184,12 @@ jobs:
           needs_reason DiskSpace 'f?statv?fs|NSFileSystem(Free)?Size|NSURLVolume[A-Za-z]*CapacityKey|NSURLVolumeAvailableCapacity[A-Za-z]*'
           needs_reason UserDefaults 'OBJC_CLASS_\$_NSUserDefaults'
           echo "### iOS archive $VERSION_NAME ($VERSION_CODE), $SCHEME, $BUNDLE_ID" >> "$GITHUB_STEP_SUMMARY"
+      # The Xcode build phase uploads too, but in the background, where the job can end before it and nobody sees it fail.
+      - name: Upload the dSYMs to Crashlytics
+        if: env.FIREBASE_SETTINGS != ''
+        run: |
+          "$RUNNER_TEMP/derived/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" \
+            -gsp "$FIREBASE_SETTINGS" -p ios "$RUNNER_TEMP/KMPlate.xcarchive/dSYMs"
       - name: Export the .ipa
         if: env.IS_DRY_RUN != 'true'
         run: |
@@ -184,6 +204,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ inputs.tag }}" release/* --clobber --repo "$GITHUB_REPOSITORY"
+      # Anyone can download the artifact of a public repository, and reports sent with these settings land in your project.
+      - name: Take the Firebase settings out of the archive
+        if: env.IS_DRY_RUN == 'true'
+        run: find "$RUNNER_TEMP/KMPlate.xcarchive" -name GoogleService-Info.plist -delete
       - name: Upload the unsigned archive
         if: env.IS_DRY_RUN == 'true'
         uses: actions/upload-artifact@v7

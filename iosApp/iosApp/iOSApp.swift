@@ -5,7 +5,7 @@ import ComposeApp
 struct iOSApp: App {
     // Koin starts once per process, before the first view (kmp-di-koin).
     init() {
-        InitKoin_iosKt.doInitKoin()
+        InitKoin_iosKt.doInitKoin(remoteCrashReporter: CrashlyticsReporter.start())
     }
 
     var body: some Scene {

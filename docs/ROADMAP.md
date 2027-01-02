@@ -32,7 +32,7 @@ The long-term improvement plan for KMPlate, the KMP mobile template (Android + i
 
 Phase numbers continue after v1, so older references ("Phase 8", "Phase 9") stay valid.
 
-Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores). Cycle 14 (Phases 78 and 79) is done, with owner steps open (ADR 0050): [its plan and status table](#cycle-14-phases-78-and-79-xcode-26-expired-logins). Cycle 15 (Phase 80) is approved and waits for a stable Koin compiler plugin: [its plan and status table](#cycle-15-phase-80-kotlin-25-and-xcode-27).
+Cycle 3 (Phases 24–35) is done, with owner steps open (merges, ADRs, manual QA): [its plan and status table](#cycle-3-phases-2435-a-foundation-an-engineering-team-builds-on). Cycle 4 (Phases 36–39) is done: [its plan and status table](#cycle-4-phases-3639-code-that-stays-easy-to-change). Cycles 5–7 (Phases 40–47) are done, with owner steps open (merges, ADRs, manual QA): [their plan and status table](#cycles-57-phases-4047-foundations-then-data-and-screens-then-tests). Cycle 8 (Phases 48–53) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-8-phases-4853-first-launch-visible-failures-security). Cycle 9 (Phases 54–58) is in progress: [its plan and status table](#cycle-9-phases-5458-steady-ci-dates-web-pages-leaks-real-settings). Cycle 10 (Phases 60–63) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-10-phases-6063-speed-images-files-language). Cycle 11 (Phases 64–66) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-11-phases-6466-android-versions-removing-data-receiving-files). Cycle 12 (Phases 67–70) is done, with owner steps open (merges, ADRs, checks on a phone): [its plan and status table](#cycle-12-phases-6770-temporary-data-notifications-unlock). Cycle 13 (Phases 71 and 73) is done, with owner steps open (merges, ADR, store details): [its plan and status table](#cycle-13-phases-71-and-73-ready-for-the-stores). Cycle 14 (Phases 78 and 79) is done, with owner steps open (ADR 0050): [its plan and status table](#cycle-14-phases-78-and-79-xcode-26-expired-logins). Cycle 15 (Phase 80) is approved and waits for a stable Koin compiler plugin: [its plan and status table](#cycle-15-phase-80-kotlin-25-and-xcode-27). Cycle 16 (Phase 84) is in progress: [its plan and status table](#cycle-16-phase-84-crash-reports).
 
 ---
 
@@ -2591,6 +2591,25 @@ Goal: when the server no longer accepts the login, the app is back at its start 
 
 - **Found (KMP-8001):** only the Koin compiler plugin is in the way. 1.2.4, the newest stable one, crashes the Kotlin 2.5.0 compiler (`NoSuchMethodError: IrUtilsKt.hasDefaultValue`). A trial with 1.3.0-Beta1 and KSP 2.3.16, and no other change, passed: the Android debug build, the iOS test code of `:composeApp` compiled, Detekt and all 1,004 host tests. Device tests, simulator tests and Xcode 27 weren't part of it.
 - **Decided by the owner on 2027-01-02:** wait for a stable Koin compiler plugin that lists Kotlin 2.5.0 ([ADR 0009](adr/0009-koin-compiler-plugin-on-an-unverified-kotlin-patch.md) allows stable releases only). If there is none by 2027-02-15, the owner decides again, so that there is time for Xcode 27 before April.
+
+## Cycle 16 (Phase 84): Crash reports
+
+**Approved by the owner on 2027-01-02** ("adopt Crashlytics", then "the entire Firebase Crashlytics setup"). Phases 72, 74, 81 and 82 were proposed for the next cycle and aren't approved. New libraries: Firebase Crashlytics and NSExceptionKt ([ADR 0051](adr/0051-firebase-crashlytics.md)).
+
+| Cycle | Phase | Name | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 16 | 84 | [Crash reports](#phase-84-crash-reports) | none | ⏳ waits for the owner's Firebase project |
+
+## Phase 84: Crash reports
+
+Goal: every crash on a user's phone is readable in Firebase, on Android and iOS, and an app without Firebase still builds and runs.
+
+- [x] KMP-8401: try Crashlytics on a release build of both platforms
+- [x] KMP-8402: Crashlytics in both apps, with uploads in the release jobs, rules and a setup guide
+- [ ] KMP-8403: a crash and an unexpected failure of both apps, read in the owner's Firebase project
+
+- **Found (KMP-8401, run 53282831178):** on an iOS simulator, a crash in a click and one in a coroutine each left one report, with the Kotlin exception, its cause and the function, file and line. The last screen was in it. With Kotlin's own handler alone it would be an abort without a name.
+- **Owner:** the Firebase projects, their files and the repo secrets ([RELEASE.md, Crash reports](RELEASE.md#crash-reports)), and ADR 0051.
 
 ## Later: Push notifications
 
