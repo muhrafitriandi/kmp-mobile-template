@@ -24,6 +24,9 @@ permissions:
   contents: read
 
 env:
+  # Pinned, so that a new runner image can't change it: the newest Xcode that Kotlin lists for its version in
+  # gradle/libs.versions.toml (kotlinlang.org, "Kotlin Multiplatform compatibility"), and at least what Apple accepts.
+  DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
   # Same keys as ci.yml: the dev build needs every DEV_ key.
   DEV_CORE_NETWORK_BASE_URL_STRING: ${{ vars.DEV_CORE_NETWORK_BASE_URL_STRING || secrets.DEV_CORE_NETWORK_BASE_URL_STRING }}
   DEV_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.DEV_CORE_NETWORK_CLIENT_ID_STRING || secrets.DEV_CORE_NETWORK_CLIENT_ID_STRING }}
@@ -81,7 +84,7 @@ jobs:
     name: ios (${{ matrix.shard }})
     needs: select
     if: needs.select.outputs.matrix
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -173,7 +176,7 @@ jobs:
   scaffolded-ios-app:
     name: scaffolded ios app
     if: github.event_name != 'pull_request' && !inputs.commit
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     # Job-level, not workflow-level: a run started by another label skips this job and must not cancel a running one.
     concurrency:

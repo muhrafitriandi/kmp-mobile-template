@@ -66,7 +66,8 @@ internal suspend inline fun <reified T> remoteCall(crossinline block: suspend ()
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any parse failure means "not an envelope"
 @PublishedApi
 internal suspend fun HttpResponse.envelopeErrorOrNull(): DataError.Api? = try {
-    body<BaseResponse<JsonElement>>().takeIf { it.errors != null && status != HttpStatusCode.UpgradeRequired }?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)
+    body<BaseResponse<JsonElement>>().takeIf { it.errors != null && status != HttpStatusCode.UpgradeRequired }
+        ?.toApiError(fallbackCode = ApiErrorCodes.HTTP_PREFIX + status.value)?.copy(needsLogin = status == HttpStatusCode.Unauthorized)
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {

@@ -20,6 +20,8 @@ import co.touchlab.kermit.Logger
 import coil3.compose.setSingletonImageLoaderFactory
 import com.yandey.kmplate.appearance.AppearanceViewModel
 import com.yandey.kmplate.appearance.SystemBarsFollowTheme
+import com.yandey.kmplate.composeapp.generated.resources.Res
+import com.yandey.kmplate.composeapp.generated.resources.login_expired
 import com.yandey.kmplate.core.common.report.CrashReporter
 import com.yandey.kmplate.core.designsystem.component.Separator
 import com.yandey.kmplate.core.designsystem.layout.currentDeviceConfiguration
@@ -31,16 +33,20 @@ import com.yandey.kmplate.core.navigation.breadcrumb
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkInbox
 import com.yandey.kmplate.core.navigation.deeplink.DeepLinkParser
 import com.yandey.kmplate.core.navigation.route.ArticlesRoute
+import com.yandey.kmplate.core.network.LoginExpiry
 import com.yandey.kmplate.core.network.VersionSupport
 import com.yandey.kmplate.core.observability.LogTags
 import com.yandey.kmplate.core.platform.ExternalActions
 import com.yandey.kmplate.core.platform.language.LanguageSetting
 import com.yandey.kmplate.core.presentation.launch.LaunchScreenHolds
 import com.yandey.kmplate.core.presentation.launch.LocalLaunchScreenHolds
+import com.yandey.kmplate.core.presentation.message.MessageDuration
+import com.yandey.kmplate.core.presentation.message.UserMessage
 import com.yandey.kmplate.core.presentation.message.UserMessageController
 import com.yandey.kmplate.core.presentation.message.UserMessageHost
 import com.yandey.kmplate.core.presentation.sheet.SheetController
 import com.yandey.kmplate.core.presentation.sheet.SheetHost
+import com.yandey.kmplate.core.presentation.text.UiText
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesDeepLinks
 import com.yandey.kmplate.feature.articles.presentation.navigation.articlesEntries
 import com.yandey.kmplate.feature.backgroundtasks.presentation.navigation.backgroundTasksEntries
@@ -63,6 +69,7 @@ import com.yandey.kmplate.startup.LaunchGate
 import com.yandey.kmplate.startup.rememberLaunchCovered
 import com.yandey.kmplate.update.StorePage
 import com.yandey.kmplate.update.UpdateSheet
+import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 import org.koin.compose.koinInject
@@ -182,6 +189,12 @@ private fun AppNavigation(
     val crashReporter = koinInject<CrashReporter>()
     val deepLinks = koinInject<DeepLinkInbox>()
     val protection = rememberScreenProtection()
+    val loginExpiry = koinInject<LoginExpiry>()
+    val userMessages = koinInject<UserMessageController>()
+    // Back to the start with the reason. What is on the device stays for the next login (ADR 0050).
+    val expiredLogins = remember(loginExpiry, userMessages) {
+        loginExpiry.expired.onEach { userMessages.post(UserMessage(UiText.Resource(Res.string.login_expired), duration = MessageDuration.Long)) }
+    }
     NavigationHost(
         startRoute = startRoute,
         // A route without an entry: a feature's entries not wired in App(), or a bad deep link.
@@ -194,6 +207,7 @@ private fun AppNavigation(
         whileSensitive = { ProtectScreen(protection) },
         deepLinks = deepLinks.links,
         deepLinkParsers = deepLinkParsers,
+        returnsToStart = expiredLogins,
         routeSerializers = routeSerializers,
         // A tablet in landscape or a desktop window: a feature's list and detail side by side (compose-adaptive-layouts).
         twoPanes = currentDeviceConfiguration().isWideScreen,

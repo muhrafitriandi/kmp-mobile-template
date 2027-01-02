@@ -52,7 +52,7 @@ while ((calm < 2)); do
   echo "idle $idle %, $(machine_state)"
   sleep 5
 done
-echo "Simulator: tests start $((SECONDS - booted)) s after the boot, $(machine_state)"
+echo "Simulator: iOS $(xcrun simctl getenv "$device" SIMULATOR_RUNTIME_VERSION), tests start $((SECONDS - booted)) s after the boot, $(machine_state)"
 
 mkdir -p build/reports
 while true; do machine_state; sleep 10; done > build/reports/machine-state.log &

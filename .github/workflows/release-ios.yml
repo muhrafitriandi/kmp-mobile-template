@@ -21,6 +21,11 @@ permissions:
   contents: write
 
 env:
+  # Pinned, so that a new runner image can't change it: the newest Xcode that Kotlin lists for its version in
+  # gradle/libs.versions.toml (kotlinlang.org, "Kotlin Multiplatform compatibility"), and at least what Apple accepts.
+  DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
+  # The oldest iOS SDK that Apple accepts in an upload (docs/RELEASE.md, "Xcode version").
+  MIN_IOS_SDK: 26
   PROD_CORE_NETWORK_BASE_URL_STRING: ${{ vars.PROD_CORE_NETWORK_BASE_URL_STRING || secrets.PROD_CORE_NETWORK_BASE_URL_STRING }}
   PROD_CORE_NETWORK_CLIENT_ID_STRING: ${{ vars.PROD_CORE_NETWORK_CLIENT_ID_STRING || secrets.PROD_CORE_NETWORK_CLIENT_ID_STRING }}
   PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING: ${{ vars.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING || secrets.PROD_CORE_NETWORK_HTTP_LOG_LEVEL_STRING }}
@@ -44,12 +49,21 @@ jobs:
   ios-release:
     name: ios release
     if: github.event_name != 'pull_request' || github.event.label.name == 'release-dry-run'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
+      # First, so that a build Apple would refuse doesn't take half an hour to say so.
+      - name: Check that Apple accepts this Xcode
+        run: |
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          if [ "${sdk%%.*}" -lt "$MIN_IOS_SDK" ]; then
+            echo "::error::Built with the iOS $sdk SDK, and Apple refuses uploads older than $MIN_IOS_SDK: move DEVELOPER_DIR (docs/RELEASE.md, Xcode version)"
+            exit 1
+          fi
+          echo "iOS SDK $sdk"
       - uses: ./.github/actions/setup-gradle
       - uses: actions/cache@v6
         with:

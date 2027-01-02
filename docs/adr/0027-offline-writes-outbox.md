@@ -56,7 +56,7 @@ Option 3.
   - A feature adds the outbox with a `kind`, a sender and a task, and its unit tests use `FakePendingWriteStore` from `core:testing`.
 - Bad:
   - **Conflicts and ordering across features stay the app's job.** One `kind` is sent in order, and different kinds are independent. A write the server refuses is dropped, and the feature shows it.
-  - **A write that outlives every retry** stays queued until the feature schedules its send again (registration: the next offline save). An app that needs more adds a periodic sweep: a `PeriodicTask` of the same definition.
+  - **A write that outlives every retry** stays queued until the feature's periodic task sends it (registration: about every hour, since [ADR 0050](0050-login-expired.md)). That task has a type of its own, because a periodic and a one-time task of one type replace each other.
   - **On iOS the send waits for a background window,** which the system picks. "When the network is back" means "the next window with a network", not at once.
 
 ## Validation
