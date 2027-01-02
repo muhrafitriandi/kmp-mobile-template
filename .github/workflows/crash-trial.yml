@@ -21,6 +21,11 @@ env:
   DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING: ${{ vars.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING || secrets.DEV_CORE_OBSERVABILITY_MIN_LOG_SEVERITY_STRING }}
 jobs:
   ios:
+    # A: uploads the dSYM from the build phase (in the background) and from here, at the same time. B: only from here.
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [A, B]
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -41,6 +46,15 @@ jobs:
           for entry in "API_KEY $(printf 'A%038d' 0)" "GOOGLE_APP_ID 1:1:ios:0123456789abcdef" "GCM_SENDER_ID 1" "PROJECT_ID fake" "BUNDLE_ID com.yandey.kmplate.dev"; do
             /usr/libexec/PlistBuddy -c "Add :${entry%% *} string ${entry#* }" "$file"
           done
+      # The name in the message gives each variant a UUID of its own, and tells its reports apart in the console.
+      - name: Variant ${{ matrix.variant }}
+        run: |
+          sed -i '' 's/"Trial: /"Trial ${{ matrix.variant }}: /' core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/report/TrialCrash.kt
+          grep '"Trial' core/common/src/commonMain/kotlin/com/yandey/kmplate/core/common/report/TrialCrash.kt
+          if [ ${{ matrix.variant }} = B ]; then
+            sed -i '' 's#\\"${BUILD_DIR%/Build/\*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\\"#echo no upload from the build phase#' iosApp/iosApp.xcodeproj/project.pbxproj
+            grep -q "no upload from the build phase" iosApp/iosApp.xcodeproj/project.pbxproj
+          fi
       - name: Resolve the Swift packages
         run: |
           xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme "KMPlate Dev" -derivedDataPath dd | tail -30
@@ -76,8 +90,14 @@ jobs:
           xcrun simctl install "$udid" bare.app
           pid=$(xcrun simctl launch "$udid" $id | awk '{print $2}'); sleep 20
           kill -0 "$pid" && echo "still running without Firebase"
-          if [ -n "$REAL" ]; then dd/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols -gsp iosApp/Firebase/dev/GoogleService-Info.plist -p ios dd/Build/Products/Release-Dev-iphonesimulator/*.app.dSYM; fi
-          for trial in crash coroutine error; do
+          dwarfdump --uuid "$app/KMPlate" "$dsym"; ls -l "$dsym"
+          echo "running uploads:"; ps -axo pid,etime,command | grep "[u]pload-symbols" | sed -E 's#/[^ ]*/##g' || true
+          # Only known lines, without queries and headers: the debug output can hold signed addresses.
+          if [ -n "$REAL" ]; then
+            dd/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols --debug -gsp iosApp/Firebase/dev/GoogleService-Info.plist -p ios dd/Build/Products/Release-Dev-iphonesimulator/*.app.dSYM > upload.log 2>&1 && echo "upload ok" || echo "upload failed: $?"
+            grep -iE "csym|dsym|success|fail|retry|already|skipp|platform" upload.log | grep -viE "token|authorization|key" | sed -E 's/\?[^ ]*//g; s#https?://[^ ]*#<address>#g' | cut -c1-220 | head -40 || true
+          fi
+          for trial in crash error; do
             echo "======== $trial"
             xcrun simctl uninstall "$udid" $id || true
             xcrun simctl install "$udid" "$app"
